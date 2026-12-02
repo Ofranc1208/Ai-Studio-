@@ -8,3 +8,4 @@
 - [LTX benchmark B1](LTX_BENCHMARK.md): the accepted talking-clip settings (versioned)
 - [Approval UI](APPROVAL_UI.md): which page reviews which stage, and how
 - [Promotion policy](PROMOTION_POLICY.md): when an experimental clip or scene may enter production
+- [Storyboard pipeline plan](STORYBOARD_PIPELINE_PLAN.md): 55-second story system, shot-model gaps, end-to-end plan (PLAN, 2026-12-02)

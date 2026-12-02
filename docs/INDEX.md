@@ -13,6 +13,7 @@ Read [AGENTS.md](../AGENTS.md) first, then [CURRENT_STATE.md](CURRENT_STATE.md),
 | [07 Research](07-research/INDEX.md) | Reuse, licensing notes, deferred options |
 | [08 Checkpoints](08-checkpoints/INDEX.md) | Checkpoint reports, CP3b experiments, Cursor handover |
 | [09 Runbooks](09-runbooks/INDEX.md) | Startup, recovery, troubleshooting |
+| [10 Recalibration](10-recalibration/INDEX.md) | Strategic pause 2026-12-02: research, red-team audit, simplified architecture, roadmap (plan only) |
 | [Archive](archive/2026-12-01-checkpoint-1/ARCHIVE.md) | Original Checkpoint 1 documentation |
 
 Decisions have a single source: [01-foundation/DECISIONS.md](01-foundation/DECISIONS.md).
