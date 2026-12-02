@@ -69,3 +69,13 @@ Checked 2026-12-02. "Fetched" means the page loaded when checked; "from search" 
 ## G. GitHub
 
 See [REPOS.md](REPOS.md).
+
+## Also found by the final disk scan (listed, not yet mined)
+
+Read-only paths, found after the library was written. Candidates for the next pass when the library is extended.
+
+- `D:\AI-Movie-Studio\_tools\director\project-setup\Marketing\StoryTelling.txt` (4 KB), `Marketing Hook.txt`, `_hooked_principles_extract.txt` and `MarketMonth Five-Minute YouTube Video Master Prompt.txt` (62 KB): copies of the Marketing and master-prompt material already used above, kept inside the studio tooling folder.
+- `D:\AI-Movie-Studio\_experiments\promos\zynava-d3-p4\ref\cinematic_ai.txt` (50 KB): cinematic prompting reference used in a Zynava promo experiment.
+- `...\Great Repos\MarketMonth\docs\ai\youtube-short-prompt-system-brief.md`, `youtube-short-scene-prompt-requirements.md`, `youtube-shorts-manual-pipeline-audit-2026-08-02.md` (57 KB) and `project-knowledge\audits\youtube-shorts-forensic\2026-08-02-youtube-shorts-forensic-audit.md` (37 KB): MarketMonth's own Shorts prompt-system brief and audits (under `D:\Backups\onedrive-pre-removal-2026-11-26\OneDrive\Desktop\`).
+- `...\MarketMonth\src\app\dev\brain\idea-lab\Flow Refernce\Hooked-by-Nir-Eyal-2.pdf` (6.7 MB): the full *Hooked* PDF. The library paraphrases the principles extract only; nothing is quoted from the book.
+- `D:\Projects\Zynava 1\src\lib\prompts\PROMPTS.md` (38 KB) and `.artifacts\marketing\gemini-vertical-video-prompt.txt`: Zynava prompt library and a vertical-video prompt.
