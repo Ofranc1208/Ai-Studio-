@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { StepId, StepStatus } from "@/lib/projects/progress";
 
-const ROUTE: Record<StepId, string> = { story: "story", storyboard: "storyboard", review: "review", production: "production", render: "render" };
+const ROUTE: Record<StepId, string> = { cast: "cast", story: "story", storyboard: "storyboard", production: "production", render: "render" };
 
 function activeStep(path: string): StepId | null {
   const seg = path.split("/")[3] ?? "";
-  if (seg === "shots" || seg === "review") return "review";
-  return (["story", "storyboard", "production", "render"] as const).find((s) => s === seg) ?? null;
+  if (seg === "shots" || seg === "review") return "storyboard";
+  return (["cast", "story", "storyboard", "production", "render"] as const).find((s) => s === seg) ?? null;
 }
 
 /** The project step bar: state per step, the current step highlighted, and what blocks it. */

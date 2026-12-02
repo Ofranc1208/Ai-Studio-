@@ -9,7 +9,7 @@
 import { claimGpu, releaseGpu } from "./gpu-lock";
 import { StudioError } from "@/lib/comfy/errors";
 import { generateShot } from "./generate";
-import { resolveRef } from "./refs";
+import { startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
 import { orderedShots } from "./shots";
 import { readProject } from "./store";
@@ -24,16 +24,7 @@ const g = globalThis as unknown as { __studioStoryboard?: Store };
 const store: Store = (g.__studioStoryboard ??= { jobs: new Map(), active: null, done: null });
 
 /** True when the image the shot uses now is approved (scene approval, or the shot approval for a project file). */
-async function inUseApproved(p: Project, s: Shot): Promise<boolean> {
-  if (!s.startImage) return false;
-  if (s.startImage.kind === "file") return s.approval.status === "approved";
-  try {
-    const r = await resolveRef(p.id, s.startImage);
-    return r.checks.length > 0 && r.checks.every((c) => c.ok);
-  } catch {
-    return false;
-  }
-}
+const inUseApproved = startImageApproved;
 
 /** Which shots a run would generate. No selection = only shots with no image yet. */
 export async function storyboardPlan(p: Project, selected?: string[]): Promise<StoryboardPlan> {

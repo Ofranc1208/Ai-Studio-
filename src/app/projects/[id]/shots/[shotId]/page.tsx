@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ReviewerField } from "@/components/project-actions";
+import { ReplaceImage } from "@/components/replace-image";
 import { GateStatus } from "@/components/review/gate-status";
 import { ReviewPanel } from "@/components/review/review-panel";
 import { CompareVersions, ShotEditor, type VersionItem } from "@/components/shot-editor";
@@ -126,10 +127,10 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
               </div>
             ) : s.startImage?.kind === "file" ? (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-zinc-400">Shot approval: <span className="text-zinc-200">{s.approval.status.replace(/_/g, " ")}</span></span>
+                <span className="text-zinc-400">Image: <span className="text-zinc-200">{st.image === "approved" ? "approved" : st.image === "draft" ? "waiting for your decision" : "no image"}</span></span>
                 <ReviewerField />
-                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "approve" }} label="Approve" needsReviewer />
-                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "reject" }} label="Reject" needsReviewer />
+                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "approve", target: "image" }} label="Approve" needsReviewer />
+                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "reject", target: "image" }} label="Reject" needsReviewer />
               </div>
             ) : <p className="text-sm text-zinc-500">Nothing to approve until the shot has an image.</p>}
           </Panel>
@@ -147,6 +148,10 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
             </div>
           </Panel>
 
+          <Panel title="Use your own picture" subtitle="Upload a PNG, JPG or WEBP (or drop it here), or pick one from the library. It is fitted to this shot's size and added as a new version; the others are kept. Clips made from the old picture are marked out of date.">
+            <ReplaceImage endpoint={`${api}/shots/${s.id}/image`} dropTarget />
+          </Panel>
+
           <Panel title={`Versions (${s.candidates.length})`} subtitle="Compare any two side by side; “Use this one” switches the shot to that version.">
             <CompareVersions items={versions} />
             {s.candidates.length ? (
@@ -157,7 +162,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
                     <img src={versions[k]!.src} alt={c.takeId} loading="lazy" className="aspect-[9/16] w-full rounded-lg object-cover" />
                     <figcaption className="space-y-1 px-0.5 text-zinc-400">
                       <p className="text-zinc-200">{versions[k]!.label}</p>
-                      <p>{fresh.candidates[c.takeId] === "stale" ? <span className="text-red-300">older prompt</span> : fresh.candidates[c.takeId] === "fresh" ? <span className="text-emerald-400">current prompt</span> : <span>{c.recipeId ?? "file"}</span>}</p>
+                      <p>{fresh.candidates[c.takeId] === "stale" ? <span className="text-red-300">older prompt</span> : fresh.candidates[c.takeId] === "fresh" ? <span className="text-emerald-400">current prompt</span> : <span>{c.source === "upload" ? "uploaded by you" : c.source === "library" ? "from the library" : c.recipeId ?? "original file"}</span>}</p>
                       {versions[k]!.inUse ? <p className="font-medium text-emerald-300">● in use</p> : <ActionButton endpoint={`${api}/shots/${s.id}/use`} body={{ takeId: c.takeId }} label="Use this one" needsReviewer />}
                     </figcaption>
                   </figure>

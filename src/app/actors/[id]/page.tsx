@@ -1,8 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readActor } from "@/lib/actors/store";
 import { ActorActions } from "@/components/actor-actions";
+import { ReferenceSet, type Tile } from "@/components/reference-set";
+import { Chip, Panel } from "@/components/ui";
 import { actorReferencePins } from "@/lib/actors/approval";
+import { angleStatus, currentVersion } from "@/lib/actors/angles";
+import { ANGLES, ANGLE_LABEL } from "@/lib/actors/schema";
+import { readActor } from "@/lib/actors/store";
 import { effectiveApproval } from "@/lib/quality/approval";
+import { readVoice } from "@/lib/voices/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,67 +21,72 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
     notFound();
   }
   const portrait = actor.references.masterPortrait;
+  const media = (f: string) => `/api/actors/${actor.id}/media/${f}`;
   const effective = effectiveApproval(actor.approval, await actorReferencePins(actor));
+  const voice = actor.references.voiceProfile ? await readVoice(actor.references.voiceProfile).catch(() => null) : null;
+  const tiles: Tile[] = await Promise.all(
+    ANGLES.map(async (a) => {
+      const st = await angleStatus(actor, a);
+      const rec = actor.angles[a];
+      return { angle: a, label: ANGLE_LABEL[a], state: st.state, reason: st.reason, versions: (rec?.versions ?? []).map((v) => ({ version: v.version, src: media(v.file), current: v.version === currentVersion(rec)?.version })) };
+    }),
+  );
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,320px)_1fr]">
-      <div className="space-y-3">
-        <div className="aspect-[9/16] overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
-          {portrait ? (
-            <a href={`/api/actors/${actor.id}/media/${portrait}`} target="_blank" rel="noreferrer" title="Open the original at full resolution">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/actors/${actor.id}/media/${portrait}`}
-                alt={`${actor.displayName} pending or approved portrait`}
-                className="h-full w-full object-cover"
-              />
-            </a>
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-zinc-500">No portrait yet</div>
-          )}
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow"><Link href="/actors" className="text-zinc-500 hover:text-brass-400">Actors</Link> / {actor.id}</p>
+          <h2 className="mt-1 text-2xl font-semibold text-zinc-50">{actor.displayName}</h2>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <Chip tone={effective.status === "approved" ? "ok" : effective.status === "rejected" || effective.status === "invalidated" ? "bad" : "warn"}>Master {effective.status.replace("_", " ")}</Chip>
+            <Chip tone={voice ? "info" : "muted"}>{voice ? <>Voice: <Link href={`/voices/${voice.id}`} className="underline">{voice.displayName}</Link></> : "No voice linked yet"}</Chip>
+          </div>
         </div>
-        <p className="text-xs text-zinc-500">
-          Additional angles (front, side, three-quarter, waist-up, full-body, voice) are part of the schema and will
-          be filled after the first portrait is proven.
-        </p>
+        <p className="max-w-md text-xs text-zinc-500">The master picture is the identity for everything. The reference set below shows the same person from every side, so you can check the face holds up before using them in a video.</p>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,300px)_1fr]">
+        <div className="space-y-3">
+          <div className="aspect-[9/16] overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
+            {portrait ? (
+              <a href={media(portrait)} target="_blank" rel="noreferrer" title="Open the original at full resolution">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={media(portrait)} alt={`${actor.displayName} master portrait`} className="h-full w-full object-cover" />
+              </a>
+            ) : <div className="flex h-full items-center justify-center text-sm text-zinc-500">No master picture yet</div>}
+          </div>
+          {actor.sample ? (
+            <div className="space-y-1">
+              <video src={media(actor.sample.file)} controls playsInline preload="metadata" className="w-full rounded-xl border border-ink-700" />
+              <p className="text-xs text-zinc-500">Sample clip{actor.sample.text ? `: “${actor.sample.text}”` : ""}</p>
+            </div>
+          ) : <p className="text-xs text-zinc-500">No sample clip yet.</p>}
+        </div>
+        <div className="space-y-5">
+          <dl className="grid gap-3 text-sm md:grid-cols-2">
+            <Item label="Looks" value={actor.appearance || "—"} />
+            <Item label="Manner" value={actor.personality || "—"} />
+            <Item label="Licence" value={`${actor.license.model} (${actor.license.status})`} />
+            <Item label="How the master was made" value={actor.source ? `${actor.source.recipeId}, seed ${actor.source.seed ?? "—"}` : "Imported or from an earlier test"} />
+          </dl>
+          <Panel title="Master picture" subtitle="Approve it once you are happy; every other step is pinned to this exact file.">
+            <ActorActions actor={actor} effectiveStatus={effective.status} />
+          </Panel>
+        </div>
       </div>
-      <div className="space-y-5">
-        <header>
-          <h2 className="text-2xl font-semibold text-zinc-50">{actor.displayName}</h2>
-          <p className="text-sm text-zinc-500">{actor.id}</p>
-        </header>
-        <dl className="space-y-2 text-sm">
-          <Item label="Approval" value={`${effective.status.replace("_", " ")}${effective.reason ? ` (${effective.reason})` : ""}${actor.approval.by ? ` · by ${actor.approval.by}` : ""}`} />
-          <Item label="Master reference" value={portrait ? `${portrait} — click the image for full resolution` : "—"} />
-          <Item label="Appearance" value={actor.appearance || "—"} />
-          <Item label="Personality" value={actor.personality || "—"} />
-          <Item label="License" value={`${actor.license.model} (${actor.license.status})`} />
-          <Item
-            label="Source"
-            value={actor.source ? `${actor.source.recipeId} seed ${actor.source.seed ?? "—"}` : "—"}
-          />
-        </dl>
-        <ActorActions actor={actor} effectiveStatus={effective.status} />
-        <section>
-          <h3 className="text-sm uppercase tracking-wide text-zinc-500">History</h3>
-          <ul className="mt-2 space-y-1 text-xs text-zinc-400">
-            {actor.productionHistory.map((event, i) => (
-              <li key={i}>
-                {event.at} — {event.event}
-                {event.detail ? ` (${event.detail})` : ""}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+
+      <Panel title="Reference set" subtitle="Front, three-quarter left and right, profile, back and full body. Approve each one you trust; regenerate any angle on its own.">
+        <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} tiles={tiles} />
+      </Panel>
+
+      <details className="panel p-5">
+        <summary className="cursor-pointer text-sm text-zinc-400 hover:text-brass-300">History</summary>
+        <ul className="mt-3 space-y-1 text-xs text-zinc-400">{actor.productionHistory.map((e, i) => <li key={i}>{e.at} — {e.event}{e.detail ? ` (${e.detail})` : ""}</li>)}</ul>
+      </details>
     </div>
   );
 }
 
 function Item({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="text-zinc-200 whitespace-pre-wrap">{value}</dd>
-    </div>
-  );
+  return <div><dt className="text-xs text-zinc-500">{label}</dt><dd className="mt-0.5 whitespace-pre-wrap text-zinc-200">{value}</dd></div>;
 }

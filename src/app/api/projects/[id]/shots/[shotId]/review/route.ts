@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const Body = z.union([
   z.object({ selectTakeId: z.string().min(1) }),
-  z.object({ decision: z.enum(["approve", "reject"]), by: z.string().min(1), notes: z.string().optional() }),
+  z.object({ decision: z.enum(["approve", "reject"]), by: z.string().min(1), notes: z.string().optional(), target: z.enum(["image", "media"]).optional() }),
 ]);
 
 /** Select a take for the edit, or approve/reject the shot's project-file take. */

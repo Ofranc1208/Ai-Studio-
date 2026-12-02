@@ -1,7 +1,9 @@
+import { mkdir, writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { importDirector } from "@/lib/director/apply";
-import { readProject, writeProject } from "@/lib/projects/store";
-import { useTempLibrary } from "@/lib/testing/library-fixture";
+import { projectFile, readProject, writeProject } from "@/lib/projects/store";
+import { png, useTempLibrary } from "@/lib/testing/library-fixture";
+import { reviewShot } from "./review";
 import { claimGpu, releaseGpu } from "./gpu-lock";
 import { clipJob, clipPlan, clipQueueSettled, PROVEN_TALKING, startClips } from "./clip-queue";
 
@@ -46,6 +48,9 @@ describe("production clip queue", () => {
   async function setup() {
     expect((await importDirector(null, PASTE)).ok).toBe(true);
     const p = await readProject("cq-test");
+    await mkdir(projectFile("cq-test", "stills"), { recursive: true });
+    await writeFile(projectFile("cq-test", "stills/a.png"), png(64, 64, "a"));
+    await writeFile(projectFile("cq-test", "stills/b.png"), png(64, 64, "b"));
     await writeProject({
       ...p,
       shots: p.shots.map((s) =>
@@ -61,7 +66,8 @@ describe("production clip queue", () => {
     const plan = await clipPlan(p);
     expect(plan.generate).toEqual([]);
     expect(plan.skipped).toEqual([{ shotId: "s01-talk", why: "image not approved" }, { shotId: "s02-broll", why: "image not approved" }]);
-    const p2 = { ...p, shots: p.shots.map((s) => (s.id === "s01-talk" ? { ...s, approval: { status: "approved" as const, by: "Oscar", at: "t" } } : s)) };
+    await reviewShot("cq-test", "s01-talk", { decision: "approve", by: "Oscar", target: "image" });
+    const p2 = await readProject("cq-test");
     expect((await clipPlan(p2)).skipped[0]).toEqual({ shotId: "s01-talk", why: "voice take not approved" });
     expect((await clipPlan(p, { experimental: true })).generate).toEqual(["s01-talk", "s02-broll"]);
   });

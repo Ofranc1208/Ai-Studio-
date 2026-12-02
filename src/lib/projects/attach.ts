@@ -40,7 +40,7 @@ export async function attachToShot(projectId: string, shotId: string, req: Attac
   }
   if (ref.kind !== "ugc" && ref.kind !== "file") throw new StudioError("validation", "A take is a clip record or a project video file.");
   if (resolved.isImage) throw new StudioError("validation", "A take must be a video.");
-  const take: Take = { ...pinned, takeId: nextTakeId(shot, "take"), recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, sourceHash: null, at };
+  const take: Take = { ...pinned, takeId: nextTakeId(shot, "take"), recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at };
   const withTake = replaceShot(p, { ...shot, takes: [...shot.takes, take] }, at, `take_attached ${shotId} ${take.takeId}`);
   return writeProject(withSelectedTake(withTake, shotId, take.takeId, at));
 }

@@ -11,6 +11,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { actorDir, readActor } from "@/lib/actors/store";
 import { StudioError } from "@/lib/comfy/errors";
 import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
@@ -64,6 +65,19 @@ export async function generateShot(projectId: string, shotId: string, req: Gener
 
 // ---------------------------------------------------------------- keyframe
 
+/** The shot's actor's master portrait (library), or null when the shot has no actor or the actor has none. */
+async function actorMasterFor(shot: Shot): Promise<{ file: string; bytes: Buffer } | null> {
+  const id = shot.refs.characterId;
+  if (!id) return null;
+  try {
+    const a = await readActor(id);
+    const file = a.references.masterPortrait;
+    return file ? { file, bytes: await readFile(path.join(actorDir(id), file)) } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
   const { manifest, workflow } = loadActiveRecipe(shot.recipe.id);
@@ -72,7 +86,9 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
   const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
   const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: shot.imagePrompt, seed, filenamePrefix };
-  for (const [key, f] of files) values[key] = `dry-run/${f.$file}`;
+  // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
+  const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
+  for (const [key, f] of files) values[key] = key === "image" && master ? `dry-run/actor:${shot.refs.characterId}/${master.file}` : `dry-run/${f.$file}`;
   const sceneId = `${p.id}-${shot.id}`;
   if (req.dryRun) {
     return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, graph: patchWorkflow(workflow, manifest, values) };
@@ -80,8 +96,10 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
   for (const [key, f] of files) {
-    const bytes = await readFile(projectFile(p.id, f.$file));
-    values[key] = (await uploadUnique(bytes, uniqueUploadName(tag, key, path.extname(f.$file)), UPLOAD_SUBFOLDER, mimeOf(f.$file))).ref;
+    const fromActor = key === "image" ? master : null;
+    const bytes = fromActor ? fromActor.bytes : await readFile(projectFile(p.id, f.$file));
+    const name = fromActor ? fromActor.file : f.$file;
+    values[key] = (await uploadUnique(bytes, uniqueUploadName(tag, key, path.extname(name)), UPLOAD_SUBFOLDER, mimeOf(name))).ref;
   }
   const patched = patchWorkflow(workflow, manifest, values);
   const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
@@ -107,7 +125,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
         upload,
       );
   const at = new Date().toISOString();
-  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, sourceHash: keyframeSource(shot), at };
+  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: keyframeSource(shot), at };
   // Re-read: a run takes minutes and other shots may have been edited meanwhile; only this shot changes.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
@@ -139,7 +157,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
   const audioSha = (await resolveRef(p.id, shot.audio)).sha256;
   const clip = await generateTalkingClip(input);
   const at = new Date().toISOString();
-  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, sourceHash: clipSource(shot, startSha, audioSha), at };
+  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, source: null, sourceHash: clipSource(shot, startSha, audioSha), at };
   // Re-read: the GPU run takes minutes and other shots or the edit may have changed meanwhile.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
@@ -177,7 +195,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
   const at = new Date().toISOString();
-  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, sourceHash: clipSource(shot, start.sha256, null), at };
+  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, source: null, sourceHash: clipSource(shot, start.sha256, null), at };
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
   const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? takeId };

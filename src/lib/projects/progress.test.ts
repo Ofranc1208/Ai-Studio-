@@ -7,6 +7,7 @@ const shot = (id: string, over: Partial<ShotStatus> = {}): ShotStatus => ({
 });
 const plan = (over: Record<string, unknown> = {}) => ({
   script: { lines: [{ id: "L1", speaker: null, narration: "Hello", voiceDirection: "" }], approval: { status: "pending_review" as const, by: null, at: null } },
+  cast: [],
   shots: [],
   renders: [],
   ...over,
@@ -16,7 +17,8 @@ describe("project steps", () => {
   it("empty project: story todo, everything else todo with a reason", () => {
     const s = stepsFrom(plan({ script: { lines: [], approval: { status: "pending_review", by: null, at: null } } }), []);
     expect(s.map((x) => x.state)).toEqual(["todo", "todo", "todo", "todo", "todo"]);
-    expect(s[0]!.blockers).toContain("Write or paste the script lines");
+    expect(s[0]!.blockers).toContain("Pick at least one actor");
+    expect(s[1]!.blockers).toContain("Write or paste the script lines");
   });
 
   it("counts images, approvals and clips, and says what blocks each step", () => {
@@ -30,10 +32,9 @@ describe("project steps", () => {
     const s = stepsFrom(plan(), shots);
     const by = Object.fromEntries(s.map((x) => [x.id, x]));
     expect(by.story!.state).toBe("done");
-    expect(by.storyboard!.summary).toBe("4/5 shots have an image");
+    expect(by.cast!.state).toBe("todo");
+    expect(by.storyboard!.summary).toBe("3/5 approved · 1 need an image");
     expect(by.storyboard!.blockers).toEqual(["1 shot without an image"]);
-    expect(by.review!.summary).toBe("3/5 images approved");
-    expect(by.review!.blockers).toEqual(["2 images awaiting your approval"]);
     expect(by.production!.state).toBe("progress");
     expect(by.production!.blockers).toEqual(["1 voice take not approved or missing", "1 clip not generated", "1 experimental clip (preview renders only)"]);
     expect(by.render!.state).toBe("todo");

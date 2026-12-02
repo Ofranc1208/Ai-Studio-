@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RenderControls } from "@/components/render-controls";
-import { Chip, Empty, fmtET, Panel, TECHNIQUE_COLOR, TECHNIQUE_LABEL } from "@/components/ui";
+import { Chip, Empty, fmtET, Panel, StepIntro, TECHNIQUE_COLOR, TECHNIQUE_LABEL } from "@/components/ui";
 import { effectiveCuts, findShot, projectIssues } from "@/lib/projects/shots";
 import { loadProgress, loadProject } from "../data";
 
@@ -32,6 +32,9 @@ export default async function RenderPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-6">
+      <StepIntro step="Step 5 of 5 · Render" title="Put it together">
+        The timeline shows every cut in order. Press <b className="text-zinc-200">Preview</b> for a quick draft that checks the cuts, sound and timing (it can include clips you have not approved). When every shot is approved, make the <b className="text-zinc-200">Final render</b>, which is the file you publish.
+      </StepIntro>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-6">
           <Panel title="Timeline" subtitle={`${cuts.length} cuts · ${total.toFixed(2)}s (target ${p.format.durationS}s) · longest cut ${Math.max(0, ...cuts.map((c) => c.durationS)).toFixed(2)}s (max ${p.format.maxCutS}s)`}

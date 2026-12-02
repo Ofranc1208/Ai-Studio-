@@ -93,6 +93,8 @@ export async function createActor(input: {
       fullBody: null,
       voiceProfile: null,
     },
+    angles: {},
+    sample: null,
     createdAt: now,
     updatedAt: now,
     license: { model: "unassigned", status: "unknown" },

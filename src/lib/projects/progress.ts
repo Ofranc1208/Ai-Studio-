@@ -1,13 +1,14 @@
 /**
  * Guided-workflow status for a project: per-shot chips (image, audio, clip,
- * edit-ready) and the five steps Story → Storyboard → Review → Production →
+ * edit-ready) and the five steps Cast → Story → Storyboard → Production →
  * Render with what blocks each. Read-only: it only reads records and their
  * existing approval gates.
  */
 import { readScene } from "@/lib/scenes/store";
 import { shotFreshness } from "./freshness";
-import { resolveRef, resolveShotMedia } from "./refs";
+import { resolveRef, resolveShotMedia, startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
+import { castOf } from "./cast";
 import { orderedShots, selectedTake } from "./shots";
 
 export type ImageState = "missing" | "draft" | "approved";
@@ -34,13 +35,13 @@ export type ShotStatus = {
   blockers: string[];
 };
 
-export const STEPS = ["story", "storyboard", "review", "production", "render"] as const;
+export const STEPS = ["cast", "story", "storyboard", "production", "render"] as const;
 export type StepId = (typeof STEPS)[number];
 export type StepState = "done" | "progress" | "todo";
 export type StepStatus = { id: StepId; label: string; state: StepState; summary: string; blockers: string[] };
 export type ProjectProgress = { shots: ShotStatus[]; steps: StepStatus[]; next: StepId; thumb: string | null };
 
-export const STEP_LABELS: Record<StepId, string> = { story: "Story", storyboard: "Storyboard", review: "Shot review", production: "Production", render: "Render" };
+export const STEP_LABELS: Record<StepId, string> = { cast: "Cast", story: "Story", storyboard: "Storyboard", production: "Production", render: "Render" };
 
 const needsMotion = (t: Shot["technique"]) => t === "talking" || t === "broll-i2v";
 
@@ -68,10 +69,7 @@ async function gateOk(p: Project, ref: NonNullable<Shot["startImage"]>): Promise
 export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
   const blockers: string[] = [];
   let image: ImageState = "missing";
-  if (s.startImage) {
-    if (s.startImage.kind === "file") image = s.approval.status === "approved" ? "approved" : "draft";
-    else image = (await gateOk(p, s.startImage)).ok ? "approved" : "draft";
-  }
+  if (s.startImage) image = (await startImageApproved(p, s)) ? "approved" : "draft";
   if (image === "missing") blockers.push("no image");
   else if (image === "draft") blockers.push("image not approved");
 
@@ -125,7 +123,7 @@ export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Pure: step states from the project and its shot statuses. */
-export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders">, shots: ShotStatus[]): StepStatus[] {
+export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast">, shots: ShotStatus[]): StepStatus[] {
   const n = shots.length;
   const lines = p.script.lines.filter((l) => l.narration.trim()).length;
   const story: StepStatus = {
@@ -135,21 +133,22 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders">, shot
     summary: `${plural(lines, "line")} · ${plural(n, "shot")} · script ${p.script.approval.status.replace(/_/g, " ")}`,
     blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"])],
   };
+  const cast = castOf(p);
+  const castStep: StepStatus = {
+    id: "cast",
+    label: STEP_LABELS.cast,
+    state: cast.length ? "done" : "todo",
+    summary: cast.length ? plural(cast.length, "actor") : "pick who presents",
+    blockers: cast.length ? [] : ["Pick at least one actor"],
+  };
   const withImage = shots.filter((s) => s.image !== "missing").length;
+  const approved = shots.filter((s) => s.image === "approved").length;
   const storyboard: StepStatus = {
     id: "storyboard",
     label: STEP_LABELS.storyboard,
-    state: n && withImage === n ? "done" : withImage ? "progress" : "todo",
-    summary: `${withImage}/${n} shots have an image`,
-    blockers: withImage < n ? [`${plural(n - withImage, "shot")} without an image`] : [],
-  };
-  const approved = shots.filter((s) => s.image === "approved").length;
-  const review: StepStatus = {
-    id: "review",
-    label: STEP_LABELS.review,
-    state: n && approved === n ? "done" : approved ? "progress" : "todo",
-    summary: `${approved}/${n} images approved`,
-    blockers: approved < n ? [`${plural(n - approved, "image")} awaiting your approval`] : [],
+    state: n && approved === n ? "done" : withImage ? "progress" : "todo",
+    summary: n ? `${approved}/${n} approved${withImage < n ? ` · ${n - withImage} need an image` : ""}` : "no shots yet",
+    blockers: [...(n ? [] : ["Create the storyboard"]), ...(n && withImage < n ? [`${plural(n - withImage, "shot")} without an image`] : []), ...(n && approved < n && withImage === n ? [`${plural(n - approved, "image")} awaiting your approval`] : [])],
   };
   const motion = shots.filter((s) => s.clip !== "n/a");
   const motionReady = motion.filter((s) => s.ready).length;
@@ -177,7 +176,7 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders">, shot
     summary: last ? `render v${last.version}${last.preview ? " (preview)" : ""}${last.validation ? (last.validation.ok ? " · checks pass" : " · checks fail") : ""}` : "no renders yet",
     blockers: notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : [],
   };
-  return [story, storyboard, review, production, render];
+  return [castStep, story, storyboard, production, render];
 }
 
 export async function projectProgress(p: Project): Promise<ProjectProgress> {

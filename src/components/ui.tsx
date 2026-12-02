@@ -76,3 +76,17 @@ export const TECHNIQUE_COLOR: Record<string, string> = { talking: "bg-brass-500"
 export function fmtET(iso: string): string {
   return `${new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
 }
+
+/** Plain-language lead-in at the top of each step: where you are, what to do, what comes next. */
+export function StepIntro({ step, title, children, next }: { step: string; title: string; children: ReactNode; next?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="max-w-3xl">
+        <p className="eyebrow">{step}</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-zinc-400">{children}</p>
+      </div>
+      {next ? <div>{next}</div> : null}
+    </div>
+  );
+}

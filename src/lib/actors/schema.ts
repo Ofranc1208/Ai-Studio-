@@ -13,6 +13,35 @@ export const ActorReferencesSchema = z.object({
   voiceProfile: z.string().nullable(),
 });
 
+/** The turnaround sheet: the master plus these angles, each made from the master only (never chained). */
+export const ANGLES = ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "back", "fullBody"] as const;
+export type Angle = (typeof ANGLES)[number];
+export const ANGLE_LABEL: Record<Angle, string> = { front: "Front", threeQuarterLeft: "3/4 left", threeQuarterRight: "3/4 right", profile: "Profile", back: "Back", fullBody: "Full body" };
+
+export const AngleVersionSchema = z.object({
+  version: z.number().int().positive(),
+  file: z.string(),
+  sha256: z.string(),
+  /** Hash of the master portrait this was made from; a different master makes the angle stale. */
+  masterSha256: z.string(),
+  recipeId: z.string().nullable().default(null),
+  recipeFingerprint: z.string().nullable().default(null),
+  seed: z.number().nullable().default(null),
+  promptId: z.string().nullable().default(null),
+  prompt: z.string().default(""),
+  at: z.string(),
+});
+export type AngleVersion = z.infer<typeof AngleVersionSchema>;
+
+export const AngleSchema = z.object({
+  versions: z.array(AngleVersionSchema).default([]),
+  /** Version shown and used; older versions are kept. */
+  current: z.number().int().positive().nullable().default(null),
+  /** Approval of the current version; pins its file hash. */
+  approval: ApprovalRecordSchema,
+});
+export type AngleRecord = z.infer<typeof AngleSchema>;
+
 export const ActorSchema = z.object({
   schema: z.literal("studio.actor.v1"),
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -20,6 +49,10 @@ export const ActorSchema = z.object({
   appearance: z.string().default(""),
   personality: z.string().default(""),
   references: ActorReferencesSchema,
+  /** Reference-set angles (see ANGLES); empty until generated or uploaded. */
+  angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
+  /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
+  sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default("") }).nullable().default(null),
   /** How prompts refer to this actor (keeps gender/identity out of code). */
   presentation: z
     .object({ subject: z.string().default("presenter"), pronoun: z.enum(["His", "Her", "Their"]).default("Their") })
