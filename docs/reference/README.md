@@ -1,0 +1,44 @@
+# Writing and production reference library
+
+Updated: 2026-12-02 · Owner: Oscar · Audience: the Director/story LLM, Cursor, and Oscar.
+
+Purpose: one small, organized set of rules for writing short, engaging vertical videos (YouTube Shorts first, Reels/TikTok compatible) and for turning the script into shots the local studio can generate. It is a reference, not a new system: it adds no agents, models or code. The Director prompt stays at `docs/06-production/DIRECTOR_PROMPT.md`.
+
+## How the writer uses it (load order)
+
+Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the distilled rules from every file below). Load the longer file only when its job comes up.
+
+| Job | Read | Why |
+|---|---|---|
+| Pick or sharpen a topic | [05-topic-selection](05-topic-selection.md) | Candidate generation and the 10-point topic score |
+| Write the first line and first frame | [01-hooks](01-hooks.md) | Hook types, first-frame test, banned openers |
+| Build the story spine | [02-story-structure](02-story-structure.md) | But/therefore, open loops, reveal types, five structures, UGC formats |
+| Pace the edit, set text | [03-retention-pacing](03-retention-pacing.md) | 3 s rule, pattern interrupts, on-screen text, safe zones |
+| Check the loop of attention | [04-hooked-model](04-hooked-model.md) | Trigger, Action, Variable reward, Investment, applied ethically |
+| Write shots and prompts | [06-cinematography](06-cinematography.md) | Shot sizes, angles, movement, lenses, light, 9:16 composition, prompt phrasing |
+| Brand voice and claim safety | [07-brand-and-claims](07-brand-and-claims.md) | Zynava rules, health claims, disclosures |
+| Score and red-team the result | [08-checklists](08-checklists.md) | 100-point rubric, critical failures, final checklist |
+| Choose a model for a job | [MODEL_CHOICE](MODEL_CHOICE.md) | Luna and Terra explained, recommendations, cost |
+| Find outside material | [REPOS](REPOS.md), [sources](sources.md) | Verified GitHub candidates; every source used |
+
+Order inside one script run: topic (05) → hook (01) → spine (02) → hooked loop check (04) → pacing and text (03) → shots (06) → claims (07) → score (08).
+
+## Hard rules that override everything here
+
+1. No scene or cut longer than 3 seconds. The presenter is on screen under 3 seconds per cut. The voice track runs continuously and B-roll covers her. (Oscar's standing rule; the Director prompt enforces it with MAX CUT 3.)
+2. Truthfulness outranks virality. Clarity outranks cleverness. Never invent a source, statistic, quote, study or testimonial.
+3. Zynava compares prices only. It never sells. The CTA is "find the best price at Zynava".
+4. Education, not medical advice. Only VERIFIED claims may be spoken or shown.
+5. Generated images never contain readable text, labels or logos. Text is an editable overlay.
+6. Image first: approve stills before any animation. LTX is only for performance, dialogue or real movement; stationary subjects are stills with FFmpeg camera moves.
+
+## What is original here and what is borrowed
+
+- Condensed from Oscar's own files (paths in [sources.md](sources.md)): the MarketMonth short and five-minute master prompts, the Hook/algorithm creator transcripts, the AI filmmaking course transcript, the MarketMonth Hooked rules, and `D:\AI-Movie-Studio\CINEMATOGRAPHY.md` and `VISUAL_PROMPTING.md`. Where those already say it well, this library links to them instead of copying them.
+- Outside sources are listed with links in [sources.md](sources.md). Books are paraphrased; there are no long excerpts. Creator-transcript claims are marked as creator claims, not platform facts.
+
+## Maintenance
+
+Change a rule only when a tested production lesson or an approved studio standard warrants it. Record the lesson in the file where it belongs and add one line to the date log below. Do not add files without need.
+
+- 2026-12-02: library created (t84u).

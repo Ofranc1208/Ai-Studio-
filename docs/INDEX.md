@@ -6,6 +6,7 @@ Read [AGENTS.md](../AGENTS.md) first, then [CURRENT_STATE.md](CURRENT_STATE.md),
 |---|---|
 | [Developer guide](DEVELOPER_GUIDE.md) | Code map, `project.json`, five steps, recipes, approval/stale rules, how to change things, limits, backlog (for Cursor/LLMs) |
 | [User guide](USER_GUIDE.md) | Oscar's short how-to for the five steps |
+| [Reference library](reference/README.md) | Writing and production reference for short videos: hooks, story, retention, Hooked model, topics, cinematography, brand and claims, checklists, model choice, `WRITER_PACK.md` for the story LLM |
 | [01 Foundation](01-foundation/INDEX.md) | Vision, architecture, decisions, roadmap |
 | [02 Engines](02-engines/INDEX.md) | ComfyUI, models, recipes, history preservation |
 | [03 Studios](03-studios/INDEX.md) | Actor, Voice, UGC, and planned modules |

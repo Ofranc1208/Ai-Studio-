@@ -4,6 +4,7 @@ Updated: 2026-12-02 · Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-P
 **Current checkpoint and next action:** [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md)  
 **Table of contents:** [docs/INDEX.md](docs/INDEX.md)  
 **Code map, schema, recipes, how to change things:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) (read before editing code) · **Owner's how-to:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+**Writing and production reference (hooks, story, cinematography, claims, model choice; inject `WRITER_PACK.md` into the story LLM):** [docs/reference/README.md](docs/reference/README.md)  
 
 One independent, local-first AI Production Studio for Zynava, Biznuvita and Smart Repayouts. Priority one is realistic UGC video ads; priority two is cinematic work (The Last Guardian). ComfyUI is the generation engine. A local Next.js app is the primary production UI (D-018).
 
