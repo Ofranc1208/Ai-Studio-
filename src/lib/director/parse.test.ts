@@ -242,6 +242,6 @@ A window.
     const d = parseDirector(readFileSync("docs/06-production/examples/vitamin-d-v2.director.txt", "utf8"));
     expect(d.errors).toEqual([]);
     expect(d.warnings).toEqual([]);
-    expect([d.shots.length, d.cuts?.length, d.hookOptions.length]).toEqual([20, 30, 3]);
+    expect([d.shots.length, d.cuts?.length, d.hookOptions.length]).toEqual([20, 31, 3]);
   });
 });

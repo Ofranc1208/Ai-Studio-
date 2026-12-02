@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Result = {
   ok: boolean;
@@ -11,13 +11,29 @@ type Result = {
   error?: string;
 };
 
-/** Paste Director blocks: Preview (dry run, nothing written), then Apply. No LLM is called. */
+/** Paste Director blocks (or draft them with the optional Director LLM): Preview (dry run, nothing written), then Apply. */
 export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "create" | "update" }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [previewed, setPreviewed] = useState<string | null>(null);
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [llm, setLlm] = useState<{ enabled: boolean; provider: string | null; model: string | null } | null>(null);
+  const [subject, setSubject] = useState("");
+  const [facts, setFacts] = useState("");
+  const [draft, setDraft] = useState<string | null>(null);
+  useEffect(() => { fetch("/api/director/generate").then((r) => r.json()).then(setLlm).catch(() => setLlm(null)); }, []);
+  async function generate() {
+    setBusy(true);
+    setDraft("Writing with the Director (a few minutes)…");
+    const r = await fetch("/api/director/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, facts }) });
+    const j = (await r.json().catch(() => ({ error: "Bad response." }))) as { text?: string; rounds?: { scores: { total: number; criticalFailures: string[] } | null }[]; error?: string };
+    setBusy(false);
+    if (!r.ok || !j.text) { setDraft(j.error ?? "Director failed."); return; }
+    setText(j.text);
+    setPreviewed(null);
+    setDraft(`Draft ready · scores: ${(j.rounds ?? []).map((x) => (x.scores ? `${x.scores.total}/100${x.scores.criticalFailures.length ? ` (${x.scores.criticalFailures.length} critical)` : ""}` : "n/a")).join(" → ")}. Preview it below.`);
+  }
   async function run(dryRun: boolean) {
     setBusy(true);
     const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, dryRun }) });
@@ -34,6 +50,17 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
   const s = res?.summary;
   return (
     <div className="space-y-2 text-xs">
+      <details className="rounded border border-ink-700 p-2">
+        <summary className="cursor-pointer text-brass-400">Generate story/storyboard from a brief (Director LLM{llm?.enabled ? ` · ${llm.provider} ${llm.model}` : " · off"})</summary>
+        {llm?.enabled ? (
+          <div className="mt-2 space-y-1">
+            <input className="w-full rounded bg-ink-800 p-1 text-zinc-200" placeholder="SUBJECT: product, category or topic" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <textarea className="h-20 w-full rounded bg-ink-800 p-1 text-zinc-200" placeholder="APPROVED FACTS / ASSETS (optional): brand facts, actor id, existing images, restrictions" value={facts} onChange={(e) => setFacts(e.target.value)} />
+            <button disabled={busy || subject.trim().length < 3} onClick={generate} className="rounded border border-brass-500 px-3 py-1 text-brass-400 disabled:opacity-50">Generate draft (scored, revised under 90)</button>
+            {draft ? <p className="text-zinc-400">{draft}</p> : null}
+          </div>
+        ) : <p className="mt-1 text-zinc-500">Off. Set STUDIO_OPENAI_ENABLED=true with OPENAI_API_KEY, or STUDIO_GEMINI_ENABLED=true with GEMINI_API_KEY, in .env.local and restart. Or run the prompt in ChatGPT and paste below.</p>}
+      </details>
       <textarea className="h-64 w-full rounded bg-ink-800 p-2 font-mono text-xs text-zinc-200" placeholder="Paste the Director's STUDIO BLOCKS here (PROJECT, HOOK OPTIONS, CLAIM, LINE, SHOT, EDIT). MarketMonth SCENE blocks also work." value={text} onChange={(e) => { setText(e.target.value); setPreviewed(null); }} spellCheck={false} />
       <div className="flex gap-2">
         <button disabled={busy || !text.trim()} onClick={() => run(true)} className="rounded border border-brass-500 px-3 py-1 text-brass-400 disabled:opacity-50">{busy ? "…" : "Preview"}</button>

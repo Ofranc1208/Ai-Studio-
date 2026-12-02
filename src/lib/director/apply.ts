@@ -44,11 +44,17 @@ function shotPlan(s: ParsedShot): Pick<Shot, DirectorField> {
   };
 }
 
-function recipeInputs(s: ParsedShot): Record<string, unknown> {
-  return { ...(s.referenceFile ? { image: { $file: s.referenceFile } } : {}), ...(s.seed !== null ? { seed: s.seed } : {}) };
+/** Text-to-image recipes render at the project frame (rounded up to /16): 1080x1920 -> 1088x1920. */
+type Frame = { width: number; height: number };
+const T2I_RECIPES = new Set(["z-image-turbo-portrait"]);
+const up16 = (n: number) => Math.ceil(n / 16) * 16;
+
+function recipeInputs(s: ParsedShot, frame?: Frame): Record<string, unknown> {
+  const size = s.recipeId && T2I_RECIPES.has(s.recipeId) && frame ? { width: up16(frame.width), height: up16(frame.height) } : {};
+  return { ...size, ...(s.referenceFile ? { image: { $file: s.referenceFile } } : {}), ...(s.seed !== null ? { seed: s.seed } : {}) };
 }
 
-function newShot(s: ParsedShot, at: string): Shot {
+function newShot(s: ParsedShot, at: string, frame: Frame): Shot {
   const plan = shotPlan(s);
   return ShotSchema.parse({
     id: s.id,
@@ -56,7 +62,7 @@ function newShot(s: ParsedShot, at: string): Shot {
     ...plan,
     refs: s.refs,
     startImage: s.startImage ? { ...s.startImage, sha256: null, version: null, note: "from Director paste" } : null,
-    recipe: s.recipeId ? { id: s.recipeId, inputs: recipeInputs(s) } : null,
+    recipe: s.recipeId ? { id: s.recipeId, inputs: recipeInputs(s, frame) } : null,
     motionRecipeId: s.motionRecipeId,
     continuity: { mustKeep: s.mustKeep, mustNotAppear: s.mustNotAppear },
     director: { at, fields: directorFieldsOf(plan) },
@@ -64,7 +70,7 @@ function newShot(s: ParsedShot, at: string): Shot {
 }
 
 /** Existing shot: merge plan fields (edits kept); refs/recipe/start image only when the paste names them. */
-function updatedShot(cur: Shot, s: ParsedShot, at: string): { shot: Shot; kept: DirectorField[] } {
+function updatedShot(cur: Shot, s: ParsedShot, at: string, frame: Frame): { shot: Shot; kept: DirectorField[] } {
   const { shot, kept } = mergeDirector(cur, directorFieldsOf(shotPlan(s)), at);
   return {
     kept,
@@ -73,7 +79,7 @@ function updatedShot(cur: Shot, s: ParsedShot, at: string): { shot: Shot; kept: 
       order: s.order,
       refs: { characterId: s.refs.characterId ?? cur.refs.characterId, voiceId: s.refs.voiceId ?? cur.refs.voiceId, masterIds: s.refs.masterIds.length ? s.refs.masterIds : cur.refs.masterIds },
       startImage: s.startImage ? { ...s.startImage, sha256: null, version: null, note: "from Director paste" } : cur.startImage,
-      recipe: s.recipeId ? { id: s.recipeId, inputs: { ...(cur.recipe?.id === s.recipeId ? cur.recipe.inputs : {}), ...recipeInputs(s) } } : cur.recipe,
+      recipe: s.recipeId ? { id: s.recipeId, inputs: { ...(cur.recipe?.id === s.recipeId ? cur.recipe.inputs : {}), ...recipeInputs(s, frame) } } : cur.recipe,
       motionRecipeId: s.motionRecipeId ?? cur.motionRecipeId,
       continuity: { ...cur.continuity, mustKeep: s.mustKeep.length ? s.mustKeep : cur.continuity.mustKeep, mustNotAppear: s.mustNotAppear.length ? s.mustNotAppear : cur.continuity.mustNotAppear },
     },
@@ -93,13 +99,14 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
   const scriptChanged = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
   const script = doc.lines.length ? { lines, approval: scriptChanged ? pendingApproval() : current!.script.approval } : current?.script ?? { lines: [], approval: pendingApproval() };
 
+  const frame: Frame = { width: d.width ?? current?.format.width ?? DEFAULT_FORMAT.width, height: d.height ?? current?.format.height ?? DEFAULT_FORMAT.height };
   const existing = new Map((current?.shots ?? []).map((s) => [s.id, s]));
   const pasted = new Set(doc.shots.map((s) => s.id));
   const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, scriptApprovalReset: Boolean(current) && scriptChanged };
   const shots: Shot[] = [...doc.shots].sort((a, b) => a.order - b.order).map((s) => {
     const cur = existing.get(s.id);
-    if (!cur) { summary.shots.added.push(s.id); return newShot(s, at); }
-    const u = updatedShot(cur, s, at);
+    if (!cur) { summary.shots.added.push(s.id); return newShot(s, at, frame); }
+    const u = updatedShot(cur, s, at, frame);
     summary.shots.updated.push(s.id);
     if (u.kept.length) summary.shots.editsKept[s.id] = u.kept;
     return u.shot;

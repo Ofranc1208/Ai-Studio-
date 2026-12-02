@@ -1,6 +1,6 @@
 # Vitamin D storyboard: critique and redo plan
 
-Updated: 2026-12-02. Status: **PLAN**. No images generated. The Director paste is [examples/vitamin-d-v2.director.txt](examples/vitamin-d-v2.director.txt). It previews with 0 errors and 0 warnings: 20 shots, 30 cuts, 53.1 s.
+Updated: 2026-12-02. Status: **PLAN**. No images generated. The Director paste is [examples/vitamin-d-v2.director.txt](examples/vitamin-d-v2.director.txt). It previews with 0 errors and 0 warnings: 20 shots, 31 cuts, 55 s.
 
 ## Critique of v1 (Oscar's marks)
 
@@ -24,7 +24,7 @@ The actress, voice and lip sync were good. The story and the pictures let them d
 - **Presenter time.** Every presenter cut is ≤ 2.1 s, and every cut is ≤ 3 s.
 - **B-roll over her audio.** Her audio keeps running under the B-roll, and each in-point lines up with her audio so the lips stay in sync.
 - **No adjacent same setups.** Six presenter setups (window, kitchen, table, window close, sofa, close-up score) alternate with stills and graphics.
-- **Audio.** The existing voice takes L01–L09 are kept on their current timeline. Only L10 is new (adds "How many did you get? Comment your score.").
+- **Audio.** L01–L02 exist (snippet takes). L03–L09 were never recorded and still need takes. L10 was recorded on 2026-12-02 (9.91 s).
 - **Images.** Six existing images are reused (salmon, bottle, eggs/avocado, window, blood test, clinic).
 
 ## Build order (each step waits for Oscar's OK)

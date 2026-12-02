@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { ActionButton, AttachForm, PlanEditor, ReviewerField, type AttachOptions } from "@/components/project-actions";
 import { DirectorPaste } from "@/components/director-paste";
+import { StoryboardGenerate } from "@/components/storyboard-generate";
 import { GateStatus } from "@/components/review/gate-status";
 import { listActors } from "@/lib/actors/store";
 import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
 import { shotFreshness } from "@/lib/projects/freshness";
+import { storyboardPlan } from "@/lib/projects/storyboard";
 import { BROLL_RECIPES, resolveBrollRecipe } from "@/lib/projects/motion";
 import { resolveShotMedia } from "@/lib/projects/refs";
 import { listScenes, readScene } from "@/lib/scenes/store";
@@ -69,6 +71,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const shots = orderedShots(p);
   const gates = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotGate(p, s)] as const)));
   const fresh = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotFreshness(p, s)] as const)));
+  const approvedImage = new Set((await storyboardPlan(p, shots.map((s) => s.id))).skipped.filter((x) => x.why.startsWith("approved")).map((x) => x.shotId));
   const issues = projectIssues(p);
   const cuts = effectiveCuts(p);
   const api = `/api/projects/${p.id}`;
@@ -124,6 +127,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
       <section id="storyboard" className="space-y-2">
         <h3 className="text-lg font-semibold text-zinc-100">Storyboard</h3>
+        <StoryboardGenerate endpoint={`${api}/storyboard`} shots={shots.map((s) => ({ id: s.id, order: s.order, label: s.id, canGenerate: Boolean(s.recipe), approved: approvedImage.has(s.id) }))} />
         <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
           {shots.map((s) => {
             const sceneFileNow = s.startImage?.kind === "scene" && s.startImage.id ? sceneFiles.get(s.startImage.id) : undefined;

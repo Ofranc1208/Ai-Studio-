@@ -1,5 +1,5 @@
 Vitamin D Guessing Game v2: Director paste (redo plan). Paste into Projects -> New project from a Director paste, or a project's Story tab.
-Reuses the existing voice takes L01-L09 and six existing images; L10 changes (adds the comment-your-score step). No images generated yet.
+Reuses six existing images. Voice: L01-L02 exist (snippet takes); L03-L09 still to record; L10 recorded 2026-12-02 (9.91 s).
 
 BEGIN STUDIO BLOCKS
 
@@ -7,7 +7,7 @@ PROJECT
 ID: vitamin-d-guessing-game-v2
 TITLE: The Vitamin D Guessing Game (v2 storyboard)
 BRAND: zynava
-DURATION: 53.1
+DURATION: 55
 SIZE: 1080x1920
 FPS: 30
 MAX CUT: 3
@@ -58,70 +58,70 @@ SPEAKER: presenter
 NARRATION
 Vitamin D guessing game. Sunny window, all morning. Are you making any?
 VOICE DIRECTION
-Existing take L01.wav (keep). Curious, lightly playful host; clean stop, a pause follows.
+Existing snippet take L01.wav. Curious, lightly playful host; clean stop, a pause follows.
 
 LINE L02
 SPEAKER: presenter
 NARRATION
 Nope. UVB makes it, and UVB can't pass through glass.
 VOICE DIRECTION
-Existing take L02.wav (keep).
+Existing snippet take L02.wav.
 
 LINE L03
 SPEAKER: presenter
 NARRATION
 Round two. In U.S. diets, does most vitamin D come from salmon?
 VOICE DIRECTION
-Existing take L03.wav (keep). Rising end on "salmon?"; a pause follows.
+To record (same Gemini voice and style as L01). Rising end on "salmon?"; a pause follows.
 
 LINE L04
 SPEAKER: presenter
 NARRATION
 Nope. Mostly fortified foods, like milk and cereal.
 VOICE DIRECTION
-Existing take L04.wav (keep).
+To record (same Gemini voice and style as L01).
 
 LINE L05
 SPEAKER: presenter
 NARRATION
 Last round. A supplement: empty stomach, or with a meal?
 VOICE DIRECTION
-Existing take L05.wav (keep). Clean split between the two options; a pause follows.
+To record (same Gemini voice and style as L01). Clean split between the two options; a pause follows.
 
 LINE L06
 SPEAKER: presenter
 NARRATION
 With a meal containing some fat. That can help your body absorb vitamin D.
 VOICE DIRECTION
-Existing take L06.wav (keep).
+To record (same Gemini voice and style as L01).
 
 LINE L07
 SPEAKER: presenter
 NARRATION
 So, that sunny window? Lovely view. Not vitamin D.
 VOICE DIRECTION
-Existing take L07.wav (keep). The loop back to the hook.
+To record (same Gemini voice and style as L01). The loop back to the hook.
 
 LINE L08
 SPEAKER: presenter
 NARRATION
 Almost one in four people in the U.S. has low or inadequate levels.
 VOICE DIRECTION
-Existing take L08.wav (keep).
+To record (same Gemini voice and style as L01).
 
 LINE L09
 SPEAKER: presenter
 NARRATION
 A blood test can check. Too much can harm, so ask your clinician.
 VOICE DIRECTION
-Existing take L09.wav (keep).
+To record (same Gemini voice and style as L01).
 
 LINE L10
 SPEAKER: presenter
 NARRATION
 How many did you get? Comment your score. Shopping? Find the best price at Zynava dot com. We never sell supplements.
 VOICE DIRECTION
-NEW take (same Gemini voice and settings as L01-L09). Playful lift on "How many did you get?", then warm and unhurried; "We never sell supplements" is a quiet, honest close.
+Recorded 2026-12-02: L10.wav, 9.91 s, same Gemini voice and style as L01. Playful lift on "How many did you get?", then warm and unhurried; "We never sell supplements" is a quiet, honest close.
 
 SHOT 1: s01-tk-window
 BEAT: Trigger: she stands in the sunny window the viewer trusts; the frame shows the false belief
@@ -142,7 +142,7 @@ MUST KEEP: p4 face exactly as the master; deep-green linen blouse; hair as the m
 MUST NOT APPEAR: crossed arms; jewellery; readable text; a mug; sitting at a table
 TRANSITION: hard cut on "Sunny window"
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, standing beside a tall bright window in a calm home, warm morning sun falling across half of her face from frame left, one open hand gesturing toward the glass at chest height, a small knowing smile, looking into the camera. Interior with soft white walls, a plant out of focus behind her, sunlit window frame on the left third. Medium shot, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now standing beside a tall bright window in a calm home, warm morning sun falling across half of her face from frame left, one open hand gesturing toward the glass at chest height, a small knowing smile, looking into the camera. Interior with soft white walls, a plant out of focus behind her, sunlit window frame on the left third. Medium shot, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks to the camera with natural lip and jaw movement matched to the audio. On "Nope" a small headshake and a smile. The gesturing hand settles slowly; natural blinking; camera stationary.
 NEGATIVE PROMPT
@@ -214,7 +214,7 @@ SEED: 7105
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable labels; a window behind her
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, standing at a light stone kitchen counter, holding a white plate with one cooked salmon fillet and lemon slices toward the camera at waist height, one eyebrow slightly raised in a playful "really?" look. Background: soft-focus kitchen shelves with plain jars, warm daylight from frame right. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes with the salmon sharp enough to read. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now standing at a light stone kitchen counter, holding a white plate with one cooked salmon fillet and lemon slices toward the camera at waist height, one eyebrow slightly raised in a playful "really?" look. Background: soft-focus kitchen shelves with plain jars, warm daylight from frame right. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes with the salmon sharp enough to read. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "salmon?" she tilts the plate slightly toward camera; on "Nope" a small smile and the plate lowers. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -272,7 +272,7 @@ SEED: 7108
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable labels; a mug
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, seated at a wooden breakfast table, close-up from mid-chest, holding a plain unlabelled amber supplement bottle at shoulder height in her right hand, left hand open palm-up beside it as if offering a choice, curious expression, looking into the camera. Soft daylight from frame left, warm background out of focus. 85mm feel, shallow depth of field, focal point on her eyes, the bottle sharp. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now seated at a wooden breakfast table, close-up from mid-chest, holding a plain unlabelled amber supplement bottle at shoulder height in her right hand, left hand open palm-up beside it as if offering a choice, curious expression, looking into the camera. Soft daylight from frame left, warm background out of focus. 85mm feel, shallow depth of field, focal point on her eyes, the bottle sharp. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "empty stomach" the bottle hand lifts slightly, on "with a meal" the open hand lifts. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -341,7 +341,7 @@ SEED: 7112
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable text; a mug
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, standing close to the same sunny window as the opening but now on frame right, one knuckle lightly touching the glass at shoulder height, dry warm smile, looking back into the camera. Sunlight rims her hair, room in soft shade. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now standing close to the same sunny window as the opening but now on frame right, one knuckle lightly touching the glass at shoulder height, dry warm smile, looking back into the camera. Sunlight rims her hair, room in soft shade. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; one light tap on the glass on "sunny window?", then her hand lowers out of frame. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -405,7 +405,7 @@ SEED: 7116
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable text; medical equipment
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, sitting on the arm of a light sofa in a calm living room, holding a folded plain paper slip with no readable print in both hands at waist height, caring sincere expression, looking into the camera. Soft even daylight, cool neutral palette with green accents. Medium shot, eye level, 50mm feel, moderate depth of field, focal point on her eyes. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now sitting on the arm of a light sofa in a calm living room, holding a folded plain paper slip with no readable print in both hands at waist height, caring sincere expression, looking into the camera. Soft even daylight, cool neutral palette with green accents. Medium shot, eye level, 50mm feel, moderate depth of field, focal point on her eyes. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync, a small nod on "ask your clinician". Hands stay still on the paper. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -459,7 +459,7 @@ We never sell supplements.
 SHOT 20: s20-tk-score
 BEAT: Investment: she asks for the score and hands off to the brand
 TECHNIQUE: talking
-DURATION: 8
+DURATION: 9.9
 LINES: L10
 CHARACTER: zynava-p4-presenter
 VOICE: zynava-p4-vitd-voice
@@ -473,7 +473,7 @@ SEED: 7120
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable text; a phone screen with content
 IMAGE PROMPT
-The same woman as the reference image, identical face, hair and deep-green linen blouse, close-up against a warm softly lit wall, holding up three fingers at chest height (not near her face), playful encouraging smile, looking straight into the camera. Warm key light from front left, soft gold rim light. 85mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now framed in a close-up against a warm softly lit wall, holding up three fingers at chest height (not near her face), playful encouraging smile, looking straight into the camera. Warm key light from front left, soft gold rim light. 85mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "How many did you get?" the three fingers lift a little, then the hand lowers out of frame. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -507,8 +507,9 @@ EDIT
 25. s16-tk-test 0-1.4
 26. s15-still-bloodtest 0-2 zoom 1.00-1.06 text: A BLOOD TEST / CAN CHECK
 27. s17-still-clinic 0-2.1 zoom 1.06-1.00 text: TOO MUCH CAN HARM / ASK YOUR CLINICIAN
-28. s20-tk-score 0-2.1 text: COMMENT YOUR SCORE
+28. s20-tk-score 0-2.6 text: COMMENT YOUR SCORE
 29. s18-screen-zynava 0-2.9
-30. s19-gfx-endcard 0-3
+30. s20-tk-score 5.5-7.3 text: ZYNAVA.COM
+31. s19-gfx-endcard 0-2.6
 
 END STUDIO BLOCKS

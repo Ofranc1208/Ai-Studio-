@@ -55,6 +55,8 @@ export async function resolveRef(projectId: string, ref: AssetRef): Promise<Reso
 /** What the edit uses for a shot: the selected take for clips, else the start image. */
 export function shotMediaRef(shot: Shot): AssetRef | null {
   if (shot.technique === "talking" || shot.technique === "broll-i2v") return selectedTake(shot);
+  // Animated graphic cards come in as a video take; the start image is their poster frame.
+  if (shot.technique === "graphic" && selectedTake(shot)) return selectedTake(shot);
   return shot.startImage;
 }
 

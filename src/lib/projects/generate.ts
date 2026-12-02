@@ -108,8 +108,11 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
       );
   const at = new Date().toISOString();
   const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, sourceHash: keyframeSource(shot), at };
-  const next = { ...shot, candidates: [...shot.candidates, candidate], startImage: { kind: "scene" as const, id: scene.id, file: null, sha256: null, version: null, note: "" } };
-  return { dryRun: false as const, scene, project: await writeProject(replaceShot(p, next, at, `keyframe_generated ${shot.id} ${scene.id} v${scene.version}`)) };
+  // Re-read: a run takes minutes and other shots may have been edited meanwhile; only this shot changes.
+  const latest = await readProject(p.id);
+  const cur = findShot(latest, shot.id);
+  const next = { ...cur, candidates: [...cur.candidates, candidate], startImage: { kind: "scene" as const, id: scene.id, file: null, sha256: null, version: null, note: "" } };
+  return { dryRun: false as const, scene, project: await writeProject(replaceShot(latest, next, at, `keyframe_generated ${shot.id} ${scene.id} v${scene.version}`)) };
 }
 
 // ---------------------------------------------------------------- clips
