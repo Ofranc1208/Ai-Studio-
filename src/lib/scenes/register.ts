@@ -9,7 +9,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { readActor, actorDir } from "@/lib/actors/store";
 import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
 import { IMAGE_EXTENSIONS, readImageSize } from "@/lib/media/image";
-import { pendingApproval } from "@/lib/quality/approval";
+import { decide, pendingApproval } from "@/lib/quality/approval";
 import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
 import { assertSafeId } from "@/lib/storage/paths";
 import { CreateSceneFields, UpdateSceneFields, type CreateSceneInput, type Scene, type SceneGeneration } from "./schema";
@@ -94,6 +94,7 @@ export async function replaceSceneImage(
   const actorRef = await actorRefFor(scene.actorId, scene.kind);
   const written = await writeVersion(id, version, upload, generation);
   const prior = scene.approval.status === "approved" ? `; v${scene.version} approval invalidated` : "";
+  const fulfils = scene.pendingRegeneration ? `; fulfils regeneration request by ${scene.pendingRegeneration.by}` : "";
   return writeScene({
     ...scene,
     version,
@@ -102,7 +103,9 @@ export async function replaceSceneImage(
     experimental: opts.experimental ?? false,
     qc: { checks: {}, evidence: [] },
     approval: pendingApproval(),
-    history: [...scene.history, { at, event: "image_replaced", detail: `v${version} ${written.image.file}${prior}` }],
+    pendingRegeneration: null,
+    promotion: undefined,
+    history: [...scene.history, { at, event: "image_replaced", detail: `v${version} ${written.image.file}${prior}${fulfils}` }],
     updatedAt: at,
   });
 }
@@ -126,4 +129,23 @@ export async function updateScene(id: string, raw: unknown, at = new Date().toIS
   const patch = UpdateSceneFields.parse(raw);
   const scene = await readScene(id);
   return writeScene({ ...scene, ...patch, updatedAt: at });
+}
+
+/**
+ * Owner asks for one scene to be regenerated: the current version is rejected,
+ * and the next version slot is recorded. No GPU job is started; the new still
+ * arrives through replaceSceneImage. Other scenes are untouched.
+ */
+export async function requestSceneRegeneration(id: string, input: { by: string; notes?: string }, at = new Date().toISOString()): Promise<Scene> {
+  const scene = await readScene(id);
+  if (scene.pendingRegeneration) throw new StudioError("validation", `Scene ${id} already has a pending regeneration request for v${scene.pendingRegeneration.version}.`);
+  const notes = input.notes?.trim() ?? "";
+  const version = scene.version + 1;
+  return writeScene({
+    ...scene,
+    approval: decide({ decision: "reject", by: input.by, notes: notes || "regeneration requested", pins: {}, at }),
+    pendingRegeneration: { version, by: input.by, at, notes },
+    history: [...scene.history, { at, event: "regeneration_requested", detail: `v${version} slot${notes ? `: ${notes}` : ""}` }],
+    updatedAt: at,
+  });
 }

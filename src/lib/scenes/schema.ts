@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { ApprovalRecordSchema } from "@/lib/quality/approval";
+import { PromotionRecordSchema } from "@/lib/quality/promotion";
 import { CheckResult } from "@/lib/quality/schema";
 
 const ID = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -69,6 +70,10 @@ export const SceneSchema = z.object({
     evidence: z.array(z.string()).default([]),
   }),
   approval: ApprovalRecordSchema,
+  /** Owner asked for a new version; the slot is filled by the next image replacement (no GPU work is started here). */
+  pendingRegeneration: z.object({ version: z.number().int().positive(), by: z.string(), at: z.string(), notes: z.string().default("") }).nullable().optional(),
+  /** Provenance of an experimental -> production promotion (src/lib/scenes/promote.ts). */
+  promotion: PromotionRecordSchema.optional(),
   history: z.array(z.object({ at: z.string(), event: z.string(), detail: z.string().optional() })).default([]),
   createdAt: z.string(),
   updatedAt: z.string(),

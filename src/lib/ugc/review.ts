@@ -42,19 +42,24 @@ async function assertApprovable(clip: UgcClip): Promise<void> {
   if (changed.length) throw new StudioError("validation", `Cannot approve clip ${clip.id}: inputs changed since generation (${changed.join(", ")}). Regenerate it.`);
 }
 
-export async function reviewClip(id: string, input: ReviewInput): Promise<UgcClip> {
+/** Pure owner review of a clip record (throws if approval rules are not met). Shared by review and promotion. */
+export function withOwnerReview(clip: UgcClip, input: ReviewInput, now: string): UgcClip {
   if (!input.by.trim()) throw new StudioError("validation", "Reviewer name is required.");
-  const clip = await readUgcClip(id);
-  if (input.decision === "approve") await assertApprovable(clip);
-  const now = new Date().toISOString();
   const quality = applyReview(clip.quality, input, now);
   const approved = quality.production.status === "production_approved";
-  return writeUgcClip({
+  return {
     ...clip,
     quality,
     approval: { status: approved ? "approved" : "rejected", by: input.by, at: now, notes: input.notes },
     updatedAt: now,
-  });
+  };
+}
+
+export async function reviewClip(id: string, input: ReviewInput): Promise<UgcClip> {
+  if (!input.by.trim()) throw new StudioError("validation", "Reviewer name is required.");
+  const clip = await readUgcClip(id);
+  if (input.decision === "approve") await assertApprovable(clip);
+  return writeUgcClip(withOwnerReview(clip, input, new Date().toISOString()));
 }
 
 /** Never lose a finished render because the validator failed; record why instead. */

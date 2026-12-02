@@ -1,3 +1,4 @@
+import { PromotionRecordSchema } from "@/lib/quality/promotion";
 import { z } from "zod";
 import { QualitySchema, initialQuality } from "@/lib/quality/schema";
 
@@ -50,6 +51,8 @@ export const UgcClipSchema = z
     experimental: z.boolean().optional(),
     /** Input and output hashes at generation. Production approval holds only while they still match. */
     pins: z.record(z.string()).default({}),
+    /** Provenance of an experimental -> production promotion (src/lib/ugc/promote.ts). */
+    promotion: PromotionRecordSchema.optional(),
     job: z.object({
       status: z.enum(["queued", "running", "success", "error"]),
       detail: z.string().optional(),
