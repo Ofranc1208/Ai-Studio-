@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ActorSchema } from "./schema";
+import { ActorSchema, CreateActorInput } from "./schema";
 
 describe("ActorSchema", () => {
   it("parses a draft actor and does not default to approved", () => {
@@ -25,5 +25,13 @@ describe("ActorSchema", () => {
       productionHistory: [],
     });
     expect(actor.approval.status).toBe("pending_review");
+  });
+});
+
+describe("CreateActorInput", () => {
+  it("takes an optional presentation (subject, pronoun) and rejects unknown pronouns", () => {
+    expect(CreateActorInput.parse({ id: "a-1", displayName: "A", presentation: { subject: "presenter", pronoun: "Her" } }).presentation?.pronoun).toBe("Her");
+    expect(CreateActorInput.parse({ id: "a-1", displayName: "A" }).presentation).toBeUndefined();
+    expect(() => CreateActorInput.parse({ id: "a-1", displayName: "A", presentation: { subject: "p", pronoun: "She" } })).toThrow();
   });
 });

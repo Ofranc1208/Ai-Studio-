@@ -5,6 +5,7 @@ import { ActionButton, AttachForm, PlanEditor, ReviewerField, type AttachOptions
 import { GateStatus } from "@/components/review/gate-status";
 import { listActors } from "@/lib/actors/store";
 import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
+import { BROLL_RECIPES, resolveBrollRecipe } from "@/lib/projects/motion";
 import { resolveShotMedia } from "@/lib/projects/refs";
 import { listScenes } from "@/lib/scenes/store";
 import { listUgcClips } from "@/lib/ugc/store";
@@ -136,11 +137,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           const take = selectedTake(s);
           return (
             <div key={s.id} className="space-y-2 rounded-lg border border-ink-700 bg-ink-900 p-3 text-sm">
-              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · actor {s.refs.characterId ? <Link className="text-brass-400" href={`/actors/${s.refs.characterId}`}>{s.refs.characterId}</Link> : "—"} · voice {s.refs.voiceId ?? "—"} · recipe {s.recipe?.id ?? "—"} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
+              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · actor {s.refs.characterId ? <Link className="text-brass-400" href={`/actors/${s.refs.characterId}`}>{s.refs.characterId}</Link> : "—"} · voice {s.refs.voiceId ?? "—"} · recipe {s.recipe?.id ?? "—"}{s.technique === "broll-i2v" ? ` · motion ${resolveBrollRecipe(s.motionRecipeId)}` : ""} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
               <AttachForm endpoint={`${api}/shots/${s.id}/attach`} options={options} />
               <div className="flex flex-wrap gap-2">
                 {s.recipe ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry-run keyframe" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="Generate keyframe" /></> : null}
-                {s.technique === "talking" || s.technique === "broll-i2v" ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", dryRun: true }} label="Dry-run clip" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip" }} label="Generate clip" /></> : null}
+                {s.technique === "talking" ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", dryRun: true }} label="Dry-run clip" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip" }} label="Generate clip" /></> : null}
+                {s.technique === "broll-i2v" ? BROLL_RECIPES.map((r) => <Fragment key={r}><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", dryRun: true, recipeId: r }} label={`Dry-run ${r}`} /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", recipeId: r }} label={`Generate ${r}`} /></Fragment>) : null}
               </div>
               {s.candidates.length ? <p className="text-xs text-zinc-400">Keyframes: {s.candidates.map((c) => `${c.takeId} (v${c.version}${c.experimental ? ", experimental" : ""})`).join(", ")}</p> : null}
               {s.takes.length ? (

@@ -63,6 +63,8 @@ export const ShotSchema = z.object({
   startImage: AssetRefSchema.nullable().default(null),
   endImage: AssetRefSchema.nullable().default(null),
   audio: AssetRefSchema.nullable().default(null),
+  /** B-roll motion recipe for this shot (ltx-2.5-i2v | ltx-2.5-a2v-two-stage); null = project default (STUDIO_BROLL_RECIPE or built-in). */
+  motionRecipeId: z.string().nullable().default(null),
   /** Keyframe recipe and its per-shot inputs (e.g. seed, denoise, comp/mask files). */
   recipe: z.object({ id: z.string(), inputs: z.record(z.unknown()).default({}) }).nullable().default(null),
   candidates: z.array(TakeSchema).default([]),

@@ -59,4 +59,6 @@ export const CreateActorInput = z.object({
   displayName: z.string().min(1).max(80),
   appearance: z.string().default(""),
   personality: z.string().default(""),
+  /** How prompts refer to the actor; defaults to a neutral presenter. */
+  presentation: z.object({ subject: z.string().min(1).max(40), pronoun: z.enum(["His", "Her", "Their"]) }).optional(),
 });

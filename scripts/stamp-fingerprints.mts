@@ -1,7 +1,7 @@
 ﻿import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { computeWorkflowFingerprint } from "../src/lib/recipes/fingerprint";
-for (const id of ["ltx-2.5-a2v-two-stage", "ltx-2.5-talking-clip", "z-image-turbo-portrait", "z-image-turbo-facelock-inpaint"]) {
+for (const id of ["ltx-2.5-a2v-two-stage", "ltx-2.5-talking-clip", "z-image-turbo-portrait", "z-image-turbo-facelock-inpaint", "ltx-2.5-i2v"]) {
   const dir = path.join("recipes", id);
   const m = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8"));
   const w = JSON.parse(readFileSync(path.join(dir, "workflow.api.json"), "utf8"));

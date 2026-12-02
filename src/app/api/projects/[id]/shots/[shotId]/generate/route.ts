@@ -12,6 +12,7 @@ const Body = z.object({
   experimental: z.boolean().default(false),
   seed: z.number().int().nonnegative().max(2 ** 48).optional(),
   benchmarkId: z.string().optional(),
+  recipeId: z.string().optional(),
 });
 
 /** Generate (or dry-run) one shot's keyframe or clip through its recipe. One GPU job at a time. */

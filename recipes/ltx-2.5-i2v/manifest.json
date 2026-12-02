@@ -1,0 +1,97 @@
+{
+  "id": "ltx-2.5-i2v",
+  "version": "1.0.0",
+  "status": "active",
+  "title": "LTX-2.5 native image-to-video (ComfyUI template video_ltx2_5_i2v, two-stage distilled, local nodes)",
+  "description": "API-format port of ComfyUI's bundled template video_ltx2_5_i2v (Image to Video LTX-2.5, templates in ComfyUI 0.46.2). Stage 1 at base size (8 distilled steps, euler_ancestral, LTXVDualCFGGuider 1/1, first frame at strength 0.7), LTXVLatentUpsampler x2, first frame re-applied at strength 1, stage 2 refine (3 steps), joint audio-video latent decoded. Frame count is one PrimitiveInt shared by the video and audio latents. Installed models only (same files as the A2V recipe). Prompt enhancer (TextGenerateLTX2Prompt) removed: the prompt goes straight to the Gemma 4 encoder. The output carries the model's own generated soundtrack; the editor ignores clip audio.",
+  "fingerprint": "738cef18fc73bee5ca2612a71ab6342e8c615520ba8d1ac765510a9ccebfbb31",
+  "requiredNodes": [
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "CreateVideo",
+    "EmptyLTXVLatentVideo",
+    "ImageScale",
+    "KSamplerSelect",
+    "LTXVAudioVAEDecode",
+    "LTXVConcatAVLatent",
+    "LTXVConditioning",
+    "LTXVDualCFGGuider",
+    "LTXVEmptyLatentAudio",
+    "LTXVImgToVideoInplace",
+    "LTXVLatentUpsampler",
+    "LTXVPreprocess",
+    "LTXVSeparateAVLatent",
+    "LatentUpscaleModelLoader",
+    "LoadImage",
+    "ManualSigmas",
+    "PrimitiveInt",
+    "RandomNoise",
+    "SamplerCustomAdvanced",
+    "SaveVideo",
+    "UNETLoader",
+    "VAEDecodeTiled",
+    "VAELoader"
+  ],
+  "requiredModels": [
+    "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+    "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+    "vae/ltx-2.5-video-vae-bf16.safetensors",
+    "vae/ltx-2.5-audio-vae-bf16.safetensors",
+    "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
+  ],
+  "modelIds": [
+    "ltx-2.5-a2v"
+  ],
+  "outputNode": "26",
+  "targets": {
+    "image": {
+      "node": "1",
+      "input": "image"
+    },
+    "prompt": {
+      "node": "9",
+      "input": "text"
+    },
+    "negative": {
+      "node": "10",
+      "input": "text"
+    },
+    "width": {
+      "node": "12",
+      "input": "width"
+    },
+    "height": {
+      "node": "12",
+      "input": "height"
+    },
+    "length": {
+      "node": "50",
+      "input": "value"
+    },
+    "seed": {
+      "node": "21",
+      "input": "noise_seed"
+    },
+    "seedRefine": {
+      "node": "39",
+      "input": "noise_seed"
+    },
+    "filenamePrefix": {
+      "node": "26",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "primary": [
+      "ComfyUI bundled template video_ltx2_5_i2v (GET /templates/video_ltx2_5_i2v.json on the local server)"
+    ],
+    "localAdaptations": [
+      "9:16 base 544x960 -> 1088x1920 (template default is 640x360 landscape)",
+      "ImageScale lanczos 864x1536 replaces ResizeImageMaskNode (same as the A2V recipe)",
+      "length from one PrimitiveInt: frames = 1 + floor(fps*duration/8)*8",
+      "prompt enhancer removed",
+      "template negative prompt kept (no effect at cfg 1)"
+    ]
+  },
+  "fingerprintVersion": 2
+}

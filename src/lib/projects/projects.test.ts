@@ -65,11 +65,30 @@ describe("shot generation (dry run, no GPU)", () => {
     await seedScene("plate", "a1");
     await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 4, technique: "broll-i2v", motionPrompt: "slow push", startImage: { kind: "scene", id: "plate" } }] }));
     await expect(generateShot("demo", "s1", { step: "clip", dryRun: true })).rejects.toThrow(/refused: unapproved inputs/);
-    const r = (await generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, seed: 7 })) as { graph: Graph; expected: { frames: number }; experimental: boolean };
+    const r = (await generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, seed: 7, recipeId: "ltx-2.5-a2v-two-stage" })) as { graph: Graph; expected: { frames: number }; experimental: boolean };
     expect(r.experimental).toBe(true);
     expect(r.expected.frames).toBe(97);
     expect(r.graph["2"]!.inputs.audio).toBe("dry-run/silence.wav");
     expect(r.graph["9"]!.inputs.text).toBe("slow push");
+  });
+
+  it("b-roll recipe choice: native I2V has no audio input, one frame count feeds video and audio latents; unknown ids are refused", async () => {
+    await seedActor("a1", { approve: true });
+    await seedScene("plate", "a1");
+    await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 4, technique: "broll-i2v", motionPrompt: "no hands, still plate", startImage: { kind: "scene", id: "plate" } }, { id: "s2", order: 2, durationS: 4, technique: "broll-i2v", motionRecipeId: "ltx-2.5-i2v", startImage: { kind: "scene", id: "plate" } }] }));
+    const r = (await generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, seed: 7, recipeId: "ltx-2.5-i2v" })) as { recipe: { id: string }; graph: Graph; expected: { frames: number; width: number } };
+    expect(r.recipe.id).toBe("ltx-2.5-i2v");
+    expect(Object.values(r.graph).some((n) => n.class_type === "LoadAudio")).toBe(false);
+    expect(r.graph["50"]!.inputs.value).toBe(97);
+    expect(r.graph["12"]!.inputs).toMatchObject({ width: 544, height: 960, length: ["50", 0] });
+    expect(r.graph["14"]!.inputs.frames_number).toEqual(["50", 0]);
+    expect(r.graph["9"]!.inputs.text).toBe("no hands, still plate");
+    expect(r.graph["21"]!.inputs.noise_seed).toBe(7);
+    expect(r.graph["39"]!.inputs.noise_seed).toBe(7);
+    expect(r.expected).toMatchObject({ frames: 97, width: 1088 });
+    const viaShot = (await generateShot("demo", "s2", { step: "clip", dryRun: true, experimental: true })) as { recipe: { id: string } };
+    expect(viaShot.recipe.id).toBe("ltx-2.5-i2v");
+    await expect(generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, recipeId: "nope" })).rejects.toThrow(/Unknown B-roll recipe/);
   });
 
   it("talking clip: delegates to the talking-clip planner with the shot's scene and voice take", async () => {

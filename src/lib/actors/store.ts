@@ -63,6 +63,7 @@ export async function createActor(input: {
   displayName: string;
   appearance: string;
   personality: string;
+  presentation?: { subject: string; pronoun: "His" | "Her" | "Their" };
 }): Promise<Actor> {
   const id = assertSafeId(input.id);
   const ready = await ensureActorsRoot();
@@ -82,7 +83,7 @@ export async function createActor(input: {
     displayName: input.displayName,
     appearance: input.appearance,
     personality: input.personality,
-    presentation: { subject: "presenter", pronoun: "Their" },
+    presentation: input.presentation ?? { subject: "presenter", pronoun: "Their" },
     references: {
       masterPortrait: null,
       front: null,

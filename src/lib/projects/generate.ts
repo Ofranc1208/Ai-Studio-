@@ -14,7 +14,6 @@ import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
-import { getLipSyncEngine } from "@/lib/lipsync/engine";
 import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
 import { enforceGate } from "@/lib/quality/approval";
@@ -28,12 +27,13 @@ import { generateTalkingClip } from "@/lib/ugc/generate";
 import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
+import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
 
-export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string };
+export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string };
 
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
@@ -143,16 +143,14 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   const start = await resolveRef(p.id, shot.startImage);
   if (!start.isImage) throw new StudioError("validation", `B-roll shot ${shot.id}: start image is not an image.`);
   const gate = enforceGate(`B-roll clip for shot ${shot.id}`, start.checks, { experimental: req.experimental });
-  const engine = getLipSyncEngine();
-  assertLicensed(engine.modelId);
-  const { manifest, workflow } = loadActiveRecipe(engine.recipeId);
+  const recipeId = resolveBrollRecipe(req.recipeId, shot.motionRecipeId);
+  const { manifest, workflow } = loadActiveRecipe(recipeId);
   const takeId = nextTakeId(shot, "take");
   const tag = `${p.id}-${shot.id}-${takeId}-${Date.now().toString(36)}`;
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
   const seed = req.seed ?? randomSeed();
-  const audio = silentWav(shot.durationS);
   const plan = (refs: { imageRef: string; audioRef: string }) =>
-    engine.plan({ jobTag: tag, ...refs, audioDurationS: shot.durationS, prompt: shot.motionPrompt, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
+    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: shot.motionPrompt, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
   if (req.dryRun) {
     const pl = plan({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
     return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, expected: pl.expected, graph: patchWorkflow(workflow, manifest, pl.values) };
@@ -160,8 +158,9 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
   const image = await uploadUnique(await readFile(start.path), uniqueUploadName(tag, "start", path.extname(start.path)), UPLOAD_SUBFOLDER, mimeOf(start.path));
-  const wav = await uploadUnique(audio, uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav");
-  const pl = plan({ imageRef: image.ref, audioRef: wav.ref });
+  const silent = plan({ imageRef: "", audioRef: "" }).needsSilentAudio;
+  const wav = silent ? await uploadUnique(silentWav(shot.durationS), uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav") : null;
+  const pl = plan({ imageRef: image.ref, audioRef: wav?.ref ?? "" });
   const patched = patchWorkflow(workflow, manifest, pl.values);
   const run = await runWorkflow(patched, { label: `b-roll ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
   const file = `shots/${shot.id}/${takeId}.mp4`;
