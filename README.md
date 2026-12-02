@@ -39,8 +39,9 @@ Home (`/`) lists projects. Libraries (actors, voices, images, talking clips) sit
 
 | What | Where |
 |---|---|
-| This workspace (source, docs, recipes, `.git`) | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` |
-| `node_modules`, `.next`, and the Qwen3-TTS runtime | `%LOCALAPPDATA%\AI-Production-Studio\` (junctioned into this folder so OneDrive does not sync 8 GB+ of dependencies) |
+| This workspace (open this in Cursor) | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` — a folder junction |
+| Real files (source, `.git`, `node_modules`, `.next`, TTS runtime) | `%LOCALAPPDATA%\AI-Production-Studio\` |
+| Older path, also a junction to the same files | `C:\Projects\AI-Production-Studio` |
 | Permanent library | `D:\AI-Movie-Studio` |
 | Actors, voices, products, brands, projects, approved assets | `D:\AI-Movie-Studio\_library\` |
 | History exports and snapshots | `D:\AI-Movie-Studio\03_Workflows\`, `D:\AI-Movie-Studio\_snapshots\` |
@@ -48,7 +49,7 @@ Home (`/`) lists projects. Libraries (actors, voices, images, talking clips) sit
 
 Configurable roots: [docs/05-engineering/PATHS.md](docs/05-engineering/PATHS.md). Defaults are in `src/lib/storage/roots.ts`.
 
-**OneDrive:** this folder is inside the Desktop sync root. Only source and docs should sync. Do not replace the `node_modules`, `.next`, or `runtimes` junctions with real folders, and do not “always keep on this device” those junction targets.
+**OneDrive:** the folder you see under Desktop\Projects is a junction to LocalAppData, so the real tree (including `node_modules`) is not inside the OneDrive sync root. Next.js 16 Turbopack cannot resolve `next` if only `node_modules` is junctioned out of the project, which is why the whole repo lives off OneDrive. Do not replace the Desktop or `C:\Projects` junctions with a real copy. If Explorer shows the desktop folder as empty, open `%LOCALAPPDATA%\AI-Production-Studio` instead and tell us — OneDrive sometimes hides junctions.
 
 ## Terms
 
@@ -65,7 +66,7 @@ Configurable roots: [docs/05-engineering/PATHS.md](docs/05-engineering/PATHS.md)
 ```
 src/           Next.js App Router application (127.0.0.1 only)
 recipes/       validated ComfyUI API workflows + manifests
-runtimes/      junction → isolated Qwen3-TTS runtime (not synced)
+runtimes/      isolated Qwen3-TTS runtime (gitignored)
 docs/          engineering handbook (start at INDEX.md)
 scripts/       desktop launcher and helpers
 ```

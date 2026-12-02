@@ -24,8 +24,8 @@ One independent, local-first AI Production Studio for Zynava, Biznuvita and Smar
 
 | Role | Path |
 |---|---|
-| Workspace (source, docs, recipes, `.git`) | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`) |
-| `node_modules`, `.next`, Qwen3-TTS runtime | `%LOCALAPPDATA%\AI-Production-Studio\` (junctioned into the workspace so OneDrive does not sync them) |
+| Workspace (open in Cursor; this is a junction) | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`) |
+| Real files (source, deps, TTS runtime) | `%LOCALAPPDATA%\AI-Production-Studio\` (Desktop and `C:\Projects\AI-Production-Studio` both junction here) |
 | Permanent library | `D:\AI-Movie-Studio` (`STUDIO_LIBRARY_ROOT`) |
 | App-managed actors, voices, products, brands, projects, approved assets | `D:\AI-Movie-Studio\_library\...` |
 | Incremental ComfyUI history | `D:\AI-Movie-Studio\03_Workflows\history_live` |
@@ -37,7 +37,7 @@ Details: [docs/05-engineering/PATHS.md](docs/05-engineering/PATHS.md). Configura
 ## Operating rules
 
 - Work only on the local Windows machine. Bind the app and ComfyUI to `127.0.0.1`.
-- Permanent files go on D:. Code stays in this workspace. Heavy, regenerable folders (`node_modules`, `.next`, the TTS runtime) stay in LocalAppData, not in OneDrive. Temporary ComfyUI renders stay on C: until a promote copy is written to D:.
+- Permanent files go on D:. Code stays in this workspace. The real tree lives in LocalAppData, not in the OneDrive sync root. Desktop\Projects and `C:\Projects\AI-Production-Studio` are junctions to that folder. Temporary ComfyUI renders stay on C: until a promote copy is written to D:.
 - Never move, rename, overwrite or delete anything under `D:\AI-Movie-Studio` except by creating new files or promoting copies.
 - Do not change ComfyUI's Python environment. Voice runtime stays in the isolated TTS folder, not ComfyUI's venv.
 - Ask the owner before: additional large models, custom nodes, destructive changes, paid services, public exposure, or architecture changes beyond the approved direction.

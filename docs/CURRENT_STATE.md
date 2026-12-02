@@ -2,7 +2,7 @@
 
 Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMonth is a read-only reference, the Studio is the one app — [decision](10-recalibration/MARKETMONTH_DECISION.md)).
 
-**Workspace (2026-12-02, t74u):** `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`. Heavy folders (`node_modules`, `.next`, Qwen3-TTS runtime) live under `%LOCALAPPDATA%\AI-Production-Studio\` and are junctioned in, so OneDrive does not sync them. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
+**Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
 ## Current checkpoint and next action
 

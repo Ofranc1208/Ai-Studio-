@@ -7,7 +7,7 @@ alwaysApply: true
 
 Local-first Next.js app at `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` is the generation engine; recipes live in `recipes/`.
 
-Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`). Permanent assets: `D:\AI-Movie-Studio` (`STUDIO_LIBRARY_ROOT`). `node_modules`, `.next`, and the Qwen3-TTS runtime are junctioned from `%LOCALAPPDATA%\AI-Production-Studio\` so OneDrive does not sync them.
+Workspace (open this): `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`) — a junction to `%LOCALAPPDATA%\AI-Production-Studio\`, where the real files live. `C:\Projects\AI-Production-Studio` is another junction to the same folder. Permanent assets: `D:\AI-Movie-Studio` (`STUDIO_LIBRARY_ROOT`).
 
 One `project.json` per production (`D:\AI-Movie-Studio\_library\projects\<id>\`, schema `studio.project.v1`). The guided UI is Story → Storyboard → Shot review → Production → Render. Reuse existing pages and APIs; do not rebuild the backend for UI work. `/productions` and `/lab` are legacy (data kept).
 
