@@ -54,7 +54,7 @@ export async function clipPromotionChecks(clip: UgcClip): Promise<{ checks: Gate
   ];
   checks.push({
     label: "stored workflow",
-    ok: Boolean(repro.workflowFile) && (await exists(path.join(ugcDir(clip.id), repro.workflowFile ?? "workflow.api.json"))),
+    ok: Boolean(repro.workflowFile) && (await exists(path.join(/*turbopackIgnore: true*/ ugcDir(clip.id), repro.workflowFile ?? "workflow.api.json"))),
     reason: "workflow.api.json missing",
   });
 
