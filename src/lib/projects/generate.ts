@@ -140,8 +140,11 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
   const clip = await generateTalkingClip(input);
   const at = new Date().toISOString();
   const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, sourceHash: clipSource(shot, startSha, audioSha), at };
-  const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? take.takeId };
-  return { dryRun: false as const, clip, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${clip.id}`)) };
+  // Re-read: the GPU run takes minutes and other shots or the edit may have changed meanwhile.
+  const latest = await readProject(p.id);
+  const cur = findShot(latest, shot.id);
+  const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? take.takeId };
+  return { dryRun: false as const, clip, project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${clip.id}`)) };
 }
 
 async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
@@ -175,6 +178,8 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
   const at = new Date().toISOString();
   const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, sourceHash: clipSource(shot, start.sha256, null), at };
-  const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? takeId };
-  return { dryRun: false as const, take, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${takeId}`)) };
+  const latest = await readProject(p.id);
+  const cur = findShot(latest, shot.id);
+  const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? takeId };
+  return { dryRun: false as const, take, project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${takeId}`)) };
 }
