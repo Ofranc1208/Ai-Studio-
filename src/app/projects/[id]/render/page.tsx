@@ -50,7 +50,7 @@ export default async function RenderPage({ params, searchParams }: { params: Pro
                   ))}
                 </div>
                 <div className="relative h-6 rounded-lg bg-ink-950">
-                  {dialogue.map((d) => <span key={d.id} title={`dialogue ${d.id} · ${d.dur}s`} className="absolute top-1 flex h-4 items-center overflow-hidden rounded bg-brass-500/30 px-1 text-[9px] text-brass-200 ring-1 ring-brass-500/50" style={{ left: pct(d.start), width: pct(Math.min(d.dur, total - d.start)) }}>♪ {d.id}</span>)}
+                  {dialogue.map((d) => <span key={d.id} title={`dialogue ${d.id} · ${d.dur}s`} className="absolute top-1 flex h-4 items-center overflow-hidden whitespace-nowrap rounded bg-brass-500/30 px-1 text-[9px] text-brass-200 ring-1 ring-inset ring-brass-500/50" style={{ left: pct(d.start), width: pct(Math.min(d.dur, total - d.start)) }}>♪ {d.id}</span>)}
                 </div>
                 <p className="text-[11px] text-zinc-500">Top: picture cuts (click to open the shot). Bottom: dialogue, placed at each talking shot&apos;s first cut so lip sync holds while B-roll covers it.</p>
               </div>

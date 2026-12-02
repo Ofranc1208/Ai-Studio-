@@ -18,6 +18,8 @@ RECIPE: qwen-image-edit-2511-reference
 REFERENCE: refs/p4.png
 IMAGE PROMPT
 The woman in image 1.
+MOTION PROMPT
+She speaks.
 
 SHOT 2: s02-broll
 TECHNIQUE: broll-i2v
@@ -25,6 +27,8 @@ DURATION: 2
 RECIPE: z-image-turbo-portrait
 IMAGE PROMPT
 A window.
+MOTION PROMPT
+Curtain moves.
 
 SHOT 3: s03-still
 TECHNIQUE: still-motion

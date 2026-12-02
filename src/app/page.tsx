@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Chip, Empty, fmtET } from "@/components/ui";
+import { Empty, fmtET } from "@/components/ui";
 import { inspectHealth } from "@/lib/health/inspect";
 import { formatBytes } from "@/lib/format";
 import { projectProgress, STEP_LABELS, type ProjectProgress } from "@/lib/projects/progress";
@@ -71,7 +71,7 @@ function ProjectCard({ p, g }: { p: Project; g: ProjectProgress | null }) {
         {g?.thumb ? <img src={g.thumb} alt="" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-zinc-600">No images yet</div>}
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950 to-transparent" />
         <div className="absolute left-3 top-3 flex gap-1.5">
-          {last ? <Chip tone={last.preview ? "info" : "ok"}>render v{last.version}{last.preview ? " · preview" : ""}</Chip> : null}
+          {last ? <span className={`rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-medium backdrop-blur ${last.preview ? "text-sky-200" : "text-emerald-200"}`}>▶ render v{last.version}{last.preview ? " · preview" : " · final"}</span> : null}
         </div>
         <p className="absolute bottom-3 left-3 right-3 text-xs text-zinc-300">{p.shots.length} shots · {p.format.durationS}s · {p.format.width}×{p.format.height}</p>
       </div>
