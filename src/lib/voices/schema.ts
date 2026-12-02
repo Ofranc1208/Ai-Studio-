@@ -1,18 +1,29 @@
 import { z } from "zod";
+import { ApprovalRecordSchema } from "@/lib/quality/approval";
 
-export const VoiceApprovalSchema = z.object({
-  status: z.enum(["draft", "pending_review", "approved", "rejected"]),
-  by: z.string().nullable(),
-  at: z.string().nullable(),
-});
+/** Profile approval = voice identity (pins engine + characteristics). Take approval = the dialogue line. */
+export const VoiceApprovalSchema = ApprovalRecordSchema;
 
 export const VoiceCharacteristicsSchema = z.object({
+  /** Engine speaker id, or the provider's voice name for import-only profiles. */
   speaker: z.string().min(1),
   language: z.string().min(1),
   instruct: z.string().default(""),
   /** Fixed sampling seed so takes are reproducible. */
   seed: z.number().int().nonnegative().optional(),
 });
+
+/** Where a take came from: a registered local engine or an imported external WAV. */
+export const TakeSourceSchema = z.object({
+  kind: z.enum(["engine", "import"]),
+  provider: z.string().min(1),
+  model: z.string().optional(),
+  voice: z.string().optional(),
+  license: z.string().min(1),
+  usageRights: z.string().optional(),
+  originalName: z.string().optional(),
+});
+export type TakeSource = z.infer<typeof TakeSourceSchema>;
 
 export const VoiceSampleSchema = z.object({
   file: z.string(),
@@ -23,17 +34,23 @@ export const VoiceSampleSchema = z.object({
   sha256: z.string().optional(),
   durationS: z.number().optional(),
   sampleRate: z.number().optional(),
+  source: TakeSourceSchema.optional(),
+  /** Dialogue-audio approval; pins the take's sha256. Missing = pending (legacy takes). */
+  approval: ApprovalRecordSchema.optional(),
 });
+export type VoiceSample = z.infer<typeof VoiceSampleSchema>;
 
 export const VoiceProfileSchema = z.object({
   schema: z.literal("studio.voice.v1"),
   id: z.string(),
   displayName: z.string().min(1),
   actorId: z.string().nullable(),
+  /** Registered engine (src/lib/voices/engine.ts) or the import-only provider record. */
   engine: z.object({
-    id: z.literal("qwen3-tts-0.6b-customvoice"),
+    id: z.string().min(1),
     model: z.string(),
-    license: z.literal("Apache-2.0"),
+    license: z.string().min(1),
+    provider: z.string().optional(),
   }),
   characteristics: VoiceCharacteristicsSchema,
   samples: z.array(VoiceSampleSchema),
@@ -45,5 +62,4 @@ export const VoiceProfileSchema = z.object({
 export type VoiceProfile = z.infer<typeof VoiceProfileSchema>;
 
 /** @deprecated import QWEN3_SPEAKERS from ./qwen3-engine. */
-export { QWEN3_SPEAKERS as CUSTOM_VOICE_SPEAKERS, QWEN3_TTS_MODEL as TTS_MODEL_ID } from "./qwen3-engine";
-
+export { QWEN3_SPEAKERS as CUSTOM_VOICE_SPEAKERS, QWEN3_TTS_MODEL as TTS_MODEL_ID } from "./qwen3-speakers";

@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { readUgcClip } from "@/lib/ugc/store";
-import { StudioError } from "@/lib/comfy/errors";
+import { clipApprovalCheck, currentClipPins } from "@/lib/ugc/gate";
+import { errorResponse } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
 
+/** Clip plus its effective production gate (approved and unchanged, or why not). */
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
     const clip = await readUgcClip(id);
-    return NextResponse.json({ clip });
+    const gate = await currentClipPins(clip)
+      .then((pins) => clipApprovalCheck(clip, pins))
+      .catch((e: unknown) => ({ label: `clip ${clip.id}`, ok: false, reason: e instanceof Error ? e.message : String(e) }));
+    return NextResponse.json({ clip, gate });
   } catch (error) {
-    const message = error instanceof StudioError || error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: message }, { status: 404 });
+    return errorResponse(error, 404);
   }
 }

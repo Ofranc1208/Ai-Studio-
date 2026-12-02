@@ -5,7 +5,8 @@ import { assertSafeId, resolveUnder, voicesRoot } from "@/lib/storage/paths";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { StudioError } from "@/lib/comfy/errors";
 import { readActor, writeActor } from "@/lib/actors/store";
-import { assertSpeaker } from "./engine";
+import { pendingApproval } from "@/lib/quality/approval";
+import { assertSpeaker, getVoiceEngine, IMPORT_ENGINE_ID } from "./engine";
 import { QWEN3_TTS } from "./qwen3-engine";
 
 export function voiceDir(id: string): string {
@@ -59,7 +60,7 @@ export async function writeVoice(voice: VoiceProfile): Promise<VoiceProfile> {
   return parsed;
 }
 
-export async function createVoice(input: {
+export type CreateVoiceInput = {
   id: string;
   displayName: string;
   actorId?: string | null;
@@ -67,9 +68,28 @@ export async function createVoice(input: {
   language: string;
   instruct?: string;
   seed?: number;
-}): Promise<VoiceProfile> {
+  /** Registered engine id (default: the local Qwen3-TTS engine) or IMPORT_ENGINE_ID. */
+  engineId?: string;
+  /** Required for import-only profiles: who rendered the audio, which model, under what licence. */
+  external?: { provider: string; model: string; license: string };
+};
+
+function engineRecord(input: CreateVoiceInput): { engine: VoiceProfile["engine"]; speaker: string } {
+  const engineId = input.engineId ?? QWEN3_TTS.id;
+  if (engineId === IMPORT_ENGINE_ID) {
+    const ext = input.external;
+    if (!ext?.provider.trim() || !ext.license.trim()) {
+      throw new StudioError("validation", "Import-only voices need the external provider and licence.");
+    }
+    return { engine: { id: IMPORT_ENGINE_ID, provider: ext.provider, model: ext.model, license: ext.license }, speaker: input.speaker.trim() };
+  }
+  const engine = getVoiceEngine(engineId);
+  return { engine: { id: engine.id, model: engine.model, license: engine.license }, speaker: assertSpeaker(engine, input.speaker) };
+}
+
+export async function createVoice(input: CreateVoiceInput): Promise<VoiceProfile> {
   const id = assertSafeId(input.id);
-  const speaker = assertSpeaker(QWEN3_TTS, input.speaker);
+  const { engine, speaker } = engineRecord(input);
   const ready = await ensureVoicesRoot();
   if (!ready.ok) throw new StudioError("unknown", `Voice library is unavailable: ${ready.error}`);
   try {
@@ -85,11 +105,7 @@ export async function createVoice(input: {
     id,
     displayName: input.displayName,
     actorId,
-    engine: {
-      id: "qwen3-tts-0.6b-customvoice",
-      model: QWEN3_TTS.model,
-      license: "Apache-2.0",
-    },
+    engine,
     characteristics: {
       speaker,
       language: input.language,
@@ -99,7 +115,7 @@ export async function createVoice(input: {
     samples: [],
     createdAt: now,
     updatedAt: now,
-    approval: { status: "draft", by: null, at: null },
+    approval: { ...pendingApproval(), status: "draft" },
   };
   await writeVoice(voice);
   if (actorId) await linkVoiceToActor(actorId, id);

@@ -41,12 +41,25 @@ export const UgcClipSchema = z
     /** Everything needed to reproduce the run (inputs, hashes, uploads, Comfy output). */
     repro: z.record(z.unknown()).default({}),
     sourcePending: z.object({ portrait: z.boolean(), voice: z.boolean() }),
+    /** Scene image that conditioned the clip (null = the actor's master portrait). */
+    sceneId: z.string().nullable().default(null),
+    /**
+     * Produced from unapproved inputs; can never be production-approved.
+     * Legacy clips (no flag) are experimental if any source was pending.
+     */
+    experimental: z.boolean().optional(),
+    /** Input and output hashes at generation. Production approval holds only while they still match. */
+    pins: z.record(z.string()).default({}),
     job: z.object({
       status: z.enum(["queued", "running", "success", "error"]),
       detail: z.string().optional(),
     }),
   })
-  .transform((clip) => ({ ...clip, schema: "studio.ugc-clip.v2" as const }));
+  .transform((clip) => ({
+    ...clip,
+    schema: "studio.ugc-clip.v2" as const,
+    experimental: clip.experimental ?? (clip.sourcePending.portrait || clip.sourcePending.voice),
+  }));
 
 export type UgcClip = z.output<typeof UgcClipSchema>;
 
@@ -54,8 +67,15 @@ export const CreateUgcClipInput = z.object({
   id: ID.optional(),
   displayName: z.string().min(1).max(120).optional(),
   actorId: ID,
-  voiceId: ID,
-  takeFile: z.string().min(1).max(200),
+  /** Approved scene still to animate; defaults to the actor's master portrait. */
+  sceneId: ID.optional(),
+  /** Voice and take; default to the scene's dialogue audio reference. */
+  voiceId: ID.optional(),
+  takeFile: z.string().min(1).max(200).optional(),
+  /** Allow unapproved inputs. The clip is stamped experimental and can never be approved. */
+  experimental: z.boolean().default(false),
+  /** Versioned benchmark (recipes/<recipe>/benchmarks/<id>) supplying default seed/negative. */
+  benchmarkId: z.string().optional(),
   engineId: z.string().optional(),
   prompt: z.string().max(2000).optional(),
   negative: z.string().max(2000).optional(),

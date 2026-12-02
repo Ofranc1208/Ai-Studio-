@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { readActor, writeActor } from "@/lib/actors/store";
 import { z } from "zod";
+import { readActor, writeActor } from "@/lib/actors/store";
+import { reviewActorReference } from "@/lib/actors/approval";
+import { errorResponse } from "@/lib/http/responses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,23 +17,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     const { id } = await context.params;
     const body = Body.parse(await request.json());
-    const actor = await readActor(id);
-    if (actor.approval.status !== "pending_review") {
-      return NextResponse.json(
-        { error: "Only pending_review actors can be approved or rejected." },
-        { status: 400 },
-      );
-    }
-    const now = new Date().toISOString();
-    actor.approval = { status: body.decision, by: body.by, at: now, notes: body.notes };
-    actor.updatedAt = now;
-    actor.productionHistory.push({ at: now, event: body.decision, detail: body.notes });
-    const saved = await writeActor(actor);
-    return NextResponse.json({ actor: saved });
+    const actor = await reviewActorReference(await readActor(id), body);
+    return NextResponse.json({ actor: await writeActor(actor) });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : String(error) },
-      { status: 400 },
-    );
+    return errorResponse(error, 400);
   }
 }

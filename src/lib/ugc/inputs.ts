@@ -1,19 +1,25 @@
-/** Resolve and validate the source assets for a talking clip (actor portrait + voice take). */
-import { access, readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
+/** Resolve and validate the source assets for a talking clip (conditioning still + dialogue take). */
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { actorDir, readActor } from "@/lib/actors/store";
 import type { Actor } from "@/lib/actors/schema";
+import { sha256 } from "@/lib/media/hash";
 import { readWavInfo, type WavInfo } from "@/lib/media/wav";
+import type { Scene } from "@/lib/scenes/schema";
+import { readScene, sceneFile } from "@/lib/scenes/store";
+import { findTake } from "@/lib/voices/approval";
 import { readVoice, voiceDir } from "@/lib/voices/store";
-import type { VoiceProfile } from "@/lib/voices/schema";
+import type { VoiceProfile, VoiceSample } from "@/lib/voices/schema";
 
 export type TalkingInputs = {
   actor: Actor;
+  scene: Scene | null;
   voice: VoiceProfile;
+  take: VoiceSample;
   takeFile: string;
   takeText: string;
+  /** Conditioning still: the scene image, or the actor's master portrait. */
   portraitName: string;
   portraitPath: string;
   portrait: Buffer;
@@ -23,40 +29,55 @@ export type TalkingInputs = {
   sha256: { portrait: string; audio: string };
 };
 
-const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+export type TalkingRequest = { actorId: string; sceneId?: string; voiceId?: string; takeFile?: string };
 
-export async function resolveTalkingInputs(actorId: string, voiceId: string, takeFileRaw: string): Promise<TalkingInputs> {
-  const actor = await readActor(actorId);
-  const voice = await readVoice(voiceId);
-  const portraitName = actor.references.masterPortrait;
-  if (!portraitName) throw new StudioError("validation", "This actor has no portrait still to drive the clip.");
-  const takeFile = path.basename(takeFileRaw);
-  const sample = voice.samples.find((s) => s.file === takeFile);
-  if (!sample) throw new StudioError("validation", `Take "${takeFile}" is not on voice profile ${voice.id}.`);
-
-  const portraitPath = path.join(actorDir(actor.id), portraitName);
-  const audioPath = path.join(voiceDir(voice.id), takeFile);
+async function readOrFail(p: string, what: string): Promise<Buffer> {
   try {
-    await access(portraitPath);
-    await access(audioPath);
+    return await readFile(p);
   } catch {
-    throw new StudioError("validation", "Portrait or voice take file is missing on disk.");
+    throw new StudioError("validation", `${what} file is missing on disk.`);
   }
-  const portrait = await readFile(portraitPath);
-  const audio = await readFile(audioPath);
+}
+
+export async function resolveTalkingInputs(req: TalkingRequest): Promise<TalkingInputs> {
+  const actor = await readActor(req.actorId);
+  const scene = req.sceneId ? await readScene(req.sceneId) : null;
+  if (scene && scene.actorId !== actor.id) throw new StudioError("validation", `Scene ${scene.id} belongs to ${scene.actorId ?? "no actor"}, not ${actor.id}.`);
+
+  const voiceId = req.voiceId ?? scene?.dialogue?.voiceId ?? undefined;
+  const takeRaw = req.takeFile ?? scene?.dialogue?.takeFile ?? undefined;
+  if (!voiceId || !takeRaw) throw new StudioError("validation", "A voice and take are required (directly or via the scene's dialogue audio).");
+  const voice = await readVoice(voiceId);
+  const take = findTake(voice, takeRaw);
+
+  let portraitName: string;
+  let portraitPath: string;
+  if (scene) {
+    portraitName = scene.image.file;
+    portraitPath = sceneFile(scene.id, portraitName);
+  } else {
+    if (!actor.references.masterPortrait) throw new StudioError("validation", "This actor has no portrait still to drive the clip.");
+    portraitName = actor.references.masterPortrait;
+    portraitPath = path.join(actorDir(actor.id), portraitName);
+  }
+  const audioPath = path.join(voiceDir(voice.id), take.file);
+  const portrait = await readOrFail(portraitPath, "Conditioning image");
+  const audio = await readOrFail(audioPath, "Voice take");
   const wav = readWavInfo(audio);
   if (!wav) throw new StudioError("validation", "The selected take is not a readable WAV file.");
   return {
     actor,
+    scene,
     voice,
-    takeFile,
-    takeText: sample.text,
+    take,
+    takeFile: take.file,
+    takeText: take.text,
     portraitName,
     portraitPath,
     portrait,
     audioPath,
     audio,
     wav,
-    sha256: { portrait: sha(portrait), audio: sha(audio) },
+    sha256: { portrait: sha256(portrait), audio: sha256(audio) },
   };
 }

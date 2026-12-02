@@ -1,0 +1,58 @@
+{
+  "schema": "studio.recipe-benchmark.v1",
+  "id": "b1-cp3b-official-two-stage",
+  "version": "1.0.0",
+  "title": "EXP-B1: official LTX-2.5 A2V two-stage talking clip (owner: \"very, very good\")",
+  "status": "approved",
+  "approvedBy": "Oscar",
+  "recipe": {
+    "id": "ltx-2.5-a2v-two-stage",
+    "version": "2.0.0",
+    "fingerprint": "3fa53f859ff9708b57e3c072244e8eb3a190920e9d7db1ab4cd9584b265bf427"
+  },
+  "engineId": "ltx-2.5-a2v-two-stage",
+  "defaults": {
+    "seed": 42,
+    "negative": "",
+    "aspect": "9:16",
+    "promptPolicy": "actor-default"
+  },
+  "expected": {
+    "audioS": 3.84,
+    "frames": 89,
+    "fps": 24,
+    "width": 1088,
+    "height": 1920,
+    "trimS": 3.7083333333333335
+  },
+  "settings": {
+    "stage1": "544x960, LTXVImgToVideoInplace 0.7, euler_ancestral, CFGGuider 1.0, ManualSigmas 1.0,0.99375,0.9875,0.98125,0.975,0.909375,0.725,0.421875,0.0 (8 steps), seed 42",
+    "stage2": "LTXVLatentUpsampler x2 -> 1088x1920, first frame re-applied 1.0, original audio tokens re-frozen (SolidMask 0), euler, CFGGuider 1.0, sigmas 0.909375,0.725,0.421875,0.0 (3 steps), seed 42",
+    "imageConditioning": "ImageScale lanczos 864x1536 center; LTXVPreprocess img_compression 18; neutral frontal head-and-shoulders still, even light, face ~1/3 frame width",
+    "decode": "VAEDecodeTiled 512/64/128/32; CreateVideo fps 24 with the trimmed original audio",
+    "camera": "stationary (prompt); no push-in; no post zoom",
+    "frameRule": "frames = 1 + floor(24*duration/8)*8; audio trimmed to frames/24"
+  },
+  "run": {
+    "graphFile": "run.workflow.api.json",
+    "graphSha256": "d3d287d814252f9ba9cd486ae7b37374e90449c47194cdf29178bda364120347",
+    "promptId": "ca5a2c78-4e43-4996-8099-da8c3b4396db",
+    "comfyui": "0.46.2",
+    "elapsedS": 48.1,
+    "prompt": "A photorealistic male presenter looks directly into the camera and speaks naturally. His lips and jaw move subtly in response to the supplied audio. His facial identity remains consistent. His expression is relaxed and confident. The camera remains stationary, with natural blinking and minimal head movement.",
+    "imageSha256": "bde99978e266396864c92392ed5773faef92c778d624b726fd47dd8703ac39fb",
+    "audioSha256": "7590811ce7cc9bd76d1d01fbeedf4d2e6f4b5ffcd8201b358336e5d8480b0005",
+    "clipSha256": "a1592fbb6a9438a62ab65ae335751b8f457f36f996cd53df3bae241f530601da",
+    "voice": {
+      "provider": "qwen3-tts-0.6b-customvoice",
+      "model": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+      "snapshot": "85e237c12c027371202489a0ec509ded67b5e4b5",
+      "speaker": "Aiden",
+      "language": "English",
+      "instruct": "",
+      "seed": 1234,
+      "format": "24 kHz mono 16-bit, 3.84 s"
+    },
+    "evidenceDir": "D:\\AI-Movie-Studio\\_experiments\\baselines\\B1-cp3b-official-two-stage"
+  }
+}

@@ -15,6 +15,8 @@ Create a profile, enter a script, generate locally, preview in the browser, set 
 
 Source: `src/lib/voices/`, `src/app/voices/`, `src/app/api/voices/`, `runtimes/qwen3-tts/generate.py`. Storage: `D:\AI-Movie-Studio\_library\voices\<id>\`.
 
+Interchangeable providers (D-025): external WAVs (e.g. Google Gemini TTS) are imported verbatim into import-only profiles with provider, licence and usage rights per take; each take is approved individually. See [APPROVAL_GATES §4](../06-production/APPROVAL_GATES.md).
+
 ## Avery Quinn test (pending review)
 
 Profile `avery-quinn-voice-01`, speaker Serena, language English, linked to `zynava-presenter-01` without changing her portrait approval.

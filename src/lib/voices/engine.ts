@@ -1,8 +1,10 @@
 /**
  * Voice engine boundary. Studio code calls synthesize(); engines own their
- * runtime. Qwen3-TTS (local, Apache-2.0) is the only engine today. A cloud
- * engine (e.g. Google/Gemini TTS) is DEFERRED: it would register here and
- * needs an API key plus owner approval for off-box audio.
+ * runtime. Qwen3-TTS (local, Apache-2.0) is the only registered engine.
+ * Providers stay interchangeable: audio from any other provider (e.g. Google
+ * Gemini TTS rendered outside the app) enters through an import-only profile
+ * (IMPORT_ENGINE_ID) and src/lib/voices/import.ts, with its provenance and
+ * usage rights recorded per take. No cloud engine is built in.
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { QWEN3_TTS } from "./qwen3-engine";
@@ -32,7 +34,11 @@ export interface VoiceEngine {
 
 export const VOICE_ENGINES: readonly VoiceEngine[] = [QWEN3_TTS];
 
+/** Profiles whose takes are imported WAVs from an external provider. */
+export const IMPORT_ENGINE_ID = "external-import";
+
 export function getVoiceEngine(id: string): VoiceEngine {
+  if (id === IMPORT_ENGINE_ID) throw new StudioError("validation", "This voice profile is import-only; import approved WAV takes instead of generating.");
   const engine = VOICE_ENGINES.find((e) => e.id === id);
   if (!engine) throw new StudioError("validation", `Unknown voice engine "${id}".`);
   return engine;

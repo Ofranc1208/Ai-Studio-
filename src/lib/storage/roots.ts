@@ -75,6 +75,14 @@ export function ugcRoot(): string {
   return path.join(managedLibraryRoot(), "ugc");
 }
 
+export function scenesRoot(): string {
+  return path.join(managedLibraryRoot(), "scenes");
+}
+
+export function productionsRoot(): string {
+  return path.join(managedLibraryRoot(), "productions");
+}
+
 export function historyPreservationRoot(): string {
   return env("STUDIO_HISTORY_ROOT") ?? path.join(libraryRoot(), "03_Workflows", "history_live");
 }
@@ -123,6 +131,8 @@ export function pathTable(): PathEntry[] {
     { id: "brands", role: "permanent", path: brandsRoot(), description: "Brand kits" },
     { id: "projects", role: "permanent", path: projectsRoot(), description: "Production projects" },
     { id: "ugc", role: "permanent", path: ugcRoot(), description: "UGC talking clips pending or approved" },
+    { id: "scenes", role: "permanent", path: scenesRoot(), description: "Scene images (one folder per scene, versioned images, QC evidence, approval)" },
+    { id: "productions", role: "permanent", path: productionsRoot(), description: "Final productions: edit manifests, renders, final approval" },
     { id: "approved", role: "permanent", path: approvedAssetsRoot(), description: "Approved final media" },
     { id: "history", role: "permanent", path: historyPreservationRoot(), description: "Incremental ComfyUI history exports" },
     { id: "snapshots", role: "permanent", path: snapshotsRoot(), description: "Local source/docs snapshots" },

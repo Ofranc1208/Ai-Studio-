@@ -32,7 +32,8 @@ Details: [docs/05-engineering/PATHS.md](docs/05-engineering/PATHS.md). Configura
 - Never move, rename, overwrite or delete anything under `D:\AI-Movie-Studio` except by creating new files or promoting copies. Encoder cleanup and the old OneDrive docs folder are deferred.
 - Do not change ComfyUI's Python environment. Voice runtime stays in `runtimes/qwen3-tts/`.
 - Ask the owner before: additional large models, custom nodes, destructive changes, paid services, public exposure, or architecture changes beyond the approved direction.
-- Standard app dependencies and authorized Qwen3-TTS work may proceed. No ElevenLabs, no paid Gemini/OpenAI generation. Gemini voice is a deferred optional fallback only ([docs/07-research/DEFERRED.md](docs/07-research/DEFERRED.md)).
+- Standard app dependencies and authorized Qwen3-TTS work may proceed. No ElevenLabs or OpenAI generation. Google Gemini voice audio may be used when better, imported as WAV; confirm charges and usage rights with the owner before new paid audio (D-022 update, D-025).
+- Production stages consume only approved inputs (D-025, [docs/06-production/APPROVAL_GATES.md](docs/06-production/APPROVAL_GATES.md)). Never mark anything approved on the owner's behalf.
 - Evidence tags: VERIFIED LOCALLY, REPORTED BY CURSOR, VERIFIED FROM PRIMARY SOURCE, PROPOSED, UNVERIFIED, APPROVED, DEFERRED, SUPERSEDED.
 - Do not mark untested functionality as complete. Test each component before moving on.
 - Face_Photo and secrets stay out of docs and repos. Do not read `.env` secrets.

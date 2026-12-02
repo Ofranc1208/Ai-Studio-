@@ -15,6 +15,7 @@ export function UgcActions({ actors, voices }: { actors: ActorOption[]; voices: 
   const voice = voices.find((v) => v.id === voiceId) ?? linkedVoice;
   const [takeFile, setTakeFile] = useState(voice?.samples[0]?.file ?? "");
   const [prompt, setPrompt] = useState("");
+  const [experimental, setExperimental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +32,7 @@ export function UgcActions({ actors, voices }: { actors: ActorOption[]; voices: 
           voiceId,
           takeFile,
           prompt: prompt.trim() || undefined,
+          experimental,
         }),
       });
       const body = (await res.json()) as { clip?: { id: string }; error?: string };
@@ -48,8 +50,8 @@ export function UgcActions({ actors, voices }: { actors: ActorOption[]; voices: 
     <form onSubmit={onSubmit} className="rounded-xl border border-ink-700 bg-ink-900 p-5 space-y-3 text-sm">
       <h3 className="text-sm uppercase tracking-wide text-zinc-500">New talking clip</h3>
       <p className="text-xs text-zinc-500">
-        Uses the pending or approved portrait and a Qwen3-TTS take. Output is saved as pending review. Portrait and voice
-        approval are not changed. One GPU job at a time.
+        Production clips need an approved master portrait (or approved scene), an approved voice profile and an approved
+        take. Tick experimental to try unapproved inputs; experimental clips can never be approved. One GPU job at a time.
       </p>
       <label className="block space-y-1">
         <span className="text-zinc-500">Actor</span>
@@ -80,6 +82,10 @@ export function UgcActions({ actors, voices }: { actors: ActorOption[]; voices: 
       <label className="block space-y-1">
         <span className="text-zinc-500">Prompt override (optional)</span>
         <textarea className="w-full bg-ink-800 rounded-md px-2 py-1.5 min-h-24" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+      </label>
+      <label className="flex items-center gap-2 text-zinc-400">
+        <input type="checkbox" checked={experimental} onChange={(e) => setExperimental(e.target.checked)} />
+        Experimental (allows unapproved inputs; the clip can never be approved)
       </label>
       {error ? <p className="text-red-400">{error}</p> : null}
       <button type="submit" disabled={busy || !actorId || !takeFile} className="rounded-md bg-brass-500 text-ink-950 px-3 py-1.5 font-medium disabled:opacity-50">

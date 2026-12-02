@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { ApprovalRecordSchema, ApprovalStatusSchema } from "@/lib/quality/approval";
 
-export const ApprovalStatus = z.enum(["draft", "pending_review", "approved", "rejected"]);
+export const ApprovalStatus = ApprovalStatusSchema;
 
 export const ActorReferencesSchema = z.object({
   masterPortrait: z.string().nullable(),
@@ -40,12 +41,8 @@ export const ActorSchema = z.object({
     status: z.enum(["cleared", "restricted", "unknown"]),
     notes: z.string().optional(),
   }),
-  approval: z.object({
-    status: ApprovalStatus,
-    by: z.string().nullable(),
-    at: z.string().nullable(),
-    notes: z.string().optional(),
-  }),
+  /** Master reference approval; pins the master portrait sha256 (src/lib/actors/approval.ts). */
+  approval: ApprovalRecordSchema,
   productionHistory: z.array(
     z.object({
       at: z.string(),

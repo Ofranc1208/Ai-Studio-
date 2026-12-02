@@ -29,6 +29,11 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
           {" · "}
           take {clip.takeFile}
         </p>
+        {clip.experimental ? (
+          <p className="text-xs text-red-400 mt-2">
+            Experimental clip: made from unapproved inputs. It can be reviewed for learning but can never be approved for production.
+          </p>
+        ) : null}
         {clip.sourcePending.portrait || clip.sourcePending.voice ? (
           <p className="text-xs text-amber-400 mt-2">
             Source assets are still pending review

@@ -1,6 +1,6 @@
 # UGC Studio
 
-Status: **IMPLEMENTED (CP3b)**. Default engine: official LTX-2.5 two-stage A2V. All clips start `production_review_pending`.
+Status: **IMPLEMENTED (CP3b)**. Default engine: official LTX-2.5 two-stage A2V. All clips start `production_review_pending`. Since D-025, production clips refuse unapproved inputs; `experimental: true` runs are flagged and never approvable. Benchmark: [LTX_BENCHMARK](../06-production/LTX_BENCHMARK.md).
 
 ## Use it
 
@@ -12,8 +12,9 @@ Status: **IMPLEMENTED (CP3b)**. Default engine: official LTX-2.5 two-stage A2V. 
 
 | Path | Responsibility |
 |---|---|
-| `src/lib/ugc/generate.ts` | Orchestrator only: preflight → resolve inputs → upload → plan → run → import → validate |
-| `src/lib/ugc/inputs.ts` | Resolve/validate actor portrait + voice take, hashes |
+| `src/lib/ugc/generate.ts` | Orchestrator only: recipe → resolve inputs → approval gate → GPU preflight → upload → plan → run → import → validate |
+| `src/lib/ugc/gate.ts` | Input gate (actor, scene, voice, take) and clip approval/invalidation ([APPROVAL_GATES](../06-production/APPROVAL_GATES.md)) |
+| `src/lib/ugc/inputs.ts` | Resolve/validate the conditioning still (approved scene or master portrait) + voice take, hashes |
 | `src/lib/lipsync/engine.ts`, `ltx-a2v.ts` | Lip-sync engine interface/registry and the LTX adapter (values, expected output, repro) |
 | `src/lib/comfy/jobs.ts` | Unique uploads, polling, output retrieval |
 | `src/lib/ugc/review.ts` | Technical validation and owner review |

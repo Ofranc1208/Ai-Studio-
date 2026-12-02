@@ -8,7 +8,7 @@ Keep this simple: **one configurable root per drive**.
 | `STUDIO_LIBRARY_ROOT` | `D:\AI-Movie-Studio` | Everything permanent |
 | `STUDIO_COMFY_DESKTOP_ROOT` | `C:\Users\oscar\AppData\Local\Comfy-Desktop` | Desktop install, shared models, temp `input/` and `output/` |
 
-Derived D: paths (not extra roots): `_library\actors|voices|products|brands|projects|approved`, `03_Workflows\history_live`, `_snapshots`.
+Derived D: paths (not extra roots): `_library\actors|voices|products|brands|projects|approved|ugc|scenes|productions`, `03_Workflows\history_live`, `_snapshots`.
 
 Derived C: paths: `ComfyUI-Shared\models|input|output`, `runtimes\qwen3-tts`. Temporary ComfyUI renders stay on C: until a promote copy is written to D:. Never overwrite D: files.
 

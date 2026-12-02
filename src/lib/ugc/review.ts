@@ -1,9 +1,11 @@
 /** Technical validation and owner review for saved talking clips. */
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
+import { changedPins, assertNotExperimental } from "@/lib/quality/approval";
 import { applyReview, applyTechnical, evaluateTechnical, type ReviewInput } from "@/lib/quality/gates";
 import { measureClip } from "@/lib/quality/validator";
 import { voiceDir } from "@/lib/voices/store";
+import { currentClipPins } from "./gate";
 import type { UgcClip } from "./schema";
 import { readUgcClip, ugcDir, writeUgcClip } from "./store";
 
@@ -32,9 +34,18 @@ export async function runTechnicalValidation(id: string): Promise<UgcClip> {
   return writeUgcClip({ ...clip, quality: applyTechnical(clip.quality, result, reportFile, now), updatedAt: now });
 }
 
+/** A clip can be approved only if it was made from approved inputs that are still unchanged. */
+async function assertApprovable(clip: UgcClip): Promise<void> {
+  assertNotExperimental(clip.experimental, `clip ${clip.id}`);
+  if (!Object.keys(clip.pins).length) throw new StudioError("validation", `Cannot approve clip ${clip.id}: it predates input pinning. Regenerate it from approved inputs.`);
+  const changed = changedPins(clip.pins, await currentClipPins(clip));
+  if (changed.length) throw new StudioError("validation", `Cannot approve clip ${clip.id}: inputs changed since generation (${changed.join(", ")}). Regenerate it.`);
+}
+
 export async function reviewClip(id: string, input: ReviewInput): Promise<UgcClip> {
   if (!input.by.trim()) throw new StudioError("validation", "Reviewer name is required.");
   const clip = await readUgcClip(id);
+  if (input.decision === "approve") await assertApprovable(clip);
   const now = new Date().toISOString();
   const quality = applyReview(clip.quality, input, now);
   const approved = quality.production.status === "production_approved";

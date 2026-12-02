@@ -19,6 +19,7 @@ export function LabRunForm({ engines, actors, voices }: Props) {
   const [takeFile, setTakeFile] = useState(voice?.samples.at(-1)?.file ?? "");
   const [seed, setSeed] = useState("42");
   const [prompt, setPrompt] = useState(actors[0]?.defaultPrompt ?? "");
+  const [experimental, setExperimental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function LabRunForm({ engines, actors, voices }: Props) {
     const res = await fetch("/api/ugc", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ engineId, actorId, voiceId, takeFile, seed: Number(seed), prompt }),
+      body: JSON.stringify({ engineId, actorId, voiceId, takeFile, seed: Number(seed), prompt, experimental }),
     });
     const body = (await res.json()) as { clip?: { id: string }; error?: string };
     setBusy(false);
@@ -55,6 +56,10 @@ export function LabRunForm({ engines, actors, voices }: Props) {
       </select>
       <input className={field} value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ""))} placeholder="Seed" />
       <textarea className={`${field} min-h-24`} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+      <label className="flex items-center gap-2 text-zinc-400">
+        <input type="checkbox" checked={experimental} onChange={(e) => setExperimental(e.target.checked)} />
+        Experimental (allows unapproved inputs; the clip can never be approved)
+      </label>
       {error ? <p className="text-red-400">{error}</p> : null}
       <button type="submit" disabled={busy || !takeFile || !seed} className="rounded-md bg-brass-500 text-ink-950 px-3 py-1.5 font-medium disabled:opacity-50">
         {busy ? "Rendering (one GPU job at a time)…" : "Run experiment"}

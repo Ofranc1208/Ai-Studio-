@@ -106,6 +106,12 @@ D-013 update, 2026-12-01: condition (4) was checked during the first talking-cli
 
 Status: APPROVED by the owner after reviewing EXP-B1 ("lip sync looks very, very good"); the clip itself stays production_review_pending until reviewed in the Production Lab. Recipe `recipes/ltx-2.5-a2v-two-stage/` (fingerprint v2 `3fa53f85…`) behind the lip-sync engine adapter `src/lib/lipsync/ltx-a2v.ts`. The CP3 single-stage recipe `ltx-2.5-talking-clip` is `status: superseded` and refuses to run; kept for reproduction. Evidence: [../08-checkpoints/CP3B_EXPERIMENTS.md](../08-checkpoints/CP3B_EXPERIMENTS.md).
 
+## D-025 — Hybrid scene-by-scene production with enforceable approval gates (2026-12-02)
+
+Status: DONE (code + tests); owner authorization t51u. Five gates: master actor reference, scene image, dialogue audio (profile + take), animated clip, final production. Production services refuse unapproved inputs; experimental runs are flagged and never approvable. Approvals pin input hashes; any change invalidates downstream approvals. Scene images are independent, versioned assets. External voice audio is imported as WAV (providers interchangeable; local Qwen3-TTS unchanged). LTX benchmark B1 registered as a versioned recipe benchmark. See [../06-production/APPROVAL_GATES.md](../06-production/APPROVAL_GATES.md), [../08-checkpoints/D3_FACE_DRIFT.md](../08-checkpoints/D3_FACE_DRIFT.md).
+
+D-022 update (2026-12-02, t51u): the owner accepts Google Gemini / Google Cloud voices when quality is better. Use them through WAV import only (no in-app cloud engine). Confirm expected charges and usage rights with the owner before generating new paid audio.
+
 ## D-024 — Quality gates separate render, measurement and approval (2026-12-01)
 
 Status: DONE. Statuses: generation_completed → technical_validation_passed/failed → production_review_pending → production_approved/rejected. A render never implies approval; approval requires a technical pass and an owner pass on every owner check. See [../05-engineering/QUALITY_VALIDATION.md](../05-engineering/QUALITY_VALIDATION.md).

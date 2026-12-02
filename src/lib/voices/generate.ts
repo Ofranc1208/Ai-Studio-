@@ -4,6 +4,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { readWavInfo } from "@/lib/media/wav";
+import { pendingApproval } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { assertSpeaker, getVoiceEngine } from "./engine";
 import type { VoiceProfile } from "./schema";
@@ -58,7 +59,18 @@ export async function generateSpeech(voice: VoiceProfile, input: GenerateSpeechI
     characteristics: { ...voice.characteristics, speaker, language, instruct },
     samples: [
       ...voice.samples,
-      { file: fileName, text, createdAt: now, engine: engineMeta, seed, sha256, durationS: info.durationS, sampleRate: info.sampleRate },
+      {
+        file: fileName,
+        text,
+        createdAt: now,
+        engine: engineMeta,
+        seed,
+        sha256,
+        durationS: info.durationS,
+        sampleRate: info.sampleRate,
+        source: { kind: "engine", provider: engine.id, model: engine.model, voice: speaker, license: engine.license },
+        approval: pendingApproval(),
+      },
     ],
     updatedAt: now,
     approval: voice.approval.status === "approved" ? voice.approval : { status: "pending_review", by: null, at: null },

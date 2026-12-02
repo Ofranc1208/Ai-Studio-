@@ -64,7 +64,7 @@ export function ActorActions({ actor }: { actor: Actor }) {
         >
           {pending ? "Working…" : "Generate Z-Image portrait"}
         </button>
-        {actor.approval.status === "pending_review" ? (
+        {actor.approval.status === "pending_review" || actor.approval.status === "invalidated" ? (
           <>
             <button
               type="button"

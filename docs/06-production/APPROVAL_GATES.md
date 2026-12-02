@@ -1,0 +1,48 @@
+# Approval gates (hybrid, scene-by-scene production)
+
+Updated: 2026-12-02 · Status: IMPLEMENTED, unit-tested (D-025, owner authorization t51u). Not yet exercised on real D: assets.
+
+**Rule:** every stage consumes only approved inputs. Each approval pins the content hashes of what was judged; if any pinned input changes, the approval stops being effective everywhere downstream. Experimental runs stay available, are stamped `experimental`, and can never be approved.
+
+## 1. The five gates
+
+| # | Gate | Record (D:) | Approve via | Approval requires | Pins |
+|---|---|---|---|---|---|
+| 1 | Master actor reference | `_library/actors/<id>/actor.json` `approval` | `POST /api/actors/<id>/approve` | portrait file present | `actor.masterPortrait` |
+| 2 | Scene image | `_library/scenes/<id>/scene.json` | `POST /api/scenes/<id>/review` | not experimental; image unchanged; ≥1 comparison in `qc.evidence`; every scene check = pass; actor approved and the scene made against the **current** master | `scene.image`, `actor.masterPortrait` |
+| 3 | Dialogue audio | `_library/voices/<id>/voice.json` | profile: `POST /api/voices/<id>/approve`; line: `POST /api/voices/<id>/takes/<file>/review` | profile = voice identity; take = the line, listened to at normal speed, bytes unchanged | `voice.profile` (engine + characteristics), `voice.take` |
+| 4 | Animated clip | `_library/ugc/<id>/clip.json` | `POST /api/ugc/<id>/review` | not experimental; technical pass; every owner check pass; inputs unchanged since generation | all input pins + `clip.video` |
+| 5 | Final production | `_library/productions/<id>/production.json` | `POST /api/productions/<id>/review` | not experimental; render registered and unchanged; every segment still approved and unchanged since the render; every final check pass | segment hashes + `final.video` |
+
+Scene checks: `identityVsMaster, proportionsAndAge, skinAndHair, handsAndBody, lightingAndPerspective, compositingArtifacts, photographicRealism` (B-roll without an actor skips the first three). Final checks: `identityInEditedFrames, audioAtNormalSpeed, lipSyncInEdit, pacingAndCuts, textAndCaptions, noAggressiveZoom, encodeQuality`. Clip checks are unchanged ([QUALITY_VALIDATION](../05-engineering/QUALITY_VALIDATION.md)). How to judge each: [QC_PROCEDURE.md](QC_PROCEDURE.md).
+
+## 2. Enforcement points
+
+- **Talking clip** (`POST /api/ugc`): before any GPU preflight, `gateTalkingInputs` checks the master reference, the scene (if `sceneId`), the voice profile and the take. Any failure → HTTP 400 naming each input. `experimental: true` runs anyway, records `repro.unapprovedInputs`, and sets `clip.experimental`.
+- **Final assembly** (`GET /api/productions/<id>/plan`, `POST .../render`): `planAssembly` resolves every segment (`clip` or `scene`) to a file and refuses unapproved, experimental or changed material. Any assembler (FFmpeg script today) must take its inputs from the plan. A production created with `experimental: true` is a preview: it can be rendered, never approved.
+- **Invalidation** is computed at every gate from the pins (`src/lib/quality/approval.ts`), so an edited or replaced file is caught even if it changed outside the app. Stored statuses are not rewritten; `GET` on scenes, clips and productions returns the live gate state.
+- Approvals recorded before pinning (no `pins`) count as invalidated and need re-approval. Legacy clips made while the portrait or voice was pending are treated as experimental.
+
+## 3. Scene assets (independent regeneration)
+
+One folder per scene: `scene_v<N>.png` (never overwritten), optional `scene_v<N>.workflow.api.json`, `evidence_v<N>_*.png`, `scene.json` with: id, kind (`talking`/`broll`), projectId (free label), actorId + `actorRef` (master file + sha256), description, generation (model, recipe id/version/fingerprint, workflow file, prompt, negative, seed, settings, identityMethod), dialogue (text, voiceId, takeFile), experimental, qc, approval, history.
+
+- Register: `POST /api/scenes` (multipart `meta` JSON + `image` [+ `workflow`]).
+- Regenerate one scene: `POST /api/scenes/<id>/image` → version N+1, that scene's approval and QC reset; other scenes untouched; clips/productions that pinned the old image become invalid.
+- Evidence: `POST /api/scenes/<id>/evidence` (multipart `file`). Metadata edits (dialogue, description): `PATCH /api/scenes/<id>`; they do not affect the image approval.
+- A clip from a scene: `POST /api/ugc` with `actorId`, `sceneId` (voice/take default to the scene's dialogue reference).
+
+## 4. Voice providers
+
+Providers are interchangeable. Local Qwen3-TTS generates in-app as before. Audio from any other provider (e.g. Google Gemini TTS, rendered outside the app) is imported verbatim: create an import-only profile (`POST /api/voices` with `engineId: "external-import"` and `external: { provider, model, license }`), then `POST /api/voices/<id>/import` (multipart `file` WAV, `text`, `provider`, `model`, `voice`, `license`, `usageRights`). Imported takes start `pending_review`. Confirm charges and usage rights with the owner before generating new paid audio (D-022).
+
+## 5. Code map
+
+| Path | Role |
+|---|---|
+| `src/lib/quality/approval.ts` | Shared record, pins, `effectiveApproval`, `enforceGate`, `decide` (pure) |
+| `src/lib/actors/approval.ts` | Gate 1 |
+| `src/lib/scenes/{schema,store,register,approval}.ts` | Scene record, versioned storage, Gate 2 |
+| `src/lib/voices/{approval,import}.ts` | Gate 3, WAV import |
+| `src/lib/ugc/{gate,generate,review}.ts` | Gate 4 (inputs and clip approval) |
+| `src/lib/productions/{schema,store,assembly,review}.ts` | Gate 5 |

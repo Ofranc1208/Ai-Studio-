@@ -12,6 +12,6 @@ Statuses (`src/lib/quality/schema.ts`): `generation_completed` → `technical_va
 | facialIdentity | owner | compare to portrait |
 | naturalFacialMovement | owner | watch |
 
-Approval requires technical pass and every owner check = pass. Owners cannot overwrite measured checks. Model quality is never asserted by unit tests.
+Approval requires technical pass and every owner check = pass, and (since D-025) a clip made from approved inputs that are unchanged since generation; experimental clips are never approvable. Stage gates and invalidation: [../06-production/APPROVAL_GATES.md](../06-production/APPROVAL_GATES.md). How to judge identity and sync: [../06-production/QC_PROCEDURE.md](../06-production/QC_PROCEDURE.md). Owners cannot overwrite measured checks. Model quality is never asserted by unit tests.
 
 What the 33 CP3 tests proved: fingerprint stability, partner-node blocking, patch allow-listing, a WAV header, and the CP3 clamp/round frame math — which encoded the defect (video longer than audio, short takes stretched to 5 s). They did not cover audio routing, stage-2 freezing, uploads, output retrieval or metadata. CP3b adds those (71 tests total).
