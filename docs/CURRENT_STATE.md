@@ -13,7 +13,7 @@ Updated: 2026-12-02, 12:50 PM America/New_York (image-first: Vitamin D storyboar
 
 ## Verified now (VERIFIED LOCALLY)
 
-- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 153/153 tests (2026-12-02 12:40 PM), `tsc`, `eslint` and `next build` clean on the PC; 93/93 HTTP gate checks (2026-12-02).
+- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 136/136 tests, `tsc`, `eslint` and `next build` clean on the PC; 93/93 HTTP gate checks (2026-12-02).
 - Default lip-sync engine `ltx-2.5-a2v-two-stage`: 544×960 → ×2 → 1088×1920, 24 fps, frames = 1 + floor(24·d/8)·8.
 - `avery-quinn-talking-01` (CP3): **production_rejected** by the owner; technical validation passed (audio was preserved — the defect was generation quality, not muxing).
 - Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.
