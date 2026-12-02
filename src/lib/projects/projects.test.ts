@@ -33,7 +33,7 @@ describe("project document", () => {
     expect(warnings.join("\n")).toMatch(/pacing limit is 3s/);
     expect(warnings.join("\n")).toMatch(/target is 8s/);
     expect(warnings.join("\n")).toMatch(/exceeds 1.15/);
-    await expect(writeProject({ ...p, edit: { ...p.edit, cuts: [{ shotId: "nope", inS: 0, durationS: 1, zoom: [1, 1], focus: [0.5, 0.5], text: "" }] } })).rejects.toThrow(/unknown shot nope/);
+    await expect(writeProject({ ...p, edit: { ...p.edit, cuts: [{ shotId: "nope", inS: 0, durationS: 1, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: "" }] } })).rejects.toThrow(/unknown shot nope/);
   });
 });
 

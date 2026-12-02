@@ -1,0 +1,63 @@
+{
+  "id": "qwen-image-edit-2511-reference",
+  "version": "1.0.0",
+  "status": "active",
+  "title": "Qwen-Image-Edit-2511 reference still (actor master as the only identity input)",
+  "description": "API-format port of ComfyUI's bundled template image_qwen_image_edit_2511 with Lightning off, as validated in the 2026-12-02 identity test (_experiments/qwen-edit-2511-identity, 9/9 identity pass): 30 steps, cfg 4.0, euler/simple, AuraFlow shift 3.1, CFGNorm 1, reference method index_timestep_zero. Image 1 is the actor master only; outputs are never fed back in. No face compositing. Output about 1 MP (FluxKontextImageScale, 752x1392 for a 9:16 master).",
+  "fingerprint": "42459955d0760e1d598614ae4183779f8673127aae06bb72443240e513a5f474",
+  "requiredNodes": [
+    "CFGNorm",
+    "CLIPLoader",
+    "FluxKontextImageScale",
+    "FluxKontextMultiReferenceLatentMethod",
+    "KSampler",
+    "LoadImage",
+    "ModelSamplingAuraFlow",
+    "SaveImage",
+    "TextEncodeQwenImageEditPlus",
+    "UNETLoader",
+    "VAEDecode",
+    "VAEEncode",
+    "VAELoader"
+  ],
+  "requiredModels": [
+    "diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors",
+    "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "vae/qwen_image_vae.safetensors"
+  ],
+  "modelIds": [
+    "qwen-image-edit-2511"
+  ],
+  "outputNode": "15",
+  "identityMethod": "reference-conditioned (Qwen-Image-Edit-2511, actor master only)",
+  "targets": {
+    "image": {
+      "node": "1",
+      "input": "image"
+    },
+    "prompt": {
+      "node": "8",
+      "input": "prompt"
+    },
+    "seed": {
+      "node": "13",
+      "input": "seed"
+    },
+    "filenamePrefix": {
+      "node": "15",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "primary": [
+      "ComfyUI bundled template image_qwen_image_edit_2511 (local server /templates)",
+      "D:/AI-Movie-Studio/_experiments/qwen-edit-2511-identity/run_identity_test.py (validated graph)"
+    ],
+    "localAdaptations": [
+      "Lightning LoRA off",
+      "negative prompt empty (template default)",
+      "prompt enhancer not used"
+    ]
+  },
+  "fingerprintVersion": 2
+}

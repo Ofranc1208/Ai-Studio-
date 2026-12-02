@@ -40,7 +40,7 @@
     "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
   ],
   "modelIds": [
-    "ltx-2.5-a2v"
+    "ltx-2.5-i2v"
   ],
   "outputNode": "26",
   "targets": {

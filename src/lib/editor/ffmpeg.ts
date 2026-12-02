@@ -28,11 +28,14 @@ export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: strin
     else args.push("-ss", num(c.inS), "-t", num(d + 1), "-i", c.path);
     const f = [`[${c.index}:v]fps=${num(fps)}`, `scale=${W}:${H}:force_original_aspect_ratio=increase`, `crop=${W}:${H}`, "setsar=1", `tpad=stop_mode=clone:stop_duration=${num(d)}`, `trim=end_frame=${c.frames}`, "setpts=PTS-STARTPTS"];
     const [z0, z1] = c.zoom;
-    if (z0 !== 1 || z1 !== 1) {
+    const pan = c.focusTo && (c.focusTo[0] !== c.focus[0] || c.focusTo[1] !== c.focus[1]) ? c.focusTo : null;
+    if (z0 !== 1 || z1 !== 1 || pan) {
       const n = Math.max(1, c.frames - 1);
       const [fx, fy] = c.focus;
+      const [tx, ty] = pan ?? c.focus;
+      const at = (a: number, b: number) => (a === b ? num(a) : `(${num(a)}+(${num(b - a)})*on/${n})`);
       f.push(`scale=${W * 2}:${H * 2}:flags=lanczos`);
-      f.push(`zoompan=z='${num(z0)}+(${num(z1 - z0)})*on/${n}':x='max(0\\,min(iw-iw/zoom\\,${num(fx)}*iw-iw/zoom/2))':y='max(0\\,min(ih-ih/zoom\\,${num(fy)}*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${num(fps)}`);
+      f.push(`zoompan=z='${num(z0)}+(${num(z1 - z0)})*on/${n}':x='max(0\\,min(iw-iw/zoom\\,${at(fx, tx)}*iw-iw/zoom/2))':y='max(0\\,min(ih-ih/zoom\\,${at(fy, ty)}*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${num(fps)}`);
     }
     if (edit.videoFilter && c.technique !== "graphic") f.push(edit.videoFilter);
     if (c.text && fontPath) {

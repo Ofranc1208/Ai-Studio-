@@ -7,7 +7,7 @@ import { listActors } from "@/lib/actors/store";
 import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
 import { BROLL_RECIPES, resolveBrollRecipe } from "@/lib/projects/motion";
 import { resolveShotMedia } from "@/lib/projects/refs";
-import { listScenes } from "@/lib/scenes/store";
+import { listScenes, readScene } from "@/lib/scenes/store";
 import { listUgcClips } from "@/lib/ugc/store";
 import { listVoices } from "@/lib/voices/store";
 import type { AssetRef, Project, Shot } from "@/lib/projects/schema";
@@ -72,6 +72,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
   const lines = new Map(p.script.lines.map((l) => [l.id, l]));
   const options = await attachOptions();
+  const sceneIds = [...new Set(shots.flatMap((s) => (s.startImage?.kind === "scene" && s.startImage.id ? [s.startImage.id] : [])))];
+  const sceneFiles = new Map(await Promise.all(sceneIds.map(async (sid) => [sid, await readScene(sid).then((x) => x.image.file).catch(() => "")] as const)));
 
   return (
     <div className="max-w-6xl space-y-10">
@@ -113,13 +115,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <h3 className="text-lg font-semibold text-zinc-100">Storyboard</h3>
         <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
           {shots.map((s) => {
-            const thumb = s.startImage?.kind === "scene" && s.startImage.id ? `/api/scenes/${s.startImage.id}/media/${[...s.candidates].reverse().find((c) => c.kind === "scene")?.file ?? ""}` : s.startImage?.kind === "file" ? `${api}/media/${s.startImage.file}` : null;
+            const sceneFileNow = s.startImage?.kind === "scene" && s.startImage.id ? sceneFiles.get(s.startImage.id) : undefined;
+            const thumb = sceneFileNow ? `/api/scenes/${s.startImage!.id}/media/${sceneFileNow}` : s.startImage?.kind === "file" ? `${api}/media/${s.startImage.file}` : null;
             const ok = (gates.get(s.id) ?? []).every((c) => c.ok);
             return (
               <article key={s.id} className="space-y-1 rounded-lg border border-ink-700 bg-ink-900 p-2 text-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {thumb ? <img src={thumb} alt={s.id} className="aspect-[9/16] w-full rounded object-cover" /> : <div className="flex aspect-[9/16] items-center justify-center rounded bg-ink-800 text-zinc-600">no keyframe</div>}
-                <p className="text-zinc-200">{s.order}. {s.id} · {s.durationS}s · {s.technique}</p>
+                <Link href={`/projects/${p.id}/shots/${s.id}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {thumb ? <img src={thumb} alt={s.id} className="aspect-[9/16] w-full rounded object-cover" /> : <div className="flex aspect-[9/16] items-center justify-center rounded bg-ink-800 text-zinc-600">no keyframe</div>}
+                </Link>
+                <p className="text-zinc-200"><Link className="hover:text-brass-400" href={`/projects/${p.id}/shots/${s.id}`}>{s.order}. {s.id}</Link> · {s.durationS}s · {s.technique}</p>
+                <p className="text-zinc-500">{[s.camera.size, s.camera.move].filter(Boolean).join(" · ")}{s.candidates.length > 1 ? ` · ${s.candidates.length} versions` : ""}</p>
                 <p className="text-zinc-400">{s.lineIds.map((l) => lines.get(l)?.narration ?? l).join(" ") || s.beat || "—"}</p>
                 {s.onScreenText ? <p className="text-zinc-500">On screen: {s.onScreenText}</p> : null}
                 <p className={ok ? "text-emerald-400" : "text-amber-400"}>{ok ? "ready for edit" : "not ready"}</p>
@@ -137,7 +143,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           const take = selectedTake(s);
           return (
             <div key={s.id} className="space-y-2 rounded-lg border border-ink-700 bg-ink-900 p-3 text-sm">
-              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · actor {s.refs.characterId ? <Link className="text-brass-400" href={`/actors/${s.refs.characterId}`}>{s.refs.characterId}</Link> : "—"} · voice {s.refs.voiceId ?? "—"} · recipe {s.recipe?.id ?? "—"}{s.technique === "broll-i2v" ? ` · motion ${resolveBrollRecipe(s.motionRecipeId)}` : ""} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
+              <p className="text-zinc-200"><Link className="text-brass-400" href={`/projects/${p.id}/shots/${s.id}`}>{s.order}. {s.id}</Link> <span className="text-zinc-500">{s.technique} · actor {s.refs.characterId ? <Link className="text-brass-400" href={`/actors/${s.refs.characterId}`}>{s.refs.characterId}</Link> : "—"} · voice {s.refs.voiceId ?? "—"} · recipe {s.recipe?.id ?? "—"}{s.technique === "broll-i2v" ? ` · motion ${resolveBrollRecipe(s.motionRecipeId)}` : ""} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
               <AttachForm endpoint={`${api}/shots/${s.id}/attach`} options={options} />
               <div className="flex flex-wrap gap-2">
                 {s.recipe ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry-run keyframe" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="Generate keyframe" /></> : null}
@@ -172,7 +178,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <section id="editor" className="space-y-3">
         <h3 className="text-lg font-semibold text-zinc-100">Editor</h3>
         <ol className="list-decimal pl-5 text-sm text-zinc-300">
-          {cuts.map((c, i) => <li key={`${c.shotId}-${i}`}>{c.shotId} · in {c.inS}s · {c.durationS}s{c.zoom[0] !== 1 || c.zoom[1] !== 1 ? ` · zoom ${c.zoom.join("→")}` : ""}{c.text ? ` · “${c.text}”` : ""}</li>)}
+          {cuts.map((c, i) => <li key={`${c.shotId}-${i}`}>{c.shotId} · in {c.inS}s · {c.durationS}s{c.zoom[0] !== 1 || c.zoom[1] !== 1 ? ` · zoom ${c.zoom.join("→")}` : ""}{c.focusTo ? ` · pan ${c.focus.join(",")}→${c.focusTo.join(",")}` : ""}{c.text ? ` · “${c.text}”` : ""}</li>)}
         </ol>
         <p className="text-xs text-zinc-500">{p.edit.cuts.length ? "Explicit cuts from the plan." : "No cuts in the plan: one full cut per shot."} Audio: {p.edit.audio.length ? `${p.edit.audio.length} placements` : "each shot's audio at its first cut"}. One ffmpeg encode; unapproved inputs only in previews. Output is checked with ffprobe, a full decode and a loudness pass.</p>
         <p className="text-xs text-zinc-600">ffmpeg: {tool(resolveFfmpeg)} · ffprobe: {tool(resolveFfprobe)}</p>

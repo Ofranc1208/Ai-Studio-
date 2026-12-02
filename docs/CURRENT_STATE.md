@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-02, 12:20 PM America/New_York (FFmpeg installed; first real in-app still, B-roll and export, see [CHECKPOINT_E2E_PIPELINE](08-checkpoints/CHECKPOINT_E2E_PIPELINE.md); D-027).
+Updated: 2026-12-02, 12:50 PM America/New_York (image-first: Vitamin D storyboard registered with all images; no video generation or assembly until the owner says so).
 
 ## Current checkpoint and next action
 
@@ -13,7 +13,7 @@ Updated: 2026-12-02, 12:20 PM America/New_York (FFmpeg installed; first real in-
 
 ## Verified now (VERIFIED LOCALLY)
 
-- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 136/136 tests, `tsc`, `eslint` and `next build` clean on the PC; 93/93 HTTP gate checks (2026-12-02).
+- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 153/153 tests (2026-12-02 12:40 PM), `tsc`, `eslint` and `next build` clean on the PC; 93/93 HTTP gate checks (2026-12-02).
 - Default lip-sync engine `ltx-2.5-a2v-two-stage`: 544×960 → ×2 → 1088×1920, 24 fps, frames = 1 + floor(24·d/8)·8.
 - `avery-quinn-talking-01` (CP3): **production_rejected** by the owner; technical validation passed (audio was preserved — the defect was generation quality, not muxing).
 - Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.
@@ -27,6 +27,8 @@ Updated: 2026-12-02, 12:20 PM America/New_York (FFmpeg installed; first real in-
 - Assembly: `src/lib/editor/` builds an EDL from approved takes and renders in one FFmpeg pass to `renders/render_vN.mp4` (never overwritten). FFmpeg 9.1 full build (winget `Gyan.FFmpeg`) set via `STUDIO_FFMPEG`/`STUDIO_FFPROBE` in `.env.local`. Each render is probed, decoded and loudness-measured; results are stored with the render.
 - Test project `test-e2e-2026-12-02` (`/projects/test-e2e-2026-12-02`): app still (Z-Image Turbo, 15 s), app B-roll (LTX A2V with silent track, 61 s), preview export 9.04 s 1080×1920@24, all output checks passed, plays in Edge. B-roll: default recipe is now native `ltx-2.5-i2v` (ComfyUI template `video_ltx2_5_i2v`, installed models only); `ltx-2.5-a2v-two-stage` with a silent track stays selectable per request, per shot (`motionRecipeId`) or via `STUDIO_BROLL_RECIPE`. Prompt matters more than recipe: ask for a locked-off camera and no hands/people.
 - Actor `zynava-p4-presenter` (P4 presenter, master hash `251d2058…`) is registered and **pending owner approval**.
+- **Image-first (owner, t60u): no video generation or assembly for now.** Project `vitamin-d-guessing-game` (`/projects/vitamin-d-guessing-game`): 18 shots, 29 cuts, 51.5 s; every shot has a thumbnail (5 talking shots use the 3 existing presenter stills, 6 brand-kit graphics with a zynava.com placeholder, 7 new Z-Image stills at 1088×1920). Talking shots carry recipe `qwen-image-edit-2511-reference` (p4 master as the only identity input; dry-run checked, not run yet). Stationary B-roll is now still + FFmpeg camera move (push, pull, pan via cut `focusTo`); LTX is for presenter performance only.
+- Per-shot page `/projects/<id>/shots/<shotId>`: edit prompt/camera/duration/motion (PATCH), regenerate only that image, compare versions side by side, "Use this one" (an older scene version is re-registered as the next version; approval resets; nothing is overwritten).
 - Box-only scripts and brand assets were preserved to `D:\AI-Movie-Studio\_tools\` and `_library\brands\zynava\` (index: `_tools\PRESERVED_FROM_BOX.md`).
 
 ## Still deferred

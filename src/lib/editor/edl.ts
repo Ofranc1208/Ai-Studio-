@@ -21,6 +21,7 @@ export type EdlCut = {
   frames: number;
   zoom: [number, number];
   focus: [number, number];
+  focusTo: [number, number] | null;
   text: string;
 };
 export type EdlAudio = { label: string; path: string; sha256: string; startS: number; inS: number; gainDb: number };
@@ -51,7 +52,7 @@ export async function buildEdl(p: Project): Promise<Edl> {
     const startFrame = Math.round(t * fps);
     const frames = Math.round((t + c.durationS) * fps) - startFrame;
     if (!firstCutAt.has(shot.id)) firstCutAt.set(shot.id, { t: startFrame / fps, inS: c.inS });
-    cuts.push({ index, shotId: shot.id, technique: shot.technique, path: media.path, sha256: media.sha256, isImage: media.isImage, inS: media.isImage ? 0 : c.inS, startFrame, frames, zoom: [cap(c.zoom[0], p.edit.maxZoom), cap(c.zoom[1], p.edit.maxZoom)], focus: c.focus, text: c.text });
+    cuts.push({ index, shotId: shot.id, technique: shot.technique, path: media.path, sha256: media.sha256, isImage: media.isImage, inS: media.isImage ? 0 : c.inS, startFrame, frames, zoom: [cap(c.zoom[0], p.edit.maxZoom), cap(c.zoom[1], p.edit.maxZoom)], focus: c.focus, focusTo: c.focusTo ?? null, text: c.text });
     t += c.durationS;
   }
   const totalFrames = Math.round(t * fps);

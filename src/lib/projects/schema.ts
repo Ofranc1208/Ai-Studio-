@@ -88,6 +88,8 @@ export const CutSchema = z.object({
   zoom: z.tuple([z.number().positive(), z.number().positive()]).default([1, 1]),
   /** Zoom focus as a fraction of the frame (0..1). */
   focus: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).default([0.5, 0.5]),
+  /** Camera pan for still and graphic cuts: the focus moves linearly from `focus` to `focusTo` (needs zoom > 1 to have room). */
+  focusTo: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable().default(null),
   text: z.string().default(""),
 });
 export type Cut = z.infer<typeof CutSchema>;

@@ -80,6 +80,28 @@ export const MODEL_REGISTRY: ModelRecord[] = [
     notes: "Do not use for business or published work. Qwen-Image-Edit-2511 is the proposed Apache replacement (not installed).",
   },
   {
+    id: "qwen-image-edit-2511",
+    family: "Qwen-Image-Edit",
+    version: "2511 fp8mixed",
+    capabilities: ["image-edit"],
+    files: [
+      { role: "unet", relativePath: "diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors" },
+      { role: "clip", relativePath: "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors" },
+      { role: "vae", relativePath: "vae/qwen_image_vae.safetensors" },
+    ],
+    requiredNodes: ["TextEncodeQwenImageEditPlus", "FluxKontextMultiReferenceLatentMethod", "FluxKontextImageScale", "CFGNorm"],
+    recipeId: "qwen-image-edit-2511-reference",
+    validation: "installed",
+    license: {
+      name: "Apache-2.0",
+      status: "cleared",
+      territoryNotes: "No territorial exclusion recorded from the primary model card.",
+      source: "https://huggingface.co/Qwen/Qwen-Image-Edit-2511",
+    },
+    lastSuccessfulExecution: "2026-12-02 identity test (9 images, _experiments/qwen-edit-2511-identity).",
+    notes: "Reference-based presenter stills: the actor master is the only identity input; no face compositing.",
+  },
+  {
     id: "ltx-2.5-i2v",
     family: "LTX-2.5",
     version: "22B distilled int8",
