@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Actor } from "@/lib/actors/schema";
+import { useReviewer } from "@/components/review/use-post";
 
-export function ActorActions({ actor }: { actor: Actor }) {
+/** `effectiveStatus` is the live approval (a changed portrait reads as invalidated even if stored as approved). */
+export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effectiveStatus: string }) {
   const router = useRouter();
+  const [by, setBy] = useReviewer();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [prompt, setPrompt] = useState(actor.appearance);
@@ -33,7 +36,7 @@ export function ActorActions({ actor }: { actor: Actor }) {
     const res = await fetch(`/api/actors/${actor.id}/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, by: "Oscar" }),
+      body: JSON.stringify({ decision, by }),
     });
     const data = (await res.json()) as { error?: string };
     setPending(false);
@@ -64,12 +67,18 @@ export function ActorActions({ actor }: { actor: Actor }) {
         >
           {pending ? "Working…" : "Generate Z-Image portrait"}
         </button>
-        {actor.approval.status === "pending_review" || actor.approval.status === "invalidated" ? (
+        {effectiveStatus === "pending_review" || effectiveStatus === "invalidated" ? (
           <>
+            <input
+              value={by}
+              onChange={(e) => setBy(e.target.value)}
+              placeholder="Reviewer"
+              className="w-36 rounded-md border border-ink-700 bg-ink-800 px-2 py-2 text-sm"
+            />
             <button
               type="button"
               onClick={() => decide("approved")}
-              disabled={pending}
+              disabled={pending || !by.trim()}
               className="rounded-md border border-emerald-700 px-3 py-2 text-sm text-emerald-300"
             >
               Approve
@@ -77,7 +86,7 @@ export function ActorActions({ actor }: { actor: Actor }) {
             <button
               type="button"
               onClick={() => decide("rejected")}
-              disabled={pending}
+              disabled={pending || !by.trim()}
               className="rounded-md border border-red-800 px-3 py-2 text-sm text-red-300"
             >
               Reject

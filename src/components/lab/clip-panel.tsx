@@ -48,7 +48,7 @@ export async function ClipPanel({ clip }: { clip: UgcClip }) {
           {JSON.stringify({ engine: clip.engineId, recipe: clip.recipeId, fingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, prompt: clip.prompt, negative: clip.negative, ...clip.repro }, null, 2)}
         </pre>
       </details>
-      <LabReviewForm id={clip.id} checks={clip.quality.checks} production={clip.quality.production} />
+      <LabReviewForm id={clip.id} checks={clip.quality.checks} production={clip.quality.production} experimental={clip.experimental} />
     </article>
   );
 }

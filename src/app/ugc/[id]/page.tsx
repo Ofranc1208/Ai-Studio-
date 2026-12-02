@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { readUgcClip } from "@/lib/ugc/store";
+import { clipApprovalCheck, currentClipPins } from "@/lib/ugc/gate";
+import { clipPromotionChecks } from "@/lib/ugc/promote";
+import { ClipPanel } from "@/components/lab/clip-panel";
+import { GateStatus } from "@/components/review/gate-status";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +16,8 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
   } catch {
     notFound();
   }
+  const gate = clipApprovalCheck(clip, await currentClipPins(clip).catch(() => ({})));
+  const promotion = clip.experimental ? await clipPromotionChecks(clip).then((r) => r.checks).catch((e: Error) => [{ label: "promotion checks", ok: false, reason: e.message }]) : null;
   return (
     <div className="space-y-8 max-w-3xl">
       <header>
@@ -31,7 +37,7 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
         </p>
         {clip.experimental ? (
           <p className="text-xs text-red-400 mt-2">
-            Experimental clip: made from unapproved inputs. It can be reviewed for learning but can never be approved for production.
+            Experimental clip: made from unapproved inputs. It can be reviewed for learning; it can only reach production through promotion (verified provenance, cleared licences, inputs now approved with the same hashes, technical pass, owner approval).
           </p>
         ) : null}
         {clip.sourcePending.portrait || clip.sourcePending.voice ? (
@@ -42,12 +48,9 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
           </p>
         ) : null}
       </header>
-      <video
-        controls
-        poster={clip.posterFile ? `/api/ugc/${clip.id}/media/${encodeURIComponent(clip.posterFile)}` : undefined}
-        src={`/api/ugc/${clip.id}/media/${encodeURIComponent(clip.videoFile)}`}
-        className="w-full max-w-sm rounded-xl border border-ink-700 bg-black"
-      />
+      <GateStatus checks={[gate]} label="Approved for use in a production" />
+      {promotion ? <GateStatus checks={promotion} label="Promotion requirements met" /> : null}
+      <ClipPanel clip={clip} />
       <section className="rounded-xl border border-ink-700 bg-ink-900 p-5 space-y-2 text-sm">
         <p><span className="text-zinc-500">Engine / recipe:</span> {clip.engineId} / {clip.recipeId}</p>
         <p><Link className="text-brass-400" href={`/lab?a=${clip.id}`}>Open in Production Lab (report, A/B, review)</Link></p>

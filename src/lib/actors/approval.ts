@@ -2,7 +2,7 @@
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256FileOrMissing } from "@/lib/media/hash";
-import { approvalCheck, decide, type GateCheck, type Pins } from "@/lib/quality/approval";
+import { approvalCheck, decide, effectiveApproval, type GateCheck, type Pins } from "@/lib/quality/approval";
 import type { Actor } from "./schema";
 import { actorDir } from "./store";
 
@@ -25,10 +25,12 @@ export async function reviewActorReference(
   input: { decision: "approved" | "rejected"; by: string; notes?: string },
   at = new Date().toISOString(),
 ): Promise<Actor> {
-  if (actor.approval.status !== "pending_review" && actor.approval.status !== "invalidated") {
+  const pins = await actorReferencePins(actor);
+  // A stored "approved" whose portrait has since changed is effectively invalidated and may be re-reviewed.
+  const status = effectiveApproval(actor.approval, pins).status;
+  if (status !== "pending_review" && status !== "invalidated") {
     throw new StudioError("validation", "Only pending_review or invalidated actors can be approved or rejected.");
   }
-  const pins = await actorReferencePins(actor);
   if (input.decision === "approved" && pins[ACTOR_PORTRAIT_PIN] === "missing") {
     throw new StudioError("validation", "Cannot approve: the master portrait file is missing.");
   }

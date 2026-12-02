@@ -8,6 +8,8 @@ const NAV: Array<{ href: string; label: string; status: "ready" | "planned" }> =
   { href: "/voices", label: "Voice Studio", status: "ready" },
   { href: "/ugc", label: "UGC Studio", status: "ready" },
   { href: "/lab", label: "Production Lab", status: "ready" },
+  { href: "/scenes", label: "Scenes", status: "ready" },
+  { href: "/productions", label: "Productions", status: "ready" },
   { href: "/planned/product", label: "Product Studio", status: "planned" },
   { href: "/planned/movie", label: "Movie Studio", status: "planned" },
   { href: "/planned/workflows", label: "Workflow Manager", status: "planned" },
