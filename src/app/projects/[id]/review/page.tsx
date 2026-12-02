@@ -3,7 +3,7 @@ import { loadProgress } from "../data";
 
 export const dynamic = "force-dynamic";
 
-/** Step 3 · Shot review: open the first shot whose image still needs a decision. */
+/** Legacy "review" link: open the first shot whose image still needs a decision. */
 export default async function ReviewIndex({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const g = await loadProgress(id);
