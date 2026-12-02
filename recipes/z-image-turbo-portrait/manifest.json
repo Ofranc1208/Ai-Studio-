@@ -1,0 +1,56 @@
+{
+  "id": "z-image-turbo-portrait",
+  "version": "1.0.0",
+  "title": "Z-Image Turbo portrait",
+  "description": "License-cleared text-to-image portrait recipe adapted from recovered job 2 (2026-11-30, seed 982720864342921) with a generic synthetic-presenter default prompt.",
+  "fingerprint": "439a842b2ecffb547363e4acb76cc0da95a9acaa3a2b6dfeb7e84a0df839d605",
+  "requiredNodes": [
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "ConditioningZeroOut",
+    "EmptySD3LatentImage",
+    "KSampler",
+    "ModelSamplingAuraFlow",
+    "SaveImage",
+    "UNETLoader",
+    "VAEDecode",
+    "VAELoader"
+  ],
+  "requiredModels": [
+    "diffusion_models/z_image_turbo_bf16.safetensors",
+    "text_encoders/qwen_3_4b.safetensors",
+    "vae/ae.safetensors"
+  ],
+  "modelIds": [
+    "z-image-turbo"
+  ],
+  "targets": {
+    "prompt": {
+      "node": "57:27",
+      "input": "text"
+    },
+    "seed": {
+      "node": "57:3",
+      "input": "seed"
+    },
+    "width": {
+      "node": "57:13",
+      "input": "width"
+    },
+    "height": {
+      "node": "57:13",
+      "input": "height"
+    },
+    "filenamePrefix": {
+      "node": "9",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "exportJob": "2026-11-30_002_d00d403c-2b83-4a0a-8fef-9f589b27eed9",
+    "adapted": "default prompt and filename prefix only; graph and pinned sampler/model inputs unchanged"
+  },
+  "outputNode": "9",
+  "status": "active",
+  "fingerprintVersion": 2
+}

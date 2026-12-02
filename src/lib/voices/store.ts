@@ -1,0 +1,116 @@
+import { access, mkdir, readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { VoiceProfileSchema, type VoiceProfile } from "./schema";
+import { assertSafeId, resolveUnder, voicesRoot } from "@/lib/storage/paths";
+import { writeJsonAtomic } from "@/lib/storage/atomic";
+import { StudioError } from "@/lib/comfy/errors";
+import { readActor, writeActor } from "@/lib/actors/store";
+import { assertSpeaker } from "./engine";
+import { QWEN3_TTS } from "./qwen3-engine";
+
+export function voiceDir(id: string): string {
+  return resolveUnder(voicesRoot(), assertSafeId(id));
+}
+
+export function voiceMetaPath(id: string): string {
+  return path.join(voiceDir(id), "voice.json");
+}
+
+export async function ensureVoicesRoot(): Promise<{ ok: boolean; path: string; error?: string }> {
+  const root = voicesRoot();
+  try {
+    await mkdir(root, { recursive: true });
+    await access(root);
+    return { ok: true, path: root };
+  } catch (error) {
+    return { ok: false, path: root, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export async function listVoices(): Promise<VoiceProfile[]> {
+  const ready = await ensureVoicesRoot();
+  if (!ready.ok) return [];
+  const entries = await readdir(ready.path, { withFileTypes: true });
+  const voices: VoiceProfile[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    try {
+      voices.push(await readVoice(entry.name));
+    } catch {
+      // Skip unreadable folders.
+    }
+  }
+  return voices.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function readVoice(id: string): Promise<VoiceProfile> {
+  const raw = await readFile(voiceMetaPath(id), "utf8");
+  return VoiceProfileSchema.parse(JSON.parse(raw));
+}
+
+export async function writeVoice(voice: VoiceProfile): Promise<VoiceProfile> {
+  const parsed = VoiceProfileSchema.parse(voice);
+  try {
+    await access(voiceMetaPath(parsed.id));
+  } catch {
+    await mkdir(voiceDir(parsed.id), { recursive: true });
+  }
+  await writeJsonAtomic(voiceMetaPath(parsed.id), parsed);
+  return parsed;
+}
+
+export async function createVoice(input: {
+  id: string;
+  displayName: string;
+  actorId?: string | null;
+  speaker: string;
+  language: string;
+  instruct?: string;
+  seed?: number;
+}): Promise<VoiceProfile> {
+  const id = assertSafeId(input.id);
+  const speaker = assertSpeaker(QWEN3_TTS, input.speaker);
+  const ready = await ensureVoicesRoot();
+  if (!ready.ok) throw new StudioError("unknown", `Voice library is unavailable: ${ready.error}`);
+  try {
+    await access(voiceMetaPath(id));
+    throw new StudioError("validation", `Voice "${id}" already exists.`);
+  } catch (error) {
+    if (error instanceof StudioError) throw error;
+  }
+  const now = new Date().toISOString();
+  const actorId = input.actorId?.trim() ? assertSafeId(input.actorId) : null;
+  const voice: VoiceProfile = {
+    schema: "studio.voice.v1",
+    id,
+    displayName: input.displayName,
+    actorId,
+    engine: {
+      id: "qwen3-tts-0.6b-customvoice",
+      model: QWEN3_TTS.model,
+      license: "Apache-2.0",
+    },
+    characteristics: {
+      speaker,
+      language: input.language,
+      instruct: input.instruct?.trim() ?? "",
+      ...(input.seed !== undefined ? { seed: input.seed } : {}),
+    },
+    samples: [],
+    createdAt: now,
+    updatedAt: now,
+    approval: { status: "draft", by: null, at: null },
+  };
+  await writeVoice(voice);
+  if (actorId) await linkVoiceToActor(actorId, id);
+  return voice;
+}
+
+export async function linkVoiceToActor(actorId: string, voiceId: string): Promise<void> {
+  const actor = await readActor(actorId);
+  const now = new Date().toISOString();
+  actor.references.voiceProfile = voiceId;
+  actor.updatedAt = now;
+  actor.productionHistory.push({ at: now, event: "voice_linked", detail: voiceId });
+  await writeActor(actor);
+}

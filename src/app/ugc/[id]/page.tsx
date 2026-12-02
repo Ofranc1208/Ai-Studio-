@@ -1,0 +1,56 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { readUgcClip } from "@/lib/ugc/store";
+
+export const dynamic = "force-dynamic";
+
+export default async function UgcDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  let clip;
+  try {
+    clip = await readUgcClip(id);
+  } catch {
+    notFound();
+  }
+  return (
+    <div className="space-y-8 max-w-3xl">
+      <header>
+        <p className="text-xs uppercase tracking-wide text-zinc-500">
+          <Link href="/ugc" className="text-brass-400">UGC Studio</Link>
+        </p>
+        <h2 className="text-2xl font-semibold text-zinc-50">{clip.displayName}</h2>
+        <p className="text-sm text-zinc-400">
+          {clip.id} · {clip.quality.technical.status} · {clip.quality.production.status} · {clip.width}×{clip.height} · {clip.durationS.toFixed(2)}s · {clip.fps.toFixed(2)} fps
+        </p>
+        <p className="text-sm text-zinc-400">
+          Actor: <Link className="text-brass-400" href={`/actors/${clip.actorId}`}>{clip.actorId}</Link>
+          {" · "}
+          Voice: <Link className="text-brass-400" href={`/voices/${clip.voiceId}`}>{clip.voiceId}</Link>
+          {" · "}
+          take {clip.takeFile}
+        </p>
+        {clip.sourcePending.portrait || clip.sourcePending.voice ? (
+          <p className="text-xs text-amber-400 mt-2">
+            Source assets are still pending review
+            {clip.sourcePending.portrait ? " (portrait)" : ""}
+            {clip.sourcePending.voice ? " (voice)" : ""}. This clip is also pending and is not auto-approved.
+          </p>
+        ) : null}
+      </header>
+      <video
+        controls
+        poster={clip.posterFile ? `/api/ugc/${clip.id}/media/${encodeURIComponent(clip.posterFile)}` : undefined}
+        src={`/api/ugc/${clip.id}/media/${encodeURIComponent(clip.videoFile)}`}
+        className="w-full max-w-sm rounded-xl border border-ink-700 bg-black"
+      />
+      <section className="rounded-xl border border-ink-700 bg-ink-900 p-5 space-y-2 text-sm">
+        <p><span className="text-zinc-500">Engine / recipe:</span> {clip.engineId} / {clip.recipeId}</p>
+        <p><Link className="text-brass-400" href={`/lab?a=${clip.id}`}>Open in Production Lab (report, A/B, review)</Link></p>
+        <p><span className="text-zinc-500">Seed:</span> {clip.seed}</p>
+        <p><span className="text-zinc-500">Prompt ID:</span> {clip.promptId ?? "—"}</p>
+        <p><span className="text-zinc-500">Elapsed:</span> {clip.elapsedMs != null ? `${(clip.elapsedMs / 1000).toFixed(1)}s` : "—"}</p>
+        <p className="whitespace-pre-wrap"><span className="text-zinc-500">Prompt:</span> {clip.prompt}</p>
+      </section>
+    </div>
+  );
+}

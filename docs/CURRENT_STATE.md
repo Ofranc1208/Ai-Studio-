@@ -1,0 +1,24 @@
+# Current state
+
+Updated: 2026-12-02, 12:20 AM America/New_York (Checkpoint 3b).
+
+## Current checkpoint and next action
+
+| | |
+|---|---|
+| Checkpoint | **Checkpoint 3b (corrective).** CP3 = engineering integration passed provisionally, production quality failed (owner). CP3b replaced the single-stage recipe with the official LTX-2.5 two-stage A2V recipe, a male voice profile (Aiden) and quality gates. Owner reviewed EXP-B1 and called the lip sync "very, very good". |
+| Next action | Owner reviews `avery-quinn-talking-02-app` and `-03-app` in the [Production Lab](http://127.0.0.1:3000/lab) and approves/rejects each owner check. Portrait and both voices stay pending_review. |
+| Unrecoverable | ComfyUI /history before the 2026-12-01 6:22 PM ET restart (see `D:\AI-Movie-Studio\03_Workflows\history_live\LOST_HISTORY.json`). |
+
+## Verified now (VERIFIED LOCALLY)
+
+- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 71/71 tests, `tsc` and `eslint` clean.
+- Default lip-sync engine `ltx-2.5-a2v-two-stage`: 544×960 → ×2 → 1088×1920, 24 fps, frames = 1 + floor(24·d/8)·8.
+- `avery-quinn-talking-01` (CP3): **production_rejected** by the owner; technical validation passed (audio was preserved — the defect was generation quality, not muxing).
+- Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.
+- App run `avery-quinn-talking-02-app` decodes bit-identically (video and audio MD5) to standalone EXP-B1.
+- D-013: duplicate Gemma encoder in `vae\` untouched; do not delete yet.
+
+## Still deferred
+
+Encoder cleanup (D-013), Google/Gemini voice engine (needs API key + approval), InfiniteTalk or other lip-sync engines (not needed now; adapter is ready), ASR-based dialogue check (no local Whisper), extra models/custom nodes, OneDrive folder removal.

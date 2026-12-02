@@ -1,0 +1,97 @@
+/**
+ * Job manager for ComfyUI prompts: unique uploads, polling, and output
+ * retrieval. Replaces the copy-pasted poll loops in actors/generate-portrait
+ * and ugc/generate (CP3b audit A-03/A-04/A-05).
+ */
+import { randomBytes } from "node:crypto";
+import { fetchHistory, fetchQueue, uploadInput } from "./client";
+import { StudioError } from "./errors";
+import type { ComfyHistoryEntry, ComfyViewFile } from "./types";
+
+const SAFE = /[^A-Za-z0-9._-]+/g;
+
+/** Per-job unique file name: never collides with an earlier upload, so ComfyUI cannot serve stale input. */
+export function uniqueUploadName(jobTag: string, role: string, ext: string): string {
+  const tag = jobTag.replace(SAFE, "-").slice(0, 60);
+  const cleanExt = ext.replace(/^\./, "").replace(SAFE, "").toLowerCase() || "bin";
+  return `${tag}_${role.replace(SAFE, "-")}_${randomBytes(4).toString("hex")}.${cleanExt}`;
+}
+
+export function inputRef(upload: { name: string; subfolder: string }): string {
+  return upload.subfolder ? `${upload.subfolder}/${upload.name}` : upload.name;
+}
+
+/** Upload without overwrite and fail if ComfyUI renamed the file (a collision). */
+export async function uploadUnique(
+  bytes: Buffer,
+  name: string,
+  subfolder: string,
+  mime: string,
+): Promise<{ ref: string; name: string; subfolder: string }> {
+  const res = await uploadInput(bytes, name, subfolder, mime, false);
+  if (res.name !== name) {
+    throw new StudioError("validation", `ComfyUI renamed upload ${name} → ${res.name}; refusing to run on a possibly stale input.`);
+  }
+  return { ref: inputRef(res), name: res.name, subfolder: res.subfolder };
+}
+
+export type WaitOptions = {
+  label: string;
+  timeoutMs: number;
+  pollMs?: number;
+  /** Consecutive polls where the prompt is neither in history nor in the queue before giving up. */
+  vanishedPolls?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  history?: (id: string) => Promise<ComfyHistoryEntry | null>;
+  queue?: () => Promise<{ queue_running: unknown[]; queue_pending: unknown[] }>;
+};
+
+function queueHas(q: { queue_running: unknown[]; queue_pending: unknown[] }, promptId: string): boolean {
+  return [...q.queue_running, ...q.queue_pending].some((item) => Array.isArray(item) && item[1] === promptId);
+}
+
+export async function waitForPrompt(promptId: string, opts: WaitOptions): Promise<ComfyHistoryEntry> {
+  const pollMs = opts.pollMs ?? 3_000;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const now = opts.now ?? Date.now;
+  const history = opts.history ?? fetchHistory;
+  const queue = opts.queue ?? fetchQueue;
+  const started = now();
+  let missing = 0;
+  for (;;) {
+    const entry = await history(promptId);
+    if (entry?.status?.status_str === "error") {
+      const msg = JSON.stringify(entry.status.messages ?? []).slice(0, 600);
+      throw new StudioError("unknown", `ComfyUI reported an error for the ${opts.label} job: ${msg}`);
+    }
+    if (entry?.status?.completed === true) return entry;
+    if (!entry) {
+      const q = await queue();
+      missing = queueHas(q, promptId) ? 0 : missing + 1;
+      if (missing >= (opts.vanishedPolls ?? 5)) {
+        throw new StudioError("unknown", `The ${opts.label} job ${promptId} is no longer queued and has no history (ComfyUI restarted?).`);
+      }
+    }
+    if (now() - started > opts.timeoutMs) throw new StudioError("timeout", `${opts.label} generation timed out.`);
+    await sleep(pollMs);
+  }
+}
+
+/**
+ * Retrieve the deliverable from one explicit output node, and check it belongs
+ * to this job (filename prefix), so a stale or foreign file is never imported.
+ */
+export function pickOutput(entry: ComfyHistoryEntry, nodeId: string, expectedPrefix: string): ComfyViewFile & { metadata?: Record<string, unknown> } {
+  const node = entry.outputs?.[nodeId];
+  if (!node) throw new StudioError("unknown", `ComfyUI returned no output for node ${nodeId}.`);
+  const files = (node.images ?? node.videos ?? node.gifs) as Array<ComfyViewFile & { metadata?: Record<string, unknown> }> | undefined;
+  const first = Array.isArray(files) ? files[0] : undefined;
+  if (!first?.filename) throw new StudioError("unknown", `Output node ${nodeId} has no file.`);
+  const sub = (first.subfolder ?? "").replace(/\\/g, "/");
+  const full = sub ? `${sub}/${first.filename}` : first.filename;
+  if (!full.startsWith(expectedPrefix)) {
+    throw new StudioError("unknown", `Output ${full} does not match this job's prefix ${expectedPrefix}; refusing to import.`);
+  }
+  return first;
+}

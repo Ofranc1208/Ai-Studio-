@@ -1,0 +1,100 @@
+{
+  "id": "ltx-2.5-talking-clip",
+  "version": "1.0.0",
+  "title": "LTX-2.5 talking clip (frozen audio, local nodes)",
+  "description": "Local, non-partner image+audio-to-video recipe aligned to official Lightricks LTX-2.5_A2V_Two_Stage_Distilled.json stage 1, using only installed core nodes and installed int8 LTX-2.5 weights. Driving audio is encoded, frozen with SetLatentNoiseMask + SolidMask 0, concatenated, and the original WAV is muxed (no audio decode). Optional official stage-2 spatial upscale is omitted for this first foundation pass. Do not use GemmaAPITextEncode, LtxApi25AudioToVideo, or ComfyUI-LTXVideo custom nodes.",
+  "fingerprint": "c435eb9106832556dc6ecc571262274a489a350750ce7d19109d399f15f62ca0",
+  "requiredNodes": [
+    "LoadImage",
+    "LoadAudio",
+    "TrimAudioDuration",
+    "LTXVPreprocess",
+    "UNETLoader",
+    "VAELoader",
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "LTXVConditioning",
+    "EmptyLTXVLatentVideo",
+    "LTXVImgToVideoInplace",
+    "LTXVAudioVAEEncode",
+    "SolidMask",
+    "SetLatentNoiseMask",
+    "LTXVConcatAVLatent",
+    "CFGGuider",
+    "KSamplerSelect",
+    "ManualSigmas",
+    "RandomNoise",
+    "SamplerCustomAdvanced",
+    "LTXVSeparateAVLatent",
+    "VAEDecodeTiled",
+    "CreateVideo",
+    "SaveVideo"
+  ],
+  "requiredModels": [
+    "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+    "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+    "vae/ltx-2.5-video-vae-bf16.safetensors",
+    "vae/ltx-2.5-audio-vae-bf16.safetensors"
+  ],
+  "modelIds": [
+    "ltx-2.5-i2v"
+  ],
+  "targets": {
+    "image": {
+      "node": "1",
+      "input": "image"
+    },
+    "audio": {
+      "node": "2",
+      "input": "audio"
+    },
+    "duration": {
+      "node": "3",
+      "input": "duration"
+    },
+    "prompt": {
+      "node": "9",
+      "input": "text"
+    },
+    "negative": {
+      "node": "10",
+      "input": "text"
+    },
+    "width": {
+      "node": "12",
+      "input": "width"
+    },
+    "height": {
+      "node": "12",
+      "input": "height"
+    },
+    "length": {
+      "node": "12",
+      "input": "length"
+    },
+    "seed": {
+      "node": "21",
+      "input": "noise_seed"
+    },
+    "filenamePrefix": {
+      "node": "26",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "primary": [
+      "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json",
+      "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/README.md",
+      "https://github.com/Comfy-Org/workflow_templates/blob/master/templates/video_ltx2_3_ia2v.json",
+      "https://github.com/Comfy-Org/workflow_templates/blob/master/templates/video_ltx2_5_i2v.json",
+      "https://docs.comfy.org/development/comfyui-server/comms_routes (Context7 /comfy-org/docs)"
+    ],
+    "adapted": "Official 2.5 A2V preprocess+sampler (TrimAudioDuration → LTXVAudioVAEEncode → SetLatentNoiseMask titled 'Freeze audio (no noise)' + SolidMask 0 → LTXVConcatAVLatent; CFGGuider cfg=1; euler_ancestral; official 8-step ManualSigmas). Installed int8-convrot transformer and Gemma 4 text_encoders copy instead of the README's bf16 filenames. 9:16 704×1280 (32-pixel aligned) instead of the template's 960×544 landscape. Single stage only. Local CLIPTextEncode; no Gemma API enhancer.",
+    "firstLocalTest": "prompt_id 439eccd2-67f1-49e2-8267-ce9e940d8cd5 used LTXVDualCFGGuider 1/1 and euler (from the 2.5 I2V template). Official A2V uses CFGGuider cfg=1 and euler_ancestral; the checked-in recipe follows official A2V."
+  },
+  "status": "superseded",
+  "supersededBy": "ltx-2.5-a2v-two-stage",
+  "outputNode": "26",
+  "supersededNote": "CP3b (2026-12-01): single-stage graph; never executed as checked in. The rejected clip avery-quinn-talking-01 came from a different, script-built single-stage variant (DualCFG + euler). Kept for reproduction only.",
+  "fingerprintVersion": 2
+}

@@ -1,0 +1,49 @@
+# Models
+
+Updated: 2026-11-30 · Single source of truth for model choice and licences. Licence facts are VERIFIED FROM PRIMARY SOURCE (model cards/licence files read 2026-11-30) unless marked. Installed status is VERIFIED LOCALLY (Grok Bot, 2026-11-30). **Nothing here is legal advice**; the owner decides on licence risk.
+
+**Summary:** Two of the four installed families are business-usable (Z-Image-Turbo, LTX-2.5). Qwen-Image 2.1 is research-only; MiniMax H3 is retained but barred from public/commercial use until Oscar's authorization is filed (D-010). The proposed business stack adds Qwen-Image-Edit-2511, one local TTS (Qwen3-TTS or Chatterbox) and InfiniteTalk, all permissive licences.
+
+## 1. Installed
+
+| Model | Use | Licence | Business OK? |
+|---|---|---|---|
+| [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (bf16) | Text→image, actor/product stills; 8 steps, 720×1280 in our jobs | Apache-2.0 | **Yes** |
+| [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) 22B distilled (int8) | I2V, FLF2V, T2V with native audio; audio-to-video | LTX-2.x Community licence: free for entities under US$10M annual revenue; above that a commercial licence is needed (code: Apache-2.0) | **Yes** while under the threshold (owner to confirm revenue status) |
+| [Qwen-Image 2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) (int8) | Image generation/edit; 46 of 93 jobs | Qwen Research licence: **non-commercial / research only** | **No** (F-002) |
+| [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3) FL2VA + Ref2VA (int8) + turbo LoRAs | One-pass audiovisual video; Scene 4 | MiniMax H3 Community Licence. Definition 5 lists **Excluded Territories: EU, UK, Republic of Korea, USA**; §V.4 bars using the Works *or Outputs* outside the Applicable Territory. Commercial licence only via Comfy, no public price. Generations run on Comfy Cloud are stated to include commercial rights (paid; conflicts with D-004) | **Not until filed:** retained under D-010 pending documented authorization (source, scope, territory); the published licence text alone does not grant US use |
+
+## 2. Candidate additions (not installed; each download needs shown necessity and owner approval, D-009)
+
+| Model | Purpose | Licence | Notes |
+|---|---|---|---|
+| [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | Product-in-hand, actor variations, label fixes | Apache-2.0 | Official ComfyUI templates `image_qwen_image_edit_2511` (+ int8). Replaces Qwen-Image 2.1 for business work (P-006) |
+| [Qwen3-TTS 12Hz 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Base + [VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)) | **First voice engine (P-005).** Local voice: VoiceDesign creates a voice from a text description; Base clones from a short reference | Apache-2.0 | 10 languages incl. English/Spanish; instruction-controlled emotion. Pattern: design once → save reference WAV → clone for every line (consistency). No native ComfyUI node; community node [1038lab/ComfyUI-QwenTTS](https://github.com/1038lab/ComfyUI-QwenTTS) is GPL-3.0, last push 2026-01-30 |
+| [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) / [Chatterbox-Turbo](https://huggingface.co/ResembleAI/chatterbox-turbo) | Alternative only if Qwen3-TTS is insufficient (N-002). Local voice, zero-shot cloning, emotion exaggeration; Turbo adds paralinguistic tags (`[laugh]`, `[cough]`…); Multilingual V3 also released | MIT | Official ComfyUI template `audio-chatterbox_tts` exists but uses custom node `FL_ChatterboxTTS` (not native). Outputs carry Resemble's Perth watermark (VERIFIED FROM PRIMARY SOURCE, chatterbox README) |
+| [InfiniteTalk](https://huggingface.co/MeiGen-AI/InfiniteTalk) | Audio-driven talking video from a still (Wan 2.1 base). Download only after LTX-2.5 A2V is tested (N-001) | Apache-2.0 | Native node `WanInfiniteTalkToVideo` present (VERIFIED LOCALLY) and official template `video_wan2_1_infinitetalk`. Needs Wan 2.1 14B weights + InfiniteTalk + audio encoder (sizes UNVERIFIED) |
+
+## 3. Deferred candidates (F-003)
+
+| Model | Why deferred |
+|---|---|
+| [LongCat-Video-Avatar 1.6](https://huggingface.co/meituan-longcat/LongCat-Video-Avatar-1.6) (MIT, 2026-11-13) | Strong in vendor preference study; reference scripts use 2 GPUs (`torchrun --nproc_per_node=2`); third-party report: ~1 h per finished minute on an H100, 32 GB VRAM + 60 GB RAM. Single-5090 feasibility UNVERIFIED |
+| [Wan2.2-Animate-2-14B](https://huggingface.co/Wan-AI/Wan2.2-Animate-2-14B) (Apache-2.0) | Motion transfer from a driving video; native `WanAnimate2ToVideo`. Useful for body gestures, not needed for P3 |
+| [Wan2.2-S2V-14B](https://huggingface.co/Wan-AI/Wan2.2-S2V-14B) (Apache-2.0), HuMo | Native nodes present; older generation; revisit only if P3 candidates fail |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) | Tiny fast TTS, fixed voices, no cloning; fallback for drafts |
+| [FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache-2.0) | Alternative image model; Z-Image already covers the need |
+
+## 4. Rejected for business use
+
+| Model | Reason |
+|---|---|
+| FLUX.2-dev | Non-commercial licence |
+| [VibeVoice-1.5B](https://huggingface.co/microsoft/VibeVoice-1.5B) | Card says MIT, but states it is "intended for research and development purposes only" and does not recommend commercial use; avoid |
+| F5-TTS weights, Fish S2, XTTS-v2, IndexTTS | Non-commercial, research or custom restrictive licences (per yaps.ai summary 2026-10-10 — re-check primary licence before any reconsideration) |
+| ElevenLabs, HeyGen, Breeze/Fish API nodes | Paid APIs (D-004) |
+
+## 5. VRAM and speed notes (all UNVERIFIED on this PC unless stated)
+
+- Qwen-Image 2.1: 52.5–142.8 s/image, 18.6–24.4 GB peak on a 5090 (third party, zexea, 2026-10-01).
+- InfiniteTalk: ~20 min for 23 s on a 5090 (same source).
+- LTX-2.5 talking bust: ~9 min per finished minute on a 5090 (estimate, tenitsky 2026-11-01). Sweet spot ~0.9 MP.
+- One family loaded at a time; 128 GB RAM handles encoder offload.

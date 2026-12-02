@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+coverage
+*.log
+.env
+.env.local
+.env.*.local
+tsconfig.tsbuildinfo
+runtimes/
+.venv-qwen3-tts/

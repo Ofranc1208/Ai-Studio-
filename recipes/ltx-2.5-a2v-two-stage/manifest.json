@@ -1,0 +1,111 @@
+{
+  "id": "ltx-2.5-a2v-two-stage",
+  "version": "2.0.0",
+  "status": "active",
+  "title": "LTX-2.5 audio-to-video talking clip (official two-stage distilled, local nodes)",
+  "description": "Faithful API-format port of Lightricks LTX-2.5_A2V_Two_Stage_Distilled.json (ComfyUI-LTXVideo master, blob f265ce431a4d): stage 1 at base resolution (8 distilled steps, euler_ancestral, CFGGuider 1), LTXVLatentUpsampler x2, re-apply the first frame at strength 1, re-freeze the ORIGINAL audio tokens, stage 2 refine (3 steps, euler, CFGGuider 1), decode video only, mux the original trimmed waveform. Local core nodes only; no GemmaAPI/LtxApi, no prompt enhancer. Validated as EXP-B1 (prompt_id ca5a2c78-4e43-4996-8099-da8c3b4396db).",
+  "fingerprint": "3fa53f859ff9708b57e3c072244e8eb3a190920e9d7db1ab4cd9584b265bf427",
+  "requiredNodes": [
+    "CFGGuider",
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "CreateVideo",
+    "EmptyLTXVLatentVideo",
+    "ImageScale",
+    "KSamplerSelect",
+    "LTXVAudioVAEEncode",
+    "LTXVConcatAVLatent",
+    "LTXVConditioning",
+    "LTXVImgToVideoInplace",
+    "LTXVLatentUpsampler",
+    "LTXVPreprocess",
+    "LTXVSeparateAVLatent",
+    "LatentUpscaleModelLoader",
+    "LoadAudio",
+    "LoadImage",
+    "ManualSigmas",
+    "RandomNoise",
+    "SamplerCustomAdvanced",
+    "SaveVideo",
+    "SetLatentNoiseMask",
+    "SolidMask",
+    "TrimAudioDuration",
+    "UNETLoader",
+    "VAEDecodeTiled",
+    "VAELoader"
+  ],
+  "requiredModels": [
+    "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+    "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+    "vae/ltx-2.5-video-vae-bf16.safetensors",
+    "vae/ltx-2.5-audio-vae-bf16.safetensors",
+    "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
+  ],
+  "modelIds": [
+    "ltx-2.5-a2v"
+  ],
+  "outputNode": "26",
+  "targets": {
+    "image": {
+      "node": "1",
+      "input": "image"
+    },
+    "audio": {
+      "node": "2",
+      "input": "audio"
+    },
+    "duration": {
+      "node": "3",
+      "input": "duration"
+    },
+    "prompt": {
+      "node": "9",
+      "input": "text"
+    },
+    "negative": {
+      "node": "10",
+      "input": "text"
+    },
+    "width": {
+      "node": "12",
+      "input": "width"
+    },
+    "height": {
+      "node": "12",
+      "input": "height"
+    },
+    "length": {
+      "node": "12",
+      "input": "length"
+    },
+    "seed": {
+      "node": "21",
+      "input": "noise_seed"
+    },
+    "seedRefine": {
+      "node": "39",
+      "input": "noise_seed"
+    },
+    "filenamePrefix": {
+      "node": "26",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "primary": [
+      "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json",
+      "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/README.md",
+      "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video"
+    ],
+    "upstreamValues": "stage1 RandomNoise 42 (instance widget), CFGGuider 1, euler_ancestral, ManualSigmas 1.0,0.99375,0.9875,0.98125,0.975,0.909375,0.725,0.421875,0.0; stage2 LTXVImgToVideoInplace 1.0, euler, CFGGuider 1, RandomNoise 42, ManualSigmas 0.909375,0.725,0.421875,0.0; LTXVPreprocess 18; img strength 0.7; SolidMask 0 1024x1024 in both stages; VAEDecodeTiled 512/64/128/32; fps 24; frames 1+floor(fps*duration/8)*8.",
+    "localAdaptations": [
+      "int8-convrot transformer and Gemma 4 text encoder (text_encoders copy) instead of upstream bf16 files",
+      "9:16 base 544x960 -> 1088x1920 instead of upstream 960x544 landscape",
+      "ImageScale lanczos to 864x1536 replaces ResizeImageMaskNode 'scale longer dimension 1536' (same result for a 9:16 source)",
+      "TrimAudioDuration duration = frames/fps (audio and video lengths identical) instead of the raw duration primitive",
+      "Prompt enhancer (TextGenerateLTX2Prompt) and GemmaAPITextEncode branches removed (enhancer off by default upstream; API blocked by D-004)",
+      "Negative prompt empty, as upstream default"
+    ]
+  },
+  "fingerprintVersion": 2
+}
