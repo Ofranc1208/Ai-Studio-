@@ -112,6 +112,10 @@ Status: DONE (code + tests); owner authorization t51u. Five gates: master actor 
 
 D-022 update (2026-12-02, t51u): the owner accepts Google Gemini / Google Cloud voices when quality is better. Use them through WAV import only (no in-app cloud engine). Confirm expected charges and usage rights with the owner before generating new paid audio.
 
+## D-026 — Experimental assets reach production only through promotion (2026-12-02)
+
+Status: DONE (code, unit + HTTP tests; checkpoint t53u). Normal review still refuses experimental outputs. Promotion requires verified source metadata, cleared model licences from the registry (unknown = blocked), inputs approved now with the exact hashes used, technical validation, explicit owner approval under the ordinary review rules, and records provenance. Missing information keeps the asset experimental. See [../06-production/PROMOTION_POLICY.md](../06-production/PROMOTION_POLICY.md).
+
 ## D-024 — Quality gates separate render, measurement and approval (2026-12-01)
 
 Status: DONE. Statuses: generation_completed → technical_validation_passed/failed → production_review_pending → production_approved/rejected. A render never implies approval; approval requires a technical pass and an owner pass on every owner check. See [../05-engineering/QUALITY_VALIDATION.md](../05-engineering/QUALITY_VALIDATION.md).
