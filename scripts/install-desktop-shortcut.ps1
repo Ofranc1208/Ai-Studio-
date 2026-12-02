@@ -19,9 +19,9 @@ $lnk.IconLocation = if (Test-Path $icon) { "$icon,0" } else { "$env:SystemRoot\S
 $lnk.WindowStyle = 7
 $lnk.Save()
 
-# Optional: an "Open in Cursor" shortcut next to the code folder (not on the desktop root).
+# Optional: an "Open in Cursor" shortcut inside Desktop\Projects (not on the desktop root).
 $cursor = Join-Path $env:LOCALAPPDATA "Programs\cursor\Cursor.exe"
-$projects = Split-Path -Parent $Repo
+$projects = Join-Path $Desktop "Projects"
 if (Test-Path $cursor) {
   $codeLnk = $sh.CreateShortcut((Join-Path $projects "AI Production Studio - Open in Cursor.lnk"))
   $codeLnk.TargetPath = $cursor
