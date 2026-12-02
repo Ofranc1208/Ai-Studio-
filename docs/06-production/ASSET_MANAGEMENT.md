@@ -46,7 +46,7 @@ _library\brands\<brand>\          brand.json (colours, fonts, tone, banned words
   "models": [{"file": "ltx-2.5-22b-…safetensors", "sha256": "…"}],
   "media": {"width": 1080, "height": 1920, "fps": 24, "duration_s": 6.0},
   "licence_ok_for_business": true,
-  "review": {"status": "pending", "by": null, "notes": ""}
+  "review": {"status": "pending", "by": null, "notes": ""}   // legacy only; see note below
 }
 ```
 
@@ -54,6 +54,7 @@ Only the owner sets `review.status` to `approved`.
 
 ## 5. Backup and duplication
 
+- Approval lives only in the asset record (`actor.json`, `voice.json`, `scene.json`, `clip.json`, `production.json`). Sidecars written by the app since 2026-12-02 omit `review`, so there is one source of truth; older sidecars may still carry a stale `review` field — ignore it.
 - D: is a single USB disk: **one copy is not a backup** (UNVERIFIED whether any other backup exists — owner to confirm). Proposed: weekly copy of `_library`, finals and sidecars to a second disk.
 - Model weights are re-downloadable; projects and libraries are not.
 - Known duplicate: 14.32 GB Gemma encoder in `models\vae\`; handling in D-013 (quarantine on D: before deletion, e.g. `D:\AI-Movie-Studio\_quarantine\` — exact folder for Cursor to choose).

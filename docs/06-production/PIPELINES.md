@@ -48,7 +48,7 @@ One pass generates face and voice together. Options:
 1. Compare against the approved product photo: logo, label text, colours, cap/shape, proportions.
 2. Text on the pack must be legible and correct; if the model garbles text, composite the real label in post (2D overlay or tracked paste) rather than regenerate repeatedly.
 3. Hands: count fingers, check grip, no product clipping through fingers.
-4. Record pass/fail in the sidecar `review` field.
+4. Record pass/fail through the asset's review (UI or API); approval is stored in the asset record, not the sidecar.
 
 ## 6. Cinematic pipeline (The Last Guardian, P8)
 

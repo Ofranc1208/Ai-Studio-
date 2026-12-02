@@ -6,3 +6,5 @@
 - [Approval gates](APPROVAL_GATES.md): the five production gates, invalidation, scene assets, voice import
 - [QC procedure](QC_PROCEDURE.md): full-resolution identity comparisons and normal-speed audio checks
 - [LTX benchmark B1](LTX_BENCHMARK.md): the accepted talking-clip settings (versioned)
+- [Approval UI](APPROVAL_UI.md): which page reviews which stage, and how
+- [Promotion policy](PROMOTION_POLICY.md): when an experimental clip or scene may enter production

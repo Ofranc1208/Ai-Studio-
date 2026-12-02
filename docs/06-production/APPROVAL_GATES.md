@@ -1,6 +1,6 @@
 # Approval gates (hybrid, scene-by-scene production)
 
-Updated: 2026-12-02 · Status: IMPLEMENTED, unit-tested (D-025, owner authorization t51u). Not yet exercised on real D: assets.
+Updated: 2026-12-02 · Status: IMPLEMENTED, unit-tested and verified over HTTP on the PC with temporary test records ([evidence](../08-checkpoints/CHECKPOINT_UI_VERIFICATION.md)). Review UI: [APPROVAL_UI.md](APPROVAL_UI.md). Promotion of experiments: [PROMOTION_POLICY.md](PROMOTION_POLICY.md).
 
 **Rule:** every stage consumes only approved inputs. Each approval pins the content hashes of what was judged; if any pinned input changes, the approval stops being effective everywhere downstream. Experimental runs stay available, are stamped `experimental`, and can never be approved.
 
@@ -46,3 +46,10 @@ Providers are interchangeable. Local Qwen3-TTS generates in-app as before. Audio
 | `src/lib/voices/{approval,import}.ts` | Gate 3, WAV import |
 | `src/lib/ugc/{gate,generate,review}.ts` | Gate 4 (inputs and clip approval) |
 | `src/lib/productions/{schema,store,assembly,review}.ts` | Gate 5 |
+
+## Added at the UI checkpoint (2026-12-02)
+
+- **Master import:** `POST /api/actors/<id>/reference` (multipart `image`, `by`, `provider`, `license`, optional `modelId`, `licenseStatus`, `notes`). Writes `master_v<N>.<ext>` + `master_v<N>.json` (sha, source, previous file), never overwrites, resets approval to pending; everything pinned to the old master becomes invalid.
+- **Regeneration request:** `POST /api/scenes/<id>/regenerate` `{by, notes}` rejects the current version and records `pendingRegeneration {version: N+1}`; the next `POST /api/scenes/<id>/image` fills it. No GPU job; other scenes unaffected.
+- **Dry run:** `POST /api/ugc/plan` takes the `POST /api/ugc` body, runs the same gate, and returns pins, unapproved inputs and the exact patched graph (placeholder upload names). Nothing is uploaded or written.
+- **Re-approval after outside edits:** an actor stored as approved whose portrait changed now reads as invalidated and can be re-reviewed.
