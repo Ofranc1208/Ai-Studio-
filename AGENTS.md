@@ -2,7 +2,8 @@
 
 Updated: 2026-12-02 · Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`  
 **Current checkpoint and next action:** [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md)  
-**Table of contents:** [docs/INDEX.md](docs/INDEX.md)
+**Table of contents:** [docs/INDEX.md](docs/INDEX.md)  
+**Code map, schema, recipes, how to change things:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) (read before editing code) · **Owner's how-to:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 One independent, local-first AI Production Studio for Zynava, Biznuvita and Smart Repayouts. Priority one is realistic UGC video ads; priority two is cinematic work (The Last Guardian). ComfyUI is the generation engine. A local Next.js app is the primary production UI (D-018).
 
@@ -16,7 +17,7 @@ One independent, local-first AI Production Studio for Zynava, Biznuvita and Smar
 
 - One Next.js app, bound to `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` runs the recipes in `recipes/`.
 - One `project.json` per production, at `D:\AI-Movie-Studio\_library\projects\<id>\project.json` (schema `studio.project.v1`).
-- The guided UI is Story → Storyboard → Shot review → Production → Render. Reuse existing APIs; do not rebuild the backend to change the UI.
+- The guided UI is Cast → Story → Storyboard → Production → Render (review is part of Storyboard; the shot page is the detail view). Reuse existing APIs; do not rebuild the backend to change the UI. Code map and recipes: [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
 - Production stages consume only approved inputs (D-025). Experimental clips and preview renders are allowed for testing and can never be marked approved. Never mark anything approved on the owner's behalf.
 - Talking clips use the proven LTX-2.5 A2V two-stage recipe (benchmark B1) unless the shot says otherwise. One GPU job at a time.
 

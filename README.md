@@ -27,8 +27,9 @@ Do not use paid voice APIs. The Director LLM stays off unless you set `STUDIO_OP
 
 Each project is one `project.json` on D: and follows five steps in the app:
 
-1. **Story** — brief, script lines and claims; paste or generate from the Director, then Preview / Apply.
-2. **Storyboard** — a grid of every shot; generate missing or selected stills, one GPU job at a time.
+0. Code map for agents: [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md); how to use it: [docs/USER_GUIDE.md](docs/USER_GUIDE.md). The steps are now Cast → Story → Storyboard → Production → Render.
+1. **Story** — type what you want; Write the story or paste your own script (Director paste is under Advanced).
+2. **Storyboard** — Create storyboard, then per shot: edit prompt, Regenerate, versions, Approve, Replace image.
 3. **Shot review** — edit the prompt, regenerate one shot, compare versions, approve, or reset a field to the Director.
 4. **Production** — approve voice takes, then queue talking clips and B-roll for approved shots only (experimental test clips are preview-only).
 5. **Render** — the cut list and timeline, preview or final render, player and output checks.

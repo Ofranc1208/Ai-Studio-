@@ -1,0 +1,19 @@
+# Using the Studio (for Oscar)
+
+Open **AI Production Studio** (desktop shortcut). It opens `http://127.0.0.1:3000`. Make sure ComfyUI is running (the shortcut starts it). There are five steps, always shown at the top of a project. Each step has a short note on screen telling you what to do.
+
+## One-time: your actors
+Open **Actors**. You see a card for each presenter. Hover a card to play a short sample clip. Click a card to open the actor page: it shows the **turnaround sheet** (front, three-quarter left/right, profile, back, full body). Press **Generate reference set** to make the missing angles from the master picture (about a minute each, one at a time), then approve each angle you like. **Create new actor**: give a name, upload or generate a master picture, choose a voice.
+
+## Make a video
+1. **Cast**: tick one or more actors, press **Use in this project**. The first one is the lead. Their picture and voice are used automatically.
+2. **Story**: type what you want in the big box and press **Write the story** (needs the AI writer connected; if it is off, just type or paste your own script in the box below, one line per sentence). Edit the script, hook and notes any time. Press **Save**. *Advanced* is for pasted Director text; you can ignore it.
+3. **Storyboard**: press **Create storyboard**. Each card is one shot. Change the prompt under the picture and press **Regenerate** to get a new version (the old one is kept; use the arrows to go back). **Approve** when you like it. **Replace image** lets you upload your own PNG, JPG or WEBP (or drop one on the card), or pick one from the library.
+4. **Production**: listen to the voice lines and approve them, then press the clip button. Clips are made one after another. Watch and approve.
+5. **Render**: check the timeline, make a **Preview**, then the **Final render** once everything is approved.
+
+## Things to know
+- Nothing is ever deleted. New pictures are new versions.
+- Only you approve things; the Studio never approves for you. Changing a picture resets its approval and marks clips made from the old one as "out of date".
+- If a card says it needs an image, press **Regenerate** on it.
+- If something looks wrong, stop and send a screenshot to Cursor or Grok Bot; point them at [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md).

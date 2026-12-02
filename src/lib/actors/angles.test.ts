@@ -1,0 +1,47 @@
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { png, seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
+import { addAngleVersion, angleStatus, generateAngle, missingAngles, reviewAngle, setAngleVersion } from "./angles";
+import { setActorSample } from "./sample";
+import { actorDir, readActor } from "./store";
+
+vi.mock("@/lib/comfy/client", () => ({}));
+
+describe("actor reference set", () => {
+  useTempLibrary();
+
+  it("dry run previews the graph from the master only and writes nothing", async () => {
+    await seedActor("a1");
+    const r = await generateAngle("a1", { angle: "profile", dryRun: true });
+    expect(r).toMatchObject({ dryRun: true, angle: "profile", master: "master_portrait.png", recipe: { id: "qwen-image-edit-2511-reference" } });
+    expect(Object.keys((await readActor("a1")).angles)).toEqual([]);
+    expect(missingAngles(await readActor("a1"))).toHaveLength(6);
+  });
+
+  it("versions never overwrite; approval pins the file; a new master makes angles stale", async () => {
+    await seedActor("a2");
+    await addAngleVersion("a2", "back", { bytes: png(64, 64, "b1"), ext: ".png" }, {});
+    await addAngleVersion("a2", "back", { bytes: png(64, 64, "b2"), ext: ".png" }, {});
+    let actor = await readActor("a2");
+    expect(actor.angles.back!.versions.map((v) => v.file)).toEqual(["angle_back_v1.png", "angle_back_v2.png"]);
+    expect((await angleStatus(actor, "back")).state).toBe("pending");
+    actor = await reviewAngle("a2", "back", { decision: "approve", by: "Owner" });
+    expect((await angleStatus(actor, "back")).state).toBe("approved");
+    actor = await setAngleVersion("a2", "back", 1);
+    expect((await angleStatus(actor, "back"))).toMatchObject({ state: "pending", version: 1 }); // switching resets approval
+    await expect(setAngleVersion("a2", "back", 9)).rejects.toThrow(/no version/);
+    actor = await reviewAngle("a2", "back", { decision: "approve", by: "Owner" });
+    await writeFile(path.join(actorDir("a2"), "master_portrait.png"), png(720, 1280, "changed"));
+    expect((await angleStatus(await readActor("a2"), "back")).state).toBe("stale");
+    await expect(reviewAngle("a2", "back", { decision: "approve", by: "Owner" })).rejects.toThrow(/Regenerate/);
+  });
+
+  it("stores a sample clip only if it is an mp4, as a new file each time", async () => {
+    await seedActor("a3");
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(32)]);
+    expect((await setActorSample("a3", mp4)).sample?.file).toBe("sample_v1.mp4");
+    expect((await setActorSample("a3", mp4)).sample?.file).toBe("sample_v2.mp4");
+    await expect(setActorSample("a3", Buffer.from("not a video at all, sorry"))).rejects.toThrow(/MP4/);
+  });
+});

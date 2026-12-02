@@ -4,6 +4,13 @@ Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMont
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
+## Simplified five-step UI, Replace image, Cast and reference sets (2026-12-02, t77u–t79u)
+
+- Steps are **Cast → Story → Storyboard → Production → Render** (`lib/projects/progress.ts`). Each step page starts with a plain-language `StepIntro`. Developer map: [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md); owner how-to: [USER_GUIDE](USER_GUIDE.md).
+- Story: one "What do you want to make?" box, Write the story (LLM, optional), editable plain-text script, hook, notes; Director paste/claims/JSON are under Advanced. Storyboard: "Create storyboard", cards with prompt, Regenerate, version arrows, Approve and Replace image.
+- Start images that are project files have their own `imageApproval` (pinned to the file hash); the old per-shot `approval` only covers the clip/media. Replacing an image adds a new version (`source: upload|library`), keeps the old, resets approval and makes clips from the old image stale.
+- Cast is stored in `project.cast`; talking shots with no actor take the lead's actor and voice. Actors have a six-angle reference set (Qwen-Image-Edit-2511 from the master only, versioned, approvable per angle) and a hover sample clip. Actors registered 2026-12-02 from the owner's Desktop clips and `_experiments/presenters`: `zynava-p1-presenter`, `-p2-`, `-p3-` (voices `zynava-p1-voice` etc., takes imported as pending_review) plus the existing `zynava-p4-presenter`. Snapshot before: `D:\AI-Movie-Studio\_snapshots\2026-12-02-pre-cast`.
+
 ## Current checkpoint and next action
 
 | | |
