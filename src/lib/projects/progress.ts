@@ -1,0 +1,189 @@
+/**
+ * Guided-workflow status for a project: per-shot chips (image, audio, clip,
+ * edit-ready) and the five steps Story → Storyboard → Review → Production →
+ * Render with what blocks each. Read-only: it only reads records and their
+ * existing approval gates.
+ */
+import { readScene } from "@/lib/scenes/store";
+import { shotFreshness } from "./freshness";
+import { resolveRef, resolveShotMedia } from "./refs";
+import type { Project, Shot } from "./schema";
+import { orderedShots, selectedTake } from "./shots";
+
+export type ImageState = "missing" | "draft" | "approved";
+export type AudioState = "n/a" | "missing" | "draft" | "approved";
+export type ClipState = "n/a" | "missing" | "experimental" | "draft" | "approved";
+
+export type ShotStatus = {
+  id: string;
+  order: number;
+  technique: Shot["technique"];
+  durationS: number;
+  beat: string;
+  thumb: string | null;
+  image: ImageState;
+  audio: AudioState;
+  clip: ClipState;
+  /** The edit can use this shot in a final render. */
+  ready: boolean;
+  stale: boolean;
+  edited: boolean;
+  versions: number;
+  canGenerateImage: boolean;
+  /** Short reasons this shot is not ready (from the approval gates). */
+  blockers: string[];
+};
+
+export const STEPS = ["story", "storyboard", "review", "production", "render"] as const;
+export type StepId = (typeof STEPS)[number];
+export type StepState = "done" | "progress" | "todo";
+export type StepStatus = { id: StepId; label: string; state: StepState; summary: string; blockers: string[] };
+export type ProjectProgress = { shots: ShotStatus[]; steps: StepStatus[]; next: StepId; thumb: string | null };
+
+export const STEP_LABELS: Record<StepId, string> = { story: "Story", storyboard: "Storyboard", review: "Shot review", production: "Production", render: "Render" };
+
+const needsMotion = (t: Shot["technique"]) => t === "talking" || t === "broll-i2v";
+
+async function thumbOf(p: Project, s: Shot): Promise<string | null> {
+  const ref = s.startImage;
+  if (!ref) return null;
+  if (ref.kind === "file" && ref.file) return `/api/projects/${p.id}/media/${ref.file}`;
+  if (ref.kind === "scene" && ref.id) {
+    const file = await readScene(ref.id).then((x) => x.image.file).catch(() => null);
+    return file ? `/api/scenes/${ref.id}/media/${file}` : null;
+  }
+  return null;
+}
+
+async function gateOk(p: Project, ref: NonNullable<Shot["startImage"]>): Promise<{ ok: boolean; reasons: string[] }> {
+  try {
+    const r = await resolveRef(p.id, ref);
+    const bad = r.checks.filter((c) => !c.ok);
+    return { ok: r.checks.length > 0 && bad.length === 0, reasons: bad.map((c) => c.reason ?? c.label) };
+  } catch (e) {
+    return { ok: false, reasons: [e instanceof Error ? e.message : String(e)] };
+  }
+}
+
+export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
+  const blockers: string[] = [];
+  let image: ImageState = "missing";
+  if (s.startImage) {
+    if (s.startImage.kind === "file") image = s.approval.status === "approved" ? "approved" : "draft";
+    else image = (await gateOk(p, s.startImage)).ok ? "approved" : "draft";
+  }
+  if (image === "missing") blockers.push("no image");
+  else if (image === "draft") blockers.push("image not approved");
+
+  let audio: AudioState = "n/a";
+  if (s.technique === "talking") {
+    if (!s.audio) audio = "missing";
+    else audio = (await gateOk(p, s.audio)).ok ? "approved" : "draft";
+    if (audio === "missing") blockers.push("no dialogue audio");
+    else if (audio === "draft") blockers.push("voice take not approved");
+  }
+
+  let clip: ClipState = "n/a";
+  const take = selectedTake(s);
+  if (needsMotion(s.technique)) {
+    if (!take) clip = "missing";
+    else if (take.experimental) clip = "experimental";
+    else clip = "draft";
+  }
+  let ready = false;
+  try {
+    const r = await resolveShotMedia(p, s);
+    ready = r.checks.every((c) => c.ok);
+  } catch {
+    ready = false;
+  }
+  if (clip === "draft" && ready) clip = "approved";
+  if (clip === "missing") blockers.push(s.technique === "talking" ? "no talking clip" : "no motion clip");
+  else if (clip === "experimental") blockers.push("experimental clip (preview only)");
+  else if (clip === "draft") blockers.push("clip not approved");
+
+  const f = await shotFreshness(p, s).catch(() => null);
+  return {
+    id: s.id,
+    order: s.order,
+    technique: s.technique,
+    durationS: s.durationS,
+    beat: s.beat,
+    thumb: await thumbOf(p, s),
+    image,
+    audio,
+    clip,
+    ready,
+    stale: Boolean(f?.staleInUse),
+    edited: Boolean(f?.edited.length),
+    versions: s.candidates.length,
+    canGenerateImage: Boolean(s.recipe),
+    blockers: ready ? [] : [...new Set(blockers)],
+  };
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Pure: step states from the project and its shot statuses. */
+export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders">, shots: ShotStatus[]): StepStatus[] {
+  const n = shots.length;
+  const lines = p.script.lines.filter((l) => l.narration.trim()).length;
+  const story: StepStatus = {
+    id: "story",
+    label: STEP_LABELS.story,
+    state: lines && n ? "done" : lines || n ? "progress" : "todo",
+    summary: `${plural(lines, "line")} · ${plural(n, "shot")} · script ${p.script.approval.status.replace(/_/g, " ")}`,
+    blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"])],
+  };
+  const withImage = shots.filter((s) => s.image !== "missing").length;
+  const storyboard: StepStatus = {
+    id: "storyboard",
+    label: STEP_LABELS.storyboard,
+    state: n && withImage === n ? "done" : withImage ? "progress" : "todo",
+    summary: `${withImage}/${n} shots have an image`,
+    blockers: withImage < n ? [`${plural(n - withImage, "shot")} without an image`] : [],
+  };
+  const approved = shots.filter((s) => s.image === "approved").length;
+  const review: StepStatus = {
+    id: "review",
+    label: STEP_LABELS.review,
+    state: n && approved === n ? "done" : approved ? "progress" : "todo",
+    summary: `${approved}/${n} images approved`,
+    blockers: approved < n ? [`${plural(n - approved, "image")} awaiting your approval`] : [],
+  };
+  const motion = shots.filter((s) => s.clip !== "n/a");
+  const motionReady = motion.filter((s) => s.ready).length;
+  const exp = motion.filter((s) => s.clip === "experimental").length;
+  const noClip = motion.filter((s) => s.clip === "missing").length;
+  const audioPending = shots.filter((s) => s.audio === "draft" || s.audio === "missing").length;
+  const production: StepStatus = {
+    id: "production",
+    label: STEP_LABELS.production,
+    state: motion.length && motionReady === motion.length ? "done" : motion.some((s) => s.clip !== "missing") ? "progress" : "todo",
+    summary: `${motionReady}/${motion.length} clips ready${exp ? ` · ${exp} experimental` : ""}`,
+    blockers: [
+      ...(audioPending ? [`${plural(audioPending, "voice take")} not approved or missing`] : []),
+      ...(noClip ? [`${plural(noClip, "clip")} not generated`] : []),
+      ...(exp ? [`${plural(exp, "experimental clip")} (preview renders only)`] : []),
+    ],
+  };
+  const last = p.renders.at(-1);
+  const finalOk = p.renders.some((r) => !r.preview && r.validation?.ok);
+  const notReady = shots.filter((s) => !s.ready).length;
+  const render: StepStatus = {
+    id: "render",
+    label: STEP_LABELS.render,
+    state: finalOk ? "done" : last ? "progress" : "todo",
+    summary: last ? `render v${last.version}${last.preview ? " (preview)" : ""}${last.validation ? (last.validation.ok ? " · checks pass" : " · checks fail") : ""}` : "no renders yet",
+    blockers: notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : [],
+  };
+  return [story, storyboard, review, production, render];
+}
+
+export async function projectProgress(p: Project): Promise<ProjectProgress> {
+  const shots = await Promise.all(orderedShots(p).map((s) => shotStatus(p, s)));
+  const steps = stepsFrom(p, shots);
+  const next = steps.find((s) => s.state !== "done")?.id ?? "render";
+  const thumb = shots.find((s) => s.technique === "talking" && s.thumb)?.thumb ?? shots.find((s) => s.thumb)?.thumb ?? null;
+  return { shots, steps, next, thumb };
+}

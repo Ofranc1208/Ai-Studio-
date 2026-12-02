@@ -56,16 +56,16 @@ export function ReviewPanel(props: {
           </li>
         ))}
       </ul>
-      <input className="w-full bg-ink-800 rounded px-2 py-1" placeholder="Reviewer (required)" value={by} onChange={(e) => setBy(e.target.value)} />
-      <textarea className="w-full bg-ink-800 rounded px-2 py-1" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <input className="field" placeholder="Reviewer (required)" value={by} onChange={(e) => setBy(e.target.value)} />
+      <textarea className="field" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       {error ? <p className="text-red-400 whitespace-pre-wrap">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
         {props.experimental ? (
           <span className="rounded border border-amber-700 px-2 py-1 text-amber-300">Experimental: cannot be approved</span>
         ) : (
-          <button disabled={busy || !by.trim()} onClick={() => decide("approve")} className="rounded bg-emerald-600 px-3 py-1 text-ink-950 disabled:opacity-50">Approve</button>
+          <button disabled={busy || !by.trim()} onClick={() => decide("approve")} className="btn-ok">Approve</button>
         )}
-        <button disabled={busy || !by.trim()} onClick={() => decide("reject")} className="rounded bg-red-600 px-3 py-1 text-ink-950 disabled:opacity-50">Reject</button>
+        <button disabled={busy || !by.trim()} onClick={() => decide("reject")} className="btn-danger">Reject</button>
         {props.experimental && props.promoteEndpoint ? (
           <button disabled={busy || !by.trim()} onClick={() => post(props.promoteEndpoint!, { by, notes, checks: values })} className="rounded border border-emerald-600 px-3 py-1 text-emerald-300 disabled:opacity-50">
             Promote to production

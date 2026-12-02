@@ -6,6 +6,7 @@
  * whose image in use is approved. One job at a time across all projects
  * (one GPU). State is in memory; the project.json is the record.
  */
+import { claimGpu, releaseGpu } from "./gpu-lock";
 import { StudioError } from "@/lib/comfy/errors";
 import { generateShot } from "./generate";
 import { resolveRef } from "./refs";
@@ -70,6 +71,7 @@ export async function startStoryboard(projectId: string, selected?: string[], ru
   const plan = await storyboardPlan(await readProject(projectId), selected);
   if (!plan.generate.length) throw new StudioError("validation", "Nothing to generate: every selected shot is approved, a graphic, or already has an image.");
   const job: StoryboardJob = { projectId, startedAt: new Date().toISOString(), finishedAt: null, cancel: false, items: plan.generate.map((shotId) => ({ shotId, status: "queued" })) };
+  claimGpu(`storyboard ${projectId}`);
   store.jobs.set(projectId, job);
   store.active = projectId;
   const done = (async () => {
@@ -89,6 +91,7 @@ export async function startStoryboard(projectId: string, selected?: string[], ru
   })().finally(() => {
     job.finishedAt = new Date().toISOString();
     store.active = null;
+    releaseGpu(`storyboard ${projectId}`);
   });
   store.done = done;
   return job;

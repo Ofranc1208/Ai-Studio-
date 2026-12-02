@@ -8,8 +8,46 @@
 
 body {
   @apply bg-ink-950 text-zinc-200 antialiased;
+  background-image: radial-gradient(1200px 500px at 70% -10%, rgba(200, 150, 62, 0.07), transparent 60%);
+  background-attachment: fixed;
 }
 
 a {
   @apply text-zinc-100 hover:text-brass-400;
+}
+
+/* Thin dark scrollbars for film strips and long lists. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #343a48 transparent;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-brass-500 text-ink-950 hover:bg-brass-400;
+  }
+  .btn-secondary {
+    @apply btn border border-ink-600 bg-ink-800 text-zinc-100 hover:border-brass-500 hover:text-brass-300;
+  }
+  .btn-ghost {
+    @apply btn text-zinc-400 hover:bg-ink-800 hover:text-zinc-100;
+  }
+  .btn-danger {
+    @apply btn border border-red-500/60 text-red-300 hover:bg-red-500/10;
+  }
+  .btn-ok {
+    @apply btn bg-emerald-500 text-ink-950 hover:bg-emerald-400;
+  }
+  .field {
+    @apply w-full rounded-lg border border-ink-600 bg-ink-950 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-brass-500 focus:outline-none;
+  }
+  .panel {
+    @apply rounded-2xl border border-ink-700 bg-ink-900/80 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset];
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500;
+  }
 }

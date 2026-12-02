@@ -25,7 +25,7 @@ export function ActionButton({ endpoint, body, label, method = "POST", needsRevi
   }
   return (
     <span className="inline-flex flex-col gap-1 align-top">
-      <button disabled={busy || (needsReviewer && !by.trim())} onClick={run} className="rounded border border-brass-500 px-2 py-0.5 text-xs text-brass-400 disabled:opacity-50">{busy ? "…" : label}</button>
+      <button disabled={busy || (needsReviewer && !by.trim())} onClick={run} className="btn-secondary text-xs">{busy ? "Working…" : label}</button>
       {out ? (
         <details className={`max-w-xl text-xs ${out.ok ? "text-zinc-400" : "text-red-400"}`} open={!out.ok}>
           <summary>{out.ok ? "result" : "error"}</summary>
@@ -39,7 +39,7 @@ export function ActionButton({ endpoint, body, label, method = "POST", needsRevi
 /** Reviewer name used for decisions (remembered in this browser). */
 export function ReviewerField() {
   const [by, setBy] = useReviewer();
-  return <input className="bg-ink-800 rounded px-2 py-1 text-sm" placeholder="Reviewer (required to approve)" value={by} onChange={(e) => setBy(e.target.value)} />;
+  return <input className="field w-56 text-xs" placeholder="Reviewer name (required to approve)" value={by} onChange={(e) => setBy(e.target.value)} />;
 }
 
 /** Edit the plan as JSON (brief, script, masters, shots, edit), or paste a plan from the Director prompt. */
@@ -63,8 +63,8 @@ export function PlanEditor({ endpoint, initial, method }: { endpoint: string; in
   }
   return (
     <div className="space-y-2">
-      <textarea className="h-80 w-full rounded bg-ink-800 p-2 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
-      <button onClick={save} className="rounded border border-brass-500 px-3 py-1 text-sm text-brass-400">{method === "POST" ? "Create project" : "Save plan"}</button>
+      <textarea className="field h-80 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      <button onClick={save} className="btn-primary">{method === "POST" ? "Create project" : "Save plan"}</button>
       {msg ? <p className={`text-xs ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</p> : null}
     </div>
   );

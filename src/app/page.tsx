@@ -1,65 +1,90 @@
 import Link from "next/link";
+import { Chip, Empty, fmtET } from "@/components/ui";
 import { inspectHealth } from "@/lib/health/inspect";
 import { formatBytes } from "@/lib/format";
+import { projectProgress, STEP_LABELS, type ProjectProgress } from "@/lib/projects/progress";
+import type { Project } from "@/lib/projects/schema";
 import { listProjects } from "@/lib/projects/store";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  const [health, projects] = await Promise.all([inspectHealth(), listProjects().catch(() => [])]);
+const SEG = { done: "bg-emerald-400", progress: "bg-brass-400", todo: "bg-ink-600" } as const;
+
+/** Home: every project as a card (thumbnail, progress through the five steps, what's next) and New project. */
+export default async function HomePage() {
+  const [health, projects] = await Promise.all([inspectHealth().catch(() => null), listProjects().catch(() => [] as Project[])]);
+  const sorted = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const progress = await Promise.all(sorted.map((p) => projectProgress(p).catch(() => null)));
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-2xl font-semibold text-zinc-50">Dashboard</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          Private local production studio. Every production is a project: story and storyboard first, then images, then clips, then the edit.
-          ComfyUI on this PC is the generation engine.
-        </p>
-      </header>
-      <section className="space-y-2 rounded-xl border border-brass-500/50 bg-ink-900 p-5">
-        <div className="flex items-baseline justify-between">
-          <h3 className="text-lg font-semibold text-zinc-50"><Link href="/projects" className="text-brass-400">Projects</Link></h3>
-          <Link href="/projects" className="text-sm text-brass-400">New project from a Director paste →</Link>
+    <div className="space-y-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">Studio</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50">Projects</h1>
+          <p className="mt-1 max-w-2xl text-sm text-zinc-400">Each project goes Story → Storyboard → Shot review → Production → Render. Everything runs on this PC; nothing is approved for you.</p>
         </div>
-        {projects.length ? (
-          <ul className="space-y-1 text-sm">{projects.slice(0, 6).map((p) => <li key={p.id}><Link className="text-brass-400" href={`/projects/${p.id}`}>{p.displayName}</Link> <span className="text-zinc-500">{p.shots.length} shots · updated {new Date(p.updatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</span></li>)}</ul>
-        ) : <p className="text-sm text-zinc-500">No projects yet.</p>}
-      </section>
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card title="ComfyUI" href="/health">
-          {health.comfy.reachable ? (
-            <p className="text-emerald-400">Connected · core {health.comfy.version}</p>
-          ) : (
-            <p className="text-red-400">Unreachable · {health.comfy.error}</p>
-          )}
-          <p className="text-xs text-zinc-500">{health.comfy.gpu ?? "No GPU reported"}</p>
-        </Card>
-        <Card title="Library" href="/assets">
-          <p>{health.storage.available ? `${health.storage.actors} actor(s)` : "Storage unavailable"}</p>
-          <p className="text-xs text-zinc-500 break-all">{health.storage.libraryRoot}</p>
-        </Card>
-        <Card title="VRAM" href="/health">
-          <p>
-            {formatBytes(health.comfy.vramFreeBytes)} free / {formatBytes(health.comfy.vramTotalBytes)}
-          </p>
-          <p className="text-xs text-zinc-500">Checked {new Date(health.checkedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>
-        </Card>
-      </section>
-      <section>
-        <h3 className="text-sm uppercase tracking-wide text-zinc-500">Libraries used by projects</h3>
-        <p className="mt-2 text-sm text-zinc-400">
-          <Link href="/actors" className="text-brass-400">Actors</Link> · <Link href="/voices" className="text-brass-400">Voices</Link> · <Link href="/scenes" className="text-brass-400">Images</Link> · <Link href="/ugc" className="text-brass-400">Talking clips</Link> · <Link href="/assets" className="text-brass-400">Asset library</Link> · <Link href="/health" className="text-brass-400">System health</Link>
-        </p>
+        <Link href="/projects/new" className="btn-primary px-4 py-2 hover:text-ink-950">＋ New project</Link>
+      </header>
+
+      {sorted.length === 0 ? (
+        <Empty>No projects yet. <Link href="/projects/new" className="text-brass-400">Start one from a brief</Link>.</Empty>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {sorted.map((p, i) => <ProjectCard key={p.id} p={p} g={progress[i] ?? null} />)}
+          <Link href="/projects/new" className="group flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-ink-600 text-zinc-500 hover:border-brass-500 hover:text-brass-300">
+            <span className="grid h-12 w-12 place-items-center rounded-full border border-ink-600 text-2xl group-hover:border-brass-500">＋</span>
+            <span className="text-sm">New project</span>
+          </Link>
+        </div>
+      )}
+
+      <section className="space-y-3">
+        <p className="eyebrow">Studio status</p>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Link href="/health" className="panel block px-4 py-3 hover:border-brass-500">
+            <p className="text-xs text-zinc-500">ComfyUI engine</p>
+            {health?.comfy.reachable ? <p className="text-sm text-emerald-300">Connected · core {health.comfy.version}</p> : <p className="text-sm text-red-300">Unreachable{health ? ` · ${health.comfy.error}` : ""}</p>}
+            <p className="text-xs text-zinc-500">{health?.comfy.gpu ?? "No GPU reported"}</p>
+          </Link>
+          <Link href="/health" className="panel block px-4 py-3 hover:border-brass-500">
+            <p className="text-xs text-zinc-500">VRAM</p>
+            <p className="text-sm text-zinc-200">{formatBytes(health?.comfy.vramFreeBytes ?? null)} free of {formatBytes(health?.comfy.vramTotalBytes ?? null)}</p>
+          </Link>
+          <Link href="/assets" className="panel block px-4 py-3 hover:border-brass-500">
+            <p className="text-xs text-zinc-500">Library</p>
+            <p className="truncate text-sm text-zinc-200">{health?.storage.available ? health.storage.libraryRoot : "Storage unavailable"}</p>
+          </Link>
+        </div>
       </section>
     </div>
   );
 }
 
-function Card({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+function ProjectCard({ p, g }: { p: Project; g: ProjectProgress | null }) {
+  const last = p.renders.at(-1);
+  const next = g?.steps.find((s) => s.id === g.next);
+  const done = g?.steps.filter((s) => s.state === "done").length ?? 0;
   return (
-    <Link href={href} className="block rounded-xl border border-ink-700 bg-ink-900 p-5 hover:border-brass-500">
-      <h3 className="text-xs uppercase tracking-wide text-zinc-500">{title}</h3>
-      <div className="mt-2 space-y-1 text-sm text-zinc-200">{children}</div>
+    <Link href={`/projects/${p.id}`} className="group panel block overflow-hidden p-0 transition hover:-translate-y-0.5 hover:border-brass-500/70 hover:text-zinc-100">
+      <div className="relative aspect-[4/5] overflow-hidden bg-ink-800">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {g?.thumb ? <img src={g.thumb} alt="" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-zinc-600">No images yet</div>}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950 to-transparent" />
+        <div className="absolute left-3 top-3 flex gap-1.5">
+          {last ? <Chip tone={last.preview ? "info" : "ok"}>render v{last.version}{last.preview ? " · preview" : ""}</Chip> : null}
+        </div>
+        <p className="absolute bottom-3 left-3 right-3 text-xs text-zinc-300">{p.shots.length} shots · {p.format.durationS}s · {p.format.width}×{p.format.height}</p>
+      </div>
+      <div className="space-y-2.5 p-4">
+        <div>
+          <h2 className="line-clamp-2 font-semibold text-zinc-50">{p.displayName}</h2>
+          <p className="text-xs text-zinc-500">Updated {fmtET(p.updatedAt)}</p>
+        </div>
+        <div className="flex gap-1">{(g?.steps ?? []).map((s) => <span key={s.id} title={`${s.label}: ${s.summary}`} className={`h-1.5 flex-1 rounded-full ${SEG[s.state]}`} />)}</div>
+        <p className="text-xs text-zinc-400">
+          {done === 5 ? <span className="text-emerald-300">Final render done</span> : next ? <>Next: <span className="text-brass-300">{STEP_LABELS[next.id]}</span> · {next.summary}</> : "—"}
+        </p>
+      </div>
     </Link>
   );
 }

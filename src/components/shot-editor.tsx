@@ -16,7 +16,7 @@ export type ShotEditable = {
   recipe: { id: string; inputs: Record<string, unknown> } | null;
 };
 
-const cls = "w-full rounded border border-ink-700 bg-ink-950 px-2 py-1 text-xs text-zinc-200";
+const cls = "field text-xs";
 
 /** Edit one shot's prompts, camera, timing and motion; saves with PATCH (other shots untouched). */
 export function ShotEditor({ endpoint, initial, techniques, recipes, edited = [], hasDirector = false }: { endpoint: string; initial: ShotEditable; techniques: readonly string[]; recipes: string[]; edited?: string[]; hasDirector?: boolean }) {
@@ -72,7 +72,7 @@ export function ShotEditor({ endpoint, initial, techniques, recipes, edited = []
       <label className="block space-y-1"><span className="text-zinc-500">On-screen text</span>{mark("onScreenText")}<textarea rows={2} className={cls} value={s.onScreenText} onChange={(e) => set("onScreenText", e.target.value)} /></label>
       <label className="block space-y-1"><span className="text-zinc-500">Beat</span>{mark("beat")}<input className={cls} value={s.beat} onChange={(e) => set("beat", e.target.value)} /></label>
       {area("notes", "Notes / QC", 5)}
-      <button onClick={save} className="rounded border border-brass-500 px-3 py-1 text-brass-400">Save shot</button>
+      <button onClick={save} className="btn-primary">Save shot</button>
       {msg ? <span className={`ml-2 ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</span> : null}
     </div>
   );
@@ -93,7 +93,7 @@ export function CompareVersions({ items }: { items: VersionItem[] }) {
       <div className="space-y-1">
         <select className={cls} value={id} onChange={(e) => setId(e.target.value)}>{items.map((i) => <option key={i.takeId} value={i.takeId}>{i.label}{i.inUse ? " (in use)" : ""}</option>)}</select>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {it ? <a href={it.src} target="_blank" rel="noreferrer"><img src={it.src} alt={it.label} className="w-full rounded border border-ink-700" /></a> : null}
+        {it ? <a href={it.src} target="_blank" rel="noreferrer"><img src={it.src} alt={it.label} className="w-full rounded-xl border border-ink-700" /></a> : null}
       </div>
     );
   };

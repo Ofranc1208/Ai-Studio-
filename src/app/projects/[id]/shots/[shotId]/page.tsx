@@ -2,29 +2,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ReviewerField } from "@/components/project-actions";
 import { GateStatus } from "@/components/review/gate-status";
+import { ReviewPanel } from "@/components/review/review-panel";
 import { CompareVersions, ShotEditor, type VersionItem } from "@/components/shot-editor";
+import { audioChip, Chip, clipChip, imageChip, Panel, TECHNIQUE_LABEL } from "@/components/ui";
 import { candidateInUse, KEYFRAME_RECIPES } from "@/lib/projects/edit-shot";
 import { shotFreshness } from "@/lib/projects/freshness";
 import { resolveShotMedia } from "@/lib/projects/refs";
 import { TECHNIQUES, type Project, type Shot, type Take } from "@/lib/projects/schema";
 import { effectiveCuts, orderedShots, selectedTake } from "@/lib/projects/shots";
-import { readProject } from "@/lib/projects/store";
 import type { GateCheck } from "@/lib/quality/approval";
+import { loadSceneContext, requiredSceneChecks, sceneChecks } from "@/lib/scenes/approval";
 import { readScene } from "@/lib/scenes/store";
+import { loadProgress, loadProject } from "../../data";
 
 export const dynamic = "force-dynamic";
 
 const candSrc = (projectId: string, c: Take) => (c.kind === "scene" ? `/api/scenes/${c.id}/media/${c.file}` : `/api/projects/${projectId}/media/${c.file}`);
-
-async function sceneInfo(s: Shot): Promise<{ sha: string | null; file: string | null; approval: string | null; version: number | null }> {
-  if (s.startImage?.kind !== "scene" || !s.startImage.id) return { sha: null, file: null, approval: null, version: null };
-  try {
-    const sc = await readScene(s.startImage.id);
-    return { sha: sc.image.sha256, file: sc.image.file, approval: sc.approval.status, version: sc.version };
-  } catch {
-    return { sha: null, file: null, approval: null, version: null };
-  }
-}
 
 async function gate(p: Project, s: Shot): Promise<GateCheck[]> {
   try {
@@ -34,88 +27,151 @@ async function gate(p: Project, s: Shot): Promise<GateCheck[]> {
   }
 }
 
-/** One storyboard shot: edit its prompt and camera, regenerate only its image, compare versions, choose one. */
+/** Step 3 · Shot review: the image large, approve it, edit the prompt, regenerate this shot only, compare versions. */
 export default async function ShotPage({ params }: { params: Promise<{ id: string; shotId: string }> }) {
   const { id, shotId } = await params;
-  let p: Project;
-  try {
-    p = await readProject(id);
-  } catch {
-    notFound();
-  }
+  const p = await loadProject(id);
+  const g = await loadProgress(id);
   const shots = orderedShots(p);
   const i = shots.findIndex((s) => s.id === shotId);
   if (i < 0) notFound();
   const s = shots[i]!;
+  const st = g.shots.find((x) => x.id === s.id)!;
   const api = `/api/projects/${p.id}`;
-  const sc = await sceneInfo(s);
-  const current = s.startImage?.kind === "scene" && sc.file ? `/api/scenes/${s.startImage.id}/media/${sc.file}` : s.startImage?.kind === "file" ? `${api}/media/${s.startImage.file}` : null;
-  const versions: VersionItem[] = s.candidates.map((c) => ({ takeId: c.takeId, label: `${c.takeId}${c.version ? ` · v${c.version}` : ""}${c.seed != null ? ` · seed ${c.seed}` : ""}`, src: candSrc(p.id, c), inUse: candidateInUse(s, c, sc.sha) }));
+  const scene = s.startImage?.kind === "scene" && s.startImage.id ? await readScene(s.startImage.id).catch(() => null) : null;
+  const sceneCtx = scene ? await loadSceneContext(scene) : null;
+  const current = st.thumb;
+  const versions: VersionItem[] = s.candidates.map((c) => ({ takeId: c.takeId, label: `${c.takeId}${c.version ? ` · v${c.version}` : ""}${c.seed != null ? ` · seed ${c.seed}` : ""}`, src: candSrc(p.id, c), inUse: candidateInUse(s, c, scene?.image.sha256 ?? null) }));
   const cuts = effectiveCuts(p).map((c, n) => ({ ...c, n: n + 1 })).filter((c) => c.shotId === s.id);
   const lines = p.script.lines.filter((l) => s.lineIds.includes(l.id));
   const checks = await gate(p, s);
   const fresh = await shotFreshness(p, s);
   const claims = p.brief.claims.filter((c) => c.id && s.claimIds.includes(c.id));
-  const nav = (o: Shot | undefined, label: string) => (o ? <Link className="text-brass-400" href={`/projects/${p.id}/shots/${o.id}`}>{label} {o.id}</Link> : <span className="text-zinc-600">{label}</span>);
+  const prev = shots[i - 1];
+  const next = shots[i + 1];
+  const nextToReview = g.shots.slice(i + 1).find((x) => x.image !== "approved") ?? g.shots.slice(0, i).find((x) => x.image !== "approved");
+  const take = selectedTake(s);
+  const reviewedCount = g.shots.filter((x) => x.image === "approved").length;
 
   return (
-    <div className="max-w-6xl space-y-6">
-      <header className="space-y-1">
-        <p className="text-xs text-zinc-500"><Link href={`/projects/${p.id}#storyboard`} className="text-brass-400">{p.displayName}</Link> · shot {s.order} of {shots.length}</p>
-        <h2 className="text-2xl font-semibold text-zinc-50">{s.order}. {s.id}</h2>
-        <p className="text-sm text-zinc-400">{s.technique} · {s.durationS}s · {s.beat}</p>
-        <p className="flex gap-4 text-xs">{nav(shots[i - 1], "←")}{nav(shots[i + 1], "→")}</p>
-      </header>
-      <div className="grid gap-6 md:grid-cols-[minmax(0,360px)_1fr]">
-        <div className="space-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {current ? <a href={current} target="_blank" rel="noreferrer"><img src={current} alt={s.id} className="w-full rounded-xl border border-ink-700" /></a> : <div className="flex aspect-[9/16] items-center justify-center rounded-xl bg-ink-800 text-zinc-600">no image yet</div>}
-          {s.technique === "graphic" && selectedTake(s)?.kind === "file" ? (
-            <div className="space-y-1">
-              <video src={`${api}/media/${selectedTake(s)!.file}`} controls loop muted autoPlay playsInline className="w-full rounded-xl border border-ink-700" />
-              <p className="text-xs text-zinc-500">Animated card in use: {selectedTake(s)!.file} (the image above is its poster frame)</p>
-            </div>
-          ) : null}
-          <p className="text-xs text-zinc-500">
-            In use: {s.startImage ? (s.startImage.kind === "scene" ? <Link className="text-brass-400" href={`/scenes/${s.startImage.id}`}>scene {s.startImage.id} v{sc.version} · {sc.approval}</Link> : s.startImage.file) : "—"}
-          </p>
-          {lines.length ? <div className="text-xs text-zinc-300">{lines.map((l) => <p key={l.id}><span className="text-zinc-500">{l.id}</span> {l.narration}</p>)}</div> : null}
-          {cuts.length ? <ul className="text-xs text-zinc-400">{cuts.map((c) => <li key={c.n}>cut {c.n}: {c.durationS}s · zoom {c.zoom.join("→")} · focus {c.focus.join(",")}{c.focusTo ? ` → ${c.focusTo.join(",")} (pan)` : ""}{c.text ? ` · “${c.text.replace(/\n/g, " / ")}”` : ""}</li>)}</ul> : null}
-          {claims.length ? <ul className="text-xs text-zinc-400">{claims.map((c) => <li key={c.id}><span className="text-zinc-500">{c.id}</span> {c.text} <span className="text-zinc-600">({c.source || "no source"})</span></li>)}</ul> : null}
-          {s.continuity.mustKeep.length || s.continuity.mustNotAppear.length ? <p className="text-xs text-zinc-500">{s.continuity.mustKeep.length ? `Keep: ${s.continuity.mustKeep.join("; ")}. ` : ""}{s.continuity.mustNotAppear.length ? `Never: ${s.continuity.mustNotAppear.join("; ")}.` : ""}</p> : null}
-          {fresh.staleInUse ? <p className="text-xs text-red-400">The image or clip in use was made from an older prompt or input. Regenerate, or reset the edited fields.</p> : null}
-          <GateStatus checks={checks} label="Ready for the edit" />
+    <div className="space-y-5">
+      {/* Film strip: every shot, current highlighted, dot = image state. */}
+      <div className="panel p-2">
+        <div className="flex items-center justify-between px-2 pb-2 text-xs text-zinc-500">
+          <span>Shot {i + 1} of {shots.length} · {reviewedCount}/{shots.length} images approved</span>
+          <span className="flex gap-3"><Dot c="bg-emerald-400" /> approved <Dot c="bg-amber-400" /> to review <Dot c="bg-zinc-600" /> no image</span>
         </div>
-        <div className="space-y-4">
-          <ShotEditor key={p.updatedAt} edited={fresh.edited} hasDirector={Boolean(s.director)} endpoint={`${api}/shots/${s.id}`} techniques={TECHNIQUES} recipes={KEYFRAME_RECIPES} initial={{ beat: s.beat, durationS: s.durationS, technique: s.technique, onScreenText: s.onScreenText, camera: { size: s.camera.size, angle: s.camera.angle, move: s.camera.move }, imagePrompt: s.imagePrompt, negativePrompt: s.negativePrompt, motionPrompt: s.motionPrompt, notes: s.notes, recipe: s.recipe }} />
-          {s.recipe ? (
-            <div className="flex flex-wrap items-start gap-2">
-              <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry-run this image" />
-              <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="Regenerate this image only (GPU)" />
-              <span className="text-xs text-zinc-500">Uses the saved prompt, recipe {s.recipe.id} and seed. A new version is added; earlier versions stay.</span>
-            </div>
-          ) : <p className="text-xs text-zinc-500">No model recipe: this shot&apos;s image is a file (graphic or existing still).</p>}
-        </div>
-      </div>
-      <section className="space-y-2">
-        <h3 className="text-lg font-semibold text-zinc-100">Versions ({s.candidates.length})</h3>
-        <ReviewerField />
-        <CompareVersions items={versions} />
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {s.candidates.map((c, k) => (
-            <figure key={c.takeId} className={`space-y-1 rounded-lg border p-2 text-xs ${versions[k]!.inUse ? "border-emerald-500" : "border-ink-700"}`}>
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {g.shots.map((x) => (
+            <Link key={x.id} href={`/projects/${p.id}/shots/${x.id}`} title={`${x.order}. ${x.id}`} className={`relative w-12 shrink-0 overflow-hidden rounded-md border-2 ${x.id === s.id ? "border-brass-400" : "border-transparent opacity-70 hover:opacity-100"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={versions[k]!.src} alt={c.takeId} className="aspect-[9/16] w-full rounded object-cover" />
-              <figcaption className="space-y-1 text-zinc-400">
-                <p className="text-zinc-200">{versions[k]!.label}</p>
-                <p>{c.recipeId ?? "existing file"} · {c.at.slice(0, 16)}{fresh.candidates[c.takeId] === "stale" ? <span className="ml-1 text-red-400">stale (older prompt)</span> : fresh.candidates[c.takeId] === "fresh" ? <span className="ml-1 text-emerald-500">current prompt</span> : null}</p>
-                {c.note ? <details><summary className="cursor-pointer">prompt</summary><p className="whitespace-pre-wrap">{c.note}</p></details> : null}
-                {versions[k]!.inUse ? <p className="text-emerald-400">in use</p> : <ActionButton endpoint={`${api}/shots/${s.id}/use`} body={{ takeId: c.takeId }} label="Use this one" needsReviewer />}
-              </figcaption>
-            </figure>
+              {x.thumb ? <img src={x.thumb} alt="" loading="lazy" className="aspect-[9/16] w-full object-cover" /> : <div className="aspect-[9/16] w-full bg-ink-800" />}
+              <span className={`absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full ring-1 ring-black ${x.image === "approved" ? "bg-emerald-400" : x.image === "draft" ? "bg-amber-400" : "bg-zinc-600"}`} />
+              <span className="absolute left-0.5 top-0.5 rounded bg-black/60 px-0.5 text-[9px] font-bold text-white">{x.order}</span>
+            </Link>
           ))}
         </div>
-      </section>
+      </div>
+
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold text-zinc-50"><span className="mr-2 tabular-nums text-brass-400">{String(s.order).padStart(2, "0")}</span>{s.id}</h2>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <Chip tone="brass">{TECHNIQUE_LABEL[s.technique]}</Chip><Chip>{s.durationS}s</Chip>{imageChip(st.image)}{audioChip(st.audio)}{clipChip(st.clip)}
+            {fresh.staleInUse ? <Chip tone="bad">stale: older prompt</Chip> : null}{fresh.edited.length ? <Chip tone="info">edited: {fresh.edited.join(", ")}</Chip> : null}
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {prev ? <Link className="btn-secondary" href={`/projects/${p.id}/shots/${prev.id}`}>← Prev</Link> : null}
+          {next ? <Link className="btn-secondary" href={`/projects/${p.id}/shots/${next.id}`}>Next →</Link> : null}
+          {nextToReview ? <Link className="btn-primary hover:text-ink-950" href={`/projects/${p.id}/shots/${nextToReview.id}`}>Next to review ({nextToReview.order})</Link> : null}
+        </div>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-ink-700 bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {current ? <a href={current} target="_blank" rel="noreferrer"><img src={current} alt={s.id} className="w-full" /></a> : <div className="grid aspect-[9/16] place-items-center text-sm text-zinc-600">No image yet. Generate it below or from the storyboard.</div>}
+          </div>
+          {s.technique === "graphic" && take?.kind === "file" ? (
+            <div className="space-y-1">
+              <video src={`${api}/media/${take.file}`} controls loop muted autoPlay playsInline className="w-full rounded-2xl border border-ink-700" />
+              <p className="text-xs text-zinc-500">Animated card in use: {take.file} (the image above is its poster frame)</p>
+            </div>
+          ) : null}
+          <Panel title="In the video">
+            <div className="space-y-2 text-xs">
+              <p className="text-zinc-400">{s.beat || "—"}</p>
+              {lines.map((l) => <p key={l.id} className="rounded-lg bg-ink-950 px-2.5 py-2 text-sm text-zinc-100"><span className="mr-2 text-xs text-zinc-500">{l.id}</span>“{l.narration}”</p>)}
+              {s.onScreenText ? <p className="text-zinc-300"><span className="text-zinc-500">On screen:</span> {s.onScreenText}</p> : null}
+              {cuts.length ? <ul className="text-zinc-400">{cuts.map((c) => <li key={c.n}>Cut {c.n}: {c.durationS}s · zoom {c.zoom.join("→")}{c.focusTo ? " · pan" : ""}{c.text ? ` · “${c.text.replace(/\n/g, " / ")}”` : ""}</li>)}</ul> : <p className="text-zinc-500">Not in the cut list.</p>}
+              {claims.length ? <ul className="text-zinc-400">{claims.map((c) => <li key={c.id}><span className="text-zinc-500">{c.id}</span> {c.text} <span className="text-zinc-600">({c.source || "no source"})</span></li>)}</ul> : null}
+              {s.continuity.mustKeep.length || s.continuity.mustNotAppear.length ? <p className="text-zinc-500">{s.continuity.mustKeep.length ? `Keep: ${s.continuity.mustKeep.join("; ")}. ` : ""}{s.continuity.mustNotAppear.length ? `Never: ${s.continuity.mustNotAppear.join("; ")}.` : ""}</p> : null}
+            </div>
+          </Panel>
+          <GateStatus checks={checks} label="Ready for the final edit" />
+        </div>
+
+        <div className="space-y-5">
+          <Panel title="Approve" subtitle="Your decision. Approval is pinned to this exact file; regenerating needs a new approval.">
+            {scene && sceneCtx ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2 text-xs">
+                  <p className="text-zinc-400">Scene <Link className="text-brass-400" href={`/scenes/${scene.id}`}>{scene.id}</Link> · v{scene.version} · {scene.approval.status.replace(/_/g, " ")}{scene.experimental ? " · experimental" : ""}</p>
+                  <GateStatus checks={sceneChecks(sceneCtx)} label="Scene approval" />
+                  {scene.qc.evidence.length === 0 && scene.actorId ? <p className="text-amber-300">Needs a master-vs-still comparison before approval (open the scene record to add it).</p> : null}
+                </div>
+                <ReviewPanel title="Owner review" endpoint={`/api/scenes/${scene.id}/review`} ownerChecks={requiredSceneChecks(scene)} current={scene.qc.checks} notes={scene.approval.notes} experimental={scene.experimental} promoteEndpoint={`/api/scenes/${scene.id}/promote`} />
+              </div>
+            ) : s.startImage?.kind === "file" ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-zinc-400">Shot approval: <span className="text-zinc-200">{s.approval.status.replace(/_/g, " ")}</span></span>
+                <ReviewerField />
+                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "approve" }} label="Approve" needsReviewer />
+                <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "reject" }} label="Reject" needsReviewer />
+              </div>
+            ) : <p className="text-sm text-zinc-500">Nothing to approve until the shot has an image.</p>}
+          </Panel>
+
+          <Panel title="Prompt & camera" subtitle="Edits save to this shot only. “Reset to Director” restores a field from the last Director import.">
+            <ShotEditor key={p.updatedAt} edited={fresh.edited} hasDirector={Boolean(s.director)} endpoint={`${api}/shots/${s.id}`} techniques={TECHNIQUES} recipes={KEYFRAME_RECIPES} initial={{ beat: s.beat, durationS: s.durationS, technique: s.technique, onScreenText: s.onScreenText, camera: { size: s.camera.size, angle: s.camera.angle, move: s.camera.move }, imagePrompt: s.imagePrompt, negativePrompt: s.negativePrompt, motionPrompt: s.motionPrompt, notes: s.notes, recipe: s.recipe }} />
+            <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-ink-700 pt-4">
+              {s.recipe ? (
+                <>
+                  <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="↻ Regenerate this image (GPU)" />
+                  <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry run" />
+                  <span className="text-xs text-zinc-500">Recipe {s.recipe.id}, saved prompt and seed. Adds a new version; nothing is replaced.</span>
+                </>
+              ) : <p className="text-xs text-zinc-500">No model recipe: this shot&apos;s image is a designed file (graphic or existing still).</p>}
+            </div>
+          </Panel>
+
+          <Panel title={`Versions (${s.candidates.length})`} subtitle="Compare any two side by side; “Use this one” switches the shot to that version.">
+            <CompareVersions items={versions} />
+            {s.candidates.length ? (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                {s.candidates.map((c, k) => (
+                  <figure key={c.takeId} className={`space-y-1 rounded-xl border p-1.5 text-xs ${versions[k]!.inUse ? "border-emerald-500" : "border-ink-700"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={versions[k]!.src} alt={c.takeId} loading="lazy" className="aspect-[9/16] w-full rounded-lg object-cover" />
+                    <figcaption className="space-y-1 px-0.5 text-zinc-400">
+                      <p className="text-zinc-200">{versions[k]!.label}</p>
+                      <p>{fresh.candidates[c.takeId] === "stale" ? <span className="text-red-300">older prompt</span> : fresh.candidates[c.takeId] === "fresh" ? <span className="text-emerald-400">current prompt</span> : <span>{c.recipeId ?? "file"}</span>}</p>
+                      {versions[k]!.inUse ? <p className="font-medium text-emerald-300">● in use</p> : <ActionButton endpoint={`${api}/shots/${s.id}/use`} body={{ takeId: c.takeId }} label="Use this one" needsReviewer />}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : null}
+            {s.candidates.some((c, k) => !versions[k]!.inUse) ? <div className="mt-3"><ReviewerField /></div> : null}
+          </Panel>
+        </div>
+      </div>
     </div>
   );
+}
+
+function Dot({ c }: { c: string }) {
+  return <span className={`mr-1 inline-block h-2 w-2 rounded-full ${c}`} />;
 }

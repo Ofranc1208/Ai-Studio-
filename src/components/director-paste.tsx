@@ -22,6 +22,7 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
   const [subject, setSubject] = useState("");
   const [facts, setFacts] = useState("");
   const [draft, setDraft] = useState<string | null>(null);
+  const [tab, setTab] = useState<"brief" | "paste">("brief");
   useEffect(() => { fetch("/api/director/generate").then((r) => r.json()).then(setLlm).catch(() => setLlm(null)); }, []);
   async function generate() {
     setBusy(true);
@@ -32,6 +33,7 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
     if (!r.ok || !j.text) { setDraft(j.error ?? "Director failed."); return; }
     setText(j.text);
     setPreviewed(null);
+    setTab("paste");
     setDraft(`Draft ready · scores: ${(j.rounds ?? []).map((x) => (x.scores ? `${x.scores.total}/100${x.scores.criticalFailures.length ? ` (${x.scores.criticalFailures.length} critical)` : ""}` : "n/a")).join(" → ")}. Preview it below.`);
   }
   async function run(dryRun: boolean) {
@@ -42,34 +44,46 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
     setRes(j);
     setPreviewed(j.ok && dryRun ? text : null);
     if (j.ok && !dryRun) {
-      if (mode === "create" && j.summary) router.push(`/projects/${j.summary.projectId}#story`);
+      if (mode === "create" && j.summary) router.push(`/projects/${j.summary.projectId}/story`);
       else router.refresh();
     }
   }
   const d = res?.doc;
   const s = res?.summary;
+  const tabCls = (t: typeof tab) => `rounded-lg px-3 py-1.5 text-sm transition ${tab === t ? "bg-ink-700 text-zinc-50" : "text-zinc-400 hover:text-zinc-100"}`;
   return (
-    <div className="space-y-2 text-xs">
-      <details className="rounded border border-ink-700 p-2">
-        <summary className="cursor-pointer text-brass-400">Generate story/storyboard from a brief (Director LLM{llm?.enabled ? ` · ${llm.provider} ${llm.model}` : " · off"})</summary>
-        {llm?.enabled ? (
-          <div className="mt-2 space-y-1">
-            <input className="w-full rounded bg-ink-800 p-1 text-zinc-200" placeholder="SUBJECT: product, category or topic" value={subject} onChange={(e) => setSubject(e.target.value)} />
-            <textarea className="h-20 w-full rounded bg-ink-800 p-1 text-zinc-200" placeholder="APPROVED FACTS / ASSETS (optional): brand facts, actor id, existing images, restrictions" value={facts} onChange={(e) => setFacts(e.target.value)} />
-            <button disabled={busy || subject.trim().length < 3} onClick={generate} className="rounded border border-brass-500 px-3 py-1 text-brass-400 disabled:opacity-50">Generate draft (scored, revised under 90)</button>
-            {draft ? <p className="text-zinc-400">{draft}</p> : null}
-          </div>
-        ) : <p className="mt-1 text-zinc-500">Off. Set STUDIO_OPENAI_ENABLED=true with OPENAI_API_KEY, or STUDIO_GEMINI_ENABLED=true with GEMINI_API_KEY, in .env.local and restart. Or run the prompt in ChatGPT and paste below.</p>}
-      </details>
-      <textarea className="h-64 w-full rounded bg-ink-800 p-2 font-mono text-xs text-zinc-200" placeholder="Paste the Director's STUDIO BLOCKS here (PROJECT, HOOK OPTIONS, CLAIM, LINE, SHOT, EDIT). MarketMonth SCENE blocks also work." value={text} onChange={(e) => { setText(e.target.value); setPreviewed(null); }} spellCheck={false} />
-      <div className="flex gap-2">
-        <button disabled={busy || !text.trim()} onClick={() => run(true)} className="rounded border border-brass-500 px-3 py-1 text-brass-400 disabled:opacity-50">{busy ? "…" : "Preview"}</button>
-        <button disabled={busy || previewed !== text} onClick={() => run(false)} className="rounded border border-emerald-500 px-3 py-1 text-emerald-400 disabled:opacity-40">{mode === "create" ? "Create project" : "Apply to this project"}</button>
-        <span className="self-center text-zinc-500">Preview first; Apply unlocks when the preview has no errors. Nothing is generated.</span>
+    <div className="space-y-3 text-xs">
+      <div className="inline-flex gap-1 rounded-xl border border-ink-700 bg-ink-950 p-1">
+        <button type="button" className={tabCls("brief")} onClick={() => setTab("brief")}>✦ Generate from brief</button>
+        <button type="button" className={tabCls("paste")} onClick={() => setTab("paste")}>Paste from Director{text.trim() ? " •" : ""}</button>
       </div>
+      {tab === "brief" ? (
+        <div className="space-y-2">
+          <p className="text-zinc-500">Director LLM: {llm?.enabled ? <span className="text-emerald-300">{llm.provider} · {llm.model}</span> : <span className="text-amber-300">off</span>}. It drafts the story and storyboard, scores it and revises anything under 90. The draft lands in the paste tab for Preview.</p>
+          {llm?.enabled ? (
+            <>
+              <input className="field" placeholder="Subject: product, category or topic (e.g. Vitamin D guessing game for a 45 s short)" value={subject} onChange={(e) => setSubject(e.target.value)} />
+              <textarea className="field h-24" placeholder="Approved facts and assets (optional): brand facts, actor id, existing images, restrictions" value={facts} onChange={(e) => setFacts(e.target.value)} />
+              <div className="flex items-center gap-3">
+                <button disabled={busy || subject.trim().length < 3} onClick={generate} className="btn-primary">{busy && draft?.startsWith("Writing") ? "Writing…" : "Generate draft"}</button>
+                {draft ? <p className="text-zinc-400">{draft}</p> : null}
+              </div>
+            </>
+          ) : <p className="rounded-lg border border-ink-700 bg-ink-950 p-3 text-zinc-400">Off. Set STUDIO_OPENAI_ENABLED=true with OPENAI_API_KEY, or STUDIO_GEMINI_ENABLED=true with GEMINI_API_KEY, in .env.local and restart. Or run docs/06-production/DIRECTOR_PROMPT.md in ChatGPT and use the paste tab.</p>}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <textarea className="field h-72 font-mono text-xs" placeholder="Paste the Director's STUDIO BLOCKS here (PROJECT, HOOK OPTIONS, CLAIM, LINE, SHOT, EDIT). MarketMonth SCENE blocks also work." value={text} onChange={(e) => { setText(e.target.value); setPreviewed(null); }} spellCheck={false} />
+          <div className="flex flex-wrap items-center gap-2">
+            <button disabled={busy || !text.trim()} onClick={() => run(true)} className="btn-secondary">{busy ? "…" : "1 · Preview"}</button>
+            <button disabled={busy || previewed !== text} onClick={() => run(false)} className="btn-ok">{mode === "create" ? "2 · Create project" : "2 · Apply to this project"}</button>
+            <span className="text-zinc-500">Apply unlocks after a clean preview. Images, clips, approvals and your hand edits are kept. Nothing is generated.</span>
+          </div>
+        </div>
+      )}
       {res && !d ? <p className="text-red-400">{res.error ?? "Request failed."}</p> : null}
       {d ? (
-        <div className="space-y-1 rounded border border-ink-700 bg-ink-900 p-2">
+        <div className="space-y-1 rounded-lg border border-ink-700 bg-ink-950 p-3">
           <p className={res!.ok ? "text-emerald-400" : "text-red-400"}>{res!.ok ? (previewed ? "Preview OK" : "Applied") : "Not applied"} · {d.shots.length} shots · {d.lines.length} lines · {d.claims.length} claims · {d.hookOptions.length} hook options{d.ignoredLines ? ` · ${d.ignoredLines} lines outside blocks ignored` : ""}</p>
           {s ? <p className="text-zinc-300">{s.created ? `New project ${s.projectId}` : `Project ${s.projectId}`}: {s.shots.added.length} added, {s.shots.updated.length} updated{s.shots.keptNotInPaste.length ? `, kept (not in paste): ${s.shots.keptNotInPaste.join(", ")}` : ""}{s.cuts !== null ? ` · edit: ${s.cuts} cuts` : " · edit unchanged"}{s.scriptApprovalReset ? " · script approval resets (lines changed)" : ""}</p> : null}
           {s && Object.keys(s.shots.editsKept).length ? <p className="text-amber-300">Your edits kept: {Object.entries(s.shots.editsKept).map(([k, v]) => `${k} (${v.join(", ")})`).join("; ")}</p> : null}
