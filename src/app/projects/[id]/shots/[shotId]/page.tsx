@@ -7,7 +7,7 @@ import { candidateInUse, KEYFRAME_RECIPES } from "@/lib/projects/edit-shot";
 import { shotFreshness } from "@/lib/projects/freshness";
 import { resolveShotMedia } from "@/lib/projects/refs";
 import { TECHNIQUES, type Project, type Shot, type Take } from "@/lib/projects/schema";
-import { effectiveCuts, orderedShots } from "@/lib/projects/shots";
+import { effectiveCuts, orderedShots, selectedTake } from "@/lib/projects/shots";
 import { readProject } from "@/lib/projects/store";
 import type { GateCheck } from "@/lib/quality/approval";
 import { readScene } from "@/lib/scenes/store";
@@ -70,6 +70,12 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {current ? <a href={current} target="_blank" rel="noreferrer"><img src={current} alt={s.id} className="w-full rounded-xl border border-ink-700" /></a> : <div className="flex aspect-[9/16] items-center justify-center rounded-xl bg-ink-800 text-zinc-600">no image yet</div>}
+          {s.technique === "graphic" && selectedTake(s)?.kind === "file" ? (
+            <div className="space-y-1">
+              <video src={`${api}/media/${selectedTake(s)!.file}`} controls loop muted autoPlay playsInline className="w-full rounded-xl border border-ink-700" />
+              <p className="text-xs text-zinc-500">Animated card in use: {selectedTake(s)!.file} (the image above is its poster frame)</p>
+            </div>
+          ) : null}
           <p className="text-xs text-zinc-500">
             In use: {s.startImage ? (s.startImage.kind === "scene" ? <Link className="text-brass-400" href={`/scenes/${s.startImage.id}`}>scene {s.startImage.id} v{sc.version} · {sc.approval}</Link> : s.startImage.file) : "—"}
           </p>
