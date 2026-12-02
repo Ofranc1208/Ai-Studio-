@@ -2,14 +2,14 @@ import path from "node:path";
 
 /**
  * One configurable root per drive:
- *   STUDIO_APP_ROOT            C: engineering workspace
+ *   STUDIO_APP_ROOT            engineering workspace (source on the desktop; heavy folders in LocalAppData)
  *   STUDIO_LIBRARY_ROOT        D: permanent media library
  *   STUDIO_COMFY_DESKTOP_ROOT  C: ComfyUI Desktop runtime (models, temp input/output)
  *
  * Specific sub-roots can still be overridden, but defaults always derive from those three.
  */
 
-const DEFAULT_APP_ROOT = "C:\\Projects\\AI-Production-Studio";
+const DEFAULT_APP_ROOT = "C:\\Users\\oscar\\OneDrive\\Desktop\\Projects\\AI-Production-Studio";
 const DEFAULT_LIBRARY_ROOT = "D:\\AI-Movie-Studio";
 const DEFAULT_COMFY_DESKTOP_ROOT = "C:\\Users\\oscar\\AppData\\Local\\Comfy-Desktop";
 

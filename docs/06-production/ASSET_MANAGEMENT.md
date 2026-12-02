@@ -12,7 +12,7 @@ Updated: 2026-11-30 · Rules extend (not replace) `D:\AI-Movie-Studio\AGENTS.md`
 | Company work | `D:\AI-Movie-Studio\<Company>\<Project>\` same subfolders | Per D: AGENTS.md |
 | Recovered history | `D:\AI-Movie-Studio\03_Workflows\history_export_2026-11-30\` | VERIFIED LOCALLY |
 | Reusable library | `D:\AI-Movie-Studio\_library\{actors,products,voices,environments,brands}\` | PROPOSED |
-| Recipe definitions | `C:\Projects\AI-Production-Studio\recipes\<recipe-id>\` (`workflow.api.json`, `manifest.json`, optional `.app.json`) | APPROVED (P-002) |
+| Recipe definitions | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio\recipes\<recipe-id>\` (`workflow.api.json`, `manifest.json`, optional `.app.json`) | APPROVED (P-002) |
 | Scratch renders | ComfyUI output folder on NVMe, prefix `studio/<project>/` | APPROVED (P-007) |
 
 Naming note: `03_Workflows` at the studio root holds studio-wide workflow exports; `03_Workflows` inside a project holds snapshots of the exact workflow used for that project's approved outputs. Validated, reusable recipes live in this workspace only.

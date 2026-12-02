@@ -1,3 +1,4 @@
+# Dependencies, build output and secrets must never be committed (and must stay off OneDrive).
 node_modules
 .next
 out

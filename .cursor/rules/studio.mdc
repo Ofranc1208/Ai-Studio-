@@ -1,0 +1,16 @@
+---
+description: AI Production Studio architecture and constraints for work in this repo
+alwaysApply: true
+---
+
+# AI Production Studio
+
+Local-first Next.js app at `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` is the generation engine; recipes live in `recipes/`.
+
+Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`). Permanent assets: `D:\AI-Movie-Studio` (`STUDIO_LIBRARY_ROOT`). `node_modules`, `.next`, and the Qwen3-TTS runtime are junctioned from `%LOCALAPPDATA%\AI-Production-Studio\` so OneDrive does not sync them.
+
+One `project.json` per production (`D:\AI-Movie-Studio\_library\projects\<id>\`, schema `studio.project.v1`). The guided UI is Story → Storyboard → Shot review → Production → Render. Reuse existing pages and APIs; do not rebuild the backend for UI work. `/productions` and `/lab` are legacy (data kept).
+
+Never mark anything approved on the owner's behalf. Unapproved inputs are refused except experimental / preview runs, which cannot be approved later. One GPU job at a time. Bind only to 127.0.0.1. Do not read `.env` secrets. Do not delete D: assets, and do not modify Market Month, RepoBrain, or ComfyUI's Python environment. No new models, custom nodes, or paid services without the owner.
+
+Read `AGENTS.md` and `docs/CURRENT_STATE.md` before changing production behaviour. Decisions live only in `docs/01-foundation/DECISIONS.md`.

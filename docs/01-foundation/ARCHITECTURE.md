@@ -43,7 +43,7 @@ ComfyUI / App Mode                Cursor ─► comfy-mcp or studio CLI
 
 | Category | Authoritative location |
 |---|---|
-| Project docs, CLI source, recipe definitions (API JSON + manifest) | `C:\Projects\AI-Production-Studio` (`recipes/` later) |
+| Project docs, app source, recipe definitions (API JSON + manifest) | `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`recipes/`; heavy folders junctioned from `%LOCALAPPDATA%\AI-Production-Studio`) |
 | ComfyUI install, models, Python env, caches | `C:\Users\oscar\AppData\Local\Comfy-Desktop\...` (NVMe) |
 | Every new take (temporary) | ComfyUI output folder on NVMe |
 | References, actor/product/voice libraries, projects, recovered history, approved media, finals, sidecars | `D:\AI-Movie-Studio` |

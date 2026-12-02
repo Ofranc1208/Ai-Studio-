@@ -109,7 +109,7 @@ Do not bring over: its Next.js app, OpenAI client wiring, or UI components.
 **Query procedure (from RepoBrain README):**
 
 1. `system_health` — expect `intelligenceVersion` 0.4.1, `stale: false`, and `find_reference_solution` present; otherwise ask the owner to restart the MCP server.
-2. `find_reference_solution` with `query` (the task in plain words), `active_path` = `C:\Projects\AI-Production-Studio`, `constraints` = "local only, no database, no auth, no cloud, ComfyUI HTTP API". Read `mission.verdict` first: `strong-fit`, `partial-support` or `vault-lacks`. On `vault-lacks`, say so and go to primary sources — don't force a weak match.
+2. `find_reference_solution` with `query` (the task in plain words), `active_path` = `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`, `constraints` = "local only, no database, no auth, no cloud, ComfyUI HTTP API". Read `mission.verdict` first: `strong-fit`, `partial-support` or `vault-lacks`. On `vault-lacks`, say so and go to primary sources — don't force a weak match.
 3. Drill down only if needed: `get_repository_card {slug}`, `get_capability_map`, `get_source_excerpt` (needs `repository_snapshot_id`; ≤120 lines), `search_repository_brain` with `slugs` to restrict.
 4. Cite every borrowed idea as `slug` + `snapshotId` + `relativePath` + lines, in the commit and file header.
 5. Never edit `repositories\`, `original-zips\`, snapshots or the catalog; don't call `set_active_project`, `import_*` or `create_reference_package` without owner approval (they write state).

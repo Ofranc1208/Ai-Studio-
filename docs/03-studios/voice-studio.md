@@ -5,7 +5,7 @@ Status: IMPLEMENTED and tested 2026-12-01 (VERIFIED LOCALLY). Owner approval of 
 ## Engine
 
 - Official model: `Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice` (Apache-2.0). Smallest CustomVoice variant that supports nine timbres and natural-language speaking instructions.
-- Package: `qwen-tts` 0.1.1 in an isolated venv at `C:\Projects\AI-Production-Studio\runtimes\qwen3-tts\venv` (Python 3.12, PyTorch 2.14.1+cu130). ComfyUI's Python 3.13 / torch 2.12.1+cu130 was not modified.
+- Package: `qwen-tts` 0.1.1 in an isolated venv at `%LOCALAPPDATA%\AI-Production-Studio\runtimes\qwen3-tts\venv` (junctioned into the workspace `runtimes/` folder) (Python 3.12, PyTorch 2.14.1+cu130). ComfyUI's Python 3.13 / torch 2.12.1+cu130 was not modified.
 - Flash-Attention was not installed on Windows; inference uses `sdpa`. First load used CUDA on the RTX 5090.
 - Model cache: `runtimes\qwen3-tts\hf-cache` (~2.50 GB). Runtime tree including the venv is ~6.50 GB on C:.
 
