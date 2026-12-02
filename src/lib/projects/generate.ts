@@ -11,6 +11,8 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { MULTIREF_RECIPE, approvedReferenceAngles, readAngleBytes, type ReferenceAngle } from "@/lib/actors/reference-angles";
+import type { Actor } from "@/lib/actors/schema";
 import { actorDir, readActor } from "@/lib/actors/store";
 import { StudioError } from "@/lib/comfy/errors";
 import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
@@ -66,13 +68,13 @@ export async function generateShot(projectId: string, shotId: string, req: Gener
 // ---------------------------------------------------------------- keyframe
 
 /** The shot's actor's master portrait (library), or null when the shot has no actor or the actor has none. */
-async function actorMasterFor(shot: Shot): Promise<{ file: string; bytes: Buffer } | null> {
+async function actorMasterFor(shot: Shot): Promise<{ actor: Actor; file: string; bytes: Buffer } | null> {
   const id = shot.refs.characterId;
   if (!id) return null;
   try {
     const a = await readActor(id);
     const file = a.references.masterPortrait;
-    return file ? { file, bytes: await readFile(path.join(actorDir(id), file)) } : null;
+    return file ? { actor: a, file, bytes: await readFile(path.join(actorDir(id), file)) } : null;
   } catch {
     return null;
   }
@@ -80,18 +82,26 @@ async function actorMasterFor(shot: Shot): Promise<{ file: string; bytes: Buffer
 
 async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
-  const { manifest, workflow } = loadActiveRecipe(shot.recipe.id);
+  const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
+  // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
+  const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
+  // When the actor has APPROVED reference angles, up to two of them (chosen for the framing) go in as image2/image3 of the multi-reference variant of the same graph.
+  const angleRefs: ReferenceAngle[] = master ? await approvedReferenceAngles(master.actor, `${shot.imagePrompt} ${shot.beat}`) : [];
+  const recipeId = angleRefs.length ? MULTIREF_RECIPE : shot.recipe.id;
+  const { manifest, workflow } = loadActiveRecipe(recipeId);
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
-  const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
   const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: shot.imagePrompt, seed, filenamePrefix };
-  // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
-  const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
+  const refKeys = ["image2", "image3"] as const;
   for (const [key, f] of files) values[key] = key === "image" && master ? `dry-run/actor:${shot.refs.characterId}/${master.file}` : `dry-run/${f.$file}`;
+  angleRefs.forEach((r, i) => { values[refKeys[i]!] = `dry-run/actor:${shot.refs.characterId}/${r.file}`; });
+  // One approved angle: it fills both extra slots (the graph always has three images).
+  if (angleRefs.length === 1) values.image3 = values.image2;
+  const referenceAngles = angleRefs.map((r) => `${r.angle} v${r.version}`);
   const sceneId = `${p.id}-${shot.id}`;
   if (req.dryRun) {
-    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, graph: patchWorkflow(workflow, manifest, values) };
+    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, referenceAngles, seed, graph: patchWorkflow(workflow, manifest, values) };
   }
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
@@ -101,6 +111,11 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
     const name = fromActor ? fromActor.file : f.$file;
     values[key] = (await uploadUnique(bytes, uniqueUploadName(tag, key, path.extname(name)), UPLOAD_SUBFOLDER, mimeOf(name))).ref;
   }
+  for (const [i, r] of angleRefs.entries()) {
+    const key = refKeys[i]!;
+    values[key] = (await uploadUnique(await readAngleBytes(master!.actor, r), uniqueUploadName(tag, key, path.extname(r.file)), UPLOAD_SUBFOLDER, mimeOf(r.file))).ref;
+  }
+  if (angleRefs.length === 1) values.image3 = values.image2;
   const patched = patchWorkflow(workflow, manifest, values);
   const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
   const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));
@@ -113,7 +128,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
     prompt: shot.imagePrompt,
     negative: shot.negativePrompt,
     seed,
-    settings: { ...settings, promptId: run.promptId },
+    settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}) },
     identityMethod: manifest.identityMethod ?? "",
   };
   const upload = { bytes: run.bytes, name: run.output.filename, workflow: patched };

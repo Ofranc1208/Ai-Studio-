@@ -71,6 +71,9 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
               {actor.casting.ageRange ? <Chip>{actor.casting.ageRange}</Chip> : null}
               {actor.casting.tags.map((t) => <Chip key={t} tone="info">{t}</Chip>)}
             </div>
+            {actor.casting.vibe ? <p className="mt-1 text-sm text-zinc-300">Vibe: <b className="text-zinc-100">{actor.casting.vibe}</b></p> : null}
+            {actor.casting.bio ? <p className="mt-2 text-sm leading-6 text-zinc-300">{actor.casting.bio}</p> : null}
+            {actor.casting.bestFormats.length ? <p className="mt-2 text-sm text-zinc-300">Best formats: <span className="text-zinc-100">{actor.casting.bestFormats.join(" · ")}</span></p> : null}
             <p className="mt-2 text-sm text-zinc-300">{voice ? <>Voice: <Link href={`/voices/${voice.id}`} className="underline">{voice.displayName}</Link>{actor.casting.voice ? " · " : ""}</> : null}{actor.casting.voice ? <>Recommended voice: <b className="text-zinc-100">{actor.casting.voice.provider} “{actor.casting.voice.voice}”</b>{actor.casting.voice.style ? <span className="text-zinc-400"> — {actor.casting.voice.style}</span> : null}</> : !voice ? <span className="text-zinc-500">No voice yet</span> : null}</p>
           </div>
           <dl className="grid gap-3 text-sm md:grid-cols-2">

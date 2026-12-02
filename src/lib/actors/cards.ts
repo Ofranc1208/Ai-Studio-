@@ -1,8 +1,8 @@
 import { effectiveApproval } from "@/lib/quality/approval";
 import { readVoice } from "@/lib/voices/store";
 import { actorReferencePins } from "./approval";
-import { angleStatus } from "./angles";
-import { ANGLES, type Actor } from "./schema";
+import { angleStatus, currentVersion } from "./angles";
+import { ANGLES, ANGLE_LABEL, type Actor } from "./schema";
 import type { ActorCardData } from "@/components/actor-card";
 
 /** Everything an actor tile shows (portrait, sample clip, voice, master and angle approval). */
@@ -10,7 +10,13 @@ export async function actorCard(a: Actor): Promise<ActorCardData> {
   const eff = effectiveApproval(a.approval, await actorReferencePins(a)).status;
   const voiceId = a.references.voiceProfile;
   const voice = voiceId ? await readVoice(voiceId).catch(() => null) : null;
-  const angles = (await Promise.all(ANGLES.map((x) => angleStatus(a, x)))).filter((s) => s.state === "approved").length;
+  const states = await Promise.all(ANGLES.map((x) => angleStatus(a, x)));
+  const angles = states.filter((s) => s.state === "approved").length;
+  const media = (f: string) => `/api/actors/${a.id}/media/${f}`;
+  const looks = ANGLES.flatMap((x, i) => {
+    const v = currentVersion(a.angles[x]);
+    return v ? [{ angle: x, label: ANGLE_LABEL[x], src: media(v.file), approved: states[i]!.state === "approved", stale: states[i]!.state === "stale" }] : [];
+  });
   return {
     id: a.id,
     name: a.displayName,
@@ -23,6 +29,14 @@ export async function actorCard(a: Actor): Promise<ActorCardData> {
     appearance: a.appearance,
     goodFor: a.casting.goodFor,
     tags: a.casting.tags,
+    bio: a.casting.bio,
+    vibe: a.casting.vibe,
+    bestFormats: a.casting.bestFormats,
+    ageRange: a.casting.ageRange,
+    gender: a.casting.gender,
+    ethnicity: a.casting.ethnicity,
+    voiceStyle: a.casting.voice?.style ?? "",
+    looks,
     voiceRec: a.casting.voice ? `${a.casting.voice.voice}${a.casting.voice.style ? ` (${a.casting.voice.style.split(/[,;.]/)[0]!.trim()})` : ""}` : null,
   };
 }

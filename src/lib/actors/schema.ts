@@ -25,6 +25,12 @@ export const CastingSchema = z.object({
   ethnicity: z.string().max(80).default(""),
   ageRange: z.string().max(40).default(""),
   gender: z.string().max(40).default(""),
+  /** Short persona: who this person is on camera. */
+  bio: z.string().max(600).default(""),
+  /** Two to five words: the feel they bring (e.g. "warm, steady, trustworthy"). */
+  vibe: z.string().max(120).default(""),
+  /** Video formats they suit best (e.g. "UGC testimonial", "explainer", "street interview"). */
+  bestFormats: z.array(z.string().min(1).max(60)).max(10).default([]),
   voice: z
     .object({ provider: z.string().default("Google Gemini TTS"), voice: z.string().min(1), style: z.string().max(400).default(""), note: z.string().max(400).default("") })
     .nullable()
