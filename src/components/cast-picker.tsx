@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActorCard, type ActorCardData } from "@/components/actor-card";
+import { ActorCard, TagFilter, type ActorCardData } from "@/components/actor-card";
 
 /** Pick the project's cast. The first actor leads; shots without an actor take the lead's master and voice. */
 export function CastPicker({ projectId, actors, initial }: { projectId: string; actors: ActorCardData[]; initial: string[] }) {
@@ -12,6 +12,8 @@ export function CastPicker({ projectId, actors, initial }: { projectId: string; 
   const [saved, setSaved] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [tag, setTag] = useState("");
+  const shown = tag ? actors.filter((a) => a.tags.includes(tag) || cast.includes(a.id)) : actors;
   const dirty = cast.join() !== saved.join();
   const toggle = (id: string) => setCast((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const lead = (id: string) => setCast((c) => [id, ...c.filter((x) => x !== id)]);
@@ -37,8 +39,9 @@ export function CastPicker({ projectId, actors, initial }: { projectId: string; 
         <Link href="/actors/new" className="btn-ghost ml-auto text-xs">+ Create a new actor</Link>
         {msg ? <p className={`w-full text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p> : null}
       </div>
+      <TagFilter actors={actors} value={tag} onChange={setTag} />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {actors.map((a) => {
+        {shown.map((a) => {
           const on = cast.includes(a.id);
           return (
             <ActorCard key={a.id} a={a} selected={on} badge={on ? (cast[0] === a.id ? "Lead" : "In cast") : undefined}>

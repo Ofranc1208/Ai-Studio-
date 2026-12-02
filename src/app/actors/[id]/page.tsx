@@ -63,6 +63,16 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
           ) : <p className="text-xs text-zinc-500">No sample clip yet.</p>}
         </div>
         <div className="space-y-5">
+          <div className="rounded-xl border border-brass-500/30 bg-brass-500/5 p-4">
+            <p className="eyebrow text-brass-300">Casting</p>
+            <p className="mt-1 text-base font-semibold text-zinc-50">{actor.casting.goodFor ? <>Good for: {actor.casting.goodFor}</> : <span className="text-zinc-500">No casting note yet</span>}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {actor.casting.ethnicity ? <Chip>{actor.casting.ethnicity}</Chip> : null}
+              {actor.casting.ageRange ? <Chip>{actor.casting.ageRange}</Chip> : null}
+              {actor.casting.tags.map((t) => <Chip key={t} tone="info">{t}</Chip>)}
+            </div>
+            <p className="mt-2 text-sm text-zinc-300">{voice ? <>Voice: <Link href={`/voices/${voice.id}`} className="underline">{voice.displayName}</Link>{actor.casting.voice ? " · " : ""}</> : null}{actor.casting.voice ? <>Recommended voice: <b className="text-zinc-100">{actor.casting.voice.provider} “{actor.casting.voice.voice}”</b>{actor.casting.voice.style ? <span className="text-zinc-400"> — {actor.casting.voice.style}</span> : null}</> : !voice ? <span className="text-zinc-500">No voice yet</span> : null}</p>
+          </div>
           <dl className="grid gap-3 text-sm md:grid-cols-2">
             <Item label="Looks" value={actor.appearance || "—"} />
             <Item label="Manner" value={actor.personality || "—"} />
@@ -75,7 +85,7 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
-      <Panel title="Reference set" subtitle="Front, three-quarter left and right, profile, back and full body. Approve each one you trust; regenerate any angle on its own.">
+      <Panel title="Reference set" subtitle="Front, three-quarter left and right, profile, back, full body front and both full-body sides. Approve each one you trust; regenerate any angle on its own.">
         <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} tiles={tiles} />
       </Panel>
 

@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { png, seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
 import { addAngleVersion, angleStatus, generateAngle, missingAngles, reviewAngle, setAngleVersion } from "./angles";
 import { setActorSample } from "./sample";
-import { actorDir, readActor } from "./store";
+import { actorDir, readActor, updateCasting } from "./store";
+import { ANGLE_PROMPTS } from "./angles";
+import { ActorSchema } from "./schema";
 
 vi.mock("@/lib/comfy/client", () => ({}));
 
@@ -16,7 +18,7 @@ describe("actor reference set", () => {
     const r = await generateAngle("a1", { angle: "profile", dryRun: true });
     expect(r).toMatchObject({ dryRun: true, angle: "profile", master: "master_portrait.png", recipe: { id: "qwen-image-edit-2511-reference" } });
     expect(Object.keys((await readActor("a1")).angles)).toEqual([]);
-    expect(missingAngles(await readActor("a1"))).toHaveLength(6);
+    expect(missingAngles(await readActor("a1"))).toEqual(["front", "threeQuarterLeft", "threeQuarterRight", "profile", "back", "fullBody", "fullBodyLeft", "fullBodyRight"]);
   });
 
   it("versions never overwrite; approval pins the file; a new master makes angles stale", async () => {
@@ -43,5 +45,22 @@ describe("actor reference set", () => {
     expect((await setActorSample("a3", mp4)).sample?.file).toBe("sample_v1.mp4");
     expect((await setActorSample("a3", mp4)).sample?.file).toBe("sample_v2.mp4");
     await expect(setActorSample("a3", Buffer.from("not a video at all, sorry"))).rejects.toThrow(/MP4/);
+  });
+
+  it("full-body side angles exist, ask for opposite sides, and dry-run from the master", async () => {
+    await seedActor("a4");
+    expect(ANGLE_PROMPTS.fullBodyLeft).toMatch(/full-body standing side view.*left side of the frame/);
+    expect(ANGLE_PROMPTS.fullBodyRight).toMatch(/right side of the frame/);
+    const r = await generateAngle("a4", { angle: "fullBodyRight", dryRun: true });
+    expect(r).toMatchObject({ dryRun: true, master: "master_portrait.png" });
+  });
+
+  it("stores casting notes and old actor files without them still parse", async () => {
+    await seedActor("a5");
+    const a = await updateCasting("a5", { goodFor: "warm health explainer", tags: ["health", "presenter"], voice: { provider: "Google Gemini TTS", voice: "Sulafat", style: "warm", note: "" } });
+    expect(a.casting).toMatchObject({ goodFor: "warm health explainer", tags: ["health", "presenter"], voice: { voice: "Sulafat" } });
+    expect((await updateCasting("a5", { ageRange: "30s" })).casting.goodFor).toBe("warm health explainer");
+    const { casting: _c, ...old } = a;
+    expect(ActorSchema.parse(old).casting).toEqual({ goodFor: "", tags: [], ethnicity: "", ageRange: "", gender: "", voice: null });
   });
 });

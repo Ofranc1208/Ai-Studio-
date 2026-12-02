@@ -3,7 +3,7 @@
 Open **AI Production Studio** (desktop shortcut). It opens `http://127.0.0.1:3000`. Make sure ComfyUI is running (the shortcut starts it). There are five steps, always shown at the top of a project. Each step has a short note on screen telling you what to do.
 
 ## One-time: your actors
-Open **Actors**. You see a card for each presenter. Hover a card to play a short sample clip. Click a card to open the actor page: it shows the **turnaround sheet** (front, three-quarter left/right, profile, back, full body). Press **Generate reference set** to make the missing angles from the master picture (about a minute each, one at a time), then approve each angle you like. **Create new actor**: give a name, upload or generate a master picture, choose a voice.
+Open **Actors**. You see a card for each presenter. Hover a card to play a short sample clip. Click a card to open the actor page: it shows **Good for** (what scenes they suit), the recommended voice and the **turnaround sheet** (front, three-quarter left/right, profile, back, full body front, full body left and right side). Use the tag buttons above the cards to find someone for a scene. Press **Generate reference set** to make the missing angles from the master picture (about a minute each, one at a time), then approve each angle you like. **Create new actor**: give a name, upload or generate a master picture, choose a voice.
 
 ## Make a video
 1. **Cast**: tick one or more actors, press **Use in this project**. The first one is the lead. Their picture and voice are used automatically.

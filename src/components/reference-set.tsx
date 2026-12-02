@@ -78,7 +78,7 @@ export function ReferenceSet({ actorId, master, tiles }: { actorId: string; mast
         {progress ? <p className="w-full text-xs text-sky-300">{progress}</p> : null}
         {msg ? <p className={`w-full text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p> : null}
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 xl:grid-cols-9">
         <figure className="space-y-1.5 rounded-xl border border-brass-500/50 p-1.5">
           <div className="aspect-[9/16] overflow-hidden rounded-lg bg-ink-800">
             {/* eslint-disable-next-line @next/next/no-img-element */}

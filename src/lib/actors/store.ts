@@ -1,6 +1,7 @@
+import type { z } from "zod";
 import { access, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { ActorSchema, type Actor } from "./schema";
+import { ActorSchema, CastingSchema, type Actor } from "./schema";
 import { actorsRoot, assertSafeId, resolveUnder } from "@/lib/storage/paths";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { StudioError } from "@/lib/comfy/errors";
@@ -63,6 +64,7 @@ export async function createActor(input: {
   displayName: string;
   appearance: string;
   personality: string;
+  casting?: Partial<z.input<typeof CastingSchema>>;
   presentation?: { subject: string; pronoun: "His" | "Her" | "Their" };
 }): Promise<Actor> {
   const id = assertSafeId(input.id);
@@ -95,6 +97,7 @@ export async function createActor(input: {
     },
     angles: {},
     sample: null,
+    casting: CastingSchema.parse(input.casting ?? {}),
     createdAt: now,
     updatedAt: now,
     license: { model: "unassigned", status: "unknown" },
@@ -102,4 +105,11 @@ export async function createActor(input: {
     productionHistory: [{ at: now, event: "created" }],
   };
   return writeActor(actor);
+}
+
+/** Update the casting notes (good for, tags, recommended voice). Merges with what is there. */
+export async function updateCasting(id: string, patch: Partial<z.input<typeof CastingSchema>>, at = new Date().toISOString()): Promise<Actor> {
+  const actor = await readActor(id);
+  const casting = CastingSchema.parse({ ...actor.casting, ...patch });
+  return writeActor({ ...actor, casting, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "casting_updated", detail: casting.goodFor.slice(0, 120) }] });
 }

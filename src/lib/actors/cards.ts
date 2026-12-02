@@ -19,6 +19,10 @@ export async function actorCard(a: Actor): Promise<ActorCardData> {
     voice: voice ? { id: voice.id, name: voice.displayName } : voiceId ? { id: voiceId, name: voiceId } : null,
     status: eff === "approved" ? "approved" : eff === "rejected" ? "rejected" : eff === "invalidated" ? "stale" : eff === "draft" ? "draft" : "pending",
     angles,
+    angleTotal: ANGLES.length,
     appearance: a.appearance,
+    goodFor: a.casting.goodFor,
+    tags: a.casting.tags,
+    voiceRec: a.casting.voice ? `${a.casting.voice.voice}${a.casting.voice.style ? ` (${a.casting.voice.style.split(/[,;.]/)[0]!.trim()})` : ""}` : null,
   };
 }

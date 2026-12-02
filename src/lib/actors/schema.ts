@@ -14,9 +14,23 @@ export const ActorReferencesSchema = z.object({
 });
 
 /** The turnaround sheet: the master plus these angles, each made from the master only (never chained). */
-export const ANGLES = ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "back", "fullBody"] as const;
+export const ANGLES = ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "back", "fullBody", "fullBodyLeft", "fullBodyRight"] as const;
 export type Angle = (typeof ANGLES)[number];
-export const ANGLE_LABEL: Record<Angle, string> = { front: "Front", threeQuarterLeft: "3/4 left", threeQuarterRight: "3/4 right", profile: "Profile", back: "Back", fullBody: "Full body" };
+export const ANGLE_LABEL: Record<Angle, string> = { front: "Front", threeQuarterLeft: "3/4 left", threeQuarterRight: "3/4 right", profile: "Profile", back: "Back", fullBody: "Full body", fullBodyLeft: "Full body, left side", fullBodyRight: "Full body, right side" };
+
+/** Casting notes: what the actor is good for, filter tags, and the recommended voice (a suggestion, not a voice profile). */
+export const CastingSchema = z.object({
+  goodFor: z.string().max(200).default(""),
+  tags: z.array(z.string().min(1).max(40)).max(20).default([]),
+  ethnicity: z.string().max(80).default(""),
+  ageRange: z.string().max(40).default(""),
+  gender: z.string().max(40).default(""),
+  voice: z
+    .object({ provider: z.string().default("Google Gemini TTS"), voice: z.string().min(1), style: z.string().max(400).default(""), note: z.string().max(400).default("") })
+    .nullable()
+    .default(null),
+});
+export type Casting = z.infer<typeof CastingSchema>;
 
 export const AngleVersionSchema = z.object({
   version: z.number().int().positive(),
@@ -53,6 +67,7 @@ export const ActorSchema = z.object({
   angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
   /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
   sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default("") }).nullable().default(null),
+  casting: CastingSchema.default({}),
   /** How prompts refer to this actor (keeps gender/identity out of code). */
   presentation: z
     .object({ subject: z.string().default("presenter"), pronoun: z.enum(["His", "Her", "Their"]).default("Their") })
@@ -94,4 +109,5 @@ export const CreateActorInput = z.object({
   personality: z.string().default(""),
   /** How prompts refer to the actor; defaults to a neutral presenter. */
   presentation: z.object({ subject: z.string().min(1).max(40), pronoun: z.enum(["His", "Her", "Their"]) }).optional(),
+  casting: CastingSchema.partial().optional(),
 });

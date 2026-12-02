@@ -31,6 +31,8 @@ export const ANGLE_PROMPTS: Record<Angle, string> = {
   profile: `Show this person in a pure side profile, head and shoulders turned 90 degrees so the face points toward the left side of the frame, relaxed neutral expression. ${KEEP}`,
   back: `Show this person from directly behind: back of the head, hair and shoulders, facing away from the camera, head and shoulders. ${KEEP}`,
   fullBody: `Show this person as a full-body standing shot from head to feet, arms relaxed at the sides, facing the camera, the same outfit extended naturally, feet visible on a plain light-grey studio floor. ${KEEP}`,
+  fullBodyLeft: `Show this person as a full-body standing side view from head to feet: the whole body turned 90 degrees so the face, chest and toes point toward the left side of the frame, arms relaxed at the sides, the same outfit extended naturally, feet visible on a plain light-grey studio floor. ${KEEP}`,
+  fullBodyRight: `Show this person as a full-body standing side view from head to feet: the whole body turned 90 degrees so the face, chest and toes point toward the right side of the frame, arms relaxed at the sides, the same outfit extended naturally, feet visible on a plain light-grey studio floor. ${KEEP}`,
 };
 
 export const emptyAngle = (): AngleRecord => ({ versions: [], current: null, approval: pendingApproval() });
