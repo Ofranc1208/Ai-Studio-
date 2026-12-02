@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    return NextResponse.json({ job: storyboardJob(id), plan: await storyboardPlan(await readProject(id)) });
+    return NextResponse.json({ job: storyboardJob(id), plan: await storyboardPlan(await readProject(id)) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
   }
