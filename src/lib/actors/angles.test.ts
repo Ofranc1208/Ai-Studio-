@@ -52,7 +52,9 @@ describe("actor reference set", () => {
     expect(ANGLE_PROMPTS.fullBodyLeft).toMatch(/facing LEFT.*left edge of the frame/);
     expect(ANGLE_PROMPTS.fullBodyRight).toMatch(/facing RIGHT.*right edge of the frame/);
     const r = await generateAngle("a4", { angle: "fullBodyRight", dryRun: true });
-    expect(r).toMatchObject({ dryRun: true, master: "master_portrait.png" });
+    expect(r).toMatchObject({ dryRun: true, master: "master_portrait.png", mirrored: false });
+    const l = await generateAngle("a4", { angle: "fullBodyLeft", dryRun: true });
+    expect(l).toMatchObject({ mirrored: true, prompt: ANGLE_PROMPTS.fullBodyRight }); // left = mirrored master + right-side prompt, mirrored back
   });
 
   it("stores casting notes and old actor files without them still parse", async () => {

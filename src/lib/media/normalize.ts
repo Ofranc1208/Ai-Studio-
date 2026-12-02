@@ -59,3 +59,20 @@ export async function normalizeImage(input: Buffer, to: { width: number; height:
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+/** Mirror an image left-right (PNG out). Used to make the full-body left side from a mirrored master. */
+export async function flipImage(input: Buffer): Promise<Buffer> {
+  const kind = sniffImage(input);
+  if (!kind) throw new StudioError("validation", "Not a PNG, JPG or WEBP image.");
+  const dir = await mkdtemp(path.join(tmpdir(), "studio-flip-"));
+  try {
+    const src = path.join(dir, `in.${kind}`);
+    const out = path.join(dir, "out.png");
+    await writeFile(src, input);
+    const r = await runProcess(resolveFfmpeg().path, ["-y", "-v", "error", "-i", src, "-vf", "hflip", "-frames:v", "1", out], 60_000);
+    if (r.code !== 0) throw new StudioError("validation", `Could not mirror the image: ${r.stderr.slice(0, 300)}`);
+    return await readFile(out);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

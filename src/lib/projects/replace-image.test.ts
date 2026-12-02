@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { resolveFfmpeg, runProcess } from "@/lib/editor/media";
-import { imageDims, sniffImage } from "@/lib/media/normalize";
+import { flipImage, imageDims, sniffImage } from "@/lib/media/normalize";
 import { readScene } from "@/lib/scenes/store";
 import { png, useTempLibrary } from "@/lib/testing/library-fixture";
 import { plan } from "@/lib/testing/project-fixture";
@@ -41,6 +41,11 @@ describe("replace image", () => {
     if (!hasFfmpeg) return;
     const w = await realImage("webp", 200, 100);
     expect([sniffImage(w), imageDims(w)]).toEqual(["webp", { width: 200, height: 100 }]);
+  });
+
+  it.skipIf(!hasFfmpeg)("mirrors an image and keeps its size", async () => {
+    const f = await flipImage(await realImage("jpg", 64, 128));
+    expect([sniffImage(f), imageDims(f)]).toEqual(["png", { width: 64, height: 128 }]);
   });
 
   it.skipIf(!hasFfmpeg)("a file-image shot gets a new version; the old image stays; approval, then clips, go stale", async () => {
