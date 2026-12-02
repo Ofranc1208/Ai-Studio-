@@ -5,6 +5,9 @@ import { assertSafeId, resolveUnder, voicesRoot } from "@/lib/storage/paths";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { StudioError } from "@/lib/comfy/errors";
 import { readActor, writeActor } from "@/lib/actors/store";
+import type { z } from "zod";
+import type { VoiceCharacteristicsSchema } from "./schema";
+type VoiceCharacteristics = z.infer<typeof VoiceCharacteristicsSchema>;
 import { pendingApproval } from "@/lib/quality/approval";
 import { assertSpeaker, getVoiceEngine, IMPORT_ENGINE_ID } from "./engine";
 import { QWEN3_TTS } from "./qwen3-engine";
@@ -129,4 +132,19 @@ export async function linkVoiceToActor(actorId: string, voiceId: string): Promis
   actor.updatedAt = now;
   actor.productionHistory.push({ at: now, event: "voice_linked", detail: voiceId });
   await writeActor(actor);
+}
+
+export type UpdateVoiceInput = { displayName?: string; actorId?: string | null; characteristics?: Partial<VoiceCharacteristics> };
+
+/** Edit a profile. Changing characteristics changes the voice.profile pin, which invalidates its approval at the next gate. */
+export async function updateVoice(id: string, input: UpdateVoiceInput): Promise<VoiceProfile> {
+  const voice = await readVoice(id);
+  if (input.displayName) voice.displayName = input.displayName;
+  if (input.characteristics) voice.characteristics = { ...voice.characteristics, ...input.characteristics };
+  if (input.actorId !== undefined) {
+    voice.actorId = input.actorId;
+    if (input.actorId) await linkVoiceToActor(input.actorId, voice.id);
+  }
+  voice.updatedAt = new Date().toISOString();
+  return writeVoice(voice);
 }

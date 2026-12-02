@@ -1,4 +1,5 @@
 import { StudioError } from "@/lib/comfy/errors";
+import { applyOwnerChecks, openChecks } from "./approval";
 import { AUTOMATED_CHECKS, QUALITY_CHECK_IDS, type Quality, type QualityCheckId } from "./schema";
 
 export type TechnicalReport = {
@@ -72,17 +73,13 @@ export type ReviewInput = {
 
 /** Owner review. Approval requires technical pass AND every owner check marked pass. */
 export function applyReview(q: Quality, input: ReviewInput, at: string): Quality {
-  const checks = { ...q.checks };
-  for (const [id, status] of Object.entries(input.checks ?? {}) as Array<[QualityCheckId, "pass" | "fail" | "not_measured"]>) {
-    if (!QUALITY_CHECK_IDS.includes(id)) continue;
-    if (AUTOMATED_CHECKS.includes(id)) continue; // owner cannot overwrite measured checks
-    checks[id] = { status, method: "owner" };
-  }
+  // Owners cannot overwrite measured checks.
+  const checks = applyOwnerChecks(q.checks, input.checks, QUALITY_CHECK_IDS, AUTOMATED_CHECKS) as Quality["checks"];
   if (input.decision === "approve") {
     if (q.technical.status !== "technical_validation_passed") {
       throw new StudioError("validation", "Cannot approve: technical validation has not passed.");
     }
-    const open = QUALITY_CHECK_IDS.filter((id) => checks[id]?.status !== "pass");
+    const open = openChecks(checks, QUALITY_CHECK_IDS);
     if (open.length > 0) throw new StudioError("validation", `Cannot approve: checks not passed: ${open.join(", ")}.`);
   }
   return {

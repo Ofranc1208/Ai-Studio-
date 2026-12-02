@@ -1,8 +1,8 @@
 /** Generate one voice take for a profile through its registered engine. */
-import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
+import { sha256 as hashOf } from "@/lib/media/hash";
 import { readWavInfo } from "@/lib/media/wav";
 import { pendingApproval } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
@@ -37,7 +37,7 @@ export async function generateSpeech(voice: VoiceProfile, input: GenerateSpeechI
   const bytes = await readFile(wavPath);
   const info = readWavInfo(bytes);
   if (!info) throw new StudioError("unknown", "TTS engine did not produce a readable WAV.");
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const sha256 = hashOf(bytes);
   const engineMeta = { ...result.engineMeta, elapsedMs: Date.now() - started };
 
   await writeJsonAtomic(`${wavPath}.json`, {
@@ -49,7 +49,6 @@ export async function generateSpeech(voice: VoiceProfile, input: GenerateSpeechI
     models: [{ file: engine.model }],
     audio: { sha256, sampleRate: info.sampleRate, channels: info.channels, durationS: info.durationS },
     licence_ok_for_business: engine.license === "Apache-2.0",
-    review: { status: "pending", by: null, notes: "" },
     engine: engineMeta,
   });
 

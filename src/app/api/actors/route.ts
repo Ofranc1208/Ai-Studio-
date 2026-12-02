@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CreateActorInput } from "@/lib/actors/schema";
 import { createActor, listActors } from "@/lib/actors/store";
-import { StudioError } from "@/lib/comfy/errors";
+import { errorResponse } from "@/lib/http/responses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,10 +17,6 @@ export async function POST(request: Request) {
     const actor = await createActor(body);
     return NextResponse.json({ actor }, { status: 201 });
   } catch (error) {
-    const status = error instanceof StudioError && error.kind === "validation" ? 400 : 400;
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : String(error) },
-      { status },
-    );
+    return errorResponse(error, 400);
   }
 }

@@ -2,7 +2,7 @@
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
-import { approvalCheck, assertNotExperimental, changedPins, decide, pendingApproval, type GateCheck } from "@/lib/quality/approval";
+import { applyOwnerChecks, approvalCheck, assertNotExperimental, changedPins, decide, openChecks, pendingApproval, type GateCheck } from "@/lib/quality/approval";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
 import { assemblyState, planAssembly } from "./assembly";
 import { CreateProductionFields, FINAL_CHECK_IDS, type FinalCheckId, type Production } from "./schema";
@@ -75,10 +75,7 @@ export type FinalReviewInput = {
 
 export async function reviewProduction(id: string, input: FinalReviewInput, at = new Date().toISOString()): Promise<Production> {
   const p = await readProduction(id);
-  const checks = { ...p.checks };
-  for (const [k, status] of Object.entries(input.checks ?? {}) as Array<[FinalCheckId, "pass" | "fail" | "not_measured"]>) {
-    if (FINAL_CHECK_IDS.includes(k)) checks[k] = { status, method: "owner" };
-  }
+  const checks = applyOwnerChecks(p.checks, input.checks, FINAL_CHECK_IDS);
   const { state, pins } = await currentFinalPins(p);
   if (input.decision === "approve") {
     assertNotExperimental(p.experimental, `production ${p.id}`);
@@ -88,7 +85,7 @@ export async function reviewProduction(id: string, input: FinalReviewInput, at =
     if (bad.length) throw new StudioError("validation", `Cannot approve: segments not approved: ${bad.map((c) => `${c.label} (${c.reason})`).join("; ")}.`);
     const changed = changedPins(p.render.inputPins, state.pins);
     if (changed.length) throw new StudioError("validation", `Cannot approve: segments changed since the render (${changed.join(", ")}). Re-assemble.`);
-    const open = FINAL_CHECK_IDS.filter((k) => checks[k]?.status !== "pass");
+    const open = openChecks(checks, FINAL_CHECK_IDS);
     if (open.length) throw new StudioError("validation", `Cannot approve: checks not passed: ${open.join(", ")}.`);
   }
   return writeProduction({

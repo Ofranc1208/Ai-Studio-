@@ -1,7 +1,7 @@
 /** Actor portrait generation (Z-Image Turbo recipe). Previous portraits are moved aside, never overwritten. */
 import path from "node:path";
-import { fetchSystemStats, queuePrompt, viewFile } from "@/lib/comfy/client";
-import { pickOutput, waitForPrompt } from "@/lib/comfy/jobs";
+import { fetchSystemStats } from "@/lib/comfy/client";
+import { runWorkflow } from "@/lib/comfy/jobs";
 import { getModel } from "@/lib/models/registry";
 import { loadRecipe } from "@/lib/recipes/load";
 import { assertLicensed, assertModelFiles, assertQueueIdle } from "@/lib/recipes/preflight";
@@ -34,10 +34,13 @@ export async function generateActorPortrait(input: {
   const patched = patchWorkflow(workflow, manifest, { prompt, seed, filenamePrefix });
 
   const stats = await fetchSystemStats();
-  const promptId = await queuePrompt(patched);
-  const entry = await waitForPrompt(promptId, { label: "portrait", timeoutMs: TIMEOUT_MS, pollMs: 2_000 });
-  const output = pickOutput(entry, manifest.outputNode ?? "9", filenamePrefix);
-  const bytes = await viewFile(output);
+  const { promptId, bytes } = await runWorkflow(patched, {
+    label: "portrait",
+    outputNode: manifest.outputNode ?? "9",
+    filenamePrefix,
+    timeoutMs: TIMEOUT_MS,
+    pollMs: 2_000,
+  });
 
   const filename = "master_portrait_pending.png";
   const dest = path.join(actorDir(actor.id), filename);
@@ -54,7 +57,6 @@ export async function generateActorPortrait(input: {
     inputs: { prompt, seed, duration_s: null },
     models: model.files.map((f) => ({ file: f.relativePath })),
     licence_ok_for_business: true,
-    review: { status: "pending", by: null, notes: "" },
   });
 
   actor.references.masterPortrait = filename;

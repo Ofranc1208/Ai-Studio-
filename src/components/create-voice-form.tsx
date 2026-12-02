@@ -35,11 +35,11 @@ export function CreateVoiceForm({ actors }: { actors: { id: string; displayName:
 
   return (
     <form onSubmit={onSubmit} className="space-y-4 text-sm">
-      <Field name="id" label="Id" defaultValue="avery-quinn-voice-01" />
-      <Field name="displayName" label="Display name" defaultValue="Avery Quinn" />
+      <Field name="id" label="Id (lowercase-hyphen)" placeholder="actor-name-voice-01" />
+      <Field name="displayName" label="Display name" placeholder="Voice display name" />
       <label className="block space-y-1">
         <span className="text-zinc-400">Link to actor</span>
-        <select name="actorId" defaultValue="zynava-presenter-01" className="w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2">
+        <select name="actorId" defaultValue="" className="w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2">
           <option value="">None</option>
           {actors.map((actor) => (
             <option key={actor.id} value={actor.id}>
@@ -79,11 +79,11 @@ export function CreateVoiceForm({ actors }: { actors: { id: string; displayName:
   );
 }
 
-function Field({ name, label, defaultValue }: { name: string; label: string; defaultValue?: string }) {
+function Field({ name, label, defaultValue, placeholder }: { name: string; label: string; defaultValue?: string; placeholder?: string }) {
   return (
     <label className="block space-y-1">
       <span className="text-zinc-400">{label}</span>
-      <input name={name} defaultValue={defaultValue} className="w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2" />
+      <input name={name} defaultValue={defaultValue} placeholder={placeholder} className="w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2" />
     </label>
   );
 }

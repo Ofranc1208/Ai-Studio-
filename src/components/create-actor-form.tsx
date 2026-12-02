@@ -36,8 +36,8 @@ export function CreateActorForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <Field name="id" label="ID (lowercase-hyphen)" placeholder="zynava-presenter-01" required />
-      <Field name="displayName" label="Display name" placeholder="Avery Quinn" required />
+      <Field name="id" label="ID (lowercase-hyphen)" placeholder="brand-presenter-01" required />
+      <Field name="displayName" label="Display name" placeholder="Presenter display name" required />
       <Field
         name="appearance"
         label="Appearance"

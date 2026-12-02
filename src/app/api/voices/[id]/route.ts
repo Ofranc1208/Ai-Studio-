@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { readVoice, writeVoice, linkVoiceToActor } from "@/lib/voices/store";
-import { VoiceCharacteristicsSchema } from "@/lib/voices/schema";
-import { StudioError } from "@/lib/comfy/errors";
 import { z } from "zod";
+import { readVoice, updateVoice } from "@/lib/voices/store";
+import { VoiceCharacteristicsSchema } from "@/lib/voices/schema";
+import { errorResponse } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
 
@@ -24,18 +24,8 @@ const PatchBody = z.object({
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const body = PatchBody.parse(await request.json());
-    const voice = await readVoice(id);
-    if (body.displayName) voice.displayName = body.displayName;
-    if (body.characteristics) voice.characteristics = { ...voice.characteristics, ...body.characteristics };
-    if (body.actorId !== undefined) {
-      voice.actorId = body.actorId;
-      if (body.actorId) await linkVoiceToActor(body.actorId, voice.id);
-    }
-    voice.updatedAt = new Date().toISOString();
-    return NextResponse.json({ voice: await writeVoice(voice) });
+    return NextResponse.json({ voice: await updateVoice(id, PatchBody.parse(await request.json())) });
   } catch (error) {
-    const message = error instanceof StudioError || error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return errorResponse(error, 400);
   }
 }

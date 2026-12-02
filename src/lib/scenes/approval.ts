@@ -4,7 +4,7 @@ import { ACTOR_PORTRAIT_PIN, actorReferenceCheck, actorReferencePins } from "@/l
 import type { Actor } from "@/lib/actors/schema";
 import { readActor } from "@/lib/actors/store";
 import { sha256FileOrMissing } from "@/lib/media/hash";
-import { approvalCheck, assertNotExperimental, decide, type GateCheck, type Pins } from "@/lib/quality/approval";
+import { applyOwnerChecks, approvalCheck, assertNotExperimental, decide, openChecks, type GateCheck, type Pins } from "@/lib/quality/approval";
 import { ACTOR_ONLY_SCENE_CHECKS, SCENE_CHECK_IDS, type Scene, type SceneCheckId } from "./schema";
 import { sceneFile } from "./store";
 
@@ -52,15 +52,12 @@ export type SceneReviewInput = {
  */
 export function reviewScene(ctx: SceneContext, input: SceneReviewInput, at = new Date().toISOString()): Scene {
   const { scene, actor } = ctx;
-  const checks = { ...scene.qc.checks };
-  for (const [id, status] of Object.entries(input.checks ?? {}) as Array<[SceneCheckId, "pass" | "fail" | "not_measured"]>) {
-    if (SCENE_CHECK_IDS.includes(id)) checks[id] = { status, method: "owner" };
-  }
+  const checks = applyOwnerChecks(scene.qc.checks, input.checks, SCENE_CHECK_IDS);
   if (input.decision === "approve") {
     assertNotExperimental(scene.experimental, `scene ${scene.id}`);
     if (ctx.imageSha !== scene.image.sha256) throw new StudioError("validation", `Cannot approve: scene ${scene.id} image changed or is missing since it was registered.`);
     if (scene.qc.evidence.length === 0) throw new StudioError("validation", "Cannot approve: attach the full-resolution master-vs-still comparison first.");
-    const open = requiredSceneChecks(scene).filter((id) => checks[id]?.status !== "pass");
+    const open = openChecks(checks, requiredSceneChecks(scene));
     if (open.length) throw new StudioError("validation", `Cannot approve: checks not passed: ${open.join(", ")}.`);
     if (actor) {
       const ref = actorReferenceCheck(actor, ctx.actorPins);

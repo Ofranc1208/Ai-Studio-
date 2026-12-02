@@ -41,7 +41,6 @@ export async function importTake(voice: VoiceProfile, input: ImportTakeInput, no
     inputs: { text },
     source,
     audio: { sha256: hash, sampleRate: info.sampleRate, channels: info.channels, durationS: info.durationS },
-    review: { status: "pending", by: null, notes: "" },
   });
 
   return writeVoice({

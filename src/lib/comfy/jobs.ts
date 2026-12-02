@@ -4,9 +4,9 @@
  * and ugc/generate (CP3b audit A-03/A-04/A-05).
  */
 import { randomBytes } from "node:crypto";
-import { fetchHistory, fetchQueue, uploadInput } from "./client";
+import { fetchHistory, fetchQueue, queuePrompt, uploadInput, viewFile } from "./client";
 import { StudioError } from "./errors";
-import type { ComfyHistoryEntry, ComfyViewFile } from "./types";
+import type { ComfyApiWorkflow, ComfyHistoryEntry, ComfyViewFile } from "./types";
 
 const SAFE = /[^A-Za-z0-9._-]+/g;
 
@@ -94,4 +94,24 @@ export function pickOutput(entry: ComfyHistoryEntry, nodeId: string, expectedPre
     throw new StudioError("unknown", `Output ${full} does not match this job's prefix ${expectedPrefix}; refusing to import.`);
   }
   return first;
+}
+
+export type WorkflowRun = {
+  promptId: string;
+  output: ComfyViewFile & { metadata?: Record<string, unknown> };
+  bytes: Buffer;
+  elapsedMs: number;
+};
+
+/** Queue a patched workflow, wait for it, and fetch the deliverable of one output node. Shared by every recipe runner. */
+export async function runWorkflow(
+  workflow: ComfyApiWorkflow,
+  opts: { label: string; outputNode: string; filenamePrefix: string; timeoutMs: number; pollMs?: number; clientTag?: string },
+): Promise<WorkflowRun> {
+  const started = Date.now();
+  const promptId = await queuePrompt(workflow, opts.clientTag);
+  const entry = await waitForPrompt(promptId, { label: opts.label, timeoutMs: opts.timeoutMs, pollMs: opts.pollMs });
+  const output = pickOutput(entry, opts.outputNode, opts.filenamePrefix);
+  const bytes = await viewFile(output);
+  return { promptId, output, bytes, elapsedMs: Date.now() - started };
 }

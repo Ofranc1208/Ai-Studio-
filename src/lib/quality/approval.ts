@@ -87,6 +87,31 @@ export function decide(input: { decision: "approve" | "reject"; by: string; note
     : { status: "rejected", by: input.by, at: input.at, notes: input.notes };
 }
 
+export type OwnerCheckValue = "pass" | "fail" | "not_measured";
+type CheckRecord = { status: "pending" | "pass" | "fail" | "not_measured"; method: "automated" | "owner"; evidence?: string };
+
+/**
+ * Merge owner check values into a check map. Only ids in `allowed` are taken;
+ * measured (automated) checks can never be overwritten by an owner.
+ */
+export function applyOwnerChecks<K extends string>(
+  current: Partial<Record<K, CheckRecord>>,
+  input: Partial<Record<K, OwnerCheckValue>> | undefined,
+  allowed: readonly K[],
+  automated: readonly K[] = [],
+): Partial<Record<K, CheckRecord>> {
+  const next = { ...current };
+  for (const [id, status] of Object.entries(input ?? {}) as Array<[K, OwnerCheckValue]>) {
+    if (allowed.includes(id) && !automated.includes(id)) next[id] = { status, method: "owner" };
+  }
+  return next;
+}
+
+/** Required checks that are not yet "pass". */
+export function openChecks<K extends string>(checks: Partial<Record<K, { status: string }>>, required: readonly K[]): K[] {
+  return required.filter((id) => checks[id]?.status !== "pass");
+}
+
 export function assertNotExperimental(experimental: boolean, what: string): void {
   if (experimental) throw new StudioError("validation", `Cannot approve ${what}: it was produced experimentally from unapproved inputs. Regenerate it from approved inputs.`);
 }

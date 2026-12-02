@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createVoice, listVoices } from "@/lib/voices/store";
-import { StudioError } from "@/lib/comfy/errors";
+import { errorResponse } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +27,6 @@ export async function POST(request: Request) {
     const voice = await createVoice(body);
     return NextResponse.json({ voice }, { status: 201 });
   } catch (error) {
-    const message = error instanceof StudioError || error instanceof Error ? error.message : String(error);
-    const status = error instanceof StudioError && error.kind === "validation" ? 400 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return errorResponse(error, 400);
   }
 }
