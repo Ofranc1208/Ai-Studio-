@@ -1,0 +1,110 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { seedActor, seedScene, seedVoice, useTempLibrary } from "@/lib/testing/library-fixture";
+import { plan } from "@/lib/testing/project-fixture";
+import { generateShot } from "./generate";
+import { resolveShotMedia } from "./refs";
+import { reviewShot, selectShotTake } from "./review";
+import { effectiveCuts, projectIssues } from "./shots";
+import { createProject, projectDir, readProject, writeProject } from "./store";
+
+vi.mock("@/lib/comfy/client", () => ({})); // dry runs must never reach ComfyUI
+
+type Graph = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+
+describe("project document", () => {
+  useTempLibrary();
+
+  it("creates, reads and never overwrites; derives one cut per shot in order", async () => {
+    const p = await createProject(plan());
+    expect(p.schema).toBe("studio.project.v1");
+    expect((await readProject("demo")).shots.map((s) => s.id)).toEqual(["s1", "s2"]);
+    expect(effectiveCuts(p).map((c) => [c.shotId, c.durationS])).toEqual([["s1", 4], ["s2", 4]]);
+    await expect(createProject(plan())).rejects.toThrow(/already exists/);
+  });
+
+  it("refuses structural errors and warns on pacing, duration and unknown lines", async () => {
+    await expect(createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 2, technique: "graphic" }, { id: "s1", order: 2, durationS: 2, technique: "graphic" }] }))).rejects.toThrow(/duplicate shot id s1/);
+    const p = await createProject(plan({ edit: { cuts: [{ shotId: "s1", durationS: 3.5, zoom: [1, 1.4] }] } }));
+    const { warnings } = projectIssues(p);
+    expect(warnings.join("\n")).toMatch(/pacing limit is 3s/);
+    expect(warnings.join("\n")).toMatch(/target is 8s/);
+    expect(warnings.join("\n")).toMatch(/exceeds 1.15/);
+    await expect(writeProject({ ...p, edit: { ...p.edit, cuts: [{ shotId: "nope", inS: 0, durationS: 1, zoom: [1, 1], focus: [0.5, 0.5], text: "" }] } })).rejects.toThrow(/unknown shot nope/);
+  });
+});
+
+describe("shot generation (dry run, no GPU)", () => {
+  useTempLibrary();
+
+  it("keyframe: face-locked inpaint recipe patched from shot data; project files become upload placeholders", async () => {
+    await seedActor("a1", { approve: true });
+    await createProject(plan({
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "talking", refs: { characterId: "a1" }, imagePrompt: "medium shot at a table",
+        recipe: { id: "z-image-turbo-facelock-inpaint", inputs: { denoise: 0.8, seed: 1101, image: { $file: "refs/comp.png" }, mask: { $file: "refs/mask.png" } } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number; sceneId: string };
+    expect(r.seed).toBe(1101);
+    expect(r.sceneId).toBe("demo-s1");
+    expect(r.graph["27"]!.inputs.text).toBe("medium shot at a table");
+    expect(r.graph["3"]!.inputs).toMatchObject({ seed: 1101, denoise: 0.8, steps: 8 });
+    expect(r.graph["1"]!.inputs.image).toBe("dry-run/refs/comp.png");
+    expect(r.graph["2"]!.inputs.image).toBe("dry-run/refs/mask.png");
+  });
+
+  it("keyframe: refuses inputs the recipe does not allow-list", async () => {
+    await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", recipe: { id: "z-image-turbo-portrait", inputs: { steps: 30 } } }] }));
+    await expect(generateShot("demo", "s1", { step: "keyframe", dryRun: true })).rejects.toThrow(/not allow-listed/);
+  });
+
+  it("b-roll clip: refuses an unapproved start image unless experimental; plans the LTX graph with a silent track", async () => {
+    await seedActor("a1", { approve: true });
+    await seedScene("plate", "a1");
+    await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 4, technique: "broll-i2v", motionPrompt: "slow push", startImage: { kind: "scene", id: "plate" } }] }));
+    await expect(generateShot("demo", "s1", { step: "clip", dryRun: true })).rejects.toThrow(/refused: unapproved inputs/);
+    const r = (await generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, seed: 7 })) as { graph: Graph; expected: { frames: number }; experimental: boolean };
+    expect(r.experimental).toBe(true);
+    expect(r.expected.frames).toBe(97);
+    expect(r.graph["2"]!.inputs.audio).toBe("dry-run/silence.wav");
+    expect(r.graph["9"]!.inputs.text).toBe("slow push");
+  });
+
+  it("talking clip: delegates to the talking-clip planner with the shot's scene and voice take", async () => {
+    await seedActor("a1", { approve: true });
+    await seedScene("still", "a1", { approve: true });
+    const { file } = await seedVoice("v1", { approve: true });
+    await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 2, technique: "talking", refs: { characterId: "a1" }, startImage: { kind: "scene", id: "still" }, audio: { kind: "voiceTake", id: "v1", file } }] }));
+    const r = (await generateShot("demo", "s1", { step: "clip", dryRun: true, seed: 5 })) as { recipe: { id: string }; conditioning: { source: string }; unapprovedInputs: string[] };
+    expect(r.recipe.id).toBe("ltx-2.5-a2v-two-stage");
+    expect(r.conditioning.source).toBe("scene");
+    expect(r.unapprovedInputs).toEqual([]);
+  });
+});
+
+describe("shot review", () => {
+  useTempLibrary();
+
+  it("approves a project-file take pinned to its hash; a changed file or a new selection invalidates it", async () => {
+    await createProject(plan());
+    const dir = path.join(projectDir("demo"), "shots", "s1");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "take-1.mp4"), "a");
+    await writeFile(path.join(dir, "take-2.mp4"), "b");
+    const p = await readProject("demo");
+    const takes = ["take-1", "take-2"].map((t) => ({ takeId: t, kind: "file" as const, id: null, file: `shots/s1/${t}.mp4`, sha256: null, version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, at: "t" }));
+    await writeProject({ ...p, shots: p.shots.map((s) => (s.id === "s1" ? { ...s, takes, selectedTakeId: "take-1" } : s)) });
+    const approved = await reviewShot("demo", "s1", { decision: "approve", by: "Owner" });
+    const shot = () => approved.shots.find((s) => s.id === "s1")!;
+    expect((await resolveShotMedia(approved, shot())).checks.every((c) => c.ok)).toBe(true);
+    await writeFile(path.join(dir, "take-1.mp4"), "changed");
+    expect((await resolveShotMedia(approved, shot())).checks.some((c) => !c.ok)).toBe(true);
+    const switched = await selectShotTake("demo", "s1", "take-2");
+    expect(switched.shots.find((s) => s.id === "s1")!.approval.status).toBe("pending_review");
+  });
+
+  it("library media is reviewed on its own page", async () => {
+    await createProject(plan({ shots: [{ id: "s2", order: 1, durationS: 4, technique: "still-motion", startImage: { kind: "scene", id: "x" } }] }));
+    await expect(reviewShot("demo", "s2", { decision: "approve", by: "Owner" })).rejects.toThrow(/review it on its own page/);
+  });
+});

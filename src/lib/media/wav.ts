@@ -39,3 +39,22 @@ export function readWavInfo(bytes: Buffer): WavInfo | null {
 export function wavDurationSeconds(bytes: Buffer): number | null {
   return readWavInfo(bytes)?.durationS ?? null;
 }
+
+/** Silent 16-bit mono PCM WAV (e.g. the audio track for image-to-video B-roll through the A2V graph). */
+export function silentWav(durationS: number, sampleRate = 24_000): Buffer {
+  const dataBytes = Math.round(durationS * sampleRate) * 2;
+  const b = Buffer.alloc(44 + dataBytes);
+  b.write("RIFF", 0, "ascii");
+  b.writeUInt32LE(36 + dataBytes, 4);
+  b.write("WAVEfmt ", 8, "ascii");
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sampleRate, 24);
+  b.writeUInt32LE(sampleRate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write("data", 36, "ascii");
+  b.writeUInt32LE(dataBytes, 40);
+  return b;
+}

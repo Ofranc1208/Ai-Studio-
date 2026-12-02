@@ -1,0 +1,65 @@
+{
+  "id": "z-image-turbo-facelock-inpaint",
+  "version": "1.0.0",
+  "status": "active",
+  "title": "Z-Image Turbo face-locked scene still (masked inpaint, one pass)",
+  "description": "Scene keyframe that keeps the master face pixels: a composite (master pasted at native scale on the scene canvas) is inpainted everywhere except a protected face ellipse. One pass, no harmonize, blend or face restoration. Graph ported verbatim from run_scene_v2.py (box-only runner, preserved at D:\\AI-Movie-Studio\\_tools\\stills\\run_scene_v2.py); the composite and mask are prepared beforehand (make_comps_v2.py) and attached to the shot as project files.",
+  "identityMethod": "exact-face-composite",
+  "fingerprint": "4d341d72a61188ee07e76204c86423ed41418b68cc037f168135dc9ee7ee61ca",
+  "requiredNodes": [
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "ConditioningZeroOut",
+    "KSampler",
+    "LoadImage",
+    "LoadImageMask",
+    "ModelSamplingAuraFlow",
+    "SaveImage",
+    "SetLatentNoiseMask",
+    "UNETLoader",
+    "VAEDecode",
+    "VAEEncode",
+    "VAELoader"
+  ],
+  "requiredModels": [
+    "diffusion_models/z_image_turbo_bf16.safetensors",
+    "text_encoders/qwen_3_4b.safetensors",
+    "vae/ae.safetensors"
+  ],
+  "modelIds": [
+    "z-image-turbo"
+  ],
+  "outputNode": "7",
+  "targets": {
+    "prompt": {
+      "node": "27",
+      "input": "text"
+    },
+    "image": {
+      "node": "1",
+      "input": "image"
+    },
+    "mask": {
+      "node": "2",
+      "input": "image"
+    },
+    "seed": {
+      "node": "3",
+      "input": "seed"
+    },
+    "denoise": {
+      "node": "3",
+      "input": "denoise"
+    },
+    "filenamePrefix": {
+      "node": "7",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "runner": "promos/zynava-d3-p4/rebuild/work_v2/run_scene_v2.py (2026-12-02)",
+    "upstreamValues": "steps 8, cfg 1.0, res_multistep/simple, AuraFlow shift 3.0, default denoise 0.82, mask channel red (white = repaint, black = protected face)",
+    "adapted": "placeholder prompt/image/mask/prefix; seed and denoise are run-time inputs"
+  },
+  "fingerprintVersion": 2
+}

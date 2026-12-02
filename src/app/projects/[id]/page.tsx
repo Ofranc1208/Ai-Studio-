@@ -1,0 +1,172 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Fragment } from "react";
+import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
+import { GateStatus } from "@/components/review/gate-status";
+import { resolveShotMedia } from "@/lib/projects/refs";
+import type { AssetRef, Project, Shot } from "@/lib/projects/schema";
+import { effectiveCuts, orderedShots, projectIssues, selectedTake } from "@/lib/projects/shots";
+import { readProject } from "@/lib/projects/store";
+import type { GateCheck } from "@/lib/quality/approval";
+
+export const dynamic = "force-dynamic";
+
+const SECTIONS = ["story", "assets", "storyboard", "generate", "editor"] as const;
+
+function refLink(ref: AssetRef | null, projectId: string): { href: string; label: string } | null {
+  if (!ref) return null;
+  if (ref.kind === "scene") return { href: `/scenes/${ref.id}`, label: `scene ${ref.id}` };
+  if (ref.kind === "ugc") return { href: `/ugc/${ref.id}`, label: `clip ${ref.id}` };
+  if (ref.kind === "voiceTake") return { href: `/voices/${ref.id}`, label: `voice ${ref.id} · ${ref.file}` };
+  return { href: `/api/projects/${projectId}/media/${ref.file}`, label: ref.file ?? "file" };
+}
+
+function RefLink({ r, projectId }: { r: AssetRef | null; projectId: string }) {
+  const l = refLink(r, projectId);
+  return l ? <Link className="text-brass-400" href={l.href}>{l.label}</Link> : <span className="text-zinc-600">—</span>;
+}
+
+async function shotGate(p: Project, s: Shot): Promise<GateCheck[]> {
+  try {
+    return (await resolveShotMedia(p, s)).checks.concat({ label: `shot ${s.id} media`, ok: true });
+  } catch (e) {
+    return [{ label: `shot ${s.id}`, ok: false, reason: e instanceof Error ? e.message : String(e) }];
+  }
+}
+
+/** One project: Story, Assets, Storyboard, Generate, Editor. Thin views over project.json and existing asset pages. */
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  let p: Project;
+  try {
+    p = await readProject(id);
+  } catch {
+    notFound();
+  }
+  const shots = orderedShots(p);
+  const gates = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotGate(p, s)] as const)));
+  const issues = projectIssues(p);
+  const cuts = effectiveCuts(p);
+  const api = `/api/projects/${p.id}`;
+  const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
+  const lines = new Map(p.script.lines.map((l) => [l.id, l]));
+
+  return (
+    <div className="max-w-6xl space-y-10">
+      <header className="space-y-1">
+        <p className="text-xs uppercase tracking-wide text-zinc-500"><Link href="/projects" className="text-brass-400">Projects</Link> · {p.brandId ?? "no brand"}</p>
+        <h2 className="text-2xl font-semibold text-zinc-50">{p.displayName}</h2>
+        <p className="text-sm text-zinc-400">{p.id} · {p.format.width}×{p.format.height} · {p.format.fps} fps · target {p.format.durationS}s · max cut {p.format.maxCutS}s</p>
+        <nav className="flex gap-4 text-sm">{SECTIONS.map((s) => <a key={s} href={`#${s}`} className="capitalize text-brass-400">{s}</a>)}</nav>
+        {issues.warnings.length ? <ul className="list-disc pl-5 text-xs text-amber-400">{issues.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
+      </header>
+
+      <section id="story" className="space-y-3">
+        <h3 className="text-lg font-semibold text-zinc-100">Story</h3>
+        <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-1 text-sm">
+          {(["topic", "audience", "hook", "takeaway", "cta", "disclaimer"] as const).map((k) => (
+            <Fragment key={k}><dt className="capitalize text-zinc-500">{k}</dt><dd className="text-zinc-300">{p.brief[k] || "—"}</dd></Fragment>
+          ))}
+        </dl>
+        {p.brief.claims.length ? (
+          <ul className="list-disc pl-5 text-sm text-zinc-300">{p.brief.claims.map((c) => <li key={c.text}>{c.text} <span className={c.verified ? "text-emerald-400" : "text-amber-400"}>{c.verified ? "verified" : "unverified"}</span> {c.source ? <span className="text-zinc-500">({c.source})</span> : null}</li>)}</ul>
+        ) : null}
+        <ol className="list-decimal pl-5 text-sm text-zinc-300">{p.script.lines.map((l) => <li key={l.id}><span className="text-zinc-500">{l.id}{l.speaker ? ` · ${l.speaker}` : ""}</span> {l.narration}</li>)}</ol>
+        <p className="text-xs text-zinc-500">Script approval: {p.script.approval.status}</p>
+        <details>
+          <summary className="cursor-pointer text-sm text-brass-400">Edit plan (JSON)</summary>
+          <PlanEditor endpoint={api} method="PUT" initial={JSON.stringify(plan, null, 2)} />
+        </details>
+      </section>
+
+      <section id="assets" className="space-y-2">
+        <h3 className="text-lg font-semibold text-zinc-100">Assets</h3>
+        {p.masters.length === 0 ? <p className="text-sm text-zinc-500">No locked masters yet. Add characters, voices, locations and props to the plan.</p> : (
+          <ul className="text-sm text-zinc-300">{p.masters.map((m) => <li key={m.id}><span className="text-zinc-500">{m.kind}</span> {m.id}: <RefLink r={m.ref} projectId={p.id} /> {m.note}</li>)}</ul>
+        )}
+        <p className="text-xs text-zinc-500">Libraries: <Link className="text-brass-400" href="/actors">actors</Link> · <Link className="text-brass-400" href="/voices">voices</Link> · <Link className="text-brass-400" href="/scenes">scenes</Link> · <Link className="text-brass-400" href="/assets">asset library</Link></p>
+      </section>
+
+      <section id="storyboard" className="space-y-2">
+        <h3 className="text-lg font-semibold text-zinc-100">Storyboard</h3>
+        <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {shots.map((s) => {
+            const thumb = s.startImage?.kind === "scene" && s.startImage.id ? `/api/scenes/${s.startImage.id}/media/${[...s.candidates].reverse().find((c) => c.kind === "scene")?.file ?? ""}` : s.startImage?.kind === "file" ? `${api}/media/${s.startImage.file}` : null;
+            const ok = (gates.get(s.id) ?? []).every((c) => c.ok);
+            return (
+              <article key={s.id} className="space-y-1 rounded-lg border border-ink-700 bg-ink-900 p-2 text-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {thumb ? <img src={thumb} alt={s.id} className="aspect-[9/16] w-full rounded object-cover" /> : <div className="flex aspect-[9/16] items-center justify-center rounded bg-ink-800 text-zinc-600">no keyframe</div>}
+                <p className="text-zinc-200">{s.order}. {s.id} · {s.durationS}s · {s.technique}</p>
+                <p className="text-zinc-400">{s.lineIds.map((l) => lines.get(l)?.narration ?? l).join(" ") || s.beat || "—"}</p>
+                {s.onScreenText ? <p className="text-zinc-500">On screen: {s.onScreenText}</p> : null}
+                <p className={ok ? "text-emerald-400" : "text-amber-400"}>{ok ? "ready for edit" : "not ready"}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section id="generate" className="space-y-3">
+        <h3 className="text-lg font-semibold text-zinc-100">Generate</h3>
+        <p className="text-xs text-zinc-500">One GPU job at a time. Dry runs show the exact graph and gate result without touching ComfyUI. Keyframes become scene versions (approve them on the scene page); talking clips become clip records; B-roll takes are approved here.</p>
+        <ReviewerField />
+        {shots.map((s) => {
+          const take = selectedTake(s);
+          return (
+            <div key={s.id} className="space-y-2 rounded-lg border border-ink-700 bg-ink-900 p-3 text-sm">
+              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · recipe {s.recipe?.id ?? "—"} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
+              <div className="flex flex-wrap gap-2">
+                {s.recipe ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry-run keyframe" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="Generate keyframe" /></> : null}
+                {s.technique === "talking" || s.technique === "broll-i2v" ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", dryRun: true }} label="Dry-run clip" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip" }} label="Generate clip" /></> : null}
+              </div>
+              {s.candidates.length ? <p className="text-xs text-zinc-400">Keyframes: {s.candidates.map((c) => `${c.takeId} (v${c.version}${c.experimental ? ", experimental" : ""})`).join(", ")}</p> : null}
+              {s.takes.length ? (
+                <ul className="text-xs text-zinc-400">
+                  {s.takes.map((t) => (
+                    <li key={t.takeId} className="flex items-center gap-2">
+                      <span className={t.takeId === s.selectedTakeId ? "text-emerald-400" : ""}>{t.takeId}{t.takeId === s.selectedTakeId ? " (selected)" : ""}</span>
+                      <RefLink r={t} projectId={p.id} />
+                      {t.takeId !== s.selectedTakeId ? <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ selectTakeId: t.takeId }} label="Use this take" /> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {take?.kind === "file" ? (
+                <div className="flex gap-2">
+                  <span className="text-xs text-zinc-500">Shot approval: {s.approval.status}</span>
+                  <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "approve" }} label="Approve take" needsReviewer />
+                  <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ decision: "reject" }} label="Reject take" needsReviewer />
+                </div>
+              ) : null}
+              <GateStatus checks={gates.get(s.id) ?? []} label="Ready for the edit" />
+            </div>
+          );
+        })}
+      </section>
+
+      <section id="editor" className="space-y-3">
+        <h3 className="text-lg font-semibold text-zinc-100">Editor</h3>
+        <ol className="list-decimal pl-5 text-sm text-zinc-300">
+          {cuts.map((c, i) => <li key={`${c.shotId}-${i}`}>{c.shotId} · in {c.inS}s · {c.durationS}s{c.zoom[0] !== 1 || c.zoom[1] !== 1 ? ` · zoom ${c.zoom.join("→")}` : ""}{c.text ? ` · “${c.text}”` : ""}</li>)}
+        </ol>
+        <p className="text-xs text-zinc-500">{p.edit.cuts.length ? "Explicit cuts from the plan." : "No cuts in the plan: one full cut per shot."} Audio: {p.edit.audio.length ? `${p.edit.audio.length} placements` : "each shot's audio at its first cut"}. One ffmpeg encode; unapproved inputs only in previews.</p>
+        <div className="flex gap-2">
+          <ActionButton endpoint={`${api}/render`} body={{ dryRun: true, preview: true }} label="Dry-run render" />
+          <ActionButton endpoint={`${api}/render`} body={{ preview: true }} label="Render preview" />
+          <ActionButton endpoint={`${api}/render`} body={{}} label="Render final" />
+        </div>
+        {p.renders.length ? (
+          <ul className="space-y-3">
+            {[...p.renders].reverse().map((r) => (
+              <li key={r.version} className="space-y-1">
+                <video controls preload="metadata" src={`${api}/media/${r.file}`} className="w-full max-w-xs rounded-xl border border-ink-700 bg-black" />
+                <p className="text-xs text-zinc-500">v{r.version}{r.preview ? " · preview" : ""} · {r.at} · sha {r.sha256.slice(0, 12)} · <a className="text-brass-400" href={`${api}/media/${r.edlFile}`}>EDL</a></p>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-zinc-500">No renders yet.</p>}
+      </section>
+    </div>
+  );
+}

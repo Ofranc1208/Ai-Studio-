@@ -62,4 +62,6 @@ export type RecipeManifest = {
   supersededBy?: string;
   /** Node id of the SaveImage/SaveVideo node whose output is the deliverable. */
   outputNode?: string;
+  /** How a keyframe recipe preserves identity (copied to scene records), e.g. "exact-face-composite". */
+  identityMethod?: string;
 };

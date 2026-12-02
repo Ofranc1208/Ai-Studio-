@@ -1,0 +1,175 @@
+/**
+ * Shot generation through recipes (the Production Engine's project entry
+ * point). Sequences existing services only:
+ *  - keyframe: any image recipe (face-locked inpaint, plain text-to-image) ->
+ *    registered as a versioned scene record (scenes keep their own approval);
+ *  - clip, talking: the existing talking-clip orchestrator (UGC record);
+ *  - clip, broll-i2v: the LTX two-stage graph with a silent track (as the
+ *    promo's I2V B-roll was made), saved as a project take.
+ * Every step can dry-run: the gate result and the exact graph, with no
+ * uploads and no ComfyUI calls. One GPU job at a time (assertQueueIdle).
+ */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { StudioError } from "@/lib/comfy/errors";
+import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
+import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
+import { getLipSyncEngine } from "@/lib/lipsync/engine";
+import { sha256 } from "@/lib/media/hash";
+import { silentWav } from "@/lib/media/wav";
+import { enforceGate } from "@/lib/quality/approval";
+import { loadRecipe } from "@/lib/recipes/load";
+import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
+import { patchWorkflow } from "@/lib/recipes/validate";
+import { createScene, replaceSceneImage } from "@/lib/scenes/register";
+import { sceneExists } from "@/lib/scenes/store";
+import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
+import { generateTalkingClip } from "@/lib/ugc/generate";
+import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
+import { dryRunTalkingClip } from "@/lib/ugc/plan";
+import type { CreateUgcClip } from "@/lib/ugc/schema";
+import { resolveRef } from "./refs";
+import type { Project, Shot, Take } from "./schema";
+import { findShot, nextTakeId, replaceShot } from "./shots";
+import { projectFile, readProject, writeProject } from "./store";
+
+export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string };
+
+const TIMEOUT_MS = 20 * 60_000;
+const UPLOAD_SUBFOLDER = "studio/projects";
+/** Recipe inputs given as { "$file": "<project-relative path>" } are uploaded and replaced by the ComfyUI ref. */
+type FileInput = { $file: string };
+const isFileInput = (v: unknown): v is FileInput => typeof v === "object" && v !== null && typeof (v as FileInput).$file === "string";
+
+const aspectOf = (p: Project): "9:16" | "16:9" => (p.format.height >= p.format.width ? "9:16" : "16:9");
+const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
+const mimeOf = (file: string) => (/\.png$/i.test(file) ? "image/png" : /\.jpe?g$/i.test(file) ? "image/jpeg" : /\.wav$/i.test(file) ? "audio/wav" : "application/octet-stream");
+
+function loadActiveRecipe(id: string): { manifest: RecipeManifest; workflow: ComfyApiWorkflow } {
+  const r = loadRecipe(id);
+  assertRecipeActive(r.manifest);
+  r.manifest.modelIds.forEach(assertLicensed);
+  return r;
+}
+
+export async function generateShot(projectId: string, shotId: string, req: GenerateRequest) {
+  const p = await readProject(projectId);
+  const shot = findShot(p, shotId);
+  if (req.step === "keyframe") return generateKeyframe(p, shot, req);
+  if (shot.technique === "talking") return generateTalking(p, shot, req);
+  if (shot.technique === "broll-i2v") return generateBroll(p, shot, req);
+  throw new StudioError("validation", `Shot ${shot.id} (${shot.technique}) has no clip step; the editor animates it.`);
+}
+
+// ---------------------------------------------------------------- keyframe
+
+async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
+  if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
+  const { manifest, workflow } = loadActiveRecipe(shot.recipe.id);
+  const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
+  const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
+  const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
+  const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
+  const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: shot.imagePrompt, seed, filenamePrefix };
+  for (const [key, f] of files) values[key] = `dry-run/${f.$file}`;
+  const sceneId = `${p.id}-${shot.id}`;
+  if (req.dryRun) {
+    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, graph: patchWorkflow(workflow, manifest, values) };
+  }
+  await assertModelFiles(manifest.requiredModels);
+  await assertQueueIdle();
+  for (const [key, f] of files) {
+    const bytes = await readFile(projectFile(p.id, f.$file));
+    values[key] = (await uploadUnique(bytes, uniqueUploadName(tag, key, path.extname(f.$file)), UPLOAD_SUBFOLDER, mimeOf(f.$file))).ref;
+  }
+  const patched = patchWorkflow(workflow, manifest, values);
+  const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
+  const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));
+  const generation = {
+    modelId: manifest.modelIds[0] ?? "unknown",
+    recipeId: manifest.id,
+    recipeVersion: manifest.version,
+    recipeFingerprint: manifest.fingerprint,
+    workflowFile: null,
+    prompt: shot.imagePrompt,
+    negative: shot.negativePrompt,
+    seed,
+    settings: { ...settings, promptId: run.promptId },
+    identityMethod: manifest.identityMethod ?? "",
+  };
+  const upload = { bytes: run.bytes, name: run.output.filename, workflow: patched };
+  const experimental = Boolean(req.experimental);
+  const scene = (await sceneExists(sceneId))
+    ? await replaceSceneImage(sceneId, upload, generation, { experimental })
+    : await createScene(
+        { id: sceneId, kind: shot.refs.characterId ? "talking" : "broll", displayName: `${p.displayName} · ${shot.id}`, description: shot.beat, actorId: shot.refs.characterId, projectId: p.id, generation, dialogue: null, experimental },
+        upload,
+      );
+  const at = new Date().toISOString();
+  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, at };
+  const next = { ...shot, candidates: [...shot.candidates, candidate], startImage: { kind: "scene" as const, id: scene.id, file: null, sha256: null, version: null, note: "" } };
+  return { dryRun: false as const, scene, project: await writeProject(replaceShot(p, next, at, `keyframe_generated ${shot.id} ${scene.id} v${scene.version}`)) };
+}
+
+// ---------------------------------------------------------------- clips
+
+async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
+  if (!shot.refs.characterId) throw new StudioError("validation", `Talking shot ${shot.id} needs refs.characterId.`);
+  if (shot.audio?.kind !== "voiceTake") throw new StudioError("validation", `Talking shot ${shot.id} needs an approved voice take as its audio.`);
+  const input: CreateUgcClip = {
+    id: `${p.id}-${shot.id}-${shot.takes.length + 1}`,
+    displayName: `${p.displayName} · ${shot.id}`,
+    actorId: shot.refs.characterId,
+    sceneId: shot.startImage?.kind === "scene" ? (shot.startImage.id ?? undefined) : undefined,
+    voiceId: shot.audio.id ?? undefined,
+    takeFile: shot.audio.file ?? undefined,
+    experimental: Boolean(req.experimental),
+    benchmarkId: req.benchmarkId,
+    prompt: shot.motionPrompt || undefined,
+    negative: shot.negativePrompt || undefined,
+    seed: req.seed,
+    aspect: aspectOf(p),
+  };
+  if (req.dryRun) return { dryRun: true as const, ...(await dryRunTalkingClip(input)) };
+  const clip = await generateTalkingClip(input);
+  const at = new Date().toISOString();
+  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, at };
+  const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? take.takeId };
+  return { dryRun: false as const, clip, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${clip.id}`)) };
+}
+
+async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
+  if (!shot.startImage) throw new StudioError("validation", `B-roll shot ${shot.id} needs a start image.`);
+  const start = await resolveRef(p.id, shot.startImage);
+  if (!start.isImage) throw new StudioError("validation", `B-roll shot ${shot.id}: start image is not an image.`);
+  const gate = enforceGate(`B-roll clip for shot ${shot.id}`, start.checks, { experimental: req.experimental });
+  const engine = getLipSyncEngine();
+  assertLicensed(engine.modelId);
+  const { manifest, workflow } = loadActiveRecipe(engine.recipeId);
+  const takeId = nextTakeId(shot, "take");
+  const tag = `${p.id}-${shot.id}-${takeId}-${Date.now().toString(36)}`;
+  const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
+  const seed = req.seed ?? randomSeed();
+  const audio = silentWav(shot.durationS);
+  const plan = (refs: { imageRef: string; audioRef: string }) =>
+    engine.plan({ jobTag: tag, ...refs, audioDurationS: shot.durationS, prompt: shot.motionPrompt, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
+  if (req.dryRun) {
+    const pl = plan({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
+    return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, expected: pl.expected, graph: patchWorkflow(workflow, manifest, pl.values) };
+  }
+  await assertModelFiles(manifest.requiredModels);
+  await assertQueueIdle();
+  const image = await uploadUnique(await readFile(start.path), uniqueUploadName(tag, "start", path.extname(start.path)), UPLOAD_SUBFOLDER, mimeOf(start.path));
+  const wav = await uploadUnique(audio, uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav");
+  const pl = plan({ imageRef: image.ref, audioRef: wav.ref });
+  const patched = patchWorkflow(workflow, manifest, pl.values);
+  const run = await runWorkflow(patched, { label: `b-roll ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
+  const file = `shots/${shot.id}/${takeId}.mp4`;
+  await writeBufferExclusive(projectFile(p.id, file), run.bytes);
+  await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);
+  await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
+  const at = new Date().toISOString();
+  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, at };
+  const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? takeId };
+  return { dryRun: false as const, take, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${takeId}`)) };
+}

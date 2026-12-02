@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const NAV: Array<{ href: string; label: string; status: "ready" | "planned" }> = [
   { href: "/", label: "Dashboard", status: "ready" },
+  { href: "/projects", label: "Projects", status: "ready" },
   { href: "/actors", label: "Actor Studio", status: "ready" },
   { href: "/assets", label: "Asset Library", status: "ready" },
   { href: "/health", label: "System Health", status: "ready" },
