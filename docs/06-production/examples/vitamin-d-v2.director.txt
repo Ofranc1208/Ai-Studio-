@@ -214,7 +214,7 @@ SEED: 7105
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable labels; a window behind her
 IMAGE PROMPT
-Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now standing at a light stone kitchen counter, holding a white plate with one cooked salmon fillet and lemon slices toward the camera at waist height, one eyebrow slightly raised in a playful "really?" look. Background: soft-focus kitchen shelves with plain jars, warm daylight from frame right. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes with the salmon sharp enough to read. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now standing at a light stone kitchen counter, holding a white plate with one cooked salmon fillet and lemon slices toward the camera at waist height, a calm, curious, understated expression with one eyebrow very slightly raised, lips relaxed and gently closed, eyes natural (not wide, not surprised). Background: soft-focus kitchen shelves with plain jars, warm daylight from frame right. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes with the salmon sharp enough to read. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "salmon?" she tilts the plate slightly toward camera; on "Nope" a small smile and the plate lowers. Natural blinking, camera stationary.
 NEGATIVE PROMPT
@@ -276,11 +276,11 @@ SEED: 7108
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable labels; a mug
 IMAGE PROMPT
-Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now seated at a wooden breakfast table, close-up from mid-chest, holding a plain unlabelled amber supplement bottle at shoulder height in her right hand, left hand open palm-up beside it as if offering a choice, curious expression, looking into the camera. Soft daylight from frame left, warm background out of focus. 85mm feel, shallow depth of field, focal point on her eyes, the bottle sharp. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now seated at a wooden breakfast table, close-up from mid-chest, holding a completely plain amber glass supplement bottle with a white cap and no label at all (smooth bare glass, no printing) at shoulder height in her right hand, left hand open palm-up beside it as if offering a choice, curious expression, looking into the camera. Soft daylight from frame left, warm background out of focus, nothing else on the table in frame. 85mm feel, shallow depth of field, focal point on her eyes, the bottle sharp. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "empty stomach" the bottle hand lifts slightly, on "with a meal" the open hand lifts. Natural blinking, camera stationary.
 NEGATIVE PROMPT
-extra fingers, label text on the bottle, pills spilling, text, logo
+extra fingers, label, printed text on the bottle, pills spilling, food plates, text, logo
 
 SHOT 9: s09-still-bottle-breakfast
 BEAT: Action 3: the supplement on the table
@@ -308,11 +308,11 @@ RECIPE: z-image-turbo-portrait
 SEED: 7110
 MUST NOT APPEAR: readable text; people; label print
 IMAGE PROMPT
-Straight overhead view of one long oak breakfast table split visually in two halves by a thin shadow line. Left half: an empty white plate, a glass of water and a plain unlabelled amber supplement bottle, cool soft light. Right half: the same plain amber bottle beside a plate of scrambled eggs and avocado toast with olive oil drizzle, warm golden light. Both bottles identical and aligned. 35mm feel, everything sharp, balanced symmetry, clear space at the top of each half for an "A" and "B" label added later. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Straight overhead view of one long oak breakfast table split visually in two halves by a thin shadow line. Left half: an empty white plate, a glass of water and a closed plain amber supplement bottle with a white cap and no label, cool soft light. Right half: the same closed plain amber bottle with a white cap beside a plate of scrambled eggs and avocado toast with olive oil drizzle, warm golden light. Both bottles identical and aligned. 35mm feel, everything sharp, balanced symmetry, plain empty wood at the top of each half (no letters, no marks). Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 Pan from the empty plate (A) to the meal (B) on "or with a meal?".
 NEGATIVE PROMPT
-text, letters, labels, hands, clutter
+text, letters, A, B, labels, open bottles, hands, clutter
 ON-SCREEN TEXT
 A: EMPTY STOMACH
 B: WITH A MEAL
@@ -497,7 +497,7 @@ SEED: 7120
 MUST KEEP: p4 face exactly as the master; deep-green linen blouse
 MUST NOT APPEAR: crossed arms; jewellery; readable text; a phone screen with content
 IMAGE PROMPT
-Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now framed in a close-up against a warm softly lit wall, holding up three fingers at chest height (not near her face), playful encouraging smile, looking straight into the camera. Warm key light from front left, soft gold rim light. 85mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+Keep the woman in image 1 exactly as she is: the same face, the same facial features, the same skin tone, the same long straight dark hair parted in the middle, and the same deep-green button-front linen blouse. She is now framed in a close-up against a warm softly lit wall, holding up exactly three fingers at chest height (index, middle and ring finger raised, thumb folded over the little finger), palm facing the camera, hand away from her face, playful encouraging smile, looking straight into the camera. Warm key light from front left, soft gold rim light. 85mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Every visible hand has five natural fingers; no rings or jewellery. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
 MOTION PROMPT
 She speaks with natural lip sync; on "How many did you get?" the three fingers lift a little, then the hand lowers out of frame. Natural blinking, camera stationary.
 NEGATIVE PROMPT
