@@ -49,8 +49,8 @@ describe("actor reference set", () => {
 
   it("full-body side angles exist, ask for opposite sides, and dry-run from the master", async () => {
     await seedActor("a4");
-    expect(ANGLE_PROMPTS.fullBodyLeft).toMatch(/full-body standing side view.*left side of the frame/);
-    expect(ANGLE_PROMPTS.fullBodyRight).toMatch(/right side of the frame/);
+    expect(ANGLE_PROMPTS.fullBodyLeft).toMatch(/facing LEFT.*left edge of the frame/);
+    expect(ANGLE_PROMPTS.fullBodyRight).toMatch(/facing RIGHT.*right edge of the frame/);
     const r = await generateAngle("a4", { angle: "fullBodyRight", dryRun: true });
     expect(r).toMatchObject({ dryRun: true, master: "master_portrait.png" });
   });
