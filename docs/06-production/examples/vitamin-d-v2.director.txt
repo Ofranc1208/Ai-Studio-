@@ -225,10 +225,14 @@ BEAT: Action 2: the tempting wrong answer, close up
 TECHNIQUE: still-motion
 DURATION: 1.7
 START IMAGE: scene vitamin-d-guessing-game-s06-still-salmon
+RECIPE: z-image-turbo-portrait
+SEED: 5104
 FRAMING: overhead close-up
 MOVE: slow push 1.00 to 1.06
 IMAGE PROMPT
-Existing approved salmon still (reused).
+Close-up of a cooked salmon fillet with a golden seared top on a plain white plate with a lemon wedge and fresh dill on a light wooden table, appetising, soft natural daylight, Photorealistic premium lifestyle photograph soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+people, hands, fingers, text, logos, watermark, extra objects, warped geometry, illustration, CGI
 ON-SCREEN TEXT
 MOST VITAMIN D
 FROM SALMON?
@@ -283,10 +287,14 @@ BEAT: Action 3: the supplement on the table
 TECHNIQUE: still-motion
 DURATION: 1.2
 START IMAGE: scene vitamin-d-guessing-game-s09-still-bottle-breakfast
+RECIPE: z-image-turbo-portrait
+SEED: 5105
 FRAMING: close-up product on table
 MOVE: slow pull 1.08 to 1.00
 IMAGE PROMPT
-Existing bottle-and-breakfast still (reused).
+A small plain amber glass supplement bottle with a completely blank white label standing beside a plate of scrambled eggs and sliced avocado on a wooden table, soft window light, Photorealistic premium lifestyle photograph soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+people, hands, fingers, text, logos, watermark, extra objects, warped geometry, illustration, CGI
 
 SHOT 10: s10-still-ab
 BEAT: Action 3: A vs B shown as one real table, not an empty graphic
@@ -315,10 +323,14 @@ TECHNIQUE: still-motion
 DURATION: 2.8
 CLAIMS: C3
 START IMAGE: scene vitamin-d-guessing-game-s11-br-eggs-avocado
+RECIPE: z-image-turbo-portrait
+SEED: 5113
 FRAMING: close-up food
 MOVE: slow push 1.00 to 1.07
 IMAGE PROMPT
-Existing eggs and avocado still (reused).
+Close-up of a white plate on a wooden table with exactly two sunny-side-up fried eggs side by side and five slices of avocado fanned beside them, drizzled with olive oil, glistening oil, soft window light from the left, photorealistic premium lifestyle photograph, soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+people, hands, fingers, text, logos, watermark, extra objects, warped geometry, illustration, CGI
 ON-SCREEN TEXT
 SOME FAT HELPS
 ABSORPTION
@@ -348,14 +360,18 @@ NEGATIVE PROMPT
 extra fingers, hand covering the face, glare blowout, text, logo
 
 SHOT 13: s13-still-window
-BEAT: The window, seen as a view, not a vitamin source
+BEAT: The window, seen as a view, not a vitamin source (new: the v1 window had the mug)
 TECHNIQUE: still-motion
 DURATION: 4
-START IMAGE: scene vitamin-d-guessing-game-s02-br-window
+RECIPE: z-image-turbo-portrait
+SEED: 7113
+MUST NOT APPEAR: a mug; people; readable text
 FRAMING: wide interior
 MOVE: slow pan left to right
 IMAGE PROMPT
-Existing window still (reused).
+A bright sun-filled window beside a wooden dining table in a warm modern home, strong morning sunlight streaming through the glass and throwing a crisp window-shaped patch of light across the table, a softly blurred green plant on the windowsill, photorealistic premium lifestyle photograph, soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+mug, cup, people, hands, text, logos, watermark, warped window frame
 
 SHOT 14: s14-gfx-stat
 BEAT: Stakes: one in four, made concrete with people, not dots
@@ -379,10 +395,14 @@ TECHNIQUE: still-motion
 DURATION: 2
 CLAIMS: C5
 START IMAGE: scene vitamin-d-guessing-game-s15-still-bloodtest
+RECIPE: z-image-turbo-portrait
+SEED: 5106
 FRAMING: close-up
 MOVE: slow push 1.00 to 1.06
 IMAGE PROMPT
-Existing blood-test still (reused).
+Several small laboratory blood sample tubes with plain coloured caps and blank white labels standing in a white rack on a clean lab counter, soft clinical daylight, Photorealistic premium lifestyle photograph soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+people, hands, fingers, text, logos, watermark, extra objects, warped geometry, illustration, CGI
 ON-SCREEN TEXT
 A BLOOD TEST
 CAN CHECK
@@ -417,10 +437,14 @@ TECHNIQUE: still-motion
 DURATION: 2.1
 CLAIMS: C5
 START IMAGE: scene vitamin-d-guessing-game-s16-still-clinic
+RECIPE: z-image-turbo-portrait
+SEED: 5117
 FRAMING: medium interior
 MOVE: slow pull 1.06 to 1.00
 IMAGE PROMPT
-Existing clinic still (reused).
+A bright clinic desk seen from slightly above: a light wooden clipboard holding a blank white form with only faint empty ruled lines and no printed words, a stethoscope and a closed pen lying on a clean white desk, nothing else on the desk, soft daylight from a window, photorealistic premium lifestyle photograph, soft natural daylight from a large window, realistic shadows and reflections, warm true-to-life colours, shallow depth of field, vertical 9:16, realistic material textures, no CGI or illustration look, no people, no hands, no readable text, no logos, no watermarks
+NEGATIVE PROMPT
+camera, phone, laptop, printed words, letters, people, hands, logos, extra objects
 ON-SCREEN TEXT
 TOO MUCH CAN HARM
 ASK YOUR CLINICIAN
