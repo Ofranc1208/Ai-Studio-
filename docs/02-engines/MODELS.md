@@ -17,7 +17,7 @@ Updated: 2026-11-30 · Single source of truth for model choice and licences. Lic
 
 | Model | Purpose | Licence | Notes |
 |---|---|---|---|
-| [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | Product-in-hand, actor variations, label fixes | Apache-2.0 | Official ComfyUI templates `image_qwen_image_edit_2511` (+ int8). Replaces Qwen-Image 2.1 for business work (P-006) |
+| [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | Product-in-hand, actor variations, label fixes | Apache-2.0 | **INSTALLED 2026-12-02 (3 core files, see §6; identity test pending).** Official ComfyUI templates `image_qwen_image_edit_2511` (+ int8). Replaces Qwen-Image 2.1 for business work (P-006) |
 | [Qwen3-TTS 12Hz 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Base + [VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)) | **First voice engine (P-005).** Local voice: VoiceDesign creates a voice from a text description; Base clones from a short reference | Apache-2.0 | 10 languages incl. English/Spanish; instruction-controlled emotion. Pattern: design once → save reference WAV → clone for every line (consistency). No native ComfyUI node; community node [1038lab/ComfyUI-QwenTTS](https://github.com/1038lab/ComfyUI-QwenTTS) is GPL-3.0, last push 2026-01-30 |
 | [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) / [Chatterbox-Turbo](https://huggingface.co/ResembleAI/chatterbox-turbo) | Alternative only if Qwen3-TTS is insufficient (N-002). Local voice, zero-shot cloning, emotion exaggeration; Turbo adds paralinguistic tags (`[laugh]`, `[cough]`…); Multilingual V3 also released | MIT | Official ComfyUI template `audio-chatterbox_tts` exists but uses custom node `FL_ChatterboxTTS` (not native). Outputs carry Resemble's Perth watermark (VERIFIED FROM PRIMARY SOURCE, chatterbox README) |
 | [InfiniteTalk](https://huggingface.co/MeiGen-AI/InfiniteTalk) | Audio-driven talking video from a still (Wan 2.1 base). Download only after LTX-2.5 A2V is tested (N-001) | Apache-2.0 | Native node `WanInfiniteTalkToVideo` present (VERIFIED LOCALLY) and official template `video_wan2_1_infinitetalk`. Needs Wan 2.1 14B weights + InfiniteTalk + audio encoder (sizes UNVERIFIED) |
@@ -47,3 +47,15 @@ Updated: 2026-11-30 · Single source of truth for model choice and licences. Lic
 - InfiniteTalk: ~20 min for 23 s on a 5090 (same source).
 - LTX-2.5 talking bust: ~9 min per finished minute on a 5090 (estimate, tenitsky 2026-11-01). Sweet spot ~0.9 MP.
 - One family loaded at a time; 128 GB RAM handles encoder offload.
+
+## 6. Qwen-Image-Edit-2511 install record (2026-12-02, owner-approved; EXPERIMENTAL until the identity test passes)
+
+Base: `C:\Users\oscar\AppData\Local\Comfy-Desktop\ComfyUI-Shared\models\`. Downloaded with curl.exe (resumable), size and SHA-256 verified against Hugging Face LFS metadata. Core nodes only; no custom nodes; ComfyUI 0.46.2 unchanged. Workflow: bundled template `image_qwen_image_edit_2511` (Lightning off).
+
+| File | Folder | Size (bytes) | SHA-256 | Source | Licence |
+|---|---|---|---|---|---|
+| `qwen_image_edit_2511_fp8mixed.safetensors` | `diffusion_models\` | 20,533,762,817 | `c9fdc158e46d3b61ef75f21ae866ca2fe808bf4a53643120d1c1e87c19280a4e` | https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI (base Qwen/Qwen-Image-Edit-2511) | Apache-2.0 |
+| `qwen_2.5_vl_7b_fp8_scaled.safetensors` | `text_encoders\` | 9,384,670,680 | `cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4` | https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (not the Hunyuan repo, which carries the Tencent Hunyuan Community licence; identical file hash) | Apache-2.0 (Qwen2.5-VL-7B-Instruct) |
+| `qwen_image_vae.safetensors` | `vae\` | 253,806,246 | `a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f` | https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI | Apache-2.0 |
+
+Licence tags are the repackagers' declarations plus the upstream Qwen cards. Not installed: Lightning LoRA, int8_convrot and bf16 variants. Test evidence: `D:\AI-Movie-Studio\_experiments\qwen-edit-2511-identity\`.
