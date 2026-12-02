@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { png, seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
 import { addAngleVersion, angleStatus, generateAngle, missingAngles, reviewAngle, setAngleVersion } from "./angles";
 import { setActorSample } from "./sample";
-import { actorDir, readActor, updateCasting } from "./store";
+import { actorDir, readActor, updateActorText, updateCasting } from "./store";
 import { ANGLE_PROMPTS } from "./angles";
 import { ActorSchema } from "./schema";
 
@@ -63,6 +63,7 @@ describe("actor reference set", () => {
     expect(a.casting).toMatchObject({ goodFor: "warm health explainer", tags: ["health", "presenter"], voice: { voice: "Sulafat" } });
     expect((await updateCasting("a5", { ageRange: "30s" })).casting.goodFor).toBe("warm health explainer");
     const { casting: _c, ...old } = a;
+    expect((await updateActorText("a5", { displayName: "Lucía Moreno" })).displayName).toBe("Lucía Moreno");
     expect(ActorSchema.parse(old).casting).toEqual({ goodFor: "", tags: [], ethnicity: "", ageRange: "", gender: "", voice: null });
   });
 });

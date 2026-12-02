@@ -113,3 +113,11 @@ export async function updateCasting(id: string, patch: Partial<z.input<typeof Ca
   const casting = CastingSchema.parse({ ...actor.casting, ...patch });
   return writeActor({ ...actor, casting, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "casting_updated", detail: casting.goodFor.slice(0, 120) }] });
 }
+
+/** Rename an actor or rewrite the looks text (no effect on images or approvals). */
+export async function updateActorText(id: string, patch: { displayName?: string; appearance?: string; personality?: string }, at = new Date().toISOString()): Promise<Actor> {
+  const actor = await readActor(id);
+  const next = { ...actor, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => typeof v === "string")) };
+  if (next.displayName === actor.displayName && next.appearance === actor.appearance && next.personality === actor.personality) return actor;
+  return writeActor({ ...next, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "details_updated", detail: Object.keys(patch).join(", ") }] });
+}
