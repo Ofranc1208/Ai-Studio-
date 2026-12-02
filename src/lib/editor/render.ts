@@ -1,9 +1,10 @@
 /**
  * Render a project's edit to MP4 with one ffmpeg run. Refuses unapproved or
  * changed inputs unless it is a preview (previews are recorded as such).
- * Renders are versioned and never overwritten.
+ * Inputs are probed first; the output is probed, decoded and measured, and
+ * the result is stored with the render. Renders are versioned and never
+ * overwritten.
  */
-import { spawn } from "node:child_process";
 import { access, rename } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
@@ -11,35 +12,48 @@ import { sha256File } from "@/lib/media/hash";
 import { enforceGate } from "@/lib/quality/approval";
 import { projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
-import { buildEdl } from "./edl";
+import { buildEdl, type Edl } from "./edl";
 import { buildFfmpegArgs } from "./ffmpeg";
+import { decodeCheck, measureLoudness, parseProgress, probeMedia, resolveFfmpeg, runProcess, type MediaInfo } from "./media";
 
 const TIMEOUT_MS = 15 * 60_000;
 
-/** ffmpeg executable: STUDIO_FFMPEG, or "ffmpeg" on PATH. */
-export function ffmpegBinary(): string {
-  return process.env.STUDIO_FFMPEG?.trim() || "ffmpeg";
+export type RenderProgress = { file: string; outS: number; totalS: number; startedAt: string; state: "running" | "done" | "failed"; error?: string };
+const progress = new Map<string, RenderProgress>();
+export const renderProgress = (id: string) => progress.get(id) ?? null;
+
+type Check = { label: string; ok: boolean; detail: string };
+
+/** Probe every input; video cuts must have a video stream and cover their window. */
+async function preflight(edl: Edl): Promise<Check[]> {
+  const checks: Check[] = [];
+  for (const c of edl.cuts) {
+    if (c.isImage) continue;
+    const info = await probeMedia(c.path);
+    const need = c.inS + c.frames / edl.fps;
+    const have = info.video?.durationS ?? info.durationS ?? 0;
+    checks.push({ label: `cut ${c.index} ${c.shotId}`, ok: Boolean(info.video) && have + 1 / edl.fps >= need, detail: `${info.video ? `${info.video.width}x${info.video.height}@${info.video.fps}` : "no video"}, ${have.toFixed(3)}s available, ${need.toFixed(3)}s needed` });
+  }
+  return checks;
 }
 
-function runFfmpeg(args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(ffmpegBinary(), args, { windowsHide: true });
-    let stderr = "";
-    const timer = setTimeout(() => {
-      child.kill();
-      reject(new StudioError("timeout", "ffmpeg render timed out."));
-    }, TIMEOUT_MS);
-    child.stderr.on("data", (c) => (stderr += String(c)));
-    child.on("error", (e) => {
-      clearTimeout(timer);
-      reject(new StudioError("unknown", `Could not start ffmpeg (${ffmpegBinary()}): ${e.message}. Set STUDIO_FFMPEG to its path.`));
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new StudioError("unknown", `ffmpeg exited ${code}: ${stderr.slice(-800)}`));
-    });
-  });
+/** Output checks against the EDL: container, codecs, size, fps, duration, audio, decode, loudness. */
+export function validateOutput(edl: Edl, info: MediaInfo, decode: { ok: boolean; error: string | null }, loud: { integratedLufs: number | null }, targetLufs: number): Check[] {
+  const v = info.video;
+  const a = info.audio;
+  const frame = 1 / edl.fps;
+  const dur = info.durationS ?? 0;
+  return [
+    { label: "valid mp4", ok: Boolean(info.formatName?.includes("mp4")) && decode.ok, detail: `${info.formatName}; decode ${decode.ok ? "clean" : decode.error}` },
+    { label: "video", ok: v?.codec === "h264" && v.pixFmt === "yuv420p", detail: v ? `${v.codec} ${v.pixFmt}` : "missing" },
+    { label: "resolution", ok: v?.width === edl.width && v?.height === edl.height, detail: v ? `${v.width}x${v.height} (want ${edl.width}x${edl.height})` : "—" },
+    { label: "frame rate", ok: v?.fps != null && Math.abs(v.fps - edl.fps) < 0.01, detail: `${v?.fps} (want ${edl.fps})` },
+    { label: "frames", ok: v?.frames == null || v.frames === edl.totalFrames, detail: `${v?.frames ?? "?"} (want ${edl.totalFrames})` },
+    { label: "duration", ok: Math.abs(dur - edl.totalS) <= frame * 1.5, detail: `${dur.toFixed(3)}s (want ${edl.totalS.toFixed(3)}s)` },
+    { label: "audio", ok: a?.codec === "aac" && a.sampleRate === 48000, detail: a ? `${a.codec} ${a.sampleRate} Hz ${a.channels} ch` : "missing" },
+    { label: "a/v alignment", ok: a?.durationS != null && v?.durationS != null && Math.abs(a.durationS - v.durationS) <= 0.05, detail: `video ${v?.durationS}s, audio ${a?.durationS}s` },
+    { label: "loudness", ok: !edl.audio.length || (loud.integratedLufs != null && Math.abs(loud.integratedLufs - targetLufs) <= 2), detail: edl.audio.length ? `${loud.integratedLufs} LUFS (target ${targetLufs})` : "no audio placed (silent bed)" },
+  ];
 }
 
 export async function renderProject(id: string, opts: { preview?: boolean; dryRun?: boolean } = {}) {
@@ -54,18 +68,37 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   const out = projectFile(id, file);
   const tmp = out.replace(/\.mp4$/, ".partial.mp4");
   const args = buildFfmpegArgs(edl, p.edit, fontPath, tmp);
-  if (opts.dryRun) return { dryRun: true as const, file, unapproved: gate.unapproved, edl, ffmpeg: [ffmpegBinary(), ...args] };
+  const bin = opts.dryRun ? (() => { try { return resolveFfmpeg().path; } catch { return "ffmpeg (not found)"; } })() : resolveFfmpeg().path;
+  if (opts.dryRun) return { dryRun: true as const, file, unapproved: gate.unapproved, edl, ffmpeg: [bin, ...args] };
+  if (progress.get(id)?.state === "running") throw new StudioError("validation", `A render of ${id} is already running.`);
   try {
     await access(out);
     throw new StudioError("validation", `${file} already exists; renders are never overwritten.`);
   } catch (e) {
     if (e instanceof StudioError) throw e;
   }
-  await writeJsonAtomic(projectFile(id, edlFile), { edl, unapproved: gate.unapproved, ffmpeg: [ffmpegBinary(), ...args] });
-  await runFfmpeg(args);
-  await rename(tmp, out);
-  const at = new Date().toISOString();
-  const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental, edlFile };
-  const project = await writeProject({ ...p, renders: [...p.renders, record], history: [...p.history, { at, event: "rendered", detail: `${file}${gate.experimental ? " (preview)" : ""}` }], updatedAt: at });
-  return { dryRun: false as const, render: record, unapproved: gate.unapproved, project };
+  const pre = await preflight(edl);
+  const badPre = pre.filter((c) => !c.ok);
+  if (badPre.length) throw new StudioError("validation", `Input check failed: ${badPre.map((c) => `${c.label}: ${c.detail}`).join("; ")}`);
+  await writeJsonAtomic(projectFile(id, edlFile), { edl, preflight: pre, unapproved: gate.unapproved, ffmpeg: [bin, ...args] });
+  const state: RenderProgress = { file, outS: 0, totalS: edl.totalS, startedAt: new Date().toISOString(), state: "running" };
+  progress.set(id, state);
+  try {
+    const r = await runProcess(bin, ["-progress", "pipe:1", "-nostats", ...args], TIMEOUT_MS, (chunk) => {
+      const t = parseProgress(chunk);
+      if (t != null) state.outS = Math.min(t, edl.totalS);
+    });
+    if (r.code !== 0) throw new StudioError("unknown", `ffmpeg exited ${r.code}: ${r.stderr.trim().slice(-800)}`);
+    await rename(tmp, out);
+    const [info, decode, loudness] = [await probeMedia(out), await decodeCheck(out), await measureLoudness(out)];
+    const checks = validateOutput(edl, info, decode, loudness, p.edit.encode.loudnessI);
+    const at = new Date().toISOString();
+    const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental, edlFile, validation: { ok: checks.every((c) => c.ok), checks, probe: info, loudness } };
+    const project = await writeProject({ ...p, renders: [...p.renders, record], history: [...p.history, { at, event: "rendered", detail: `${file}${gate.experimental ? " (preview)" : ""}; validation ${record.validation.ok ? "passed" : "failed"}` }], updatedAt: at });
+    Object.assign(state, { state: "done", outS: edl.totalS });
+    return { dryRun: false as const, render: record, unapproved: gate.unapproved, project };
+  } catch (e) {
+    Object.assign(state, { state: "failed", error: e instanceof Error ? e.message : String(e) });
+    throw e;
+  }
 }

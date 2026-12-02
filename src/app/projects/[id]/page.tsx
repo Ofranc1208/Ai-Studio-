@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
-import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
+import { ActionButton, AttachForm, PlanEditor, ReviewerField, type AttachOptions } from "@/components/project-actions";
 import { GateStatus } from "@/components/review/gate-status";
+import { listActors } from "@/lib/actors/store";
+import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
 import { resolveShotMedia } from "@/lib/projects/refs";
+import { listScenes } from "@/lib/scenes/store";
+import { listUgcClips } from "@/lib/ugc/store";
+import { listVoices } from "@/lib/voices/store";
 import type { AssetRef, Project, Shot } from "@/lib/projects/schema";
 import { effectiveCuts, orderedShots, projectIssues, selectedTake } from "@/lib/projects/shots";
 import { readProject } from "@/lib/projects/store";
@@ -24,6 +29,21 @@ function refLink(ref: AssetRef | null, projectId: string): { href: string; label
 function RefLink({ r, projectId }: { r: AssetRef | null; projectId: string }) {
   const l = refLink(r, projectId);
   return l ? <Link className="text-brass-400" href={l.href}>{l.label}</Link> : <span className="text-zinc-600">—</span>;
+}
+
+async function attachOptions(): Promise<AttachOptions> {
+  const safe = async <T,>(f: () => Promise<T[]>) => f().catch(() => [] as T[]);
+  const [actors, voices, scenes, clips] = await Promise.all([safe(listActors), safe(listVoices), safe(() => listScenes()), safe(listUgcClips)]);
+  return { actors: actors.map((a) => a.id), voices: voices.map((v) => ({ id: v.id, takes: v.samples.map((t) => t.file) })), scenes: scenes.map((x) => x.id), clips: clips.map((c) => c.id) };
+}
+
+function tool(f: () => { path: string; source: string }): string {
+  try {
+    const t = f();
+    return `${t.path} (${t.source})`;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
 }
 
 async function shotGate(p: Project, s: Shot): Promise<GateCheck[]> {
@@ -50,6 +70,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const api = `/api/projects/${p.id}`;
   const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
   const lines = new Map(p.script.lines.map((l) => [l.id, l]));
+  const options = await attachOptions();
 
   return (
     <div className="max-w-6xl space-y-10">
@@ -115,7 +136,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           const take = selectedTake(s);
           return (
             <div key={s.id} className="space-y-2 rounded-lg border border-ink-700 bg-ink-900 p-3 text-sm">
-              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · recipe {s.recipe?.id ?? "—"} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
+              <p className="text-zinc-200">{s.order}. {s.id} <span className="text-zinc-500">{s.technique} · actor {s.refs.characterId ? <Link className="text-brass-400" href={`/actors/${s.refs.characterId}`}>{s.refs.characterId}</Link> : "—"} · voice {s.refs.voiceId ?? "—"} · recipe {s.recipe?.id ?? "—"} · start <RefLink r={s.startImage} projectId={p.id} /> · audio <RefLink r={s.audio} projectId={p.id} /></span></p>
+              <AttachForm endpoint={`${api}/shots/${s.id}/attach`} options={options} />
               <div className="flex flex-wrap gap-2">
                 {s.recipe ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry-run keyframe" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="Generate keyframe" /></> : null}
                 {s.technique === "talking" || s.technique === "broll-i2v" ? <><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip", dryRun: true }} label="Dry-run clip" /><ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "clip" }} label="Generate clip" /></> : null}
@@ -150,7 +172,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <ol className="list-decimal pl-5 text-sm text-zinc-300">
           {cuts.map((c, i) => <li key={`${c.shotId}-${i}`}>{c.shotId} · in {c.inS}s · {c.durationS}s{c.zoom[0] !== 1 || c.zoom[1] !== 1 ? ` · zoom ${c.zoom.join("→")}` : ""}{c.text ? ` · “${c.text}”` : ""}</li>)}
         </ol>
-        <p className="text-xs text-zinc-500">{p.edit.cuts.length ? "Explicit cuts from the plan." : "No cuts in the plan: one full cut per shot."} Audio: {p.edit.audio.length ? `${p.edit.audio.length} placements` : "each shot's audio at its first cut"}. One ffmpeg encode; unapproved inputs only in previews.</p>
+        <p className="text-xs text-zinc-500">{p.edit.cuts.length ? "Explicit cuts from the plan." : "No cuts in the plan: one full cut per shot."} Audio: {p.edit.audio.length ? `${p.edit.audio.length} placements` : "each shot's audio at its first cut"}. One ffmpeg encode; unapproved inputs only in previews. Output is checked with ffprobe, a full decode and a loudness pass.</p>
+        <p className="text-xs text-zinc-600">ffmpeg: {tool(resolveFfmpeg)} · ffprobe: {tool(resolveFfprobe)}</p>
         <div className="flex gap-2">
           <ActionButton endpoint={`${api}/render`} body={{ dryRun: true, preview: true }} label="Dry-run render" />
           <ActionButton endpoint={`${api}/render`} body={{ preview: true }} label="Render preview" />
@@ -161,7 +184,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             {[...p.renders].reverse().map((r) => (
               <li key={r.version} className="space-y-1">
                 <video controls preload="metadata" src={`${api}/media/${r.file}`} className="w-full max-w-xs rounded-xl border border-ink-700 bg-black" />
-                <p className="text-xs text-zinc-500">v{r.version}{r.preview ? " · preview" : ""} · {r.at} · sha {r.sha256.slice(0, 12)} · <a className="text-brass-400" href={`${api}/media/${r.edlFile}`}>EDL</a></p>
+                <p className="text-xs text-zinc-500">v{r.version}{r.preview ? " · preview" : ""} · {r.at} · sha {r.sha256.slice(0, 12)} · <a className="text-brass-400" href={`${api}/media/${r.file}`} download>download</a> · <a className="text-brass-400" href={`${api}/media/${r.edlFile}`}>EDL</a></p>
+                {r.validation ? (
+                  <ul className="text-xs">{r.validation.checks.map((c) => <li key={c.label} className={c.ok ? "text-emerald-400" : "text-red-400"}>{c.ok ? "✓" : "✗"} {c.label}: <span className="text-zinc-400">{c.detail}</span></li>)}</ul>
+                ) : null}
               </li>
             ))}
           </ul>

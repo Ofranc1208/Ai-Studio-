@@ -146,7 +146,7 @@ export const ProjectSchema = z.object({
       encode: z.object({ crf: z.number().int().min(0).max(51).default(18), preset: z.string().default("medium"), audioBitrate: z.string().default("192k"), loudnessI: z.number().default(-14) }).default({}),
     })
     .default({}),
-  renders: z.array(z.object({ version: z.number().int().positive(), file: z.string(), sha256: z.string(), at: z.string(), preview: z.boolean(), edlFile: z.string() })).default([]),
+  renders: z.array(z.object({ version: z.number().int().positive(), file: z.string(), sha256: z.string(), at: z.string(), preview: z.boolean(), edlFile: z.string(), validation: z.object({ ok: z.boolean(), checks: z.array(z.object({ label: z.string(), ok: z.boolean(), detail: z.string() })), probe: z.unknown(), loudness: z.unknown() }).optional() })).default([]),
   history: History,
   createdAt: z.string(),
   updatedAt: z.string(),

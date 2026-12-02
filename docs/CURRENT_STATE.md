@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-02, 12:00 PM America/New_York (project record, recipe-run stills/B-roll and FFmpeg assembly, D-027; earlier: CP3b, D-025, D-026).
+Updated: 2026-12-02, 12:20 PM America/New_York (FFmpeg installed; first real in-app still, B-roll and export, see [CHECKPOINT_E2E_PIPELINE](08-checkpoints/CHECKPOINT_E2E_PIPELINE.md); D-027).
 
 ## Current checkpoint and next action
 
@@ -20,11 +20,12 @@ Updated: 2026-12-02, 12:00 PM America/New_York (project record, recipe-run still
 - App run `avery-quinn-talking-02-app` decodes bit-identically (video and audio MD5) to standalone EXP-B1.
 - D-013: duplicate Gemma encoder in `vae\` untouched; do not delete yet.
 
-## Project record (D-027, NOT YET GPU-TESTED)
+## Project record (D-027, VERIFIED LOCALLY 2026-12-02)
 
 - One `project.json` per production: `D:\AI-Movie-Studio\_library\projects\<id>\project.json` (schema `studio.project.v1`, `src/lib/projects/`). Page `/projects/<id>`: Story, Assets, Storyboard, Generate, Editor.
 - Shots reference existing scene, UGC, voice records or hashed files; existing records are not migrated. Generation runs through recipes: keyframes (any image recipe, saved as scene `<project>-<shot>`), talking clips (existing UGC service), B-roll (LTX A2V recipe with a silent WAV). New recipe `z-image-turbo-facelock-inpaint` (input composite and mask come from `D:\AI-Movie-Studio\_tools\stills\make_comps_v2.py`).
-- Assembly: `src/lib/editor/` builds an EDL from approved takes and renders in one FFmpeg pass to `renders/render_vN.mp4` (never overwritten). FFmpeg binary: `STUDIO_FFMPEG`, otherwise `ffmpeg` on PATH. **FFmpeg is not installed on the PC yet.**
+- Assembly: `src/lib/editor/` builds an EDL from approved takes and renders in one FFmpeg pass to `renders/render_vN.mp4` (never overwritten). FFmpeg 9.1 full build (winget `Gyan.FFmpeg`) set via `STUDIO_FFMPEG`/`STUDIO_FFPROBE` in `.env.local`. Each render is probed, decoded and loudness-measured; results are stored with the render.
+- Test project `test-e2e-2026-12-02` (`/projects/test-e2e-2026-12-02`): app still (Z-Image Turbo, 15 s), app B-roll (LTX A2V with silent track, 61 s), preview export 9.04 s 1080×1920@24, all output checks passed, plays in Edge. B-roll quality: an unprompted hand enters at the edge; a native LTX-2.5 I2V recipe (installed models only) is the recommended next test.
 - Box-only scripts and brand assets were preserved to `D:\AI-Movie-Studio\_tools\` and `_library\brands\zynava\` (index: `_tools\PRESERVED_FROM_BOX.md`).
 
 ## Still deferred

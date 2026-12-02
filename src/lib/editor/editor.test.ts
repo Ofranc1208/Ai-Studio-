@@ -10,13 +10,23 @@ import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { plan, seedApprovedPlate } from "@/lib/testing/project-fixture";
 import { buildEdl } from "./edl";
 import { buildFfmpegArgs, escapeFilterPath } from "./ffmpeg";
-import { ffmpegBinary, renderProject } from "./render";
+import { parseProbe, parseProgress, resolveFfmpeg, resolveFfprobe } from "./media";
+import { renderProject } from "./render";
 
 vi.mock("@/lib/comfy/client", () => ({}));
 
-const hasFfmpeg = spawnSync(ffmpegBinary(), ["-version"]).status === 0;
+const bin = (f: () => { path: string }) => {
+  try {
+    return f().path;
+  } catch {
+    return null;
+  }
+};
+const FFMPEG = bin(resolveFfmpeg);
+const FFPROBE = bin(resolveFfprobe);
+const hasFfmpeg = Boolean(FFMPEG && FFPROBE);
 const ff = (...args: string[]) => {
-  const r = spawnSync(ffmpegBinary(), ["-hide_banner", "-v", "error", "-y", ...args]);
+  const r = spawnSync(FFMPEG!, ["-hide_banner", "-v", "error", "-y", ...args]);
   if (r.status !== 0) throw new Error(String(r.stderr));
 };
 
@@ -68,6 +78,13 @@ describe("editor: EDL and the single ffmpeg pass", () => {
     expect(escapeFilterPath("D:\\fonts\\a.ttf")).toBe("D\\:/fonts/a.ttf");
   });
 
+  it("parses ffprobe JSON and ffmpeg progress", () => {
+    const info = parseProbe(JSON.stringify({ format: { duration: "6.500000", format_name: "mov,mp4,m4a,3gp,3g2,mj2" }, streams: [{ codec_type: "video", codec_name: "h264", width: 1080, height: 1920, avg_frame_rate: "24/1", nb_frames: "156", duration: "6.5", pix_fmt: "yuv420p" }, { codec_type: "audio", codec_name: "aac", sample_rate: "48000", channels: 2, duration: "6.5" }] }));
+    expect(info).toMatchObject({ durationS: 6.5, video: { width: 1080, fps: 24, frames: 156 }, audio: { sampleRate: 48000, channels: 2 } });
+    expect(parseProgress("frame=10\nout_time_us=400000\nprogress=continue\nout_time_us=1250000\n")).toBe(1.25);
+    expect(parseProgress("frame=1")).toBeNull();
+  });
+
   it.skipIf(!hasFfmpeg)("golden render: synthetic bars + tone through one encode, exact frame count and duration", async () => {
     const tmp = path.join(os.tmpdir(), `edit-golden-${process.pid}`);
     await mkdir(tmp, { recursive: true });
@@ -81,13 +98,14 @@ describe("editor: EDL and the single ffmpeg pass", () => {
     expect(r.dryRun).toBe(false);
     if (r.dryRun) return;
     expect(r.render).toMatchObject({ version: 1, file: "renders/render_v1.mp4", preview: false });
-    const probe = spawnSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries", "stream=codec_type,nb_read_frames,width,height", "-show_entries", "format=duration", "-of", "json", projectFile("demo", r.render.file)]);
+    const probe = spawnSync(FFPROBE!, ["-v", "error", "-count_frames", "-show_entries", "stream=codec_type,nb_read_frames,width,height", "-show_entries", "format=duration", "-of", "json", projectFile("demo", r.render.file)]);
     const info = JSON.parse(String(probe.stdout)) as { streams: Array<{ codec_type: string; nb_read_frames?: string; width?: number }>; format: { duration: string } };
     const v = info.streams.find((s) => s.codec_type === "video")!;
     expect(Number(v.nb_read_frames)).toBe(195);
     expect(v.width).toBe(360);
     expect(info.streams.some((s) => s.codec_type === "audio")).toBe(true);
     expect(Math.abs(Number(info.format.duration) - 6.5)).toBeLessThan(0.1);
+    expect(r.render.validation?.checks.filter((c) => !c.ok)).toEqual([]);
     await expect(renderProject("demo")).resolves.toMatchObject({ render: { version: 2 } });
   }, 120_000);
 });

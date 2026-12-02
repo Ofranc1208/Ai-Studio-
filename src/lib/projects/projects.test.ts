@@ -2,7 +2,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { seedActor, seedScene, seedVoice, useTempLibrary } from "@/lib/testing/library-fixture";
-import { plan } from "@/lib/testing/project-fixture";
+import { plan, seedApprovedPlate } from "@/lib/testing/project-fixture";
+import { png } from "@/lib/testing/library-fixture";
+import { attachToShot } from "./attach";
 import { generateShot } from "./generate";
 import { resolveShotMedia } from "./refs";
 import { reviewShot, selectShotTake } from "./review";
@@ -106,5 +108,22 @@ describe("shot review", () => {
   it("library media is reviewed on its own page", async () => {
     await createProject(plan({ shots: [{ id: "s2", order: 1, durationS: 4, technique: "still-motion", startImage: { kind: "scene", id: "x" } }] }));
     await expect(reviewShot("demo", "s2", { decision: "approve", by: "Owner" })).rejects.toThrow(/review it on its own page/);
+  });
+
+  it("attaches library assets to a shot only when they resolve; a file take is pinned and selected", async () => {
+    await createProject(plan());
+    await expect(attachToShot("demo", "s1", { field: "character", id: "nobody" })).rejects.toThrow();
+    await seedApprovedPlate("plate", png(36, 64, "plate"));
+    let p = await attachToShot("demo", "s2", { field: "startImage", ref: { kind: "scene", id: "plate" } });
+    expect(p.shots.find((s) => s.id === "s2")?.startImage).toMatchObject({ kind: "scene", id: "plate" });
+    await expect(attachToShot("demo", "s1", { field: "take", ref: { kind: "file", file: "shots/s1/none.mp4" } })).rejects.toThrow(/missing/);
+    await mkdir(path.join(projectDir("demo"), "shots", "s1"), { recursive: true });
+    await writeFile(path.join(projectDir("demo"), "shots", "s1", "imported.mp4"), "video");
+    p = await attachToShot("demo", "s1", { field: "take", ref: { kind: "file", file: "shots/s1/imported.mp4" } });
+    const s1 = p.shots.find((s) => s.id === "s1")!;
+    expect(s1.selectedTakeId).toBe("take-1");
+    expect(s1.takes[0]?.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(s1.approval.status).toBe("pending_review");
+    await expect(attachToShot("demo", "s1", { field: "audio", ref: { kind: "scene", id: "plate" } })).rejects.toThrow(/voice take/);
   });
 });

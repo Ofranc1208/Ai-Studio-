@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { renderProject } from "@/lib/editor/render";
+import { renderProgress, renderProject } from "@/lib/editor/render";
 import { errorResponse } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
@@ -16,4 +16,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     return errorResponse(error);
   }
+}
+
+/** Progress of the current or last render in this server process. */
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  return NextResponse.json({ progress: renderProgress(id) });
 }

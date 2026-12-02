@@ -69,3 +69,48 @@ export function PlanEditor({ endpoint, initial, method }: { endpoint: string; in
     </div>
   );
 }
+
+export type AttachOptions = { actors: string[]; voices: { id: string; takes: string[] }[]; scenes: string[]; clips: string[] };
+
+/** Attach library assets to a shot: actor, voice, start image (scene), dialogue (voice take), or an existing clip as a take. */
+export function AttachForm({ endpoint, options }: { endpoint: string; options: AttachOptions }) {
+  const router = useRouter();
+  const [field, setField] = useState("character");
+  const [value, setValue] = useState("");
+  const [take, setTake] = useState("");
+  const [file, setFile] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const voice = options.voices.find((v) => v.id === value);
+  const choices = field === "character" ? options.actors : field === "voice" || field === "audio" ? options.voices.map((v) => v.id) : field === "startImage" ? options.scenes : field === "take" ? options.clips : [];
+  async function submit() {
+    const body =
+      field === "character" || field === "voice" ? { field, id: value || null }
+      : file ? { field, ref: { kind: "file", file } }
+      : field === "audio" ? { field, ref: { kind: "voiceTake", id: value, file: take } }
+      : { field, ref: { kind: field === "take" ? "ugc" : "scene", id: value } };
+    const r = await send("POST", endpoint, body);
+    setMsg({ ok: r.ok, text: r.ok ? "Attached." : (r.json as { error?: string }).error ?? "Failed." });
+    if (r.ok) router.refresh();
+  }
+  const cls = "rounded border border-ink-700 bg-ink-950 px-1 py-0.5 text-xs text-zinc-200";
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <select className={cls} value={field} onChange={(e) => { setField(e.target.value); setValue(""); setTake(""); }}>
+        <option value="character">actor</option><option value="voice">voice</option><option value="startImage">start image (scene)</option><option value="audio">dialogue audio</option><option value="take">existing clip as take</option>
+      </select>
+      <select className={cls} value={value} onChange={(e) => setValue(e.target.value)}>
+        <option value="">{field === "character" || field === "voice" ? "— none —" : "— choose —"}</option>
+        {choices.map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+      {field === "audio" && voice ? (
+        <select className={cls} value={take} onChange={(e) => setTake(e.target.value)}>
+          <option value="">— take —</option>
+          {voice.takes.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      ) : null}
+      {field === "startImage" || field === "audio" || field === "take" ? <input className={cls} placeholder="or project file (e.g. refs/a.png)" value={file} onChange={(e) => setFile(e.target.value)} /> : null}
+      <button onClick={submit} className="rounded border border-brass-500 px-2 py-0.5 text-brass-400">Attach</button>
+      {msg ? <span className={msg.ok ? "text-emerald-400" : "text-red-400"}>{msg.text}</span> : null}
+    </div>
+  );
+}
