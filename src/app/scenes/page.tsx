@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegacyNote } from "@/components/legacy-note";
 import { loadSceneContext, sceneChecks } from "@/lib/scenes/approval";
 import { listScenes } from "@/lib/scenes/store";
 
@@ -14,6 +15,7 @@ export default async function ScenesPage() {
     <div className="space-y-8">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">Scenes</h2>
+        <LegacyNote kind="library" />
         <p className="text-sm text-zinc-400">Each scene is reviewed against the master portrait and approved on its own. Open one to compare at full resolution.</p>
       </header>
       {rows.length === 0 ? <p className="text-sm text-zinc-500">No scenes registered yet (POST /api/scenes).</p> : null}

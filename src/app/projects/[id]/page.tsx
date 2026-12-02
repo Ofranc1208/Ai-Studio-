@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { ActionButton, AttachForm, PlanEditor, ReviewerField, type AttachOptions } from "@/components/project-actions";
+import { DirectorPaste } from "@/components/director-paste";
 import { GateStatus } from "@/components/review/gate-status";
 import { listActors } from "@/lib/actors/store";
 import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
+import { shotFreshness } from "@/lib/projects/freshness";
 import { BROLL_RECIPES, resolveBrollRecipe } from "@/lib/projects/motion";
 import { resolveShotMedia } from "@/lib/projects/refs";
 import { listScenes, readScene } from "@/lib/scenes/store";
@@ -66,6 +68,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   }
   const shots = orderedShots(p);
   const gates = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotGate(p, s)] as const)));
+  const fresh = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotFreshness(p, s)] as const)));
   const issues = projectIssues(p);
   const cuts = effectiveCuts(p);
   const api = `/api/projects/${p.id}`;
@@ -92,11 +95,19 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <Fragment key={k}><dt className="capitalize text-zinc-500">{k}</dt><dd className="text-zinc-300">{p.brief[k] || "—"}</dd></Fragment>
           ))}
         </dl>
-        {p.brief.claims.length ? (
-          <ul className="list-disc pl-5 text-sm text-zinc-300">{p.brief.claims.map((c) => <li key={c.text}>{c.text} <span className={c.verified ? "text-emerald-400" : "text-amber-400"}>{c.verified ? "verified" : "unverified"}</span> {c.source ? <span className="text-zinc-500">({c.source})</span> : null}</li>)}</ul>
+        {p.brief.hookOptions.length ? (
+          <div className="text-sm"><p className="text-zinc-500">Hook options</p><ol className="list-decimal pl-5 text-zinc-300">{p.brief.hookOptions.map((h) => <li key={h} className={h === p.brief.hook ? "text-emerald-300" : ""}>{h}{h === p.brief.hook ? " (chosen)" : ""}</li>)}</ol></div>
         ) : null}
-        <ol className="list-decimal pl-5 text-sm text-zinc-300">{p.script.lines.map((l) => <li key={l.id}><span className="text-zinc-500">{l.id}{l.speaker ? ` · ${l.speaker}` : ""}</span> {l.narration}</li>)}</ol>
+        {p.brief.claims.length ? (
+          <ul className="list-disc pl-5 text-sm text-zinc-300">{p.brief.claims.map((c) => <li key={c.id || c.text}>{c.id ? <span className="text-zinc-500">{c.id} </span> : null}{c.text} <span className={c.verified ? "text-emerald-400" : "text-amber-400"}>{c.verified ? "verified" : c.note || "unverified"}</span> {c.source ? <span className="text-zinc-500">({c.source})</span> : null}</li>)}</ul>
+        ) : null}
+        <ol className="list-decimal pl-5 text-sm text-zinc-300">{p.script.lines.map((l) => <li key={l.id}><span className="text-zinc-500">{l.id}{l.speaker ? ` · ${l.speaker}` : ""}</span> {l.narration}{l.voiceDirection ? <span className="block text-xs text-zinc-500">{l.voiceDirection}</span> : null}</li>)}</ol>
         <p className="text-xs text-zinc-500">Script approval: {p.script.approval.status}</p>
+        <div className="space-y-1 rounded-lg border border-ink-700 bg-ink-900 p-3">
+          <p className="text-sm text-zinc-200">Paste from the Director</p>
+          <p className="text-xs text-zinc-500">Run the Director prompt (docs/06-production/DIRECTOR_PROMPT.md) in ChatGPT, then paste its STUDIO BLOCKS here. It fills the brief, hook options, claims with sources, script lines, every shot&apos;s spec and (optionally) the cut list. Existing images, clips and approvals stay; fields you edited by hand are kept.</p>
+          <DirectorPaste endpoint={`${api}/director`} mode="update" />
+        </div>
         <details>
           <summary className="cursor-pointer text-sm text-brass-400">Edit plan (JSON)</summary>
           <PlanEditor endpoint={api} method="PUT" initial={JSON.stringify(plan, null, 2)} />
@@ -118,6 +129,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             const sceneFileNow = s.startImage?.kind === "scene" && s.startImage.id ? sceneFiles.get(s.startImage.id) : undefined;
             const thumb = sceneFileNow ? `/api/scenes/${s.startImage!.id}/media/${sceneFileNow}` : s.startImage?.kind === "file" ? `${api}/media/${s.startImage.file}` : null;
             const ok = (gates.get(s.id) ?? []).every((c) => c.ok);
+            const f = fresh.get(s.id)!;
             return (
               <article key={s.id} className="space-y-1 rounded-lg border border-ink-700 bg-ink-900 p-2 text-xs">
                 <Link href={`/projects/${p.id}/shots/${s.id}`}>
@@ -128,6 +140,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <p className="text-zinc-500">{[s.camera.size, s.camera.move].filter(Boolean).join(" · ")}{s.candidates.length > 1 ? ` · ${s.candidates.length} versions` : ""}</p>
                 <p className="text-zinc-400">{s.lineIds.map((l) => lines.get(l)?.narration ?? l).join(" ") || s.beat || "—"}</p>
                 {s.onScreenText ? <p className="text-zinc-500">On screen: {s.onScreenText}</p> : null}
+                {f.edited.length || f.staleInUse ? <p>{f.edited.length ? <span className="text-sky-300">edited: {f.edited.join(", ")} </span> : null}{f.staleInUse ? <span className="text-red-400">stale: made from an older prompt or input</span> : null}</p> : null}
                 <p className={ok ? "text-emerald-400" : "text-amber-400"}>{ok ? "ready for edit" : "not ready"}</p>
               </article>
             );
@@ -156,6 +169,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                   {s.takes.map((t) => (
                     <li key={t.takeId} className="flex items-center gap-2">
                       <span className={t.takeId === s.selectedTakeId ? "text-emerald-400" : ""}>{t.takeId}{t.takeId === s.selectedTakeId ? " (selected)" : ""}</span>
+                      {fresh.get(s.id)!.takes[t.takeId] === "stale" ? <span className="text-red-400">stale</span> : null}
                       <RefLink r={t} projectId={p.id} />
                       {t.takeId !== s.selectedTakeId ? <ActionButton endpoint={`${api}/shots/${s.id}/review`} body={{ selectTakeId: t.takeId }} label="Use this take" /> : null}
                     </li>

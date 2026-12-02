@@ -13,7 +13,7 @@ import type { Take } from "./schema";
 vi.mock("@/lib/comfy/client", () => ({}));
 
 const gen = (seed: number) => ({ modelId: "z-image-turbo", recipeId: "z-image-turbo-portrait", recipeVersion: "1", recipeFingerprint: "f", workflowFile: null, prompt: `p${seed}`, negative: "", seed, settings: {}, identityMethod: "" });
-const cand = (n: number, bytes: Buffer, seed: number): Take => ({ takeId: `cand-${n}`, kind: "scene", id: "demo-s2", file: `scene_v${n}.png`, sha256: sha256(bytes), version: n, note: `prompt ${n}`, recipeId: "z-image-turbo-portrait", recipeFingerprint: "f", promptId: `pid${n}`, seed, experimental: false, at: "t" });
+const cand = (n: number, bytes: Buffer, seed: number): Take => ({ takeId: `cand-${n}`, kind: "scene", id: "demo-s2", file: `scene_v${n}.png`, sha256: sha256(bytes), version: n, note: `prompt ${n}`, recipeId: "z-image-turbo-portrait", recipeFingerprint: "f", promptId: `pid${n}`, seed, experimental: false, sourceHash: null, at: "t" });
 
 describe("per-shot storyboard edits", () => {
   useTempLibrary();

@@ -33,12 +33,18 @@ export const TakeSchema = AssetRefSchema.extend({
   promptId: z.string().nullable().default(null),
   seed: z.number().nullable().default(null),
   experimental: z.boolean().default(false),
+  /** Hash of the shot inputs this was made from (prompt, recipe, start image...); see baseline.ts. Null on older records. */
+  sourceHash: z.string().nullable().default(null),
   at: z.string(),
 });
 export type Take = z.infer<typeof TakeSchema>;
 
 export const TECHNIQUES = ["talking", "broll-i2v", "still-motion", "graphic"] as const;
 export type Technique = (typeof TECHNIQUES)[number];
+
+/** Shot fields the Director import writes; the shot keeps a copy so edits can be shown and reset (baseline.ts). */
+export const DIRECTOR_FIELDS = ["beat", "durationS", "technique", "onScreenText", "camera", "imagePrompt", "motionPrompt", "negativePrompt", "notes", "lineIds", "claimIds"] as const;
+export type DirectorField = (typeof DIRECTOR_FIELDS)[number];
 
 export const ShotSchema = z.object({
   id: ID,
@@ -47,6 +53,8 @@ export const ShotSchema = z.object({
   durationS: z.number().positive(),
   technique: z.enum(TECHNIQUES),
   lineIds: z.array(z.string()).default([]),
+  /** Ids of brief.claims this shot's lines or text state. */
+  claimIds: z.array(z.string()).default([]),
   onScreenText: z.string().default(""),
   camera: z.object({ size: z.string().default(""), angle: z.string().default(""), move: z.string().default("") }).default({}),
   refs: z
@@ -76,6 +84,8 @@ export const ShotSchema = z.object({
     .object({ mustKeep: z.array(z.string()).default([]), mustNotAppear: z.array(z.string()).default([]), prevShotId: z.string().nullable().default(null), nextShotId: z.string().nullable().default(null) })
     .default({}),
   notes: z.string().default(""),
+  /** The Director import's values for DIRECTOR_FIELDS (null = hand-made shot). Edited = current value differs. */
+  director: z.object({ at: z.string(), fields: z.record(z.unknown()) }).nullable().default(null),
 });
 export type Shot = z.infer<typeof ShotSchema>;
 
@@ -117,8 +127,10 @@ export const ProjectSchema = z.object({
       topic: z.string().default(""),
       audience: z.string().default(""),
       hook: z.string().default(""),
+      /** Hook candidates from the Director (the chosen one is `hook`). */
+      hookOptions: z.array(z.string()).default([]),
       takeaway: z.string().default(""),
-      claims: z.array(z.object({ text: z.string(), source: z.string().default(""), verified: z.boolean().default(false) })).default([]),
+      claims: z.array(z.object({ id: z.string().default(""), text: z.string(), source: z.string().default(""), verified: z.boolean().default(false), note: z.string().default("") })).default([]),
       disclaimer: z.string().default(""),
       cta: z.string().default(""),
     })

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegacyNote } from "@/components/legacy-note";
 import { listActors } from "@/lib/actors/store";
 import { LIPSYNC_ENGINES } from "@/lib/lipsync/engine";
 import { listUgcClips } from "@/lib/ugc/store";
@@ -20,6 +21,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
     <div className="space-y-8">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">Production Lab</h2>
+        <LegacyNote kind="superseded" />
         <p className="text-sm text-zinc-400">
           A finished render is only <code>generation_completed</code>. Technical validation is measured; production approval is yours.
         </p>

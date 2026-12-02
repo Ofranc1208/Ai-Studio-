@@ -113,7 +113,7 @@ describe("shot review", () => {
     await writeFile(path.join(dir, "take-1.mp4"), "a");
     await writeFile(path.join(dir, "take-2.mp4"), "b");
     const p = await readProject("demo");
-    const takes = ["take-1", "take-2"].map((t) => ({ takeId: t, kind: "file" as const, id: null, file: `shots/s1/${t}.mp4`, sha256: null, version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, at: "t" }));
+    const takes = ["take-1", "take-2"].map((t) => ({ takeId: t, kind: "file" as const, id: null, file: `shots/s1/${t}.mp4`, sha256: null, version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, sourceHash: null, at: "t" }));
     await writeProject({ ...p, shots: p.shots.map((s) => (s.id === "s1" ? { ...s, takes, selectedTakeId: "take-1" } : s)) });
     const approved = await reviewShot("demo", "s1", { decision: "approve", by: "Owner" });
     const shot = () => approved.shots.find((s) => s.id === "s1")!;

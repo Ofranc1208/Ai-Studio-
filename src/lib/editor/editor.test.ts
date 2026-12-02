@@ -39,7 +39,7 @@ async function seedEditProject(overrides: Partial<ProjectInput>, media: { take: 
   await writeFile(projectFile("demo", "shots/s1/take-1.mp4"), media.take);
   await writeFile(projectFile("demo", "audio/l1.wav"), media.voice);
   const p = await readProject("demo");
-  const take = { takeId: "take-1", kind: "file" as const, id: null, file: "shots/s1/take-1.mp4", sha256: null, version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, at: "t" };
+  const take = { takeId: "take-1", kind: "file" as const, id: null, file: "shots/s1/take-1.mp4", sha256: null, version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, sourceHash: null, at: "t" };
   await writeProject({
     ...p,
     shots: p.shots.map((s) =>

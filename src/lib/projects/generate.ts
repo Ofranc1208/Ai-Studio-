@@ -27,6 +27,7 @@ import { generateTalkingClip } from "@/lib/ugc/generate";
 import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
+import { clipSource, keyframeSource } from "./baseline";
 import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
@@ -106,7 +107,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
         upload,
       );
   const at = new Date().toISOString();
-  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, at };
+  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, sourceHash: keyframeSource(shot), at };
   const next = { ...shot, candidates: [...shot.candidates, candidate], startImage: { kind: "scene" as const, id: scene.id, file: null, sha256: null, version: null, note: "" } };
   return { dryRun: false as const, scene, project: await writeProject(replaceShot(p, next, at, `keyframe_generated ${shot.id} ${scene.id} v${scene.version}`)) };
 }
@@ -131,9 +132,11 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
     aspect: aspectOf(p),
   };
   if (req.dryRun) return { dryRun: true as const, ...(await dryRunTalkingClip(input)) };
+  const startSha = shot.startImage ? (await resolveRef(p.id, shot.startImage)).sha256 : null;
+  const audioSha = (await resolveRef(p.id, shot.audio)).sha256;
   const clip = await generateTalkingClip(input);
   const at = new Date().toISOString();
-  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, at };
+  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, sourceHash: clipSource(shot, startSha, audioSha), at };
   const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? take.takeId };
   return { dryRun: false as const, clip, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${clip.id}`)) };
 }
@@ -168,7 +171,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
   const at = new Date().toISOString();
-  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, at };
+  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, sourceHash: clipSource(shot, start.sha256, null), at };
   const next = { ...shot, takes: [...shot.takes, take], selectedTakeId: shot.selectedTakeId ?? takeId };
   return { dryRun: false as const, take, project: await writeProject(replaceShot(p, next, at, `clip_generated ${shot.id} ${takeId}`)) };
 }

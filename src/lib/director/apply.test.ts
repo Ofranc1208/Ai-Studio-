@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { candidateFreshness, clipSource, editedFields, keyframeSource, takeFreshness } from "@/lib/projects/baseline";
+import { patchShot } from "@/lib/projects/edit-shot";
+import type { Take } from "@/lib/projects/schema";
+import { findShot } from "@/lib/projects/shots";
+import { readProject, writeProject } from "@/lib/projects/store";
+import { useTempLibrary } from "@/lib/testing/library-fixture";
+import { importDirector } from "./apply";
+
+const PASTE = `PROJECT
+ID: vd-test
+TITLE: VD test
+DURATION: 5
+HOOK: 3
+
+HOOK OPTIONS
+1. One
+2. Two
+3. Three
+
+CLAIM C1
+STATUS: VERIFIED
+SOURCE: NIH ODS
+TEXT: UVB does not pass through glass.
+
+LINE L1
+NARRATION: Sunny window. Making any?
+
+SHOT 1: s01-hook
+TECHNIQUE: talking
+DURATION: 3
+LINES: L1
+CLAIMS: C1
+CHARACTER: p4
+FRAMING: medium close-up
+IMAGE PROMPT
+She sits by the window.
+MOTION PROMPT
+Calm head turn.
+
+SHOT 2: s02-window
+TECHNIQUE: still-motion
+DURATION: 2
+IMAGE PROMPT
+Sunlit window. No people.
+`;
+
+const take = (over: Partial<Take>): Take => ({ takeId: "cand-1", kind: "scene", id: "x", file: "a.png", sha256: "h", version: 1, note: "", recipeId: "z-image-turbo-portrait", recipeFingerprint: "f", promptId: "p", seed: 1, experimental: false, sourceHash: null, at: "t", ...over });
+
+describe("Director import into project.json", () => {
+  useTempLibrary();
+
+  it("dry run previews without writing; apply creates the project with brief, hooks, claims, lines and shots", async () => {
+    const dry = await importDirector(null, PASTE, { dryRun: true, at: "2026-12-02T00:00:00Z" });
+    expect(dry.ok).toBe(true);
+    await expect(readProject("vd-test")).rejects.toThrow();
+    const r = await importDirector(null, PASTE, { at: "2026-12-02T00:00:00Z" });
+    expect(r.ok).toBe(true);
+    const p = await readProject("vd-test");
+    expect(p.brief.hook).toBe("Three");
+    expect(p.brief.hookOptions).toEqual(["One", "Two", "Three"]);
+    expect(p.brief.claims).toEqual([{ id: "C1", text: "UVB does not pass through glass.", source: "NIH ODS", verified: true, note: "" }]);
+    expect(p.script.lines).toEqual([{ id: "L1", speaker: null, narration: "Sunny window. Making any?", voiceDirection: "" }]);
+    expect(p.shots.map((s) => [s.id, s.technique, s.durationS, s.refs.characterId])).toEqual([["s01-hook", "talking", 3, "p4"], ["s02-window", "still-motion", 2, null]]);
+    expect(p.shots[0]!.claimIds).toEqual(["C1"]);
+    expect(editedFields(p.shots[0]!)).toEqual([]);
+    expect((await importDirector(null, PASTE)).doc.errors.join()).toMatch(/already exists/);
+  });
+
+  it("parse errors write nothing", async () => {
+    const r = await importDirector(null, PASTE.replace("LINES: L1", "LINES: L2"));
+    expect(r.ok).toBe(false);
+    await expect(readProject("vd-test")).rejects.toThrow();
+  });
+
+  it("edited vs generated: edits show, reset per field, and survive a re-import; media is never dropped", async () => {
+    await importDirector(null, PASTE);
+    let p = await patchShot("vd-test", "s02-window", { imagePrompt: "My own prompt.", beat: "mine" });
+    expect(editedFields(findShot(p, "s02-window")).sort()).toEqual(["beat", "imagePrompt"]);
+    // Give the shot a generated candidate so we can check it survives.
+    p = await writeProject({ ...p, shots: p.shots.map((s) => (s.id === "s02-window" ? { ...s, candidates: [take({ note: "My own prompt." })] } : s)) });
+
+    const again = await importDirector("vd-test", PASTE.replace("Sunlit window. No people.", "Sunlit window v2.").replace("Calm head turn.", "Calm head turn, smile."));
+    expect(again.ok).toBe(true);
+    expect(again.summary!.shots.editsKept).toEqual({ "s02-window": ["beat", "imagePrompt"] });
+    p = await readProject("vd-test");
+    const w = findShot(p, "s02-window");
+    expect(w.imagePrompt).toBe("My own prompt."); // owner edit kept
+    expect(w.director!.fields.imagePrompt).toBe("Sunlit window v2."); // new Director baseline
+    expect(w.beat).toBe("mine");
+    expect(w.candidates).toHaveLength(1);
+    expect(findShot(p, "s01-hook").motionPrompt).toBe("Calm head turn, smile."); // untouched field refreshed
+
+    p = await patchShot("vd-test", "s02-window", { reset: ["imagePrompt"] });
+    expect(findShot(p, "s02-window").imagePrompt).toBe("Sunlit window v2.");
+    expect(editedFields(findShot(p, "s02-window"))).toEqual(["beat"]);
+    await expect(patchShot("vd-test", "s02-window", { reset: ["recipe"] })).rejects.toThrow(/no Director value/);
+  });
+
+  it("shots missing from a re-import are kept at the end; script approval resets when lines change", async () => {
+    await importDirector(null, PASTE);
+    const r = await importDirector("vd-test", PASTE.replace(/SHOT 2[\s\S]*$/, "").replace("Sunny window. Making any?", "Sunny window. Any vitamin D?"));
+    expect(r.ok).toBe(true);
+    expect(r.summary!.shots.keptNotInPaste).toEqual(["s02-window"]);
+    expect(r.summary!.scriptApprovalReset).toBe(true);
+    expect((await readProject("vd-test")).shots.map((s) => s.id)).toEqual(["s01-hook", "s02-window"]);
+  });
+});
+
+describe("stale media", () => {
+  useTempLibrary();
+
+  it("a keyframe goes stale when its prompt or recipe changes, not when only the seed changes", async () => {
+    await importDirector(null, PASTE);
+    let s = findShot(await readProject("vd-test"), "s02-window");
+    s = { ...s, recipe: { id: "z-image-turbo-portrait", inputs: { seed: 1 } } };
+    const c = take({ sourceHash: keyframeSource(s) });
+    expect(candidateFreshness(s, c)).toBe("fresh");
+    expect(candidateFreshness({ ...s, recipe: { id: "z-image-turbo-portrait", inputs: { seed: 99 } } }, c)).toBe("fresh");
+    expect(candidateFreshness({ ...s, imagePrompt: "changed" }, c)).toBe("stale");
+    expect(candidateFreshness({ ...s, recipe: { id: "qwen-image-edit-2511-reference", inputs: {} } }, c)).toBe("stale");
+    // Older candidates without a hash fall back to the prompt text they stored.
+    expect(candidateFreshness(s, take({ note: s.imagePrompt }))).toBe("fresh");
+    expect(candidateFreshness(s, take({ note: "old prompt" }))).toBe("stale");
+    expect(candidateFreshness(s, take({ recipeId: null, note: "" }))).toBe("unknown");
+  });
+
+  it("a clip goes stale when its motion prompt, start image or audio changes", async () => {
+    await importDirector(null, PASTE);
+    const s = findShot(await readProject("vd-test"), "s01-hook");
+    const t = take({ kind: "ugc", sourceHash: clipSource(s, "img1", "aud1") });
+    expect(takeFreshness(s, t, "img1", "aud1")).toBe("fresh");
+    expect(takeFreshness(s, t, "img2", "aud1")).toBe("stale");
+    expect(takeFreshness(s, t, "img1", "aud2")).toBe("stale");
+    expect(takeFreshness({ ...s, motionPrompt: "different" }, t, "img1", "aud1")).toBe("stale");
+    expect(takeFreshness(s, take({ sourceHash: null }), "img1", "aud1")).toBe("unknown");
+  });
+});

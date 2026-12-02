@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DirectorPaste } from "@/components/director-paste";
 import { PlanEditor } from "@/components/project-actions";
 import { listProjects } from "@/lib/projects/store";
 
@@ -32,9 +33,14 @@ export default async function ProjectsPage() {
         </ul>
       )}
       <section className="space-y-2">
-        <h3 className="text-sm uppercase tracking-wide text-zinc-500">New project (type or paste a plan)</h3>
-        <PlanEditor endpoint="/api/projects" method="POST" initial={JSON.stringify(STARTER, null, 2)} />
+        <h3 className="text-sm uppercase tracking-wide text-zinc-500">New project from a Director paste</h3>
+        <p className="text-xs text-zinc-500">Run docs/06-production/DIRECTOR_PROMPT.md in ChatGPT and paste its STUDIO BLOCKS (PROJECT ID names the new project). Preview first; nothing is generated.</p>
+        <DirectorPaste endpoint="/api/projects/director" mode="create" />
       </section>
+      <details className="space-y-2">
+        <summary className="cursor-pointer text-sm text-brass-400">Or type a plan as JSON</summary>
+        <PlanEditor endpoint="/api/projects" method="POST" initial={JSON.stringify(STARTER, null, 2)} />
+      </details>
     </div>
   );
 }

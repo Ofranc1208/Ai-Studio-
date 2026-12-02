@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegacyNote } from "@/components/legacy-note";
 import { finalApprovalCheck } from "@/lib/productions/review";
 import { listProductions } from "@/lib/productions/store";
 
@@ -11,6 +12,7 @@ export default async function ProductionsPage() {
     <div className="space-y-6 max-w-4xl">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">Productions</h2>
+        <LegacyNote kind="superseded" />
         <p className="text-sm text-zinc-400">Final edits. A render can only be approved while every segment is approved and unchanged.</p>
       </header>
       {rows.length === 0 ? <p className="text-sm text-zinc-500">No productions yet (POST /api/productions).</p> : null}

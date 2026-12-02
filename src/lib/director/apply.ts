@@ -1,0 +1,179 @@
+/**
+ * Apply a parsed Director paste to a project.json: brief, hook options,
+ * claims (with sources), script lines and shots with their per-shot spec.
+ * No LLM, no generation. Shots keep their media (candidates, takes, start
+ * image, audio, approvals); Director values become the shot's baseline and
+ * owner edits survive a re-import (see projects/baseline.ts).
+ */
+import { StudioError } from "@/lib/comfy/errors";
+import { directorFieldsOf, mergeDirector } from "@/lib/projects/baseline";
+import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type ProjectInput, type Shot } from "@/lib/projects/schema";
+import { projectIssues } from "@/lib/projects/shots";
+import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
+import { pendingApproval } from "@/lib/quality/approval";
+import { parseDirector, type DirectorDoc, type ParsedShot } from "./parse";
+
+export type DirectorSummary = {
+  projectId: string;
+  created: boolean;
+  shots: { added: string[]; updated: string[]; keptNotInPaste: string[]; editsKept: Record<string, DirectorField[]> };
+  lines: number;
+  claims: number;
+  hookOptions: number;
+  cuts: number | null;
+  scriptApprovalReset: boolean;
+};
+export type DirectorResult = { ok: boolean; dryRun: boolean; doc: DirectorDoc; summary: DirectorSummary | null; project: Project | null; projectWarnings: string[] };
+
+const DEFAULT_FORMAT = { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: 3 };
+
+/** The Director's values for one shot, in schema shape. */
+function shotPlan(s: ParsedShot): Pick<Shot, DirectorField> {
+  return {
+    beat: s.beat,
+    durationS: s.durationS ?? 1,
+    technique: s.technique ?? "graphic",
+    onScreenText: s.onScreenText,
+    camera: s.camera,
+    imagePrompt: s.imagePrompt,
+    motionPrompt: s.motionPrompt,
+    negativePrompt: s.negativePrompt,
+    notes: s.notes,
+    lineIds: s.lineIds,
+    claimIds: s.claimIds,
+  };
+}
+
+function recipeInputs(s: ParsedShot): Record<string, unknown> {
+  return { ...(s.referenceFile ? { image: { $file: s.referenceFile } } : {}), ...(s.seed !== null ? { seed: s.seed } : {}) };
+}
+
+function newShot(s: ParsedShot, at: string): Shot {
+  const plan = shotPlan(s);
+  return ShotSchema.parse({
+    id: s.id,
+    order: s.order,
+    ...plan,
+    refs: s.refs,
+    startImage: s.startImage ? { ...s.startImage, sha256: null, version: null, note: "from Director paste" } : null,
+    recipe: s.recipeId ? { id: s.recipeId, inputs: recipeInputs(s) } : null,
+    motionRecipeId: s.motionRecipeId,
+    continuity: { mustKeep: s.mustKeep, mustNotAppear: s.mustNotAppear },
+    director: { at, fields: directorFieldsOf(plan) },
+  });
+}
+
+/** Existing shot: merge plan fields (edits kept); refs/recipe/start image only when the paste names them. */
+function updatedShot(cur: Shot, s: ParsedShot, at: string): { shot: Shot; kept: DirectorField[] } {
+  const { shot, kept } = mergeDirector(cur, directorFieldsOf(shotPlan(s)), at);
+  return {
+    kept,
+    shot: {
+      ...shot,
+      order: s.order,
+      refs: { characterId: s.refs.characterId ?? cur.refs.characterId, voiceId: s.refs.voiceId ?? cur.refs.voiceId, masterIds: s.refs.masterIds.length ? s.refs.masterIds : cur.refs.masterIds },
+      startImage: s.startImage ? { ...s.startImage, sha256: null, version: null, note: "from Director paste" } : cur.startImage,
+      recipe: s.recipeId ? { id: s.recipeId, inputs: { ...(cur.recipe?.id === s.recipeId ? cur.recipe.inputs : {}), ...recipeInputs(s) } } : cur.recipe,
+      motionRecipeId: s.motionRecipeId ?? cur.motionRecipeId,
+      continuity: { ...cur.continuity, mustKeep: s.mustKeep.length ? s.mustKeep : cur.continuity.mustKeep, mustNotAppear: s.mustNotAppear.length ? s.mustNotAppear : cur.continuity.mustNotAppear },
+    },
+  };
+}
+
+/** Pure: the project plan after applying the paste. `current` null = a new project. */
+export function planFromDirector(current: Project | null, doc: DirectorDoc, at: string): { input: ProjectInput; summary: DirectorSummary } {
+  const d = doc.project;
+  const id = current?.id ?? d.id;
+  if (!id) throw new StudioError("validation", "PROJECT needs an ID for a new project.");
+  const brief = current?.brief ?? ProjectInputSchema.shape.brief.parse(undefined);
+  const claims = doc.claims.length
+    ? doc.claims.map((c) => ({ id: c.id, text: c.text, source: c.source, verified: c.status === "VERIFIED", note: c.status === "VERIFIED" ? "" : c.status }))
+    : brief.claims;
+  const lines = doc.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }));
+  const scriptChanged = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
+  const script = doc.lines.length ? { lines, approval: scriptChanged ? pendingApproval() : current!.script.approval } : current?.script ?? { lines: [], approval: pendingApproval() };
+
+  const existing = new Map((current?.shots ?? []).map((s) => [s.id, s]));
+  const pasted = new Set(doc.shots.map((s) => s.id));
+  const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, scriptApprovalReset: Boolean(current) && scriptChanged };
+  const shots: Shot[] = [...doc.shots].sort((a, b) => a.order - b.order).map((s) => {
+    const cur = existing.get(s.id);
+    if (!cur) { summary.shots.added.push(s.id); return newShot(s, at); }
+    const u = updatedShot(cur, s, at);
+    summary.shots.updated.push(s.id);
+    if (u.kept.length) summary.shots.editsKept[s.id] = u.kept;
+    return u.shot;
+  });
+  // Shots the paste does not mention keep all their media and move to the end (nothing is deleted).
+  let next = Math.max(0, ...shots.map((s) => s.order));
+  for (const s of current?.shots ?? []) {
+    if (pasted.has(s.id)) continue;
+    summary.shots.keptNotInPaste.push(s.id);
+    shots.push({ ...s, order: ++next });
+  }
+
+  const input: ProjectInput = {
+    id,
+    displayName: d.displayName ?? current?.displayName ?? id,
+    brandId: d.brandId ?? current?.brandId ?? null,
+    objective: d.objective ?? current?.objective ?? "",
+    format: {
+      ...(current?.format ?? DEFAULT_FORMAT),
+      ...(d.durationS ? { durationS: d.durationS } : {}),
+      ...(d.width ? { width: d.width, height: d.height! } : {}),
+      ...(d.fps ? { fps: d.fps } : {}),
+      ...(d.maxCutS ? { maxCutS: d.maxCutS } : {}),
+    },
+    style: current?.style ?? {},
+    brief: {
+      ...brief,
+      ...Object.fromEntries((["topic", "audience", "hook", "takeaway", "cta", "disclaimer"] as const).filter((k) => d[k]).map((k) => [k, d[k]])),
+      hook: resolveHook(d.hook, doc.hookOptions) ?? brief.hook,
+      hookOptions: doc.hookOptions.length ? doc.hookOptions : brief.hookOptions,
+      claims,
+    },
+    script,
+    masters: current?.masters ?? [],
+    shots,
+    edit: { ...(current?.edit ?? ProjectInputSchema.shape.edit.parse(undefined)), ...(doc.cuts ? { cuts: doc.cuts } : {}) },
+  };
+  return { input, summary };
+}
+
+/** HOOK: 2 picks option 2; any other text is the hook itself. */
+function resolveHook(hook: string | undefined, options: string[]): string | undefined {
+  if (!hook) return options[0];
+  const n = Number(hook);
+  return Number.isInteger(n) && options[n - 1] ? options[n - 1] : hook;
+}
+
+/**
+ * Parse and (unless dryRun) write. projectId null = create the project named
+ * by PROJECT ID (never overwrites an existing one).
+ */
+export async function importDirector(projectId: string | null, text: string, opts: { dryRun?: boolean; at?: string } = {}): Promise<DirectorResult> {
+  const at = opts.at ?? new Date().toISOString();
+  const doc = parseDirector(text);
+  const fail = (msg?: string): DirectorResult => { if (msg) doc.errors.push(msg); return { ok: false, dryRun: Boolean(opts.dryRun), doc, summary: null, project: null, projectWarnings: [] }; };
+  if (doc.errors.length) return fail();
+  let current: Project | null = null;
+  if (projectId) current = await readProject(projectId);
+  else if (!doc.project.id) return fail("PROJECT ID is required to create a project.");
+  else if (await projectExists(doc.project.id)) return fail(`Project "${doc.project.id}" already exists; open it and paste into its Story tab to update it.`);
+  let built: ReturnType<typeof planFromDirector>;
+  try {
+    built = planFromDirector(current, doc, at);
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : String(e));
+  }
+  const parsed = ProjectInputSchema.safeParse(built.input);
+  if (!parsed.success) return fail(`Plan does not fit project.json: ${parsed.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ")}`);
+  const preview: Project = current
+    ? { ...current, ...parsed.data, history: [...current.history, { at, event: "director_import" }], updatedAt: at }
+    : { ...parsed.data, schema: "studio.project.v1", renders: [], history: [{ at, event: "created from Director paste" }], createdAt: at, updatedAt: at };
+  const issues = projectIssues(preview);
+  if (issues.errors.length) return fail(`Project check: ${issues.errors.join("; ")}`);
+  if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: preview, projectWarnings: issues.warnings };
+  const saved = current ? await writeProject(preview) : await createProject(parsed.data, at);
+  return { ok: true, dryRun: false, doc, summary: built.summary, project: saved, projectWarnings: issues.warnings };
+}

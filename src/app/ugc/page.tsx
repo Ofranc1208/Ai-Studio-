@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegacyNote } from "@/components/legacy-note";
 import { listUgcClips } from "@/lib/ugc/store";
 import { listActors } from "@/lib/actors/store";
 import { listVoices } from "@/lib/voices/store";
@@ -12,6 +13,7 @@ export default async function UgcIndexPage() {
     <div className="space-y-8 max-w-4xl">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">UGC Studio</h2>
+        <LegacyNote kind="library" />
         <p className="mt-1 text-sm text-zinc-400">
           Local LTX-2.5 talking clips: actor still + voice take → audio-conditioned video. Clips are saved under the D:
           library as pending review. This first pipeline is a short 5–8s 9:16 talking head.

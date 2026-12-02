@@ -1,0 +1,514 @@
+Vitamin D Guessing Game v2: Director paste (redo plan). Paste into Projects -> New project from a Director paste, or a project's Story tab.
+Reuses the existing voice takes L01-L09 and six existing images; L10 changes (adds the comment-your-score step). No images generated yet.
+
+BEGIN STUDIO BLOCKS
+
+PROJECT
+ID: vitamin-d-guessing-game-v2
+TITLE: The Vitamin D Guessing Game (v2 storyboard)
+BRAND: zynava
+DURATION: 53.1
+SIZE: 1080x1920
+FPS: 30
+MAX CUT: 3
+TOPIC: #21 The Vitamin D Guessing Game (100Topic.txt)
+AUDIENCE: U.S. adults who take, or are thinking about, vitamin D and want plain, sourced answers
+HOOK: 1
+TAKEAWAY: A sunny window doesn't make vitamin D; fortified foods supply most of it in U.S. diets; a meal with some fat can help absorption; a blood test and a clinician settle the personal question.
+CTA: How many did you get? Comment your score. Shopping? Find the best price at Zynava dot com. We never sell supplements.
+DISCLAIMER: Educational only • not medical advice
+
+HOOK OPTIONS
+1. Vitamin D guessing game. Sunny window, all morning. Are you making any?
+2. You can sit in the sun all morning and make no vitamin D. Here's the catch.
+3. Three vitamin D guesses. Keep score. Round one: does a sunny window count?
+
+CLAIM C1
+STATUS: VERIFIED
+SOURCE: NIH ODS Health Professional fact sheet (Sun exposure); NICE NG34; Holick, Am J Clin Nutr 1995
+TEXT
+Skin makes vitamin D from UVB, and UVB doesn't pass through glass, so sitting in a sunny window does not make it.
+
+CLAIM C2
+STATUS: VERIFIED
+SOURCE: NIH ODS Health Professional + Consumer fact sheets; Mayo Clinic; Harvard Health
+TEXT
+Fortified foods provide most of the vitamin D in U.S. diets (for example milk and cereal); few foods have it naturally.
+
+CLAIM C3
+STATUS: VERIFIED
+SOURCE: NIH ODS Consumer fact sheet; NIH ODS Health Professional fact sheet
+TEXT
+Vitamin D is fat-soluble and is best absorbed with a meal or snack that includes some fat; some is absorbed without fat.
+
+CLAIM C4
+STATUS: VERIFIED
+SOURCE: NIH ODS Consumer fact sheet; NHANES 2011-2014 (5% at risk of deficiency + 18% at risk of inadequacy)
+TEXT
+Almost one in four people in the U.S. have vitamin D blood levels that are too low or inadequate.
+
+CLAIM C5
+STATUS: VERIFIED
+SOURCE: Mayo Clinic; NIH ODS Consumer fact sheet
+TEXT
+A blood test checks vitamin D status; too much vitamin D (almost always from supplements) can be harmful; ask a clinician.
+
+LINE L01
+SPEAKER: presenter
+NARRATION
+Vitamin D guessing game. Sunny window, all morning. Are you making any?
+VOICE DIRECTION
+Existing take L01.wav (keep). Curious, lightly playful host; clean stop, a pause follows.
+
+LINE L02
+SPEAKER: presenter
+NARRATION
+Nope. UVB makes it, and UVB can't pass through glass.
+VOICE DIRECTION
+Existing take L02.wav (keep).
+
+LINE L03
+SPEAKER: presenter
+NARRATION
+Round two. In U.S. diets, does most vitamin D come from salmon?
+VOICE DIRECTION
+Existing take L03.wav (keep). Rising end on "salmon?"; a pause follows.
+
+LINE L04
+SPEAKER: presenter
+NARRATION
+Nope. Mostly fortified foods, like milk and cereal.
+VOICE DIRECTION
+Existing take L04.wav (keep).
+
+LINE L05
+SPEAKER: presenter
+NARRATION
+Last round. A supplement: empty stomach, or with a meal?
+VOICE DIRECTION
+Existing take L05.wav (keep). Clean split between the two options; a pause follows.
+
+LINE L06
+SPEAKER: presenter
+NARRATION
+With a meal containing some fat. That can help your body absorb vitamin D.
+VOICE DIRECTION
+Existing take L06.wav (keep).
+
+LINE L07
+SPEAKER: presenter
+NARRATION
+So, that sunny window? Lovely view. Not vitamin D.
+VOICE DIRECTION
+Existing take L07.wav (keep). The loop back to the hook.
+
+LINE L08
+SPEAKER: presenter
+NARRATION
+Almost one in four people in the U.S. has low or inadequate levels.
+VOICE DIRECTION
+Existing take L08.wav (keep).
+
+LINE L09
+SPEAKER: presenter
+NARRATION
+A blood test can check. Too much can harm, so ask your clinician.
+VOICE DIRECTION
+Existing take L09.wav (keep).
+
+LINE L10
+SPEAKER: presenter
+NARRATION
+How many did you get? Comment your score. Shopping? Find the best price at Zynava dot com. We never sell supplements.
+VOICE DIRECTION
+NEW take (same Gemini voice and settings as L01-L09). Playful lift on "How many did you get?", then warm and unhurried; "We never sell supplements" is a quiet, honest close.
+
+SHOT 1: s01-tk-window
+BEAT: Trigger: she stands in the sunny window the viewer trusts; the frame shows the false belief
+TECHNIQUE: talking
+DURATION: 10.1
+LINES: L01, L02
+CLAIMS: C1
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: medium shot
+ANGLE: eye level, three-quarter from the right; window on frame left
+MOVE: locked off; the edit adds a 1.00-1.06 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7101
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse; hair as the master
+MUST NOT APPEAR: crossed arms; jewellery; readable text; a mug; sitting at a table
+TRANSITION: hard cut on "Sunny window"
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, standing beside a tall bright window in a calm home, warm morning sun falling across half of her face from frame left, one open hand gesturing toward the glass at chest height, a small knowing smile, looking into the camera. Interior with soft white walls, a plant out of focus behind her, sunlit window frame on the left third. Medium shot, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks to the camera with natural lip and jaw movement matched to the audio. On "Nope" a small headshake and a smile. The gesturing hand settles slowly; natural blinking; camera stationary.
+NEGATIVE PROMPT
+extra fingers, hands near the face, plastic skin, warped window frame, text, logo
+
+SHOT 2: s02-still-sunbeam
+BEAT: Trigger: first frame. Sun through glass onto bare skin; the tension is visible in one second
+TECHNIQUE: still-motion
+DURATION: 2
+CLAIMS: C1
+FRAMING: macro close-up
+ANGLE: slightly high, looking down the beam toward the window
+MOVE: push 1.00 to 1.08 along the beam
+RECIPE: z-image-turbo-portrait
+SEED: 7102
+MUST NOT APPEAR: readable text; a face; rings or jewellery
+IMAGE PROMPT
+Macro close-up of a woman's relaxed forearm and open hand resting on a pale wooden windowsill in a bright, sharp-edged sunbeam coming through a closed glass window pane, visible window frame and glass edge in the upper background, faint dust motes floating in the beam, warm golden morning light from upper left, crisp light pattern of the window mullions across the skin, cool soft shadow outside the beam. 85mm macro feel, very shallow depth of field, focal point where the light edge crosses the wrist, top third of the frame is soft bright window for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+Slow push along the beam toward the glass; nothing else moves.
+NEGATIVE PROMPT
+extra fingers, deformed hand, open window, outdoor scene, text, logo
+
+SHOT 3: s03-gfx-scoreboard
+BEAT: Action: the guess window. One scoreboard card that advances a round each time it appears
+TECHNIQUE: graphic
+DURATION: 3
+FRAMING: full frame graphic
+MOVE: built-in animation; no camera move
+MUST NOT APPEAR: AI-generated letters; stock icons
+IMAGE PROMPT
+Designed brand card, not an AI image (build from the Zynava brand kit: warm cream background, deep green and gold, Source Sans 3 Bold). Top: three round pips "1 2 3" with the current one gold. Centre: a large circular countdown ring around the question chip ("YES or NO?" for rounds 1-2, "A or B?" for round 3). Bottom: small running score slot "YOUR SCORE: _ / 3". Three 1-second segments: 0-1 s round 1, 1-2 s round 2, 2-3 s round 3.
+MOTION PROMPT
+Each 1 s segment: the current pip pops gold (0.15 s), the ring sweeps closed clockwise over 0.8 s with a soft tick at each third, the question chip pulses once. No camera move.
+ON-SCREEN TEXT
+ROUND 1 · YES or NO? / ROUND 2 · YES or NO? / ROUND 3 · A or B?
+
+SHOT 4: s04-gfx-uvb
+BEAT: Variable reward 1: the reveal is shown, not just said
+TECHNIQUE: graphic
+DURATION: 2.9
+CLAIMS: C1
+FRAMING: full frame graphic over a softened s02 frame
+MOVE: built-in animation
+MUST NOT APPEAR: claims that all sunlight is blocked; AI-generated letters
+IMAGE PROMPT
+Designed animated diagram, not an AI image. Background: the s02 sunbeam still, blurred and darkened 40%. A stylised sun at top left; a vertical pane of glass at centre drawn as a frosted bar; a skin strip at bottom right labelled "SKIN". Two ray types in brand colours: warm gold "UVB" arrows and pale cream "light" arrows.
+MOTION PROMPT
+0.0-0.8 s: rays travel from the sun toward the glass. 0.8-1.2 s: the UVB arrows hit the glass and stop with a small flash; a "UVB" tag slides in beside the stop. 1.2-2.0 s: the pale light arrows continue to the skin (the room stays bright). 2.0-2.9 s: the skin strip shows a hollow "vitamin D" ring that stays empty; the line "UVB CAN'T PASS THROUGH GLASS" types on.
+ON-SCREEN TEXT
+UVB CAN'T PASS
+THROUGH GLASS
+
+SHOT 5: s05-tk-kitchen
+BEAT: Action 2: she offers the obvious answer (salmon) so the viewer commits to a guess
+TECHNIQUE: talking
+DURATION: 9.3
+LINES: L03, L04
+CLAIMS: C2
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: medium close-up
+ANGLE: eye level, three-quarter from the left; kitchen counter
+MOVE: locked off; the edit adds a 1.00-1.05 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7105
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse
+MUST NOT APPEAR: crossed arms; jewellery; readable labels; a window behind her
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, standing at a light stone kitchen counter, holding a white plate with one cooked salmon fillet and lemon slices toward the camera at waist height, one eyebrow slightly raised in a playful "really?" look. Background: soft-focus kitchen shelves with plain jars, warm daylight from frame right. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes with the salmon sharp enough to read. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks with natural lip sync; on "salmon?" she tilts the plate slightly toward camera; on "Nope" a small smile and the plate lowers. Natural blinking, camera stationary.
+NEGATIVE PROMPT
+extra fingers, raw fish, warped plate, text, logo
+
+SHOT 6: s06-still-salmon
+BEAT: Action 2: the tempting wrong answer, close up
+TECHNIQUE: still-motion
+DURATION: 1.7
+START IMAGE: scene vitamin-d-guessing-game-s06-still-salmon
+FRAMING: overhead close-up
+MOVE: slow push 1.00 to 1.06
+IMAGE PROMPT
+Existing approved salmon still (reused).
+ON-SCREEN TEXT
+MOST VITAMIN D
+FROM SALMON?
+
+SHOT 7: s07-still-breakfast
+BEAT: Variable reward 2: fortified foods, made appetising and varied
+TECHNIQUE: still-motion
+DURATION: 2.5
+CLAIMS: C2
+FRAMING: three-quarter top-down table shot
+ANGLE: 45 degrees above the table
+MOVE: pan right to left across the table, 0.62,0.5 to 0.40,0.5
+RECIPE: z-image-turbo-portrait
+SEED: 7107
+MUST NOT APPEAR: readable text; brand packaging; people
+IMAGE PROMPT
+A generous, colourful weekend breakfast spread on a warm oak table: milk being poured from a plain glass jug into a bowl of golden cereal flakes with blueberries and sliced banana (a frozen white arc of milk mid-pour), a tall glass of milk, a carton-shaped plain white milk box with no print, a glass of orange juice, a small bowl of yogurt with granola. Bright morning window light from upper left, warm cream and gold palette with fresh blue and orange accents, gentle steam from a coffee cup at the edge. 45-degree overhead, 35mm feel, moderate depth of field, focal point on the milk pour, upper third calm for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+Slow pan across the spread ending on the milk pour.
+NEGATIVE PROMPT
+flat white composition, packaging print, text, logo, hands
+ON-SCREEN TEXT
+FORTIFIED FOODS
+MILK • CEREAL
+
+SHOT 8: s08-tk-table
+BEAT: Action 3: the round with two visible choices
+TECHNIQUE: talking
+DURATION: 10.9
+LINES: L05, L06
+CLAIMS: C3
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: close-up
+ANGLE: eye level, frontal; seated at the breakfast table
+MOVE: locked off; the edit adds a 1.00-1.08 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7108
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse
+MUST NOT APPEAR: crossed arms; jewellery; readable labels; a mug
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, seated at a wooden breakfast table, close-up from mid-chest, holding a plain unlabelled amber supplement bottle at shoulder height in her right hand, left hand open palm-up beside it as if offering a choice, curious expression, looking into the camera. Soft daylight from frame left, warm background out of focus. 85mm feel, shallow depth of field, focal point on her eyes, the bottle sharp. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks with natural lip sync; on "empty stomach" the bottle hand lifts slightly, on "with a meal" the open hand lifts. Natural blinking, camera stationary.
+NEGATIVE PROMPT
+extra fingers, label text on the bottle, pills spilling, text, logo
+
+SHOT 9: s09-still-bottle-breakfast
+BEAT: Action 3: the supplement on the table
+TECHNIQUE: still-motion
+DURATION: 1.2
+START IMAGE: scene vitamin-d-guessing-game-s09-still-bottle-breakfast
+FRAMING: close-up product on table
+MOVE: slow pull 1.08 to 1.00
+IMAGE PROMPT
+Existing bottle-and-breakfast still (reused).
+
+SHOT 10: s10-still-ab
+BEAT: Action 3: A vs B shown as one real table, not an empty graphic
+TECHNIQUE: still-motion
+DURATION: 1.2
+CLAIMS: C3
+FRAMING: wide top-down table split
+ANGLE: straight overhead
+MOVE: pan left to right, 0.30,0.5 to 0.70,0.5
+RECIPE: z-image-turbo-portrait
+SEED: 7110
+MUST NOT APPEAR: readable text; people; label print
+IMAGE PROMPT
+Straight overhead view of one long oak breakfast table split visually in two halves by a thin shadow line. Left half: an empty white plate, a glass of water and a plain unlabelled amber supplement bottle, cool soft light. Right half: the same plain amber bottle beside a plate of scrambled eggs and avocado toast with olive oil drizzle, warm golden light. Both bottles identical and aligned. 35mm feel, everything sharp, balanced symmetry, clear space at the top of each half for an "A" and "B" label added later. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+Pan from the empty plate (A) to the meal (B) on "or with a meal?".
+NEGATIVE PROMPT
+text, letters, labels, hands, clutter
+ON-SCREEN TEXT
+A: EMPTY STOMACH
+B: WITH A MEAL
+
+SHOT 11: s11-still-eggs-avocado
+BEAT: Variable reward 3: fat helps absorption
+TECHNIQUE: still-motion
+DURATION: 2.8
+CLAIMS: C3
+START IMAGE: scene vitamin-d-guessing-game-s11-br-eggs-avocado
+FRAMING: close-up food
+MOVE: slow push 1.00 to 1.07
+IMAGE PROMPT
+Existing eggs and avocado still (reused).
+ON-SCREEN TEXT
+SOME FAT HELPS
+ABSORPTION
+
+SHOT 12: s12-tk-loop
+BEAT: Loop and turn: back at the window (callback to the hook), then the stakes
+TECHNIQUE: talking
+DURATION: 9.3
+LINES: L07, L08
+CLAIMS: C1, C4
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: medium close-up
+ANGLE: eye level, profile-to-camera turn; window on frame right
+MOVE: locked off; the edit adds a 1.00-1.05 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7112
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse
+MUST NOT APPEAR: crossed arms; jewellery; readable text; a mug
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, standing close to the same sunny window as the opening but now on frame right, one knuckle lightly touching the glass at shoulder height, dry warm smile, looking back into the camera. Sunlight rims her hair, room in soft shade. Medium close-up, eye level, 50mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks with natural lip sync; one light tap on the glass on "sunny window?", then her hand lowers out of frame. Natural blinking, camera stationary.
+NEGATIVE PROMPT
+extra fingers, hand covering the face, glare blowout, text, logo
+
+SHOT 13: s13-still-window
+BEAT: The window, seen as a view, not a vitamin source
+TECHNIQUE: still-motion
+DURATION: 4
+START IMAGE: scene vitamin-d-guessing-game-s02-br-window
+FRAMING: wide interior
+MOVE: slow pan left to right
+IMAGE PROMPT
+Existing window still (reused).
+
+SHOT 14: s14-gfx-stat
+BEAT: Stakes: one in four, made concrete with people, not dots
+TECHNIQUE: graphic
+DURATION: 2.9
+CLAIMS: C4
+FRAMING: full frame graphic
+MOVE: built-in animation
+MUST NOT APPEAR: alarm colours; a big empty circle; unsourced numbers
+IMAGE PROMPT
+Designed animated card, not an AI image. Cream background, four simple adult figures in a row (brand-kit person icon, deep green), a large counter "1 in 4" above them, small source chip at the bottom "NIH ODS; NHANES 2011-2014".
+MOTION PROMPT
+0.0-1.0 s: the four figures pop in left to right with a soft bounce. 1.0-1.8 s: the counter ticks 1 -> 4 and lands on "1 in 4"; the fourth figure fills gold. 1.8-2.9 s: the line "LOW OR INADEQUATE LEVELS" slides up; the source chip fades in.
+ON-SCREEN TEXT
+ALMOST 1 IN 4
+LOW OR INADEQUATE LEVELS
+
+SHOT 15: s15-still-bloodtest
+BEAT: Investment (useful): a blood test answers the personal question
+TECHNIQUE: still-motion
+DURATION: 2
+CLAIMS: C5
+START IMAGE: scene vitamin-d-guessing-game-s15-still-bloodtest
+FRAMING: close-up
+MOVE: slow push 1.00 to 1.06
+IMAGE PROMPT
+Existing blood-test still (reused).
+ON-SCREEN TEXT
+A BLOOD TEST
+CAN CHECK
+
+SHOT 16: s16-tk-test
+BEAT: Investment (useful): she says it plainly and kindly
+TECHNIQUE: talking
+DURATION: 5.5
+LINES: L09
+CLAIMS: C5
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: medium shot
+ANGLE: eye level, slightly left; seated on a sofa arm in soft shade
+MOVE: locked off; the edit adds a 1.00-1.04 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7116
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse
+MUST NOT APPEAR: crossed arms; jewellery; readable text; medical equipment
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, sitting on the arm of a light sofa in a calm living room, holding a folded plain paper slip with no readable print in both hands at waist height, caring sincere expression, looking into the camera. Soft even daylight, cool neutral palette with green accents. Medium shot, eye level, 50mm feel, moderate depth of field, focal point on her eyes. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks with natural lip sync, a small nod on "ask your clinician". Hands stay still on the paper. Natural blinking, camera stationary.
+NEGATIVE PROMPT
+extra fingers, readable paper, syringe, text, logo
+
+SHOT 17: s17-still-clinic
+BEAT: Ask your clinician
+TECHNIQUE: still-motion
+DURATION: 2.1
+CLAIMS: C5
+START IMAGE: scene vitamin-d-guessing-game-s16-still-clinic
+FRAMING: medium interior
+MOVE: slow pull 1.06 to 1.00
+IMAGE PROMPT
+Existing clinic still (reused).
+ON-SCREEN TEXT
+TOO MUCH CAN HARM
+ASK YOUR CLINICIAN
+
+SHOT 18: s18-screen-zynava
+BEAT: CTA: a real page, not a placeholder
+TECHNIQUE: graphic
+DURATION: 2.9
+FRAMING: phone screen capture, full frame
+MOVE: slow scroll baked into the capture
+MUST NOT APPEAR: a mock page; invented prices; a store checkout
+IMAGE PROMPT
+Screen capture, not generated: zynava.com vitamin D price-comparison page in a 1080x1920 phone viewport (real page, captured locally), with the brand logo visible at the top and several store prices in view. Save as gfx/s18-screen-zynava.mp4 (or .png) in the project.
+MOTION PROMPT
+A smooth 2.9 s scroll from the page header to the first rows of store prices; a soft gold highlight sweeps across the lowest price row.
+ON-SCREEN TEXT
+FIND THE BEST PRICE
+ZYNAVA.COM
+
+SHOT 19: s19-gfx-endcard
+BEAT: Investment and brand: the score prompt plus logo, with the disclaimer
+TECHNIQUE: graphic
+DURATION: 3
+FRAMING: full frame graphic
+MOVE: built-in animation
+MUST NOT APPEAR: a static logo slide; tiny unreadable disclaimer
+IMAGE PROMPT
+Designed animated end card, not an AI image. Cream background. Top: "YOUR SCORE?" with four chips "0/3 1/3 2/3 3/3". Middle: the Zynava logo from the brand kit. Below: "zynava.com" and "We never sell supplements." Bottom: disclaimer "Educational only • not medical advice" at readable size.
+MOTION PROMPT
+0.0-0.8 s: the four score chips pop in one by one. 0.8-1.6 s: the logo draws on and settles. 1.6-3.0 s: "zynava.com" and the line fade up; the disclaimer is on screen for the final 1.4 s.
+ON-SCREEN TEXT
+YOUR SCORE? 0/3 • 1/3 • 2/3 • 3/3
+ZYNAVA.COM
+We never sell supplements.
+
+SHOT 20: s20-tk-score
+BEAT: Investment: she asks for the score and hands off to the brand
+TECHNIQUE: talking
+DURATION: 8
+LINES: L10
+CHARACTER: zynava-p4-presenter
+VOICE: zynava-p4-vitd-voice
+MASTERS: p4-master; gemini-voice
+FRAMING: close-up
+ANGLE: eye level, frontal, slightly low
+MOVE: locked off; the edit adds a 1.00-1.06 push
+RECIPE: qwen-image-edit-2511-reference
+REFERENCE: refs/p4-master-portrait.png
+SEED: 7120
+MUST KEEP: p4 face exactly as the master; deep-green linen blouse
+MUST NOT APPEAR: crossed arms; jewellery; readable text; a phone screen with content
+IMAGE PROMPT
+The same woman as the reference image, identical face, hair and deep-green linen blouse, close-up against a warm softly lit wall, holding up three fingers at chest height (not near her face), playful encouraging smile, looking straight into the camera. Warm key light from front left, soft gold rim light. 85mm feel, shallow depth of field, focal point on her eyes, upper third clear for text. Premium photorealistic vertical 9:16 composition, natural anatomy, realistic skin texture, controlled depth of field, uncluttered hierarchy, intentional negative space for later text. No readable text, labels, logos or watermarks in the image.
+MOTION PROMPT
+She speaks with natural lip sync; on "How many did you get?" the three fingers lift a little, then the hand lowers out of frame. Natural blinking, camera stationary.
+NEGATIVE PROMPT
+extra fingers, wrong finger count, hand covering the mouth, text, logo
+
+EDIT
+1. s02-still-sunbeam 0-1.6 zoom 1.00-1.08 text: VITAMIN D / GUESSING GAME
+2. s01-tk-window 1.6-3.2 text: SUNNY WINDOW. / ALL MORNING.
+3. s13-still-window 0-1.6 zoom 1.00-1.05 text: MAKING ANY?
+4. s03-gfx-scoreboard 0-1 text: ROUND 1 / YES or NO?
+5. s01-tk-window 5.8-7.2 text: NOPE.
+6. s04-gfx-uvb 0-2.9
+7. s05-tk-kitchen 0-1.6 text: ROUND 2
+8. s06-still-salmon 0-1.7 zoom 1.00-1.06 text: MOST VITAMIN D / FROM SALMON?
+9. s05-tk-kitchen 3.3-4.8
+10. s03-gfx-scoreboard 1-2 text: ROUND 2 / YES or NO?
+11. s05-tk-kitchen 5.8-6.8 text: NOPE.
+12. s07-still-breakfast 0-2.5 pan 0.62,0.5-0.40,0.5 text: FORTIFIED FOODS / MILK • CEREAL
+13. s08-tk-table 0-1.6 text: LAST ROUND
+14. s09-still-bottle-breakfast 0-1.2 zoom 1.08-1.00
+15. s10-still-ab 0-1.2 pan 0.30,0.5-0.70,0.5 text: A: EMPTY STOMACH / B: WITH A MEAL
+16. s03-gfx-scoreboard 2-3 text: ROUND 3 / A or B?
+17. s08-tk-table 5.0-6.2 text: B: WITH A MEAL / + SOME FAT
+18. s11-still-eggs-avocado 0-2.8 zoom 1.00-1.07 text: SOME FAT HELPS / ABSORPTION
+19. s08-tk-table 9.0-10.9 text: SCORE? _ / 3
+20. s12-tk-loop 0-1.6
+21. s13-still-window 1.6-3.9 pan 0.40,0.5-0.60,0.5 text: LOVELY VIEW. / NOT VITAMIN D.
+22. s12-tk-loop 3.9-5.3
+23. s14-gfx-stat 0-2.9
+24. s12-tk-loop 8.2-9.3
+25. s16-tk-test 0-1.4
+26. s15-still-bloodtest 0-2 zoom 1.00-1.06 text: A BLOOD TEST / CAN CHECK
+27. s17-still-clinic 0-2.1 zoom 1.06-1.00 text: TOO MUCH CAN HARM / ASK YOUR CLINICIAN
+28. s20-tk-score 0-2.1 text: COMMENT YOUR SCORE
+29. s18-screen-zynava 0-2.9
+30. s19-gfx-endcard 0-3
+
+END STUDIO BLOCKS

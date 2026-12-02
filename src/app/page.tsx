@@ -1,20 +1,30 @@
 import Link from "next/link";
 import { inspectHealth } from "@/lib/health/inspect";
 import { formatBytes } from "@/lib/format";
+import { listProjects } from "@/lib/projects/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const health = await inspectHealth();
+  const [health, projects] = await Promise.all([inspectHealth(), listProjects().catch(() => [])]);
   return (
     <div className="space-y-8">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">Dashboard</h2>
         <p className="mt-1 text-sm text-zinc-400">
-          Private local production interface. ComfyUI is the generation engine. This checkpoint covers
-          health, the asset library, Actor Studio, Voice Studio, and the first UGC talking-clip pipeline.
+          Private local production studio. Every production is a project: story and storyboard first, then images, then clips, then the edit.
+          ComfyUI on this PC is the generation engine.
         </p>
       </header>
+      <section className="space-y-2 rounded-xl border border-brass-500/50 bg-ink-900 p-5">
+        <div className="flex items-baseline justify-between">
+          <h3 className="text-lg font-semibold text-zinc-50"><Link href="/projects" className="text-brass-400">Projects</Link></h3>
+          <Link href="/projects" className="text-sm text-brass-400">New project from a Director paste →</Link>
+        </div>
+        {projects.length ? (
+          <ul className="space-y-1 text-sm">{projects.slice(0, 6).map((p) => <li key={p.id}><Link className="text-brass-400" href={`/projects/${p.id}`}>{p.displayName}</Link> <span className="text-zinc-500">{p.shots.length} shots · updated {new Date(p.updatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</span></li>)}</ul>
+        ) : <p className="text-sm text-zinc-500">No projects yet.</p>}
+      </section>
       <section className="grid gap-4 md:grid-cols-3">
         <Card title="ComfyUI" href="/health">
           {health.comfy.reachable ? (
@@ -36,27 +46,10 @@ export default async function DashboardPage() {
         </Card>
       </section>
       <section>
-        <h3 className="text-sm uppercase tracking-wide text-zinc-500">Ready in this checkpoint</h3>
-        <ul className="mt-3 space-y-2 text-sm">
-          <li>
-            <Link href="/actors/new" className="text-brass-400">
-              Create a synthetic actor
-            </Link>{" "}
-            and generate a Z-Image Turbo portrait for review.
-          </li>
-                    <li>
-            <Link href="/ugc" className="text-brass-400">
-              UGC Studio
-            </Link>{" "}
-            turns a portrait and a local voice take into a short 9:16 talking clip for review.
-          </li>
-<li>
-            <Link href="/health" className="text-brass-400">
-              System Health
-            </Link>{" "}
-            reports live engine stats, model licence status, and recipe validation.
-          </li>
-        </ul>
+        <h3 className="text-sm uppercase tracking-wide text-zinc-500">Libraries used by projects</h3>
+        <p className="mt-2 text-sm text-zinc-400">
+          <Link href="/actors" className="text-brass-400">Actors</Link> · <Link href="/voices" className="text-brass-400">Voices</Link> · <Link href="/scenes" className="text-brass-400">Images</Link> · <Link href="/ugc" className="text-brass-400">Talking clips</Link> · <Link href="/assets" className="text-brass-400">Asset library</Link> · <Link href="/health" className="text-brass-400">System health</Link>
+        </p>
       </section>
     </div>
   );

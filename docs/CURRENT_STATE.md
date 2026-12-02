@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-02, 12:50 PM America/New_York (image-first: Vitamin D storyboard registered with all images; no video generation or assembly until the owner says so).
+Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMonth is a read-only reference, the Studio is the one app — [decision](10-recalibration/MARKETMONTH_DECISION.md)).
 
 ## Current checkpoint and next action
 
@@ -30,6 +30,17 @@ Updated: 2026-12-02, 12:50 PM America/New_York (image-first: Vitamin D storyboar
 - **Image-first (owner, t60u): no video generation or assembly for now.** Project `vitamin-d-guessing-game` (`/projects/vitamin-d-guessing-game`): 18 shots, 29 cuts, 51.5 s; every shot has a thumbnail (5 talking shots use the 3 existing presenter stills, 6 brand-kit graphics with a zynava.com placeholder, 7 new Z-Image stills at 1088×1920). Talking shots carry recipe `qwen-image-edit-2511-reference` (p4 master as the only identity input; dry-run checked, not run yet). Stationary B-roll is now still + FFmpeg camera move (push, pull, pan via cut `focusTo`); LTX is for presenter performance only.
 - Per-shot page `/projects/<id>/shots/<shotId>`: edit prompt/camera/duration/motion (PATCH), regenerate only that image, compare versions side by side, "Use this one" (an older scene version is re-registered as the next version; approval resets; nothing is overwritten).
 - Box-only scripts and brand assets were preserved to `D:\AI-Movie-Studio\_tools\` and `_library\brands\zynava\` (index: `_tools\PRESERVED_FROM_BOX.md`).
+
+## Director import (D-028, 2026-12-02)
+
+- **Projects is the home.** Projects comes first in the nav and on the home page. /productions and /lab are marked legacy; /scenes and /ugc stay as libraries. Nothing was deleted.
+- **Story tab paste.** Paste the `BEGIN/END STUDIO BLOCKS` output of [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md), Preview it, then Apply.
+  - The paste fills brief, hook options, claims with ids and sources, script lines and shots with the full spec, plus the edit cuts.
+  - The parser (`src/lib/director/`) is ported from MarketMonth's labelled-scene parser and makes no LLM call.
+  - Preview flags errors (nothing is written) and craft warnings: fewer than 3 hooks, unverified claims, a presenter cut over 3 s, lip in-point drift, adjacent same setups, cut length.
+- **Generated vs edited.** Each shot keeps the Director's values (`shot.director`). Edited fields are badged, each has "reset to Director", and a re-import refreshes only untouched fields.
+- **Stale media.** Keyframes and takes store the hash of the prompt and inputs they came from (`sourceHash`). When those change, the Storyboard and shot pages mark the media stale.
+- **Not built (needs the owner's OK):** an LLM "Generate storyboard" button and animated graphic clips.
 
 ## Still deferred
 

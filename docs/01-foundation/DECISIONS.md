@@ -116,6 +116,10 @@ D-022 update (2026-12-02, t51u): the owner accepts Google Gemini / Google Cloud 
 
 Status: DONE (code, unit + HTTP tests; checkpoint t53u). Normal review still refuses experimental outputs. Promotion requires verified source metadata, cleared model licences from the registry (unknown = blocked), inputs approved now with the exact hashes used, technical validation, explicit owner approval under the ordinary review rules, and records provenance. Missing information keeps the asset experimental. See [../06-production/PROMOTION_POLICY.md](../06-production/PROMOTION_POLICY.md).
 
+## D-028 — Studio is the one app; Director paste import (2026-12-02)
+
+Status: DONE (code + tests; no LLM, no GPU). Owner direction t64u: MarketMonth stays a read-only reference; the Studio is built forward ([decision](../10-recalibration/MARKETMONTH_DECISION.md)). Story comes in as a Director paste parsed locally into `project.json` ([prompt](../06-production/DIRECTOR_PROMPT.md)). Each shot keeps a Director baseline (edited fields kept on re-import, per-field reset); media carry a source hash and show stale when their prompt changes. An LLM "Generate storyboard" button is deferred until the owner approves it.
+
 ## D-027 — One project record per production; editing in the app (2026-12-02)
 
 Status: DONE (code + unit tests, dry runs; no GPU run yet); owner authorization t58u. Each production has one `project.json` (script, shots, cuts, audio, renders) under `_library\projects\<id>\`. Shots point at existing scene, UGC and voice records, so their approvals still apply; new takes are approved per shot. Fewer, longer clips; pacing comes from cuts (`maxCutS`, push-in zoom ≤ `maxZoom`). Stills and B-roll run as recipes; assembly is one FFmpeg encode from the EDL. Renders are versioned and never overwritten.

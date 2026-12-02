@@ -11,6 +11,7 @@ import { sha256 } from "@/lib/media/hash";
 import { loadRecipe } from "@/lib/recipes/load";
 import { replaceSceneImage } from "@/lib/scenes/register";
 import { readScene, sceneFile } from "@/lib/scenes/store";
+import { resetFields } from "./baseline";
 import { resolveRef } from "./refs";
 import { TECHNIQUES, type AssetRef, type Project, type Shot, type Take } from "./schema";
 import { findShot, replaceShot } from "./shots";
@@ -29,6 +30,10 @@ export const ShotPatchSchema = z
     notes: z.string().max(8000),
     motionRecipeId: z.string().nullable(),
     recipe: z.object({ id: z.string().min(1), inputs: z.record(z.unknown()).default({}) }).nullable(),
+    lineIds: z.array(z.string()),
+    claimIds: z.array(z.string()),
+    /** Put the Director's value back for these fields (applied after the other fields). */
+    reset: z.array(z.string()).min(1),
   })
   .partial()
   .strict();
@@ -40,8 +45,16 @@ export async function patchShot(projectId: string, shotId: string, raw: unknown,
   const shot = findShot(p, shotId);
   if (patch.recipe) loadRecipe(patch.recipe.id);
   if (patch.motionRecipeId) loadRecipe(patch.motionRecipeId);
-  const next: Shot = { ...shot, ...patch, camera: patch.camera ?? shot.camera };
-  return writeProject(replaceShot(p, next, at, `shot_edited ${shotId} ${Object.keys(patch).join(",")}`));
+  const { reset, ...fields } = patch;
+  let next: Shot = { ...shot, ...fields, camera: fields.camera ?? shot.camera };
+  if (reset) {
+    try {
+      next = resetFields(next, reset);
+    } catch (e) {
+      throw new StudioError("validation", e instanceof Error ? e.message : String(e));
+    }
+  }
+  return writeProject(replaceShot(p, next, at, reset ? `shot_reset ${shotId} ${reset.join(",")}` : `shot_edited ${shotId} ${Object.keys(patch).join(",")}`));
 }
 
 /** Is this candidate what the shot uses now? (scene: same bytes as the current version; file: same file). */
