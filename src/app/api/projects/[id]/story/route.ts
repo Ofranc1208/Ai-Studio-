@@ -43,7 +43,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
     const latest = await readProject(id);
     await writeProject(applyCast(latest).project);
-    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary: r.summary });
+    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary: r.summary, provider: draft.provider, model: draft.model, scoreModel: draft.scoreModel, usage: draft.usageByJob, estimatedUsd: draft.estimatedUsd });
   } catch (error) {
     return errorResponse(error);
   }
