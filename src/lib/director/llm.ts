@@ -128,7 +128,7 @@ export async function writerSystemPrompt(): Promise<string> {
   return `${await directorPrompt()}\n\n---\n\n${await writerPack()}`;
 }
 
-type Chat = (system: string, user: string) => Promise<string>;
+export type Chat = (system: string, user: string) => Promise<string>;
 
 function extractOpenAiText(j: { output_text?: string; output?: { type?: string; content?: { type?: string; text?: string }[] }[] }): string {
   if (j.output_text?.trim()) return j.output_text;
@@ -162,7 +162,7 @@ function usageFromGemini(j: { usageMetadata?: { promptTokenCount?: number; candi
   };
 }
 
-function chatFor(llm: DirectorLlm, job: DirectorJob, onUsage?: (u: TokenUsage) => void): Chat {
+export function chatFor(llm: DirectorLlm, job: DirectorJob, onUsage?: (u: TokenUsage) => void): Chat {
   return async (system, user) => {
     const ctl = AbortSignal.timeout(300_000);
     if (llm.provider === "openai") {

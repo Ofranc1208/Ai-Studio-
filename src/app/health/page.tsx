@@ -50,8 +50,9 @@ export default async function HealthPage() {
           }
         />
       </section>
-      <section>
-        <h3 className="text-sm uppercase tracking-wide text-zinc-500">Where things live</h3>
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-medium text-zinc-300 hover:text-brass-300">Where things live <span className="text-xs font-normal text-zinc-500">(folders and drives)</span></summary>
+      <section className="mt-3">
         <p className="mt-1 text-xs text-zinc-500">
           Code and runtime stay on C:. Permanent assets stay on D:\AI-Movie-Studio. One configurable root per drive.
         </p>
@@ -80,8 +81,10 @@ export default async function HealthPage() {
           </table>
         </div>
       </section>
-      <section>
-        <h3 className="text-sm uppercase tracking-wide text-zinc-500">Model registry</h3>
+      </details>
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-medium text-zinc-300 hover:text-brass-300">Model registry <span className="text-xs font-normal text-zinc-500">(licences and files)</span></summary>
+      <section className="mt-3">
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-zinc-500">
@@ -121,6 +124,7 @@ export default async function HealthPage() {
           </table>
         </div>
       </section>
+      </details>
     </div>
   );
 }

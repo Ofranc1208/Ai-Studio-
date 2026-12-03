@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LegacyNote } from "@/components/legacy-note";
 import { listUgcClips } from "@/lib/ugc/store";
 import { listActors } from "@/lib/actors/store";
 import { listVoices } from "@/lib/voices/store";
@@ -14,11 +13,13 @@ export default async function UgcIndexPage() {
     <div className="space-y-8 max-w-4xl">
       <header>
         <h2 className="text-2xl font-semibold text-zinc-50">Talking clips</h2>
-        <LegacyNote kind="library" />
         <p className="mt-1 text-sm text-zinc-400">
           Lip-synced talking clips: an actor&apos;s picture plus a voice take becomes a short 9:16 video. Projects make these for you in the Production step; use this page for a one-off clip or to review them. New clips wait for your approval.
         </p>
       </header>
+      <details className="panel p-5">
+        <summary className="cursor-pointer text-sm font-medium text-zinc-200 hover:text-brass-300">Make a one-off talking clip</summary>
+        <div className="mt-4">
       <UgcActions
         actors={actors.map((a) => ({
           id: a.id,
@@ -33,6 +34,8 @@ export default async function UgcIndexPage() {
           samples: v.samples.map((s) => ({ file: s.file, text: s.text })),
         }))}
       />
+        </div>
+      </details>
       <section className="space-y-3">
         <h3 className="text-sm uppercase tracking-wide text-zinc-500">Clips</h3>
         {clips.length === 0 ? <p className="text-sm text-zinc-500">No talking clips yet.</p> : null}

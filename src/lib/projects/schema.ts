@@ -118,6 +118,8 @@ export const ProjectSchema = z.object({
   id: ID,
   displayName: z.string().min(1).max(120),
   brandId: z.string().nullable().default(null),
+  /** Hidden from the home screen when true; shown when false; null/absent = hidden only if it looks like a test project. Never deletes anything. */
+  archived: z.boolean().optional(),
   objective: z.string().default(""),
   format: z.object({
     durationS: z.number().positive(),
@@ -178,5 +180,5 @@ export const ProjectSchema = z.object({
 export type Project = z.infer<typeof ProjectSchema>;
 
 /** Body for create/import: everything except bookkeeping. */
-export const ProjectInputSchema = ProjectSchema.omit({ schema: true, renders: true, history: true, createdAt: true, updatedAt: true });
+export const ProjectInputSchema = ProjectSchema.omit({ archived: true, schema: true, renders: true, history: true, createdAt: true, updatedAt: true });
 export type ProjectInput = z.input<typeof ProjectInputSchema>;

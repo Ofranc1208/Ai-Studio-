@@ -58,7 +58,6 @@ export function CastPicker({ projectId, actors, initial, voices = [], initialVoi
         </div>
         <p className="text-sm text-zinc-300">{cast.length ? <>Cast: <b className="text-zinc-50">{cast.map((id) => byId.get(id)?.name ?? id).join(", ")}</b> <span className="text-xs text-zinc-500">(first is the lead)</span></> : "Nobody picked yet."}</p>
         <button type="button" onClick={save} disabled={busy || !dirty || cast.length === 0} className="btn-primary">{busy ? "Saving…" : dirty ? "Save cast" : "Saved ✓"}</button>
-        {!dirty && cast.length ? <Link href={`/projects/${projectId}/story`} className="btn-secondary">Next: Story →</Link> : null}
         <Link href="/actors/new" className="btn-ghost ml-auto text-xs">+ Create a new actor</Link>
         {msg ? <p className={`w-full text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p> : null}
       </div>

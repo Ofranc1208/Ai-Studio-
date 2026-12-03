@@ -1,4 +1,3 @@
-import { LegacyNote } from "@/components/legacy-note";
 import { LocationLibrary } from "@/components/location-library";
 import { ScenePicker } from "@/components/scene-picker";
 import { locationBrief } from "@/lib/locations/brief";
@@ -19,7 +18,6 @@ export default async function ScenesPage() {
     <div className="space-y-8">
       <header className="max-w-2xl">
         <h2 className="text-2xl font-semibold text-zinc-50">Scenes</h2>
-        <LegacyNote kind="library" />
         <p className="mt-1 text-sm text-zinc-400">Places to set a video in. Move your pointer over a card to flip through its angles. Click one to see every angle, what it is good for, how it is lit, and to add props, time of day, weather or mood that go into the prompt. New pictures are pending review until you approve them.</p>
       </header>
       {locations.length === 0 ? <p className="text-sm text-zinc-500">No locations yet.</p> : (

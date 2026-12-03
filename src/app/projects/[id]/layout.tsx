@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ProjectNextBar, ProjectStepper } from "@/components/project-stepper";
+import { RememberProject } from "@/components/home/remember-project";
+import { ProjectTitle } from "@/components/project-title";
 import { Chip } from "@/components/ui";
+import { brandName } from "@/lib/brands/brands";
+import { listBrands } from "@/lib/brands/store";
 import { loadProgress, loadProject } from "./data";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +14,14 @@ export default async function ProjectLayout({ children, params }: { children: Re
   const { id } = await params;
   const p = await loadProject(id);
   const g = await loadProgress(id);
+  const brands = await listBrands([p.brandId]);
   return (
     <div className="space-y-6">
+      <RememberProject id={p.id} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="eyebrow"><Link href="/" className="text-zinc-500 hover:text-brass-400">Projects</Link> / {p.brandId ?? "no brand"}</p>
-          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-zinc-50">{p.displayName}</h1>
+          <p className="eyebrow"><Link href="/" className="text-zinc-500 hover:text-brass-400">Projects</Link> / {brandName(brands, p.brandId)}</p>
+          <ProjectTitle id={p.id} name={p.displayName} />
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Chip>{p.format.width}×{p.format.height}</Chip>
             <Chip>{p.format.fps} fps</Chip>

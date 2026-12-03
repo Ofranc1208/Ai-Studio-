@@ -77,7 +77,6 @@ export function StoryEditor({ projectId, initial, hasShots, children }: { projec
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={save} disabled={busy !== null || !dirty} className="btn-secondary">{busy === "save" ? "Saving…" : dirty ? "Save script" : "Saved ✓"}</button>
-          <Link href={`/projects/${projectId}/storyboard`} className={`btn-primary hover:text-ink-950 ${dirty ? "pointer-events-none opacity-40" : ""}`}>Next: Storyboard →</Link>
           {dirty ? <span className="text-xs text-amber-300">Save before moving on.</span> : null}
           {msg ? <span className={`text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</span> : null}
         </div>
