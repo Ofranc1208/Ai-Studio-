@@ -30,6 +30,12 @@ import type { Shot } from "./schema";
 
 export const AUTO_REVIEWER = "Studio auto-check";
 
+/** How brand names should be said (TTS only; the take keeps the real spelling). */
+export const PRONOUNCE: Record<string, string> = { Zynava: "Zy-NAH-va" };
+export const sayable = (text: string) => Object.entries(PRONOUNCE).reduce((t, [w, say]) => t.replace(new RegExp(`\\b${w}\\b`, "gi"), say), text);
+/** Delivery direction for the paid voice: warmer and unhurried, every word clear. */
+export const DELIVERY = "warm, friendly and unhurried; relaxed natural pace with small pauses between sentences; every word clearly pronounced";
+
 export type VoiceRoute = { voice: VoiceProfile; via: "gemini" | "local" };
 export type VoiceTakeResult = { shotId: string; voiceId: string | null; via: VoiceRoute["via"] | null; file: string | null; approved: boolean; attempts: number; checks: TakeCheck[]; error?: string };
 
@@ -42,9 +48,9 @@ export type VoiceDeps = {
 };
 
 const DEFAULT_DEPS: VoiceDeps = {
-  speakLocal: (voice, text, seed) => generateSpeech(voice, { text, seed }),
+  speakLocal: (voice, text, seed) => generateSpeech(voice, { text: sayable(text), seed }),
   speakGemini: async (voice, text) =>
-    importTake(voice, { bytes: await geminiSpeak(text, voice.characteristics.speaker, voice.characteristics.instruct), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
+    importTake(voice, { bytes: await geminiSpeak(sayable(text), voice.characteristics.speaker, `${voice.characteristics.instruct ?? ""}${voice.characteristics.instruct ? "; " : ""}${DELIVERY}`), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
   geminiOn: geminiTtsEnabled,
   transcribe: (file, hint) => (asrAvailable() ? transcribe(file, hint) : Promise.reject(new Error("not installed"))),
 };

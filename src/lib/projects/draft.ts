@@ -13,6 +13,8 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
+import { makeCaptions } from "./captions";
+import { polishScript } from "./polish";
 import { fitCutsToClips, fitStillLengths, varyTalkingFraming, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
@@ -36,13 +38,14 @@ export type DraftDeps = {
   suggestCast: typeof suggestCast;
   suggestLocations: typeof suggestLocations;
   writeStory: typeof writeStory;
+  polishScript: (id: string) => Promise<{ changed: number } | null>;
   startStoryboard: typeof startStoryboard;
   startClips: typeof startClips;
   makeVoiceTakes: typeof makeVoiceTakes;
   makeTextCards: typeof makeTextCards;
   renderPreview: (id: string) => Promise<unknown>;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); return renderProject(id, { preview: true }); } };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); } };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -132,9 +135,10 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
         } else if (id === "story") {
           if (p.shots.length && p.script.lines.length) { set(id, "skipped", `Kept your story (${plural(p.script.lines.length, "line")}, ${plural(p.shots.length, "shot")}).`); continue; }
           const r = await deps.writeStory(projectId);
+          const pol = await deps.polishScript(projectId).catch(() => null);
           const after = await readProject(projectId);
           const score = r.draft.rounds.at(-1)?.scores?.total;
-          set(id, "done", `${plural(after.script.lines.length, "line")}, ${plural(after.shots.length, "shot")}${score !== undefined ? `, writer score ${score}/100` : ""}.`);
+          set(id, "done", `${plural(after.script.lines.length, "line")}, ${plural(after.shots.length, "shot")}${score !== undefined ? `, writer score ${score}/100` : ""}${pol?.changed ? `; ${plural(pol.changed, "line")} polished for natural speech` : ""}.`);
         } else if (id === "pacing") {
           const a = splitScript(p);
           const b = splitTalkingShots(a.project);

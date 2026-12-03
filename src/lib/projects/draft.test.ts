@@ -18,6 +18,7 @@ function deps(over: Partial<DraftDeps> = {}): DraftDeps {
     startStoryboard: async () => { throw new Error("Nothing to generate: every selected shot is approved"); },
     startClips: async () => { throw new Error("not expected"); },
     makeVoiceTakes: async () => [],
+    polishScript: async () => null,
     makeTextCards: async () => ({ made: [], skipped: [] }),
     renderPreview: async () => ({}),
     ...over,

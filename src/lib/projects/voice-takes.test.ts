@@ -72,3 +72,10 @@ describe("Draft voice takes", () => {
     expect(take.approval?.notes).toMatch(/local recognizer/);
   });
 });
+
+describe("pronunciation", () => {
+  it("spells brand names the way they are said, for TTS only", async () => {
+    const { sayable } = await import("./voice-takes");
+    expect(sayable("Find the best price at Zynava.")).toBe("Find the best price at Zy-NAH-va.");
+  });
+});
