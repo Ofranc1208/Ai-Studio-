@@ -136,7 +136,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
           </Panel>
 
           <Panel title="Prompt & camera" subtitle="Edits save to this shot only. “Reset to Director” restores a field from the last Director import.">
-            <ShotEditor key={p.updatedAt} edited={fresh.edited} hasDirector={Boolean(s.director)} endpoint={`${api}/shots/${s.id}`} techniques={TECHNIQUES} recipes={KEYFRAME_RECIPES} initial={{ beat: s.beat, durationS: s.durationS, technique: s.technique, onScreenText: s.onScreenText, camera: { size: s.camera.size, angle: s.camera.angle, move: s.camera.move }, imagePrompt: s.imagePrompt, negativePrompt: s.negativePrompt, motionPrompt: s.motionPrompt, notes: s.notes, recipe: s.recipe }} />
+            <ShotEditor key={p.updatedAt} edited={fresh.edited} hasDirector={Boolean(s.director)} endpoint={`${api}/shots/${s.id}`} techniques={TECHNIQUES} recipes={KEYFRAME_RECIPES} initial={{ beat: s.beat, durationS: s.durationS, technique: s.technique, onScreenText: s.onScreenText, camera: { size: s.camera.size, angle: s.camera.angle, move: s.camera.move }, imagePrompt: s.imagePrompt, negativePrompt: s.negativePrompt, motionPrompt: s.motionPrompt, movement: s.movement, notes: s.notes, recipe: s.recipe }} />
             <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-ink-700 pt-4">
               {s.recipe ? (
                 <>

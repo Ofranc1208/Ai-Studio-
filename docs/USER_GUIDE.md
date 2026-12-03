@@ -17,3 +17,11 @@ Open **Actors**. It works like HeyGen's avatar picker: tabs at the top, a search
 - Only you approve things; the Studio never approves for you. Changing a picture resets its approval and marks clips made from the old one as "out of date".
 - If a card says it needs an image, press **Regenerate** on it.
 - If something looks wrong, stop and send a screenshot to Cursor or Grok Bot; point them at [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md).
+
+### Cast voice, movement and checks
+
+- When you pick an actor in **Cast**, their own voice is attached straight away. To use another voice in this project, pick it under **Voice in this project** in the panel on the right, then **Save cast**.
+- Talking shots have a **Presenter movement** setting in the shot editor: **calm** (almost still), **natural** (default) or **expressive** (small nods and livelier expressions).
+- After each talking take the studio checks that the mouth actually moves. If it barely moves, it makes one more take with a different seed automatically; both takes are kept and the note on each says what the check found. You still review and approve.
+- On an actor page you can add an optional short **reference video** of the person. It is stored for later; it does not change how clips are made yet.
+

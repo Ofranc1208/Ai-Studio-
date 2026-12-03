@@ -7,15 +7,25 @@ import { ACTOR_FACETS, ActorDetail, actorPickerItem, type ActorCardData } from "
 import { MediaPicker, type PickerTab } from "@/components/media-picker";
 
 /** Pick the project's cast (HeyGen-style avatar picker). The first actor leads; shots without an actor take the lead's master and voice. */
-export function CastPicker({ projectId, actors, initial }: { projectId: string; actors: ActorCardData[]; initial: string[] }) {
+export type VoiceOption = { id: string; name: string; actorId: string | null };
+
+export function CastPicker({ projectId, actors, initial, voices = [], initialVoices = {} }: { projectId: string; actors: ActorCardData[]; initial: string[]; voices?: VoiceOption[]; initialVoices?: Record<string, string | null> }) {
   const router = useRouter();
   const [cast, setCast] = useState<string[]>(initial);
   const [saved, setSaved] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /** The actor's own voice: the linked profile, else the first voice made for them. */
+  const defaultVoice = (id: string) => actors.find((a) => a.id === id)?.voice?.id ?? voices.find((v) => v.actorId === id)?.id ?? null;
+  const [voiceFor, setVoiceFor] = useState<Record<string, string | null>>(() => Object.fromEntries(initial.map((id) => [id, initialVoices[id] ?? defaultVoice(id)])));
+  const [savedVoices, setSavedVoices] = useState(voiceFor);
   const byId = new Map(actors.map((a) => [a.id, a]));
-  const dirty = cast.join() !== saved.join();
-  const toggle = (id: string) => setCast((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const dirty = cast.join() !== saved.join() || cast.some((id) => (voiceFor[id] ?? null) !== (savedVoices[id] ?? null));
+  // Picking an actor attaches their default voice straight away (change it in the panel).
+  const toggle = (id: string) => {
+    setCast((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+    setVoiceFor((v) => (id in v ? v : { ...v, [id]: defaultVoice(id) }));
+  };
   const lead = (id: string) => setCast((c) => [id, ...c.filter((x) => x !== id)]);
   const tabs: PickerTab[] = [
     { id: "all", label: "All actors", test: () => true },
@@ -26,11 +36,12 @@ export function CastPicker({ projectId, actors, initial }: { projectId: string; 
   async function save() {
     setBusy(true);
     setMsg(null);
-    const r = await fetch(`/api/projects/${projectId}/cast`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cast: cast.map((actorId) => ({ actorId })) }) });
+    const r = await fetch(`/api/projects/${projectId}/cast`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cast: cast.map((actorId) => ({ actorId, voiceId: voiceFor[actorId] ?? null })) }) });
     const j = (await r.json().catch(() => ({}))) as { error?: string; changed?: string[] };
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: j.error ?? "Could not save the cast." }); return; }
     setSaved(cast);
+    setSavedVoices(voiceFor);
     setMsg({ ok: true, text: j.changed?.length ? `Saved. ${j.changed.length} shot${j.changed.length > 1 ? "s" : ""} now use ${cast[0]}.` : "Saved." });
     router.refresh();
   }
@@ -65,6 +76,15 @@ export function CastPicker({ projectId, actors, initial }: { projectId: string; 
             <ActorDetail a={byId.get(i.id)!}>
               <button type="button" onClick={() => toggle(i.id)} className={on ? "btn-secondary px-3 py-1.5 text-xs" : "btn-primary px-3 py-1.5 text-xs"}>{on ? "Remove from project" : "Use in this project"}</button>
               {on && cast[0] !== i.id ? <button type="button" onClick={() => lead(i.id)} className="btn-ghost px-2 py-1.5 text-xs">Make lead</button> : null}
+              {on ? (
+                <label className="w-full space-y-1 text-xs">
+                  <span className="text-zinc-500">Voice in this project</span>
+                  <select className="field h-8" value={voiceFor[i.id] ?? ""} onChange={(e) => setVoiceFor((v) => ({ ...v, [i.id]: e.target.value || null }))}>
+                    <option value="">No voice</option>
+                    {[...voices].sort((x, y) => Number(y.actorId === i.id) - Number(x.actorId === i.id) || x.name.localeCompare(y.name)).map((v) => <option key={v.id} value={v.id}>{v.name}{v.actorId === i.id ? " (their voice)" : ""}</option>)}
+                  </select>
+                </label>
+              ) : null}
             </ActorDetail>
           );
         }}

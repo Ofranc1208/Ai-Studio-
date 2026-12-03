@@ -14,7 +14,7 @@ import { patchWorkflow } from "@/lib/recipes/validate";
 import { assertSafeId } from "@/lib/storage/paths";
 import { gateTalkingInputs } from "./gate";
 import { resolveTalkingInputs, type TalkingInputs } from "./inputs";
-import { defaultTalkingPrompt, type CreateUgcClip } from "./schema";
+import { defaultTalkingPrompt, withMovement, type CreateUgcClip } from "./schema";
 import { ugcClipExists } from "./store";
 
 export type PreparedClip = {
@@ -68,7 +68,7 @@ export async function prepareTalkingClip(input: CreateUgcClip): Promise<Prepared
     src,
     gate,
     seed: input.seed ?? benchmark?.defaults.seed ?? Math.floor(Math.random() * 2 ** 48),
-    prompt: input.prompt?.trim() || defaultTalkingPrompt(src.actor.presentation.subject, src.actor.presentation.pronoun),
+    prompt: withMovement(input.prompt?.trim() || defaultTalkingPrompt(src.actor.presentation.subject, src.actor.presentation.pronoun), input.movement),
     negative: input.negative?.trim() ?? benchmark?.defaults.negative ?? "",
     aspect: input.aspect ?? "9:16",
     displayName: input.displayName?.trim() || `Talking clip (${src.actor.displayName})`,

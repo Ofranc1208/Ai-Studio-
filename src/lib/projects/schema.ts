@@ -69,6 +69,8 @@ export const ShotSchema = z.object({
     .default({}),
   imagePrompt: z.string().default(""),
   motionPrompt: z.string().default(""),
+  /** Talking shots: how much the presenter moves (one line added to the A2V prompt). */
+  movement: z.enum(["calm", "natural", "expressive"]).default("natural"),
   negativePrompt: z.string().default(""),
   startImage: AssetRefSchema.nullable().default(null),
   endImage: AssetRefSchema.nullable().default(null),

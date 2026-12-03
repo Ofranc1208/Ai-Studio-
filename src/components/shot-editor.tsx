@@ -12,6 +12,7 @@ export type ShotEditable = {
   imagePrompt: string;
   negativePrompt: string;
   motionPrompt: string;
+  movement: "calm" | "natural" | "expressive";
   notes: string;
   recipe: { id: string; inputs: Record<string, unknown> } | null;
 };
@@ -69,6 +70,14 @@ export function ShotEditor({ endpoint, initial, techniques, recipes, edited = []
       {edited.includes("camera") ? <p className="text-sky-300">Framing / angle / move edited · <button type="button" className="underline" onClick={() => reset("camera")}>reset camera to Director</button></p> : null}
       <label className="block space-y-1"><span className="text-zinc-500">Camera move</span><input className={cls} value={s.camera.move} onChange={(e) => cam("move", e.target.value)} /></label>
       {area("motionPrompt", "Motion instructions", 3)}
+      {s.technique === "talking" ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Presenter movement">
+          <span className="text-zinc-500">Presenter movement</span>
+          {(["calm", "natural", "expressive"] as const).map((m) => (
+            <button key={m} type="button" onClick={() => set("movement", m)} className={`rounded-full border px-2.5 py-1 capitalize ${s.movement === m ? "border-brass-400 bg-brass-500/15 text-brass-200" : "border-ink-700 text-zinc-400 hover:text-zinc-200"}`}>{m}</button>
+          ))}
+        </div>
+      ) : null}
       <label className="block space-y-1"><span className="text-zinc-500">On-screen text</span>{mark("onScreenText")}<textarea rows={2} className={cls} value={s.onScreenText} onChange={(e) => set("onScreenText", e.target.value)} /></label>
       <label className="block space-y-1"><span className="text-zinc-500">Beat</span>{mark("beat")}<input className={cls} value={s.beat} onChange={(e) => set("beat", e.target.value)} /></label>
       {area("notes", "Notes / QC", 5)}

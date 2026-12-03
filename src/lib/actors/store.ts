@@ -97,6 +97,7 @@ export async function createActor(input: {
     },
     angles: {},
     sample: null,
+    referenceVideo: null,
     casting: CastingSchema.parse(input.casting ?? {}),
     createdAt: now,
     updatedAt: now,

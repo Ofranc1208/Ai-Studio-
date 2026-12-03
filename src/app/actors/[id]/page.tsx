@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActorActions } from "@/components/actor-actions";
 import { ReferenceSet, type Tile } from "@/components/reference-set";
+import { ReferenceVideoUpload } from "@/components/reference-video-upload";
 import { Chip, Panel } from "@/components/ui";
 import { actorReferencePins } from "@/lib/actors/approval";
 import { angleStatus, currentVersion } from "@/lib/actors/angles";
@@ -61,6 +62,11 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
               <p className="text-xs text-zinc-500">Sample clip{actor.sample.text ? `: “${actor.sample.text}”` : ""}</p>
             </div>
           ) : <p className="text-xs text-zinc-500">No sample clip yet.</p>}
+          <div className="space-y-1 rounded-xl border border-ink-700 p-2">
+            <p className="text-xs font-semibold text-zinc-400">Reference video <span className="font-normal text-zinc-500">(optional, a few seconds of the person moving and talking; stored for later use)</span></p>
+            {actor.referenceVideo ? <video src={media(actor.referenceVideo.file)} controls playsInline preload="metadata" className="w-full rounded-lg border border-ink-700" /> : null}
+            <ReferenceVideoUpload actorId={actor.id} has={Boolean(actor.referenceVideo)} />
+          </div>
         </div>
         <div className="space-y-5">
           <div className="rounded-xl border border-brass-500/30 bg-brass-500/5 p-4">

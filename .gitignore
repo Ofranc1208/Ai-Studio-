@@ -11,3 +11,4 @@ tsconfig.tsbuildinfo
 runtimes/
 .venv-qwen3-tts/
 next-env.d.ts
+__pycache__/

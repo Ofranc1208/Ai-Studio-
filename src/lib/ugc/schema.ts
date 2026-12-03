@@ -81,6 +81,8 @@ export const CreateUgcClipInput = z.object({
   benchmarkId: z.string().optional(),
   engineId: z.string().optional(),
   prompt: z.string().max(2000).optional(),
+  /** Movement preset: one line appended to the prompt (calm / natural / expressive). */
+  movement: z.enum(["calm", "natural", "expressive"]).optional(),
   negative: z.string().max(2000).optional(),
   seed: z.number().int().nonnegative().max(2 ** 48).optional(),
   aspect: z.enum(["9:16", "16:9"]).default("9:16"),
@@ -103,3 +105,16 @@ export function defaultTalkingPrompt(subject = "presenter", pronoun: "His" | "He
   );
 }
 export const DEFAULT_TALKING_PROMPT = defaultTalkingPrompt();
+
+/** Movement presets for talking clips (no new model: one sentence added to the A2V prompt). "natural" adds nothing: the default prompt already asks for natural blinking and minimal head movement. */
+export const MOVEMENT_LINES = {
+  calm: "Very calm delivery: the head stays almost completely still, shoulders relaxed, only gentle natural blinking.",
+  natural: "",
+  expressive: "Expressive delivery: small natural head nods and tilts, lively eyebrows and facial expressions, a few small hand-free shoulder movements, while the face stays fully in frame.",
+} as const;
+export type Movement = keyof typeof MOVEMENT_LINES;
+
+export function withMovement(prompt: string, movement: Movement | undefined): string {
+  const line = movement ? MOVEMENT_LINES[movement] : "";
+  return line ? `${prompt.trim()} ${line}` : prompt;
+}

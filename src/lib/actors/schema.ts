@@ -73,6 +73,8 @@ export const ActorSchema = z.object({
   angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
   /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
   sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default("") }).nullable().default(null),
+  /** Optional short reference video of the person (stored and shown; not yet used to drive generation). */
+  referenceVideo: z.object({ file: z.string(), sha256: z.string(), note: z.string().default(""), at: z.string() }).nullable().default(null),
   casting: CastingSchema.default({}),
   /** How prompts refer to this actor (keeps gender/identity out of code). */
   presentation: z

@@ -20,6 +20,7 @@ import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
 import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
 import { enforceGate } from "@/lib/quality/approval";
+import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
 import { patchWorkflow } from "@/lib/recipes/validate";
@@ -27,6 +28,7 @@ import { createScene, replaceSceneImage } from "@/lib/scenes/register";
 import { sceneExists } from "@/lib/scenes/store";
 import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
 import { generateTalkingClip } from "@/lib/ugc/generate";
+import { ugcDir } from "@/lib/ugc/store";
 import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
@@ -163,6 +165,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
     experimental: Boolean(req.experimental),
     benchmarkId: req.benchmarkId,
     prompt: shot.motionPrompt || undefined,
+    movement: shot.movement,
     negative: shot.negativePrompt || undefined,
     seed: req.seed,
     aspect: aspectOf(p),
@@ -170,14 +173,34 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
   if (req.dryRun) return { dryRun: true as const, ...(await dryRunTalkingClip(input)) };
   const startSha = shot.startImage ? (await resolveRef(p.id, shot.startImage)).sha256 : null;
   const audioSha = (await resolveRef(p.id, shot.audio)).sha256;
-  const clip = await generateTalkingClip(input);
+  const runOne = async (inp: CreateUgcClip) => {
+    const clip = await generateTalkingClip(inp);
+    const mouth = await checkMouth(path.join(ugcDir(clip.id), clip.videoFile), path.join(ugcDir(clip.id), "mouth_check.json"));
+    return { clip, mouth };
+  };
+  const first = await runOne(input);
+  const runs: Array<{ clip: Awaited<ReturnType<typeof generateTalkingClip>>; mouth: MouthCheck | null; retry: boolean }> = [{ ...first, retry: false }];
+  // A take whose mouth barely moves is retried ONCE with a new seed (both takes are kept; the owner still reviews). An explicit seed means "reproduce exactly": no retry.
+  if (first.mouth?.verdict === "flag" && req.seed === undefined) {
+    const second = await runOne({ ...input, id: `${input.id}-retry`, seed: (first.clip.seed + 7919) % 2 ** 48 });
+    runs.push({ ...second, retry: true });
+  }
   const at = new Date().toISOString();
-  const take: Take = { takeId: nextTakeId(shot, "take"), kind: "ugc", id: clip.id, file: null, sha256: clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: "", recipeId: clip.recipeId, recipeFingerprint: clip.recipeFingerprint, promptId: clip.promptId, seed: clip.seed, experimental: clip.experimental, source: null, sourceHash: clipSource(shot, startSha, audioSha), at };
   // Re-read: the GPU run takes minutes and other shots or the edit may have changed meanwhile.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
-  const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? take.takeId };
-  return { dryRun: false as const, clip, project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${clip.id}`)) };
+  let takes = cur.takes;
+  const made: Take[] = [];
+  for (const r of runs) {
+    const take: Take = { takeId: nextTakeId({ ...cur, takes }, "take"), kind: "ugc", id: r.clip.id, file: null, sha256: r.clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: `${mouthNote(r.mouth)}${r.retry ? " · automatic retry after a flagged take" : ""}`, recipeId: r.clip.recipeId, recipeFingerprint: r.clip.recipeFingerprint, promptId: r.clip.promptId, seed: r.clip.seed, experimental: r.clip.experimental, source: null, sourceHash: clipSource(shot, startSha, audioSha), at };
+    takes = [...takes, take];
+    made.push(take);
+  }
+  // Prefer a take that passed the mouth check when the shot has no selection yet.
+  const pick = made.find((t) => t.note.startsWith("mouth check: ok")) ?? made[0]!;
+  const next = { ...cur, takes, selectedTakeId: cur.selectedTakeId ?? pick.takeId };
+  const last = runs[runs.length - 1]!;
+  return { dryRun: false as const, clip: last.clip, mouth: runs.map((r) => ({ clipId: r.clip.id, check: r.mouth })), project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${runs.map((r) => r.clip.id).join(", ")}`)) };
 }
 
 async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {

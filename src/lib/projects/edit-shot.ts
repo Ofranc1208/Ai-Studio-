@@ -26,6 +26,7 @@ export const ShotPatchSchema = z
     camera: z.object({ size: z.string().max(200), angle: z.string().max(200), move: z.string().max(400) }),
     imagePrompt: z.string().max(6000),
     motionPrompt: z.string().max(6000),
+    movement: z.enum(["calm", "natural", "expressive"]),
     negativePrompt: z.string().max(2000),
     notes: z.string().max(8000),
     motionRecipeId: z.string().nullable(),
