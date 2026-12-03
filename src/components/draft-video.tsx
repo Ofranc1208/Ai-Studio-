@@ -51,17 +51,17 @@ export function DraftVideo({ projectId, ready, why }: { projectId: string; ready
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={start} disabled={!ready || running} className="btn-primary px-4 py-2 text-sm" data-testid="draft-start">{running ? "Drafting…" : "✦ Draft my video"}</button>
         {running ? <button type="button" onClick={cancel} className="btn-secondary px-3 py-1.5 text-xs" data-testid="draft-cancel">Stop</button> : null}
-        <p className="text-xs text-zinc-400">{ready ? "Picks the cast and scenes, writes the story, builds a 3-second-per-cut shot list, then makes the stills and talking clips. You review and regenerate; every step stays editable." : why}</p>
+        <p className="text-xs text-zinc-400">{ready ? "Picks the cast and scenes, writes the story, splits it into short lines and 3-second cuts, then makes the stills, text cards, voices, talking clips and a preview video. You review and regenerate; every step stays editable." : why}</p>
         {job && !running ? <button type="button" onClick={() => setOpen((o) => !o)} className="btn-ghost ml-auto text-xs">{open ? "Hide last run" : "Show last run"}</button> : null}
       </div>
       {err ? <p className="mt-2 text-xs text-red-300">{err}</p> : null}
       {job && open ? (
         <ol className="mt-3 space-y-1.5" data-testid="draft-steps">
           {job.steps.map((s) => (
-            <li key={s.id} className="flex gap-2 text-sm" data-status={s.status}>
+            <li key={s.id} className="flex flex-wrap gap-x-2 text-sm sm:flex-nowrap" data-status={s.status}>
               <span className={`w-4 shrink-0 ${TONE[s.status]}`}>{ICON[s.status]}</span>
-              <span className="w-56 shrink-0 text-zinc-200">{s.label}</span>
-              <span className={`min-w-0 text-xs leading-5 ${TONE[s.status]}`}>{s.detail || s.status}</span>
+              <span className="min-w-0 flex-1 text-zinc-200 sm:w-56 sm:flex-none sm:shrink-0">{s.label}</span>
+              <span className={`min-w-0 basis-full pl-6 text-xs leading-5 sm:basis-auto sm:pl-0 ${TONE[s.status]}`}>{s.detail || s.status}</span>
             </li>
           ))}
         </ol>
