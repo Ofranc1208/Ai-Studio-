@@ -15,6 +15,7 @@ import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
 import { makeCaptions } from "./captions";
 import { polishScript } from "./polish";
+import { checkClipsForText, ocrAvailable } from "./text-check";
 import { fitCutsToClips, fitStillLengths, varyTalkingFraming, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
@@ -44,8 +45,10 @@ export type DraftDeps = {
   makeVoiceTakes: typeof makeVoiceTakes;
   makeTextCards: typeof makeTextCards;
   renderPreview: (id: string) => Promise<unknown>;
+  /** OCR clip check (null = not installed). */
+  checkText?: ((id: string) => Promise<{ clean: string[]; withText: { shotId: string; text: string[] }[] }>) | null;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); } };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })) };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -205,7 +208,24 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           await clipQueueSettled();
           const ok = cj.items.filter((x) => x.status === "done").length;
           const failed = cj.items.filter((x) => x.status === "failed");
-          set(id, job.cancel ? "cancelled" : ok ? "done" : "failed", `${ok} of ${cj.items.length} talking clips made${failed.length ? `; ${failed.length} failed (${failed[0]!.error ?? "error"})` : ""}. Review them in Production.`);
+          let qa = "";
+          if (deps.checkText && ok && !job.cancel) {
+            try {
+              set(id, "running", "Checking the clips for painted text…");
+              let t = await deps.checkText(projectId);
+              if (t.withText.length) {
+                set(id, "running", `Remaking ${plural(t.withText.length, "clip")} with painted text…`);
+                const again = await deps.startClips(projectId, { selected: t.withText.map((w) => w.shotId) });
+                while (!again.finishedAt) await new Promise((r) => setTimeout(r, 1000));
+                await clipQueueSettled();
+                t = await deps.checkText(projectId);
+              }
+              qa = ` Text check (OCR): ${t.clean.length} clean${t.withText.length ? `, ${t.withText.length} still show text and are marked rejected (${t.withText.map((w) => w.shotId).join(", ")})` : ""}.`;
+            } catch (e) {
+              qa = ` Text check skipped: ${e instanceof Error ? e.message : String(e)}.`;
+            }
+          }
+          set(id, job.cancel ? "cancelled" : ok ? "done" : "failed", `${ok} of ${cj.items.length} talking clips made${failed.length ? `; ${failed.length} failed (${failed[0]!.error ?? "error"})` : ""}.${qa} Review them in Production.`);
         }
       } catch (e) {
         set(id, "failed", e instanceof Error ? e.message : String(e));
