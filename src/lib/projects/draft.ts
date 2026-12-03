@@ -12,19 +12,23 @@ import { StudioError } from "@/lib/comfy/errors";
 import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
+import { makeTextCards } from "./cards";
+import { splitScript, splitTalkingShots } from "./dialogue";
 import { paceProject } from "./pacing";
+import { makeVoiceTakes } from "./voice-takes";
+import { renderProject } from "@/lib/editor/render";
 import { cancelStoryboard, startStoryboard, storyboardJob, storyboardSettled } from "./storyboard";
 import { suggestCast, suggestLocations, type SuggestResult } from "./suggest";
 import { readProject, writeProject } from "./store";
 import { writeStory } from "./write-story";
 
-export const DRAFT_STEPS = ["cast", "scenes", "story", "pacing", "stills", "clips"] as const;
+export const DRAFT_STEPS = ["cast", "scenes", "story", "pacing", "stills", "voices", "clips", "preview"] as const;
 export type DraftStepId = (typeof DRAFT_STEPS)[number];
 export type DraftStepStatus = "queued" | "running" | "done" | "skipped" | "waiting" | "failed" | "cancelled";
 export type DraftStep = { id: DraftStepId; label: string; status: DraftStepStatus; detail: string };
 export type DraftJob = { projectId: string; startedAt: string; finishedAt: string | null; cancel: boolean; steps: DraftStep[]; suggestions: { cast?: SuggestResult; scenes?: SuggestResult } };
 
-const LABELS: Record<DraftStepId, string> = { cast: "Pick the cast", scenes: "Pick the scenes", story: "Write the story", pacing: "Shot list (3 s max per cut)", stills: "Make the stills", clips: "Make the talking clips" };
+const LABELS: Record<DraftStepId, string> = { cast: "Pick the cast", scenes: "Pick the scenes", story: "Write the story", pacing: "Short lines, 3 s cuts", stills: "Make the stills and cards", voices: "Make the voices", clips: "Make the talking clips", preview: "Preview video" };
 
 export type DraftDeps = {
   suggestCast: typeof suggestCast;
@@ -32,8 +36,11 @@ export type DraftDeps = {
   writeStory: typeof writeStory;
   startStoryboard: typeof startStoryboard;
   startClips: typeof startClips;
+  makeVoiceTakes: typeof makeVoiceTakes;
+  makeTextCards: typeof makeTextCards;
+  renderPreview: (id: string) => Promise<unknown>;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, startStoryboard, startClips };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: (id) => renderProject(id, { preview: true }) };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -98,17 +105,22 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           const score = r.draft.rounds.at(-1)?.scores?.total;
           set(id, "done", `${plural(after.script.lines.length, "line")}, ${plural(after.shots.length, "shot")}${score !== undefined ? `, writer score ${score}/100` : ""}.`);
         } else if (id === "pacing") {
-          const r = paceProject(p);
-          if (r.changed.length) await writeProject({ ...r.project, history: [...r.project.history, { at: new Date().toISOString(), event: "paced", detail: r.changed.join("; ") }] });
-          set(id, "done", r.changed.length ? `Fixed ${plural(r.changed.length, "long cut")}.` : "Every cut is 3 s or less.");
+          const a = splitScript(p);
+          const b = splitTalkingShots(a.project);
+          const r = paceProject(b.project);
+          const notes = [...(a.changed ? [`${plural(a.project.script.lines.length, "short spoken line")}`] : []), ...b.changed, ...(r.changed.length ? [`${plural(r.changed.length, "long cut")} fixed`] : [])];
+          if (notes.length || r.project !== p) await writeProject({ ...r.project, history: [...r.project.history, { at: new Date().toISOString(), event: "paced", detail: notes.join("; ") || "talking lengths from the lines" }] });
+          set(id, "done", notes.length ? `${notes.join("; ")}. Every cut is 3 s or less.` : "Lines are short and every cut is 3 s or less.");
         } else if (id === "stills") {
           let sb;
           try {
             sb = await deps.startStoryboard(projectId);
           } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            if (/Nothing to generate/i.test(msg)) { set(id, "skipped", "Every shot already has a still."); continue; }
-            throw e;
+            if (!/Nothing to generate/i.test(msg)) throw e;
+            const c = await deps.makeTextCards(projectId);
+            set(id, c.made.length ? "done" : "skipped", `Every photo shot already has a still.${c.made.length ? ` Made ${plural(c.made.length, "text card")}.` : ""}${c.skipped.length ? ` No card for ${c.skipped.join(", ")}.` : ""}`);
+            continue;
           }
           set(id, "running", `0 of ${sb.items.length} stills`);
           while (!sb.finishedAt) {
@@ -120,7 +132,26 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           const ok = sb.items.filter((x) => x.status === "done").length;
           const bad = sb.items.filter((x) => x.status === "failed");
           if (job.cancel) { set(id, "cancelled", `${ok} of ${sb.items.length} stills made before you stopped.`); continue; }
-          set(id, bad.length && !ok ? "failed" : "done", `${ok} of ${sb.items.length} stills made${bad.length ? `; ${bad.length} failed (${bad[0]!.error ?? "error"})` : ""}. Review and approve them on the Storyboard.`);
+          const cards = await deps.makeTextCards(projectId);
+          set(id, bad.length && !ok ? "failed" : "done", `${ok} of ${sb.items.length} stills made${bad.length ? `; ${bad.length} failed (${bad[0]!.error ?? "error"})` : ""}${cards.made.length ? `, plus ${plural(cards.made.length, "text card")}` : ""}. Review and approve the stills on the Storyboard.`);
+        } else if (id === "voices") {
+          const r = await deps.makeVoiceTakes(projectId, { cancelled: () => job.cancel, onProgress: (d, t) => set(id, "running", `${d} of ${t} takes`) });
+          if (!r.length) { set(id, "skipped", "Every talking shot already has an approved voice take."); continue; }
+          const ok = r.filter((x) => x.approved).length;
+          const errs = r.filter((x) => x.error);
+          const via = [...new Set(r.map((x) => x.via).filter(Boolean))].join(" + ");
+          const status = errs.length === r.length ? "failed" : ok === r.length ? "done" : "waiting";
+          set(id, job.cancel ? "cancelled" : status, `${ok} of ${r.length} takes auto-approved${via ? ` (${via === "local" ? "free local voice on the RTX" : via})` : ""}.${ok < r.length - errs.length ? ` ${r.length - errs.length - ok} need your listen on the shot page.` : ""}${errs.length ? ` Errors: ${errs.map((x) => `${x.shotId}: ${x.error}`).join("; ")}` : ""}`);
+          if (status === "failed") throw new StudioError("validation", `No voice takes: ${errs[0]!.error}`);
+        } else if (id === "preview") {
+          const clipsStep = step("clips");
+          if (clipsStep.status !== "done" && clipsStep.status !== "skipped") { set(id, "waiting", "Waiting for the talking clips."); continue; }
+          try {
+            await deps.renderPreview(projectId);
+            set(id, "done", "Preview rendered. Open Render to watch it.");
+          } catch (e) {
+            set(id, "waiting", `Preview not possible yet: ${e instanceof Error ? e.message : String(e)}`);
+          }
         } else if (id === "clips") {
           const plan = await clipPlan(p);
           const talking = plan.generate.filter((sid) => p.shots.find((s) => s.id === sid)?.technique === "talking");
@@ -136,7 +167,8 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           }
           await clipQueueSettled();
           const ok = cj.items.filter((x) => x.status === "done").length;
-          set(id, job.cancel ? "cancelled" : "done", `${ok} of ${cj.items.length} talking clips made. Review them in Production.`);
+          const failed = cj.items.filter((x) => x.status === "failed");
+          set(id, job.cancel ? "cancelled" : ok ? "done" : "failed", `${ok} of ${cj.items.length} talking clips made${failed.length ? `; ${failed.length} failed (${failed[0]!.error ?? "error"})` : ""}. Review them in Production.`);
         }
       } catch (e) {
         set(id, "failed", e instanceof Error ? e.message : String(e));

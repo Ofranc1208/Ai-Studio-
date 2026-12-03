@@ -17,6 +17,9 @@ function deps(over: Partial<DraftDeps> = {}): DraftDeps {
     },
     startStoryboard: async () => { throw new Error("Nothing to generate: every selected shot is approved"); },
     startClips: async () => { throw new Error("not expected"); },
+    makeVoiceTakes: async () => [],
+    makeTextCards: async () => ({ made: [], skipped: [] }),
+    renderPreview: async () => ({}),
     ...over,
   };
 }
@@ -37,7 +40,7 @@ describe("Draft my video", () => {
     await draftSettled();
     const st = Object.fromEntries(draftJob("d1")!.steps.map((s) => [s.id, s.status]));
     expect(job.finishedAt).not.toBeNull();
-    expect(st).toEqual({ cast: "done", scenes: "skipped", story: "done", pacing: "done", stills: "skipped", clips: "skipped" });
+    expect(st).toEqual({ cast: "done", scenes: "skipped", story: "done", pacing: "done", stills: "skipped", voices: "skipped", clips: "skipped", preview: "done" });
     const p = await readProject("d1");
     expect(p.cast[0]!.actorId).toBe("ann");
     expect(p.shots.every((s) => s.durationS <= 3)).toBe(true);
@@ -53,7 +56,9 @@ describe("Draft my video", () => {
     await draftSettled();
     const st = Object.fromEntries(draftJob("d2")!.steps.map((s) => [s.id, s.status]));
     expect(st.stills).toBe("cancelled");
+    expect(st.voices).toBe("cancelled");
     expect(st.clips).toBe("cancelled");
+    expect(st.preview).toBe("cancelled");
 
     await startDraft("d2", deps({ startStoryboard: async () => { throw new Error("The GPU is busy (x)"); } }));
     await draftSettled();
