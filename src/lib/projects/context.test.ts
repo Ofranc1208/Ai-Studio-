@@ -67,6 +67,7 @@ describe("engine prompt safety", () => {
     const { stripTextAsks, NO_TEXT } = await import("./context");
     const m = "Diego speaks to camera. Matching his mouth to the words in LINE L1. Add the exact text as an editorial overlay. The camera pushes in.";
     expect(stripTextAsks(m)).toBe("Diego speaks to camera. The camera pushes in.");
+    expect(stripTextAsks("Her mouth moves only while speaking: \u201cIs it cheap? Not really.\u201d Keep her identity.")).toBe("Her mouth moves only while speaking. Keep her identity.");
     expect(NO_TEXT).toMatch(/no subtitles/);
   });
 });

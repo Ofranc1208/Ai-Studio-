@@ -125,6 +125,9 @@ export const PRODUCT_RULES = "The product is clearly identifiable as what the sh
 /** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
 export function stripTextAsks(prompt: string): string {
   return prompt
+    // quoted dialogue makes the video model paint the words; the voice track carries them
+    .replace(/\s*[:,]?\s*(\u201c[^\u201d]*\u201d|"[^"]*")/g, ".")
+    .replace(/\.{2,}/g, ".")
     .split(/(?<=[.!?])\s+/)
     .filter((x) => !/\b(text|caption|subtitle|overlay|lettering|typography|words?|line [a-z0-9-]+|LINE\s+\S+|on-screen)\b/i.test(x))
     .join(" ")
