@@ -84,7 +84,8 @@ const GEMINI_RATES: Record<string, { input: number; output: number }> = {
 export function estimateUsd(provider: string, model: string, usage: TokenUsage): number {
   const rates = provider === "gemini" ? GEMINI_RATES[model] : OPENAI_RATES[model];
   if (!rates) return 0;
-  const out = usage.outputTokens + usage.reasoningTokens + usage.thoughtsTokens;
+  // OpenAI outputTokens already includes reasoning. Gemini thoughts are billed as output and are separate from candidates.
+  const out = provider === "gemini" ? usage.outputTokens + usage.thoughtsTokens : usage.outputTokens;
   return (usage.inputTokens * rates.input + out * rates.output) / 1_000_000;
 }
 
