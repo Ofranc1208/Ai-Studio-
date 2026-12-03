@@ -82,3 +82,33 @@ All new plates are `pending_review`. Nothing was approved. Old v1 plates were ke
 - Grocery aisle has a scribbled chalkboard; pharmacy boxes are mostly blank but a few marks look like labels. Milder issues.
 
 Full angle packs for the preview locations, and the flagged redos, are later work.
+
+
+## New professional locations: research and ranking (2026-12-02, t114u/t115u)
+
+**Method.** Searched what short-form (TikTok/Reels/Shorts) business, finance, product and health videos and video-call backdrops use most (Blitzcut "Best Background for TikTok", Viryze finance-content guide, UGC brief guides such as creatorspots and Lemonlight's "real, not studio" rule, and the virtual-background catalogues from Custom Virtual Office, MeetBackdrops (398+ conference rooms, 240+ home offices) and BrandWall (office, boardroom, finance, healthcare, wellness)). Findings: the home office/desk and bookshelf and the plain wall are the commonest UGC settings (we already have home-office, office-desk, office, the studio-* plain walls); the conference/boardroom is the single largest professional category; clinics and wellness rooms lead for health; an advisory or finance room leads for money; product demos use a lit table; and brands now ask for "real places with character", not foam-board backdrops. Workplace trades and sites are less common but give a strong contrast for payouts, loans and cash-flow stories.
+
+**Existing 27 locations skipped** (no duplicates): home-office, office, office-desk, podcast-set, cafe, restaurant, hotel-lobby, pharmacy-counter, grocery-aisle, gym, yoga-studio, garage-workshop, public-hall, train-station, city-street, park, beach, forest-trail, car-interior, backyard-patio, living-room, bedroom, bathroom-vanity, dining-table, window-nook, modern-kitchen, cozy-kitchen.
+
+**Ranked new locations** (Oscar asked to keep the count modest, so the first four are built; the rest are queued ideas):
+
+| # | Location | Why | Brands | Status |
+|---|---|---|---|---|
+| 1 | conference-room | Biggest professional backdrop category; credibility and authority for finance and business explainers | Smart Repayouts, Zynava, Biznuvita | built |
+| 2 | construction-site | Oscar asked; gritty contrast for contractor cash-flow and loan stories, real-estate topics; also the Last Guardian's industrial look | Smart Repayouts, Biznuvita, The Last Guardian | built |
+| 3 | product-demo-table | Oscar asked (presenting/demonstrating a product); an empty lit hero spot where a product or hands can be added; price-comparison and review shots | Zynava, Biznuvita | built |
+| 4 | clinic-consult-room | Leading health and wellness setting; doctor-style explainers | Biznuvita, Zynava | built |
+| 5 | financial-advisor-office | Finance advisory room is a named category in backdrop catalogues; trust for money talk | Smart Repayouts | idea |
+| 6 | coworking-loft | Startup and product-demo energy; warm and collaborative | Biznuvita, Zynava | idea |
+| 7 | retail-shop-floor (boutique or electronics) | Price comparison happens in shops; grocery and pharmacy exist, general retail does not | Zynava | idea |
+| 8 | warehouse-fulfilment | Shipping, stock and e-commerce; strong depth lines | Zynava, Smart Repayouts | idea |
+| 9 | seminar-room (whiteboard) | Training, workshop and how-to talks | Biznuvita | idea |
+| 10 | city-rooftop-dusk | Aspirational success shot; cinematic for The Last Guardian | all, G | idea |
+
+Presenting a product also needs a person: the plates are empty on purpose. The writer adds the actor and the product in the shot, not the plate.
+
+**Guidance followed (Oscar t117u).** [REPOS.md](REPOS.md) lists the Great Repos (DirectorSKILL, Rylaispirit cinematic prompt skill, fal cinematography reference) but none is cloned yet in `Desktop\Great Repos`, and none holds a ComfyUI still-image or Qwen/Z-Image workflow (the only ComfyUI item there is the LTX video nodes, which are for video and need approval). So the method follows what that list and our own guides already agree on: (1) "fix the still before the video": the master is reviewed at full size before any angle is derived; (2) Rylaispirit/fal formula: about eight technical cues, observable results (distance, angle, light direction) rather than adjectives; (3) [06-cinematography](06-cinematography.md) rules: Z-Image-Turbo with no negative prompt, one detailed paragraph, "no readable text or logos"; (4) Qwen-Image-Edit-2511 with the master as the only reference, a fully described target frame and a short keep clause (the pilot showed short prompts move the camera more); (5) the multi-angle LoRA with the 3D camera node from the ComfyUI docs was **not** adopted because it is a new model asset (needs Oscar's approval). No models or custom nodes were added, and the ComfyUI install was not changed.
+
+## Complete-asset notes (what the writer reads)
+
+Each `location.json` now also carries: `whyItWorks` (light, mood and layout in plain words), `brandFit[]` (which brand and why), `angleGuide{}` (which angle suits which shot, using that location's own objects) and `watchOut` (continuity traps and known weak angles). `GET /api/locations`, the Scenes page profile and the plain-text `brief` include them (the brief lists only the angles that exist). The same four fields exist for all 31 locations; they are written by `scripts/scenes-bg/profiles_pro.py`.

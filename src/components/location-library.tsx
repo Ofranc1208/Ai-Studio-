@@ -5,6 +5,7 @@ import { useState } from "react";
 import { MadeWith } from "@/components/made-with";
 import { MediaPicker, type PickerItem, type PickerTab } from "@/components/media-picker";
 import { Chip } from "@/components/ui";
+import { ANGLE_LABEL } from "@/lib/locations/schema";
 
 export type LocationCardData = {
   id: string;
@@ -16,6 +17,10 @@ export type LocationCardData = {
   lighting: string;
   layoutNote: string;
   tags: string[];
+  whyItWorks: string;
+  brandFit: string[];
+  angleGuide: Record<string, string>;
+  watchOut: string;
   plates: { angle: string; label: string; file: string; status: string }[];
   elements: { props: string[]; timeOfDay: string; weather: string; mood: string; extraDressing: string };
   /** Plain-text brief the prompts use (includes the user's elements). */
@@ -43,7 +48,7 @@ export function LocationLibrary({ locations }: { locations: LocationCardData[] }
     altThumbs: l.plates.slice(1).map((p) => media(l.id, p.file, 480)),
     meta: `${l.category} · ${l.plates.length} ${l.plates.length === 1 ? "angle" : "angles"}`,
     facets: { goodFor: l.goodFor.join(" | "), format: l.bestFormats.join(" | "), mood: l.mood.split(",").map((m) => m.trim()).join(" | ") },
-    search: `${l.id} ${l.category} ${l.mood} ${l.goodFor.join(" ")} ${l.tags.join(" ")} ${l.lighting}`,
+    search: `${l.id} ${l.category} ${l.mood} ${l.goodFor.join(" ")} ${l.tags.join(" ")} ${l.lighting} ${l.brandFit.join(" ")}`,
   }));
   return (
     <MediaPicker
@@ -81,7 +86,16 @@ function LocationDetail({ l }: { l: LocationCardData }) {
       <div className="flex flex-wrap gap-1.5"><Chip tone="info">{l.category}</Chip>{l.mood ? <Chip>{l.mood}</Chip> : null}</div>
       {l.goodFor.length ? <p><span className="text-zinc-500">Good for: </span><span className="text-zinc-200">{l.goodFor.join(", ")}</span></p> : null}
       {l.bestFormats.length ? <p><span className="text-zinc-500">Best formats: </span><span className="text-zinc-200">{l.bestFormats.join(", ")}</span></p> : null}
+      {l.brandFit.length ? <p><span className="text-zinc-500">Brand fit: </span><span className="text-zinc-200">{l.brandFit.join("; ")}</span></p> : null}
       {l.lighting ? <p><span className="text-zinc-500">Lighting: </span><span className="text-zinc-200">{l.lighting}</span></p> : null}
+      {l.whyItWorks ? <p><span className="text-zinc-500">Why it works: </span><span className="text-zinc-200">{l.whyItWorks}</span></p> : null}
+      {Object.keys(l.angleGuide).length ? (
+        <details className="text-xs text-zinc-400">
+          <summary className="cursor-pointer text-zinc-300">Which angle for which shot</summary>
+          <ul className="mt-1 space-y-0.5">{Object.entries(l.angleGuide).map(([a, t]) => <li key={a}><span className="text-zinc-300">{a === "wide" ? "Wide" : ANGLE_LABEL[a] ?? a}: </span>{t}</li>)}</ul>
+        </details>
+      ) : null}
+      {l.watchOut ? <p className="text-xs text-amber-300/90">Watch out: {l.watchOut}</p> : null}
       {l.layoutNote ? <details className="text-xs text-zinc-400"><summary className="cursor-pointer text-zinc-300">Where things are</summary><p className="mt-1">{l.layoutNote}</p></details> : null}
       <ElementsEditor l={l} />
     </div>

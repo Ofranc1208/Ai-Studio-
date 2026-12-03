@@ -45,4 +45,19 @@ describe("locations library", () => {
     await seed("home-office");
     expect(elementsLine((await readLocation("home-office")).profile.elements)).toBe("");
   });
-});
+  it("keeps why-it-works, brand fit, angle guide and watch-outs and puts them in the brief (only for angles that exist)", async () => {
+    await seed("home-office");
+    const file = path.join(locationsRoot(), "home-office", "location.json");
+    await writeFile(file, JSON.stringify({ id: "home-office", displayName: "Home Office", category: "Home", mood: "calm", goodFor: ["finance tips"], bestFormats: ["explainer"], lighting: "window sun", layoutNote: "desk centre", whyItWorks: "Sun stripe against teal shadow.", brandFit: ["Zynava: savings"], angleGuide: { wide: "opener", front: "talk to camera", reverse: "cutaway" }, watchOut: "Keep sun on the left." }));
+    await updateLocation("home-office", { mood: "focused" });
+    const l = await readLocation("home-office");
+    expect(l.profile.angleGuide.front).toBe("talk to camera");
+    const brief = locationBrief(l);
+    expect(brief).toContain("Why it works: Sun stripe");
+    expect(brief).toContain("Brand fit: Zynava: savings.");
+    expect(brief).toContain("Front, straight on = talk to camera");
+    expect(brief).toContain("Wide (master) = opener");
+    expect(brief).not.toContain("cutaway");
+    expect(brief).toContain("Watch out: Keep sun on the left.");
+  });});
+

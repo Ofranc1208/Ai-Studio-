@@ -51,6 +51,14 @@ export const LocationProfileSchema = z.object({
   palette: Text(300),
   atmosphere: Text(300),
   tags: List,
+  /** Why the set works on screen: light, mood, layout in plain words (what the LLM writer reads). */
+  whyItWorks: Text(700),
+  /** Which brand(s) it suits and how, e.g. "Zynava: shopping and savings topics". */
+  brandFit: List,
+  /** Which angle suits which kind of shot, keyed by angle id (wide, front, side, left45, right45, reverse, medium, detail, low, high, evening). */
+  angleGuide: z.record(z.string(), z.string().max(220)).default({}),
+  /** What not to do in this set (continuity traps, known weak angles). */
+  watchOut: Text(400),
   elements: LocationElementsSchema.default({}),
   updatedAt: Text(40),
 });
