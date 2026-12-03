@@ -76,3 +76,18 @@ describe("voice-first edit", () => {
     expect(total).toBeCloseTo(5.4 + 7.4 + 2, 1);
   });
 });
+
+describe("fit cuts to clips", () => {
+  it("trims the last window so it never reads past the clip", async () => {
+    const { fitCutsToClips } = await import("./dialogue");
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [{ id: "t", order: 1, durationS: 5.42, technique: "talking" }, { id: "b", order: 2, durationS: 2, technique: "still-motion" }],
+      edit: { cuts: [{ shotId: "t", inS: 0, durationS: 2.71 }, { shotId: "b", inS: 0, durationS: 2 }, { shotId: "t", inS: 2.71, durationS: 2.71 }] },
+    });
+    const r = fitCutsToClips(p, { t: 5.373 });
+    expect(r.edit.cuts[0]!.durationS).toBe(2.71);
+    expect(r.edit.cuts[2]!.durationS).toBe(2.62);
+    expect(fitCutsToClips(r, { t: 5.373 })).toBe(r);
+  });
+});

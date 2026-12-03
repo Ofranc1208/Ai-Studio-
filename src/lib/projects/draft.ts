@@ -13,10 +13,12 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
-import { refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
+import { fitCutsToClips, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
 import { renderProject } from "@/lib/editor/render";
+import { buildEdl } from "@/lib/editor/edl";
+import { probeMedia } from "@/lib/editor/media";
 import { cancelStoryboard, startStoryboard, storyboardJob, storyboardSettled } from "./storyboard";
 import { suggestCast, suggestLocations, type SuggestResult } from "./suggest";
 import { readProject, writeProject } from "./store";
@@ -40,7 +42,7 @@ export type DraftDeps = {
   makeTextCards: typeof makeTextCards;
   renderPreview: (id: string) => Promise<unknown>;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: (id) => renderProject(id, { preview: true }) };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); return renderProject(id, { preview: true }); } };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -57,6 +59,21 @@ async function refitCuts(projectId: string): Promise<void> {
   const voiced = p.shots.filter((s) => s.technique === "talking").every((s) => s.audio);
   if (voiced && (stale.length || voiceGaps(p) > 0.3)) { await writeProject(voiceFirstCuts(p)); return; }
   if (stale.length) await writeProject(paceProject(refitTalkingCuts(p, stale)).project);
+}
+
+/** Measure each talking clip and trim cuts that would read past its end. */
+async function fitToClips(projectId: string): Promise<void> {
+  const p = await readProject(projectId);
+  const edl = await buildEdl(p);
+  const lengths: Record<string, number> = {};
+  for (const c of edl.cuts) {
+    if (c.isImage || c.technique !== "talking" || lengths[c.shotId] !== undefined) continue;
+    const info = await probeMedia(c.path);
+    const L = info.video?.durationS ?? info.durationS;
+    if (L) lengths[c.shotId] = L;
+  }
+  const fitted = fitCutsToClips(p, lengths);
+  if (fitted !== p) await writeProject(fitted);
 }
 
 export function draftJob(projectId: string): DraftJob | null {

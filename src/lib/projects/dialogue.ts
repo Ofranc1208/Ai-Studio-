@@ -178,3 +178,21 @@ export function voiceFirstCuts(p: Project): Project {
   if (closing) cuts.push(closing);
   return { ...p, edit: { ...p.edit, cuts, audio: [] } };
 }
+
+/**
+ * Talking clips come back a few frames shorter than their voice take. Trim a
+ * talking shot's cuts so none reads past the end of its clip (minus one frame).
+ */
+export function fitCutsToClips(p: Project, clipS: Record<string, number>): Project {
+  const frame = 1 / p.format.fps;
+  let changed = false;
+  const cuts = p.edit.cuts.flatMap((c) => {
+    const L = clipS[c.shotId];
+    if (L === undefined) return [c];
+    const room = Math.floor((L - frame - c.inS) * 100) / 100;
+    if (c.durationS <= room + 1e-6) return [c];
+    changed = true;
+    return room >= 0.3 ? [{ ...c, durationS: room }] : [];
+  });
+  return changed ? { ...p, edit: { ...p.edit, cuts } } : p;
+}
