@@ -126,6 +126,12 @@ Each `location.json` now also carries: `whyItWorks` (light, mood and layout in p
 | bathroom-vanity | 10 approved, `side` rejected (dark blank wall, no real use) |
 | dining-table, window-nook, yoga-studio, park, car-interior, garage-workshop | full packs (11 each), all approved by builder QA (Oscar t120u) |
 | city-street | 10 approved, `high` rejected (person silhouette in the shop window) |
-| forest-trail, grocery-aisle, then train-station and restaurant master redos | queued (forest-trail running at 06:20 ET) |
+| forest-trail, grocery-aisle | full packs (11 each), all approved. Grocery aisle has a garbled chalkboard and some jar-label marks (leftover flaw; pack still usable). |
+| train-station redo (master v3) | Lettering/boards mostly gone. `master_wide` rejected (distant person on the platform); `evening` rejected (same distant figure). Use `front` as the establishing shot. 9 angles approved. |
+| restaurant redo (master v3) | Bar lettering is gone. People appeared in the master and were copied into most wides: rejected master, front, side, left45, right45, low, high. Approved: reverse, medium, detail, evening. |
+| home-office, backyard-patio, modern-kitchen, cafe, public-hall | original cinematic packs, now QA'd, all 11 approved |
+| beach | 7 approved; rejected front, side, left45, right45 (Qwen invented a concrete room around the sand) |
+
+**Queue finished 2026-12-03 06:55 AM ET.** 31 locations in the library have approved plates. Overall contact sheet: `sheets/all-approved.jpg` (hero = approved master, or the first approved angle if the master was rejected).
 
 The queue is `scripts/scenes-bg/pro_queue.ps1` (runs `cinema_runner_pro.py` per location; it waits while `gpu.lock` is held by the actor worker, then submits one job at a time to ComfyUI). New plates stay `pending_review` until the builder QA step (`apply_qa.py`, which sets `approved` or `rejected` with a reason in the sidecar); `rejected` plates stay on disk and are not offered by the library.
