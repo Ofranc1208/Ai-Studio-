@@ -61,3 +61,12 @@ describe("production context", () => {
     expect(enginePrompts({ brand: null, actors: [], locations: [] }, shot).image).toBe("A desk");
   });
 });
+
+describe("engine prompt safety", () => {
+  it("strips caption/text/dialogue asks from motion prompts and bans text", async () => {
+    const { stripTextAsks, NO_TEXT } = await import("./context");
+    const m = "Diego speaks to camera. Matching his mouth to the words in LINE L1. Add the exact text as an editorial overlay. The camera pushes in.";
+    expect(stripTextAsks(m)).toBe("Diego speaks to camera. The camera pushes in.");
+    expect(NO_TEXT).toMatch(/no subtitles/);
+  });
+});

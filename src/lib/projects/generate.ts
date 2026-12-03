@@ -131,7 +131,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
     recipeFingerprint: manifest.fingerprint,
     workflowFile: null,
     prompt: prompts.image,
-    negative: shot.negativePrompt,
+    negative: prompts.negative ?? shot.negativePrompt,
     seed,
     settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}) },
     identityMethod: manifest.identityMethod ?? "",
@@ -169,7 +169,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, pro
     benchmarkId: req.benchmarkId,
     prompt: prompts.motion || undefined,
     movement: shot.movement,
-    negative: shot.negativePrompt || undefined,
+    negative: prompts.negative || shot.negativePrompt || undefined,
     seed: req.seed,
     aspect: aspectOf(p),
   };
@@ -218,7 +218,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, promp
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
   const seed = req.seed ?? randomSeed();
   const plan = (refs: { imageRef: string; audioRef: string }) =>
-    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: prompts.motion, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
+    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: prompts.motion, negative: prompts.negative ?? shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
   if (req.dryRun) {
     const pl = plan({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
     return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, expected: pl.expected, graph: patchWorkflow(workflow, manifest, pl.values) };

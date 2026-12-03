@@ -43,7 +43,7 @@ export function writerContext(ctx: ProductionContext, roles: Record<string, stri
     ctx.brand ? `BRAND RULES (follow exactly)\n${brandRulesText(ctx.brand)}` : "",
     ctx.actors.length ? `CAST (the first actor leads; write only for these people)\nFor every shot with a cast member write CHARACTER: <their id>. Their approved master portrait is attached by the studio automatically: in a REFERENCE field write exactly "file refs/<their id>.png" (a placeholder the studio replaces), never a note.\n${ctx.actors.map((a) => actorNotes(a, roles[a.id] ?? "")).join("\n\n")}` : "",
     ctx.locations.length ? `LOCATIONS (set every shot in one of these; the first is the main set; only use the listed angles)\n${ctx.locations.map((l) => locationBrief(l)).join("\n\n")}` : "",
-    "PACING: no single cut longer than 3 seconds; keep the picture constantly moving. Write the narration as SHORT spoken lines: one LINE per thought, at most 8 words (about 3 seconds each), never one long paragraph. A talking shot covers at most 3 lines (about 9 seconds); use several talking shots for a longer conversation, cut with B-roll.",
+    "PACING: no single cut longer than 3 seconds; keep the picture constantly moving. Write the narration as natural, complete spoken sentences in plain conversational American English (usually 6 to 14 words each), one sentence per LINE, never fragments and never one long paragraph. Read every line aloud in your head: it must sound like a real person talking. A talking shot covers at most about 9 seconds of lines; use several talking shots for a longer conversation, cut with B-roll on phrase boundaries.",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -107,12 +107,26 @@ export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePro
   return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : "", actor ? WARDROBE : ""].filter(Boolean).join(" ").trim();
 }
 
-export type EnginePrompts = { image: string; motion: string };
+export type EnginePrompts = { image: string; motion: string; negative?: string };
 
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
 export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
-  return {
-    image: shot.imagePrompt ? withShotContext(shot.imagePrompt, shotContext(ctx, shot)) : shot.imagePrompt,
-    motion: shot.motionPrompt ? withShotContext(shot.motionPrompt, motionContext(ctx, shot)) : shot.motionPrompt,
-  };
+  const image = shot.imagePrompt ? withShotContext(shot.imagePrompt, [shotContext(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" ")) : shot.imagePrompt;
+  const motion = shot.motionPrompt ? `${withShotContext(stripTextAsks(shot.motionPrompt), motionContext(ctx, shot))} ${NO_TEXT}` : shot.motionPrompt;
+  return { image, motion, negative: [shot.negativePrompt, NO_TEXT_NEGATIVE].filter(Boolean).join(", ") };
+}
+
+/** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
+export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
+export const NO_TEXT_NEGATIVE = "text, subtitles, captions, letters, words, writing, logos, watermark, printed shirt";
+/** Still rules for product and B-roll shots (AI tells seen in reviews). */
+export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). No steam, smoke or vapor. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
+
+/** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
+export function stripTextAsks(prompt: string): string {
+  return prompt
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => !/\b(text|caption|subtitle|overlay|lettering|typography|words?|line [a-z0-9-]+|LINE\s+\S+|on-screen)\b/i.test(x))
+    .join(" ")
+    .trim();
 }
