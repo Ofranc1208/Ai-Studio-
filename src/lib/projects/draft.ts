@@ -13,10 +13,12 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards, phoneShotsToUi } from "./cards";
-import { makeCaptions } from "./captions";
+import { makeCaptions, speechPauses } from "./captions";
+import { readBrandProfile } from "@/lib/brands/store";
 import { polishScript } from "./polish";
 import { checkClipsForText, ocrAvailable } from "./text-check";
 import { qaStills, type StillQa } from "./still-check";
+import { asrAvailable } from "@/lib/voices/asr";
 import { generateShot } from "./generate";
 import { fitCutsToClips, fitStillLengths, varyTalkingFraming, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
@@ -52,7 +54,7 @@ export type DraftDeps = {
   /** Still QA (OCR + right-object check) with up to two remakes (null = off). */
   checkStills?: ((id: string, o: { cancelled: () => boolean; onProgress: (m: string) => void }) => Promise<StillQa>) | null;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await cutAtPauses(id).catch(() => null); await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -70,6 +72,16 @@ async function refitCuts(projectId: string): Promise<void> {
   const next = voiced && (stale.length || voiceGaps(p) > 0.3) ? voiceFirstCuts(p) : stale.length ? paceProject(refitTalkingCuts(p, stale)).project : p;
   const fitted = fitStillLengths(next);
   if (fitted !== p) await writeProject(fitted);
+}
+
+/** Re-cut the voice-first edit so talking/cutaway switches land on speech pauses (local recognizer word gaps). */
+async function cutAtPauses(projectId: string): Promise<void> {
+  const p = await readProject(projectId);
+  const talking = p.shots.filter((s) => s.technique === "talking");
+  if (!talking.length || !talking.every((s) => s.audio) || !p.edit.cuts.length || !asrAvailable()) return;
+  const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
+  const pauses = await speechPauses(p, undefined, brand?.name ?? "");
+  await writeProject(fitStillLengths(voiceFirstCuts(p, pauses)));
 }
 
 /** Measure each talking clip and trim cuts that would read past its end. */

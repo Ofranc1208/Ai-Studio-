@@ -154,7 +154,27 @@ export function voiceGaps(p: Project): number {
  * or card cutaway (the voice keeps playing under it, and the face comes back in
  * sync). B-roll and cards are used in the writer's order; a closing card stays last.
  */
-export function voiceFirstCuts(p: Project): Project {
+/**
+ * Split a talking take of `d` seconds into windows of at most `max` seconds,
+ * cutting at speech pauses (seconds into the take) when one falls in range,
+ * else evenly. Windows are at least 0.8 s; the last at least 0.6 s.
+ */
+export function pauseWindows(d: number, max: number, pauses: number[] = []): number[] {
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  const out: number[] = [];
+  let t = 0;
+  while (d - t > max + 1e-6) {
+    const ok = pauses.filter((x) => x >= t + 0.8 && x <= t + max + 1e-6 && d - x >= 0.6);
+    const even = t + (d - t) / Math.ceil((d - t) / max - 1e-6);
+    const b = ok.length ? Math.max(...ok) : even;
+    out.push(r2(b - t));
+    t = b;
+  }
+  out.push(r2(d - t));
+  return out;
+}
+
+export function voiceFirstCuts(p: Project, pauses: Record<string, number[]> = {}): Project {
   const max = p.format.maxCutS;
   const order = [...p.shots].sort((a, b) => a.order - b.order);
   const talking = order.filter((s) => s.technique === "talking");
@@ -167,11 +187,12 @@ export function voiceFirstCuts(p: Project): Project {
   let k = 0;
   const cuts: Cut[] = [];
   for (const s of talking) {
-    const n = Math.max(1, Math.ceil(s.durationS / max - 1e-6));
-    const part = Math.round((s.durationS / n) * 100) / 100;
-    for (let w = 0; w < n; w++) {
-      const d = w === n - 1 ? Math.round((s.durationS - part * (n - 1)) * 100) / 100 : part;
-      const inS = Math.round(part * w * 100) / 100;
+    const wins = pauseWindows(s.durationS, max, pauses[s.id]);
+    let at = 0;
+    for (let w = 0; w < wins.length; w++) {
+      const d = wins[w]!;
+      const inS = Math.round(at * 100) / 100;
+      at += d;
       const away = w % 2 === 1 && pool.length > 0;
       if (away) {
         const b = pool[k++ % pool.length]!;

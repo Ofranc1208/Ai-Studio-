@@ -124,4 +124,14 @@ describe("talking framing", () => {
     expect(r.project.shots[2]!.imagePrompt).toContain(TALK_FRAMINGS[2].text);
     expect(varyTalkingFraming(r.project).changed).toEqual([]);
   });
+
+  it("talking windows cut at speech pauses, else evenly, never over the cut limit", async () => {
+    const { pauseWindows } = await import("./dialogue");
+    expect(pauseWindows(7.5, 3)).toEqual([2.5, 2.5, 2.5]);
+    const w = pauseWindows(7.5, 3, [1.2, 2.4, 4.1, 6.9]);
+    expect(w[0]).toBe(2.4);
+    expect(w.every((x) => x <= 3 && x >= 0.6)).toBe(true);
+    expect(Math.round(w.reduce((a, b) => a + b, 0) * 100) / 100).toBe(7.5);
+    expect(pauseWindows(2.5, 3, [1])).toEqual([2.5]);
+  });
 });
