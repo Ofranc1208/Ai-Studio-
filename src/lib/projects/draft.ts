@@ -13,7 +13,7 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
-import { refitTalkingCuts, splitScript, splitTalkingShots } from "./dialogue";
+import { refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
 import { renderProject } from "@/lib/editor/render";
@@ -46,7 +46,7 @@ type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise
 const g = globalThis as unknown as { __studioDraft?: Store };
 const store: Store = (g.__studioDraft ??= { jobs: new Map(), active: null, done: null });
 
-/** Talking shots whose cuts no longer add up to the take's length get re-cut (<= 3 s windows). */
+/** Talking shots whose cuts no longer match the take get re-cut; silence between short talking shots becomes a voice-first edit (B-roll as cutaways). */
 async function refitCuts(projectId: string): Promise<void> {
   const p = await readProject(projectId);
   const stale = p.shots.filter((s) => {
@@ -54,8 +54,9 @@ async function refitCuts(projectId: string): Promise<void> {
     const sum = p.edit.cuts.filter((c) => c.shotId === s.id).reduce((a, c) => a + c.durationS, 0);
     return Math.abs(sum - s.durationS) > 0.05;
   }).map((s) => s.id);
-  if (!stale.length) return;
-  await writeProject(paceProject(refitTalkingCuts(p, stale)).project);
+  const voiced = p.shots.filter((s) => s.technique === "talking").every((s) => s.audio);
+  if (voiced && (stale.length || voiceGaps(p) > 0.3)) { await writeProject(voiceFirstCuts(p)); return; }
+  if (stale.length) await writeProject(paceProject(refitTalkingCuts(p, stale)).project);
 }
 
 export function draftJob(projectId: string): DraftJob | null {

@@ -129,3 +129,52 @@ export function refitTalkingCuts(p: Project, shotIds: readonly string[]): Projec
   });
   return { ...p, edit: { ...p.edit, cuts } };
 }
+
+/** Seconds inside the voice track (first to last spoken word) where no take plays: B-roll put between short talking shots makes silence. */
+export function voiceGaps(p: Project): number {
+  const spans: [number, number][] = [];
+  let t = 0;
+  const seen = new Set<string>();
+  for (const c of p.edit.cuts) {
+    const s = p.shots.find((x) => x.id === c.shotId);
+    if (s?.technique === "talking" && s.audio && !seen.has(s.id)) { seen.add(s.id); spans.push([t - c.inS, t - c.inS + s.durationS]); }
+    t += c.durationS;
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let gap = 0;
+  for (let i = 1; i < spans.length; i++) gap += Math.max(0, spans[i]![0] - Math.max(...spans.slice(0, i).map((x) => x[1])));
+  return Math.round(gap * 100) / 100;
+}
+
+/**
+ * Voice-first edit: the talking shots play back to back so the narration never
+ * stops; inside each talking shot every second <= 3 s window becomes a B-roll
+ * or card cutaway (the voice keeps playing under it, and the face comes back in
+ * sync). B-roll and cards are used in the writer's order; a closing card stays last.
+ */
+export function voiceFirstCuts(p: Project): Project {
+  const max = p.format.maxCutS;
+  const order = [...p.shots].sort((a, b) => a.order - b.order);
+  const talking = order.filter((s) => s.technique === "talking");
+  if (!talking.length) return p;
+  const old = p.edit.cuts.length ? p.edit.cuts : order.map((s) => ({ shotId: s.id, inS: 0, durationS: s.durationS, zoom: [1, 1] as [number, number], focus: [0.5, 0.5] as [number, number], focusTo: null, text: "" }));
+  const isTalk = (id: string) => talking.some((s) => s.id === id);
+  const last = old.at(-1);
+  const closing = last && !isTalk(last.shotId) ? last : null;
+  const pool = old.filter((c) => !isTalk(c.shotId) && c !== closing);
+  let k = 0;
+  const cuts: Cut[] = [];
+  for (const s of talking) {
+    const n = Math.max(1, Math.ceil(s.durationS / max - 1e-6));
+    const part = Math.round((s.durationS / n) * 100) / 100;
+    for (let w = 0; w < n; w++) {
+      const d = w === n - 1 ? Math.round((s.durationS - part * (n - 1)) * 100) / 100 : part;
+      const inS = Math.round(part * w * 100) / 100;
+      const away = w % 2 === 1 && pool.length > 0;
+      if (away) { const b = pool[k++ % pool.length]!; cuts.push({ ...b, inS: 0, durationS: Math.min(d, max) }); }
+      else cuts.push({ shotId: s.id, inS, durationS: d, zoom: w % 4 === 0 ? [1, 1.06] : [1.06, 1], focus: [0.5, 0.42], focusTo: null, text: "" });
+    }
+  }
+  if (closing) cuts.push(closing);
+  return { ...p, edit: { ...p.edit, cuts, audio: [] } };
+}

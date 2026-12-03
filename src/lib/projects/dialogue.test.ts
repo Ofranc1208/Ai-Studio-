@@ -48,3 +48,31 @@ describe("refit talking cuts", () => {
     expect(r.edit.cuts.map((c) => [c.shotId, c.durationS])).toEqual([["t", 7.4], ["b", 2]]);
   });
 });
+
+describe("voice-first edit", () => {
+  it("removes silence between talking shots and keeps every cut <= 3 s with the closing card last", async () => {
+    const { voiceFirstCuts, voiceGaps } = await import("./dialogue");
+    const take = (f: string) => ({ kind: "voiceTake" as const, id: "v", file: f });
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [
+        { id: "t1", order: 1, durationS: 5.4, technique: "talking", audio: take("a.wav") },
+        { id: "b1", order: 2, durationS: 2.2, technique: "still-motion" },
+        { id: "t2", order: 3, durationS: 7.4, technique: "talking", audio: take("b.wav") },
+        { id: "g1", order: 4, durationS: 2, technique: "graphic" },
+        { id: "end", order: 5, durationS: 2, technique: "graphic" },
+      ],
+      edit: { cuts: [{ shotId: "t1", inS: 0, durationS: 5.4 }, { shotId: "b1", inS: 0, durationS: 2.2 }, { shotId: "g1", inS: 0, durationS: 2 }, { shotId: "t2", inS: 0, durationS: 7.4 }, { shotId: "end", inS: 0, durationS: 2 }] },
+    });
+    expect(voiceGaps(p)).toBeCloseTo(4.2, 1);
+    const r = voiceFirstCuts(p);
+    expect(voiceGaps(r)).toBe(0);
+    expect(r.edit.cuts.every((c) => c.durationS <= 3.001)).toBe(true);
+    expect(r.edit.cuts.at(-1)!.shotId).toBe("end");
+    expect(r.edit.cuts.map((c) => c.shotId)).toEqual(["t1", "b1", "t2", "g1", "t2", "end"]);
+    expect(r.edit.cuts[2]!.inS).toBe(0);
+    expect(r.edit.cuts[4]!.inS).toBeCloseTo(4.94, 2);
+    const total = r.edit.cuts.reduce((a, c) => a + c.durationS, 0);
+    expect(total).toBeCloseTo(5.4 + 7.4 + 2, 1);
+  });
+});
