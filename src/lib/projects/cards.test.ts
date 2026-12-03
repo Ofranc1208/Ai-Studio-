@@ -1,0 +1,31 @@
+import { writeFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+import { png, useTempLibrary } from "@/lib/testing/library-fixture";
+import { cardArgs, cardColors, makeTextCards, wrapCard } from "./cards";
+import { startImageApproved } from "./refs";
+import { createProject, readProject } from "./store";
+
+describe("text cards for graphic shots", () => {
+  useTempLibrary();
+  it("reads brand colors and wraps text", () => {
+    expect(cardColors("#0F766E and white")).toEqual({ bg: "0x0f766e", accent: "0xd9a441" });
+    expect(cardColors("navy, gold").accent).toBe("0xd9a441");
+    expect(cardColors("")).toEqual({ bg: "0x15120f", accent: "0xffffff" });
+    expect(wrapCard("Find the best price at Zynava")).toEqual(["Find the best", "price at Zynava"]);
+    const a = cardArgs(["Hi: there"], { bg: "0x111111", accent: "0xffffff" }, 1080, 1920, "C:/f.ttf", "o.png");
+    expect(a.join(" ")).toContain("color=c=0x111111:s=1080x1920");
+    expect(a.join(" ")).toContain("Hi\\: there");
+  });
+  it("makes an approved card for each graphic shot without an image", async () => {
+    process.env.STUDIO_CARD_FONT = __filename;
+    await createProject({ id: "c1", displayName: "C", brandId: "zynava", format: { durationS: 4, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, shots: [{ id: "g1", order: 1, durationS: 2, technique: "graphic", onScreenText: "Find the best price at Zynava" }, { id: "s2", order: 2, durationS: 2, technique: "still-motion" }] });
+    const r = await makeTextCards("c1", { render: async (args) => { await writeFile(args.at(-1)!, png(108, 192, "card")); } });
+    expect(r.made).toEqual(["g1"]);
+    const p = await readProject("c1");
+    const g = p.shots.find((s) => s.id === "g1")!;
+    expect(g.startImage?.file).toBe("cards/g1-v1.png");
+    expect(await startImageApproved(p, g)).toBe(true);
+    expect((await makeTextCards("c1", { render: async () => { throw new Error("no"); } })).made).toEqual([]);
+    delete process.env.STUDIO_CARD_FONT;
+  });
+});

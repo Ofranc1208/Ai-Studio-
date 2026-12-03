@@ -1,0 +1,95 @@
+/**
+ * Graphic shots get a clean text card automatically: the shot's on-screen
+ * text, centred, on the brand's colors (or the studio's ink and brass when
+ * the brand has none), rendered by the existing FFmpeg. Saved as a versioned
+ * project file and approved by the studio's own check (text and size are
+ * deterministic). Replace image still works for a designed card.
+ */
+import { existsSync } from "node:fs";
+import { mkdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { readBrandProfile } from "@/lib/brands/store";
+import { escapeFilterPath, escapeFilterText } from "@/lib/editor/ffmpeg";
+import { resolveFfmpeg, runProcess } from "@/lib/editor/media";
+import { sha256 } from "@/lib/media/hash";
+import { decide } from "@/lib/quality/approval";
+import { IMAGE_PIN, SHOT_TAKE_PIN } from "./refs";
+import type { Project, Shot } from "./schema";
+import { orderedShots } from "./shots";
+import { projectFile, readProject, writeProject } from "./store";
+
+const NAMED: Record<string, string> = { black: "0x111111", white: "0xffffff", navy: "0x14213d", teal: "0x0f766e", green: "0x166534", blue: "0x1d4ed8", orange: "0xf97316", gold: "0xd9a441", yellow: "0xfacc15", red: "0xdc2626", purple: "0x6d28d9", gray: "0x4b5563", grey: "0x4b5563" };
+
+/** Background and accent from free-text brand colors ("#0F766E and white", "navy, gold"). */
+export function cardColors(colors: string): { bg: string; accent: string } {
+  const found = [...colors.matchAll(/#([0-9a-f]{6})\b|\b([a-z]+)\b/gi)].map((m) => (m[1] ? `0x${m[1].toLowerCase()}` : NAMED[m[2]!.toLowerCase()])).filter((x): x is string => Boolean(x));
+  const dark = found.filter((c) => c !== "0xffffff");
+  return { bg: dark[0] ?? "0x15120f", accent: dark[1] ?? (dark[0] && dark[0] !== "0xd9a441" ? "0xd9a441" : "0xffffff") };
+}
+
+/** Break text into centred lines of about `max` characters. */
+export function wrapCard(text: string, max = 16): string[] {
+  const out: string[] = [];
+  for (const w of text.replace(/\s+/g, " ").trim().split(" ")) {
+    const last = out.at(-1);
+    if (last !== undefined && (last + " " + w).length <= max) out[out.length - 1] = `${last} ${w}`;
+    else out.push(w);
+  }
+  return out.slice(0, 6);
+}
+
+export function cardText(s: Pick<Shot, "onScreenText" | "beat">): string {
+  return (s.onScreenText || s.beat || "").replace(/["“”]/g, "").trim().slice(0, 90);
+}
+
+function fontFile(): string | null {
+  const c = [process.env.STUDIO_CARD_FONT, "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].filter((x): x is string => Boolean(x));
+  return c.find((f) => existsSync(f)) ?? null;
+}
+
+/** FFmpeg args for one card PNG (pure, for tests). */
+export function cardArgs(lines: string[], colors: { bg: string; accent: string }, w: number, h: number, font: string, out: string): string[] {
+  const size = Math.round(w * 0.085);
+  const lh = Math.round(size * 1.25);
+  const top = Math.round(h / 2 - (lines.length * lh) / 2);
+  const draw = lines.map((l, i) => `drawtext=fontfile='${escapeFilterPath(font)}':text='${escapeFilterText(l)}':fontcolor=white:fontsize=${size}:x=(w-text_w)/2:y=${top + i * lh}`);
+  const bar = `drawbox=x=${Math.round(w * 0.38)}:y=${top + lines.length * lh + Math.round(lh * 0.5)}:w=${Math.round(w * 0.24)}:h=${Math.max(6, Math.round(h * 0.006))}:color=${colors.accent}:t=fill`;
+  return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", [...draw, bar].join(","), out];
+}
+
+export type CardDeps = { render: (args: string[]) => Promise<void> };
+const DEFAULT_DEPS: CardDeps = {
+  render: async (args) => {
+    const r = await runProcess(resolveFfmpeg().path, args, 60_000);
+    if (r.code !== 0) throw new Error(`ffmpeg card failed: ${r.stderr.slice(-300)}`);
+  },
+};
+
+/** Make cards for every graphic shot without an image. Returns the shot ids done. */
+export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_DEPS): Promise<{ made: string[]; skipped: string[] }> {
+  let p: Project = await readProject(projectId);
+  const font = fontFile();
+  const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
+  const colors = cardColors(brand?.colors ?? "");
+  const made: string[] = [];
+  const skipped: string[] = [];
+  for (const s of orderedShots(p)) {
+    if (s.technique !== "graphic" || s.startImage) continue;
+    const text = cardText(s);
+    if (!text || !font) { skipped.push(`${s.id} (${text ? "no font found" : "no on-screen text"})`); continue; }
+    const v = s.candidates.length + 1;
+    const rel = `cards/${s.id}-v${v}.png`;
+    const out = projectFile(p.id, rel);
+    await mkdir(path.dirname(out), { recursive: true });
+    await deps.render(cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out));
+    const hash = sha256(await readFile(out));
+    const at = new Date().toISOString();
+    const ref = { kind: "file" as const, id: null, file: rel, sha256: hash, version: v, note: "text card" };
+    const ok = { decision: "approve" as const, by: "Studio auto-check", notes: "Text card: the shot's on-screen text on brand colors, rendered at the project size." };
+    const next: Shot = { ...s, startImage: ref, candidates: [...s.candidates, { ...ref, takeId: `cand${v}`, recipeId: "text-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at }], imageApproval: decide({ ...ok, pins: { [IMAGE_PIN]: hash }, at }), approval: decide({ ...ok, pins: { [SHOT_TAKE_PIN]: hash }, at }) };
+    p = { ...p, shots: p.shots.map((x) => (x.id === s.id ? next : x)), history: [...p.history, { at, event: "text_card", detail: `${s.id} ${rel}` }], updatedAt: at };
+    made.push(s.id);
+  }
+  if (made.length) await writeProject(p);
+  return { made, skipped };
+}
