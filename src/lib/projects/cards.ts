@@ -71,6 +71,50 @@ export function brandLogo(logoPath: string | undefined | null, root = process.cw
   return existsSync(f) ? f : null;
 }
 
+/** Shots that show a phone screen: image models draw blank or fake screens, so the edit shows a designed price-comparison screen instead. */
+export const PHONE_UI = "[phone-ui]";
+export const isPhoneShot = (s: Pick<Shot, "technique" | "imagePrompt" | "beat">) => s.technique !== "talking" && /\b(smart)?phone\b|\bscreen\b/i.test(`${s.imagePrompt} ${s.beat}`);
+
+/**
+ * A phone showing a brand-styled price comparison: three generic retailer rows
+ * with "$—" placeholders (never made-up prices), the best row highlighted in
+ * the brand accent, the shot's on-screen text as the title, the logo on top.
+ */
+export function phoneUiArgs(title: string, colors: { bg: string; accent: string }, w: number, h: number, font: string, out: string, logo: string | null): string[] {
+  const pw = Math.round(w * 0.62), ph = Math.round(pw * 2.05), px = Math.round((w - pw) / 2), py = Math.round((h - ph) / 2);
+  const b = Math.round(pw * 0.035);
+  const sx = px + b, sy = py + b * 2, sw = pw - 2 * b, sh = ph - 4 * b;
+  const fs = Math.round(sw * 0.07), small = Math.round(sw * 0.055);
+  const t = (txt: string, x: string, y: number, size: number, color: string) => `drawtext=fontfile='${escapeFilterPath(font)}':expansion=none:text='${escapeFilterText(txt)}':fontcolor=${color}:fontsize=${size}:x=${x}:y=${y}`;
+  const rows = ["Retailer A", "Retailer B", "Retailer C"];
+  const rowY = (i: number) => sy + Math.round(sh * 0.36) + i * Math.round(sh * 0.15);
+  const f = [
+    `drawbox=x=${px}:y=${py}:w=${pw}:h=${ph}:color=0x0b0f17:t=fill`,
+    `drawbox=x=${sx}:y=${sy}:w=${sw}:h=${sh}:color=0xfffcf7:t=fill`,
+    ...wrapCard(title || "Compare prices", 18).slice(0, 2).map((l, i) => t(l, `${sx}+(${sw}-text_w)/2`, sy + Math.round(sh * 0.17) + i * Math.round(fs * 1.25), fs, "0x121e31")),
+    ...rows.flatMap((r, i) => [
+      `drawbox=x=${sx + Math.round(sw * 0.06)}:y=${rowY(i)}:w=${Math.round(sw * 0.88)}:h=${Math.round(sh * 0.12)}:color=${i === 1 ? colors.accent + "@0.18" : "0xf0ede6"}:t=fill`,
+      t(r, `${sx + Math.round(sw * 0.11)}`, rowY(i) + Math.round(sh * 0.035), small, "0x121e31"),
+      t("$—", `${sx + Math.round(sw * 0.94)}-text_w-${Math.round(sw * 0.05)}`, rowY(i) + Math.round(sh * 0.035), small, "0x121e31"),
+      ...(i === 1 ? [t("Best price", `${sx + Math.round(sw * 0.11)}`, rowY(i) + Math.round(sh * 0.075), Math.round(small * 0.8), colors.accent)] : []),
+    ]),
+  ];
+  if (!logo) return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", f.join(","), out];
+  const lw = Math.round(sw * 0.42);
+  return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-i", logo, "-frames:v", "1", "-filter_complex", `[0]${f.join(",")}[bg];[1]scale=${lw}:-1[lg];[bg][lg]overlay=x=(W-w)/2:y=${sy + Math.round(sh * 0.04)},format=rgb24`, out];
+}
+
+/** Phone shots become designed phone-screen graphics (made by makeTextCards). */
+export function phoneShotsToUi(p: Project): { project: Project; changed: string[] } {
+  const changed: string[] = [];
+  const shots = p.shots.map((s) => {
+    if (!isPhoneShot(s) || s.notes.includes(PHONE_UI) || (s.startImage && s.imageApproval.status === "approved")) return s;
+    changed.push(s.id);
+    return { ...s, technique: "graphic" as const, startImage: null, notes: `${s.notes} ${PHONE_UI}`.trim() };
+  });
+  return changed.length ? { project: { ...p, shots }, changed } : { project: p, changed };
+}
+
 export type CardDeps = { render: (args: string[]) => Promise<void> };
 const DEFAULT_DEPS: CardDeps = {
   render: async (args) => {
@@ -98,8 +142,9 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
     const rel = `cards/${s.id}-v${v}.png`;
     const out = projectFile(p.id, rel);
     await mkdir(path.dirname(out), { recursive: true });
-    const withLogo = s.id === closingId ? logo : null;
-    await deps.render(cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out, withLogo));
+    const phone = s.notes.includes(PHONE_UI);
+    const withLogo = s.id === closingId || phone ? logo : null;
+    await deps.render(phone ? phoneUiArgs(text, colors, p.format.width, p.format.height, font, out, logo) : cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out, withLogo));
     const hash = sha256(await readFile(out));
     const at = new Date().toISOString();
     const ref = { kind: "file" as const, id: null, file: rel, sha256: hash, version: v, note: "text card" };

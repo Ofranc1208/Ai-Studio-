@@ -42,3 +42,22 @@ describe("closing card logo", () => {
     expect(brandLogo(__filename)).toBe(__filename);
   });
 });
+
+describe("phone screens", () => {
+  it("turns phone shots into a designed comparison screen with placeholder prices", async () => {
+    const { phoneShotsToUi, phoneUiArgs, PHONE_UI } = await import("./cards");
+    const { ProjectSchema } = await import("./schema");
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 6, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [{ id: "ph", order: 1, durationS: 2, technique: "still-motion", imagePrompt: "A smartphone with a blank screen on the counter." }, { id: "jar", order: 2, durationS: 2, technique: "still-motion", imagePrompt: "A magnesium bottle on a shelf." }, { id: "t", order: 3, durationS: 2, technique: "talking", imagePrompt: "Diego holds his phone." }],
+    });
+    const r = phoneShotsToUi(p);
+    expect(r.changed).toEqual(["ph"]);
+    expect(r.project.shots[0]!.technique).toBe("graphic");
+    expect(r.project.shots[0]!.notes).toContain(PHONE_UI);
+    const a = phoneUiArgs("Same bottle, 3 stores", { bg: "0x121e31", accent: "0x65ad16" }, 1080, 1920, "f.ttf", "o.png", null).join(" ");
+    expect(a).toContain("$—");
+    expect(a).toContain("Best price");
+    expect(a).not.toMatch(/\$\d/);
+  });
+});
