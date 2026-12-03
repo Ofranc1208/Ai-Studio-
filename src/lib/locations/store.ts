@@ -50,7 +50,10 @@ async function platesOf(id: string): Promise<Plate[]> {
     const b = best.get(angle);
     if (!b) continue;
     const side = await readJson<{ approval?: { status?: string } }>(path.join(dir, b.file.replace(/\.png$/, ".json")));
-    plates.push({ angle, file: b.file, version: b.version, status: side?.approval?.status ?? "pending_review" });
+    const status = side?.approval?.status ?? "pending_review";
+    // A rejected plate (QA found it unusable) stays on disk but is not offered; older versions are never shown as current.
+    if (status === "rejected") continue;
+    plates.push({ angle, file: b.file, version: b.version, status });
   }
   return plates;
 }

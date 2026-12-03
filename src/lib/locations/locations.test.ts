@@ -59,5 +59,11 @@ describe("locations library", () => {
     expect(brief).toContain("Wide (master) = opener");
     expect(brief).not.toContain("cutaway");
     expect(brief).toContain("Watch out: Keep sun on the left.");
-  });});
+  });  it("does not offer a rejected plate (it stays on disk)", async () => {
+    await seed("home-office");
+    const dir = path.join(locationsRoot(), "home-office", "cinematic");
+    await writeFile(path.join(dir, "home-office_front_v1.json"), JSON.stringify({ approval: { status: "rejected" } }));
+    expect((await readLocation("home-office")).plates.map((p) => p.angle)).toEqual(["master_wide", "side"]);
+  });
+});
 

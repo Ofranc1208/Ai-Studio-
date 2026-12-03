@@ -112,3 +112,14 @@ Presenting a product also needs a person: the plates are empty on purpose. The w
 ## Complete-asset notes (what the writer reads)
 
 Each `location.json` now also carries: `whyItWorks` (light, mood and layout in plain words), `brandFit[]` (which brand and why), `angleGuide{}` (which angle suits which shot, using that location's own objects) and `watchOut` (continuity traps and known weak angles). `GET /api/locations`, the Scenes page profile and the plain-text `brief` include them (the brief lists only the angles that exist). The same four fields exist for all 31 locations; they are written by `scripts/scenes-bg/profiles_pro.py`.
+
+
+## Build status (2026-12-03 02:45 ET)
+
+| Set | State |
+|---|---|
+| conference-room | full pack (11 plates), reviewed, approved by builder QA at Oscar's instruction (t120u). left45/right45 move only modestly; reverse is a dim glass-partition view |
+| construction-site | full pack (11 plates), reviewed; 10 approved, `front` rejected as a near-copy of the wide (kept on disk, not offered) |
+| product-demo-table, clinic-consult-room | queued, then the 21 preview-only locations, then redo masters for train-station and restaurant (people silhouettes and lettering) |
+
+The queue is `scripts/scenes-bg/pro_queue.ps1` (runs `cinema_runner_pro.py` per location; it waits while `gpu.lock` is held by the actor worker, then submits one job at a time to ComfyUI). New plates stay `pending_review` until the builder QA step (`apply_qa.py`, which sets `approved` or `rejected` with a reason in the sidecar); `rejected` plates stay on disk and are not offered by the library.
