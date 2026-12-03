@@ -71,3 +71,21 @@ describe("closing card layout", () => {
     expect(firstY).toBeGreaterThan(Number(panel[1]) + Number(panel[2]));
   });
 });
+
+describe("animated cards", () => {
+  useTempLibrary();
+  it("renders a Remotion card as a selected video take with its poster", async () => {
+    process.env.STUDIO_CARD_FONT = __filename;
+    await createProject({ id: "c2", displayName: "C", brandId: "zynava", format: { durationS: 4, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, shots: [{ id: "g1", order: 1, durationS: 2, technique: "graphic", onScreenText: "EXAMPLE PRICES\n$12 / 60\n$18 / 120", notes: "remotion:price" }] });
+    let seen: unknown = null;
+    const r = await makeTextCards("c2", { render: async () => { throw new Error("no ffmpeg"); }, animate: async (kind, props, mp4, poster, size) => { seen = { kind, props, size }; await writeFile(mp4, "video"); await writeFile(poster, png(108, 192, "p")); } });
+    expect(r.made).toEqual(["g1"]);
+    expect(seen).toMatchObject({ kind: "price", props: { tag: "EXAMPLE PRICES" }, size: { durationS: 3, fps: 30 } });
+    const p = await readProject("c2");
+    const g = p.shots.find((s) => s.id === "g1")!;
+    expect(g.startImage?.file).toBe("cards/g1-v1.png");
+    expect(g.takes.find((t) => t.takeId === g.selectedTakeId)?.file).toBe("cards/g1-v1.mp4");
+    expect(g.approval.status).toBe("approved");
+    delete process.env.STUDIO_CARD_FONT;
+  });
+});

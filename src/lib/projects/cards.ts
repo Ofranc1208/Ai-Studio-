@@ -13,6 +13,7 @@ import { escapeFilterPath, escapeFilterText } from "@/lib/editor/ffmpeg";
 import { resolveFfmpeg, runProcess } from "@/lib/editor/media";
 import { sha256 } from "@/lib/media/hash";
 import { decide } from "@/lib/quality/approval";
+import { cardKind, cardProps, remotionCli, remotionColors, renderCard, type CardKind } from "@/lib/remotion/render";
 import { IMAGE_PIN, SHOT_TAKE_PIN } from "./refs";
 import type { Project, Shot } from "./schema";
 import { orderedShots } from "./shots";
@@ -119,8 +120,13 @@ export function phoneShotsToUi(p: Project): { project: Project; changed: string[
   return changed.length ? { project: { ...p, shots }, changed } : { project: p, changed };
 }
 
-export type CardDeps = { render: (args: string[]) => Promise<void> };
+export type CardDeps = {
+  render: (args: string[]) => Promise<void>;
+  /** Animated card (MP4 + poster PNG) for shots whose notes ask for "remotion:<kind>"; absent = still card. */
+  animate?: (kind: CardKind, props: Record<string, unknown>, outMp4: string, outPng: string, size: { width: number; height: number; fps: number; durationS: number }) => Promise<void>;
+};
 const DEFAULT_DEPS: CardDeps = {
+  animate: remotionCli() ? (kind, props, mp4, png, size) => renderCard(kind, props, mp4, png, size) : undefined,
   render: async (args) => {
     const r = await runProcess(resolveFfmpeg().path, args, 60_000);
     if (r.code !== 0) throw new Error(`ffmpeg card failed: ${r.stderr.slice(-300)}`);
@@ -148,6 +154,24 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
     await mkdir(path.dirname(out), { recursive: true });
     const phone = s.notes.includes(PHONE_UI);
     const withLogo = s.id === closingId || phone ? logo : null;
+    const kind = cardKind(s.notes);
+    if (kind && deps.animate) {
+      const relMp4 = `cards/${s.id}-v${v}.mp4`;
+      const size = { width: p.format.width, height: p.format.height, fps: p.format.fps, durationS: Math.max(s.durationS, p.format.maxCutS) };
+      const done = await deps.animate(kind, cardProps(kind, s.onScreenText || text, remotionColors(brand?.colors ?? ""), logo), projectFile(p.id, relMp4), out, size).then(() => true, (e: Error) => { skipped.push(`${s.id} (animated card failed, still card used: ${e.message.slice(0, 120)})`); return false; });
+      if (done) {
+        const at = new Date().toISOString();
+        const posterHash = sha256(await readFile(out));
+        const videoHash = sha256(await readFile(projectFile(p.id, relMp4)));
+        const poster = { kind: "file" as const, id: null, file: rel, sha256: posterHash, version: v, note: `animated ${kind} card poster` };
+        const take = { kind: "file" as const, id: null, file: relMp4, sha256: videoHash, version: v, note: `animated ${kind} card`, takeId: `take${s.takes.length + 1}`, recipeId: "remotion-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at };
+        const ok = { decision: "approve" as const, by: "Studio auto-check", notes: `Animated ${kind} card: the shot's on-screen text on brand colors, rendered by Remotion at the project size.` };
+        const next: Shot = { ...s, startImage: poster, takes: [...s.takes, take], selectedTakeId: take.takeId, imageApproval: decide({ ...ok, pins: { [IMAGE_PIN]: posterHash }, at }), approval: decide({ ...ok, pins: { [SHOT_TAKE_PIN]: videoHash }, at }) };
+        p = { ...p, shots: p.shots.map((x) => (x.id === s.id ? next : x)), history: [...p.history, { at, event: "text_card", detail: `${s.id} ${relMp4} (remotion ${kind})` }], updatedAt: at };
+        made.push(s.id);
+        continue;
+      }
+    }
     await deps.render(phone ? phoneUiArgs(text, colors, p.format.width, p.format.height, font, out, logo) : cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out, withLogo));
     const hash = sha256(await readFile(out));
     const at = new Date().toISOString();
