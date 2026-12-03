@@ -113,7 +113,7 @@ export type EnginePrompts = { image: string; motion: string; negative?: string }
 
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
 export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
-  const image = shot.imagePrompt ? withShotContext(nameProducts(shot.imagePrompt, ctx), stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" "))) : shot.imagePrompt;
+  const image = shot.imagePrompt ? withShotContext(nameProducts(shot.imagePrompt, ctx), stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
   // the video model can't negate: "no subtitles" in the positive prompt painted subtitles, so text bans live only in the negative
   const own = shot.technique === "talking" ? steadyTalking(stripTextAsks(shot.motionPrompt)) : stripTextAsks(shot.motionPrompt);
   const motion = shot.motionPrompt ? withShotContext(own, motionContext(ctx, shot)) : shot.motionPrompt;
@@ -153,7 +153,7 @@ export function nameProducts(prompt: string, ctx: Pick<ProductionContext, "brand
   return prompt.replace(/\b((?:unlabell?ed|plain|grouped|matching|identical|blank|separate|two|three|one|a)\s+)*(?<!(?:supplement|pill|capsule|vitamin)\s)bottles?\b(?!\s+of\s+water)/gi, (m) => {
     const plural = /bottles$/i.test(m);
     const lead = m.replace(/bottles?$/i, "").replace(/\b(unlabell?ed|plain|blank)\s+/gi, "").trim().replace(/^(a)$/i, (x) => `${x}n`);
-    const label = name ? `a clean cream label printed with the single word ${name} in bold black capital letters` : "a clean plain cream label";
+    const label = name ? `a clean cream label printed with the single word ${name} in bold black capital letters and nothing else printed on it` : "a clean plain cream label";
     return `${lead ? `${lead} ` : ""}amber glass supplement ${plural ? "bottles" : "bottle"} with ${plural ? "black screw caps and" : "a black screw cap and"} ${label}`;
   });
 }
@@ -177,7 +177,10 @@ export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos
 /** The product's own name label is wanted; everything else that reads as text is not. */
 export const NO_TEXT_NEGATIVE = "subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt";
 /** Still rules for product and B-roll shots (AI tells seen in reviews). */
-export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
+export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table.";
+/** Only for shots that name a screen: naming laptops in every product still put a laptop in every product still. */
+export const SCREEN_RULE = "Phone and laptop screens are plain dark glass; screen content is added in the edit.";
+const SCREEN_WORDS = /\b(phones?|laptops?|screens?|tablets?|monitors?|computers?)\b/i;
 
 /** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
 export function stripTextAsks(prompt: string): string {

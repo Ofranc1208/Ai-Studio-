@@ -62,9 +62,15 @@ describe("production context", () => {
     expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "An empty table" })).toBe("");
   });
 
+  it("product stills mention screens only when the shot names one", async () => {
+    const shot = ShotSchema.parse({ id: "p", order: 1, durationS: 2, technique: "still-motion", imagePrompt: "A bottle on marble." });
+    expect(enginePrompts(ctx, shot).image).not.toMatch(/laptop/i);
+    expect(enginePrompts(ctx, { ...shot, imagePrompt: "A phone beside a bottle." }).image).toMatch(/plain dark glass/);
+  });
+
   it("names supplement bottles for a supplement topic", async () => {
     const { nameProducts } = await import("./context");
-    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two amber glass supplement bottles with black screw caps and a clean cream label printed with the single word MAGNESIUM in bold black capital letters.");
+    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two amber glass supplement bottles with black screw caps and a clean cream label printed with the single word MAGNESIUM in bold black capital letters and nothing else printed on it.");
     expect(nameProducts("A bottle.", { brand: null, topic: "supplement prices" })).toBe("An amber glass supplement bottle with a black screw cap and a clean plain cream label.");
     expect(nameProducts("A plain bottle.", { brand: null, topic: "air fryers" })).toBe("A plain bottle.");
     expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
