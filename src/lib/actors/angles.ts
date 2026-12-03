@@ -23,7 +23,7 @@ export const ANGLE_RECIPE = "qwen-image-edit-2511-reference";
 export const ANGLE_PIN = "actor.angle";
 const TIMEOUT_MS = 10 * 60_000;
 
-const KEEP = "Keep exactly the same person: same face, skin, hair, clothing and plain light-grey studio background, same soft even lighting. Photorealistic, natural skin texture, no text, no logos.";
+const KEEP = "Keep exactly the same person: same face, skin, hair, clothing and plain light-grey studio background, same soft even lighting. Keep the real skin texture, pores, freckles, age lines and under-eye shadows exactly as in the reference; do not smooth, retouch, de-age or beautify. Photorealistic, no text, no logos.";
 /** What changes per angle. "Left/right" are in the frame (the side of the picture the face points to), so they cannot be misread. */
 export const ANGLE_PROMPTS: Record<Angle, string> = {
   front: `Show this person straight-on from the front, shoulders square to the camera, looking into the lens, relaxed neutral closed mouth, head and shoulders. ${KEEP}`,
