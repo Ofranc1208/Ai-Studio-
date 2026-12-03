@@ -9,33 +9,11 @@
  * usage rights recorded per take. No cloud engine is built in.
  */
 import { StudioError } from "@/lib/comfy/errors";
+import type { VoiceEngine } from "./engine-types";
 import { QWEN3_DESIGNED } from "./qwen3-designed-engine";
 import { QWEN3_TTS } from "./qwen3-engine";
 
-export type SynthesisRequest = {
-  text: string;
-  speaker: string;
-  language: string;
-  instruct: string;
-  seed: number;
-  outputPath: string;
-  /** Designed voices: the reference take the engine clones (absolute WAV path + its transcript). */
-  reference?: { audioPath: string; text: string };
-};
-
-export type SynthesisResult = {
-  sampleRate: number;
-  engineMeta: Record<string, unknown>;
-};
-
-export interface VoiceEngine {
-  id: string;
-  model: string;
-  license: string;
-  local: boolean;
-  speakers: readonly { id: string; description: string; nativeLanguage: string; presentation: "male" | "female" | "any" }[];
-  synthesize(req: SynthesisRequest): Promise<SynthesisResult>;
-}
+export type { SynthesisRequest, SynthesisResult, VoiceEngine } from "./engine-types";
 
 export const VOICE_ENGINES: readonly VoiceEngine[] = [QWEN3_TTS, QWEN3_DESIGNED];
 

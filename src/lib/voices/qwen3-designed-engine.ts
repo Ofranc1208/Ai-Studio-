@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { appRoot } from "@/lib/storage/roots";
-import type { SynthesisRequest, SynthesisResult, VoiceEngine } from "./engine";
+import type { SynthesisRequest, SynthesisResult, VoiceEngine } from "./engine-types";
 import { runPython } from "./qwen3-engine";
 
 export const QWEN3_DESIGN_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign";

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { ttsRuntimeRoot } from "@/lib/storage/roots";
-import type { SynthesisRequest, SynthesisResult, VoiceEngine } from "./engine";
+import type { SynthesisRequest, SynthesisResult, VoiceEngine } from "./engine-types";
 
 import { QWEN3_SPEAKERS, QWEN3_TTS_MODEL } from "./qwen3-speakers";
 
