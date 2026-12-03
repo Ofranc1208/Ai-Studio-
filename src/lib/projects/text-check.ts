@@ -62,7 +62,8 @@ const currentTake = (s: Shot) => s.takes.find((t) => t.takeId === s.selectedTake
 
 /** Each clip shot's current video file, as the editor resolves it. */
 export async function clipFiles(p: Project): Promise<Map<string, string>> {
-  const edl = await buildEdl(p);
+  // only shots that have a clip: the edit of a half-made project must not stop the check
+  const edl = await buildEdl({ ...p, shots: p.shots.filter((s) => (s.technique !== "talking" && s.technique !== "broll-i2v") || s.selectedTakeId) });
   const out = new Map<string, string>();
   for (const c of edl.cuts) if (!c.isImage && (c.technique === "talking" || c.technique === "broll-i2v") && !out.has(c.shotId)) out.set(c.shotId, c.path);
   return out;

@@ -143,13 +143,20 @@ export async function qaStills(projectId: string, opts: { remake: (shotId: strin
   const remade: string[] = [];
   let failing = checks.filter((c) => !c.ok);
   for (let n = 0; n < (opts.attempts ?? 2) && failing.length && !opts.cancelled?.(); n++) {
+    const capped = new Set<string>();
     for (const f of failing) {
       if (opts.cancelled?.()) break;
+      // the cap counts every version ever made (earlier runs and hand remakes too)
+      const sh = (await readProject(projectId)).shots.find((x) => x.id === f.shotId);
+      const v = sh?.startImage?.id ? (await readScene(sh.startImage.id).catch(() => null))?.version ?? 1 : 1;
+      if (v >= 1 + (opts.attempts ?? 2)) { capped.add(f.shotId); continue; }
       opts.onProgress?.(`remaking ${f.shotId} (${f.why})`);
       await opts.remake(f.shotId);
       remade.push(f.shotId);
     }
-    checks = await checkStills(projectId, deps, failing.map((f) => f.shotId));
+    const retry = failing.filter((f) => !capped.has(f.shotId));
+    if (!retry.length) break;
+    checks = [...(await checkStills(projectId, deps, retry.map((f) => f.shotId))), ...failing.filter((f) => capped.has(f.shotId))];
     passed.push(...checks.filter((c) => c.ok).map((c) => c.shotId));
     failing = checks.filter((c) => !c.ok);
   }
