@@ -148,6 +148,20 @@ describe("talking framing", () => {
     expect(out[2]!.imagePrompt).toBe("A bottle.");
   });
 
+  it("framing and staging leave prompts that already name their composition alone", async () => {
+    const { varyBrollStaging, varyTalkingFraming, hasComposition } = await import("./dialogue");
+    const { ShotSchema } = await import("./schema");
+    expect(hasComposition("Eye-level close view along one white pharmacy shelf")).toBe(true);
+    expect(hasComposition("Medium close-up, front, straight on")).toBe(true);
+    expect(hasComposition("A bottle on oak.")).toBe(false);
+    const b = (id: string, order: number, imagePrompt: string) => ShotSchema.parse({ id, order, durationS: 2, technique: "still-motion", imagePrompt });
+    const r = varyBrollStaging({ shots: [b("a", 1, "Two bottles side by side. Eye-level front view."), b("b", 2, "A bottle.")] } as never);
+    expect(r.changed).toEqual(["b"]);
+    const t = (id: string, order: number, imagePrompt: string) => ShotSchema.parse({ id, order, durationS: 3, technique: "talking", imagePrompt });
+    const f = varyTalkingFraming({ shots: [t("a", 1, "Hannah."), t("b", 2, "Hannah at a desk. Medium close-up, three-quarter view."), t("c", 3, "Hannah.")] } as never);
+    expect(f.changed.map((x) => x.split(":")[0])).toEqual(["c"]);
+  });
+
   it("re-cutting keeps every cutaway shot in the pool", async () => {
     const { voiceFirstCuts } = await import("./dialogue");
     const { ShotSchema } = await import("./schema");

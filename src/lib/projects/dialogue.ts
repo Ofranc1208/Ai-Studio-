@@ -246,6 +246,10 @@ export function fitStillLengths(p: Project): Project {
   return changed ? { ...p, shots } : p;
 }
 
+/** The prompt already says how the shot is framed (size, angle or view), so automatic framing/staging must not add a competing one. */
+export const COMPOSITION_RE = /\b(close[- ]?up|closeup|macro|top[- ]down|overhead|flat[- ]lay|bird'?s[- ]eye|low[- ]angle|high[- ]angle|eye[- ]level|wide (?:shot|view|angle)|medium (?:shot|close[- ]?up|wide)|full[- ]body|waist up|chest up|head and shoulders|three[- ]quarter|profile view|side view|front view|from above|from below|view along|over[- ]the[- ]shoulder|straight on)\b/i;
+export const hasComposition = (prompt: string) => COMPOSITION_RE.test(prompt);
+
 /** Camera framings that rotate across talking shots so the face is not one repeated picture. */
 export const TALK_FRAMINGS = [
   { size: "medium", text: "medium shot, waist up, facing the camera" },
@@ -256,7 +260,7 @@ export const TALK_FRAMINGS = [
 
 /**
  * Talking shots that still need a picture get a different framing each (the
- * first keeps the writer's). Their stills are then made from the actor's
+ * first keeps the writer's, and so does any prompt that already names its framing). Their stills are then made from the actor's
  * approved master, so every angle stays the same person.
  */
 export function varyTalkingFraming(p: Project): { project: Project; changed: string[] } {
@@ -266,7 +270,7 @@ export function varyTalkingFraming(p: Project): { project: Project; changed: str
   for (const s of [...p.shots].sort((a, b) => a.order - b.order)) {
     if (s.technique !== "talking") continue;
     const k = i++;
-    if (k === 0 || s.startImage || /Framing:/i.test(s.imagePrompt)) continue;
+    if (k === 0 || s.startImage || /Framing:/i.test(s.imagePrompt) || hasComposition(s.imagePrompt)) continue;
     const f = TALK_FRAMINGS[k % TALK_FRAMINGS.length]!;
     byId.set(s.id, { ...s, camera: { ...s.camera, size: f.size }, imagePrompt: `${s.imagePrompt.trim()}${s.imagePrompt.trim() ? " " : ""}Framing: ${f.text}.` });
     changed.push(`${s.id}: ${f.text}`);
@@ -289,7 +293,7 @@ export function varyBrollStaging(p: Project): { project: Project; changed: strin
   const shots = [...p.shots].sort((a, b) => a.order - b.order).map((s) => {
     if (s.technique === "talking" || s.technique === "graphic") return s;
     const k = i++;
-    if (s.startImage || /Staging:/i.test(s.imagePrompt) || !s.imagePrompt.trim()) return s;
+    if (s.startImage || /Staging:/i.test(s.imagePrompt) || !s.imagePrompt.trim() || hasComposition(s.imagePrompt)) return s;
     const st = BROLL_STAGINGS[k % BROLL_STAGINGS.length]!;
     changed.push(s.id);
     return { ...s, imagePrompt: `${s.imagePrompt.trim()} Staging: ${st}.` };
