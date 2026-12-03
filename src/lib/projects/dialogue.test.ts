@@ -134,4 +134,17 @@ describe("talking framing", () => {
     expect(Math.round(w.reduce((a, b) => a + b, 0) * 100) / 100).toBe(7.5);
     expect(pauseWindows(2.5, 3, [1])).toEqual([2.5]);
   });
+
+  it("product shots without a still rotate staging; made stills are left alone", async () => {
+    const { varyBrollStaging } = await import("./dialogue");
+    const { ShotSchema } = await import("./schema");
+    const mk = (id: string, order: number, extra = {}) => ShotSchema.parse({ id, order, durationS: 2, technique: "still-motion", imagePrompt: "A bottle.", ...extra });
+    const p = { shots: [mk("a", 1), mk("b", 2), mk("c", 3, { startImage: { kind: "scene", id: "x" } })] } as never;
+    const r = varyBrollStaging(p);
+    expect(r.changed).toEqual(["a", "b"]);
+    const out = (r.project as { shots: { imagePrompt: string }[] }).shots;
+    expect(out[0]!.imagePrompt).toMatch(/Staging: top-down/);
+    expect(out[1]!.imagePrompt).toMatch(/Staging: low angle/);
+    expect(out[2]!.imagePrompt).toBe("A bottle.");
+  });
 });

@@ -264,3 +264,26 @@ export function varyTalkingFraming(p: Project): { project: Project; changed: str
   }
   return changed.length ? { project: { ...p, shots: p.shots.map((s) => byId.get(s.id) ?? s) }, changed } : { project: p, changed };
 }
+
+/** Product shots rotate staging so cutaways don't all look like the same table from the same angle. */
+export const BROLL_STAGINGS = [
+  "top-down flat lay on the light linen cloth, overhead view",
+  "low angle at table height from the right, the bottle large in the foreground and the set softly blurred behind",
+  "macro close-up of the bottle's cap and shoulder, very shallow depth of field",
+  "wide view with the product small at the table's front edge and the set visible around it",
+  "three-quarter view from above on a pale stone tray, soft side light",
+] as const;
+
+export function varyBrollStaging(p: Project): { project: Project; changed: string[] } {
+  const changed: string[] = [];
+  let i = 0;
+  const shots = [...p.shots].sort((a, b) => a.order - b.order).map((s) => {
+    if (s.technique === "talking" || s.technique === "graphic") return s;
+    const k = i++;
+    if (s.startImage || /Staging:/i.test(s.imagePrompt) || !s.imagePrompt.trim()) return s;
+    const st = BROLL_STAGINGS[k % BROLL_STAGINGS.length]!;
+    changed.push(s.id);
+    return { ...s, imagePrompt: `${s.imagePrompt.trim()} Staging: ${st}.` };
+  });
+  return changed.length ? { project: { ...p, shots: p.shots.map((x) => shots.find((y) => y.id === x.id)!) }, changed } : { project: p, changed };
+}
