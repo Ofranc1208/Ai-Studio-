@@ -1,0 +1,112 @@
+/**
+ * Short spoken lines matched to the 3-second cuts. The writer is asked for
+ * short lines; this makes sure: long narration is split at sentence ends,
+ * then at commas or joining words, so each line is about 8 words (<= ~3 s).
+ * A talking shot longer than MAX_TALK_S is split into consecutive talking
+ * shots (same actor, same still) so each clip and voice take stays short and
+ * the edit still shows one continuous conversation.
+ */
+import type { Cut, Project, Shot } from "./schema";
+
+export const MAX_WORDS = 9;
+export const MAX_TALK_S = 9;
+const WPS = 2.6;
+
+const words = (t: string) => t.split(/\s+/).filter(Boolean);
+export const speechSeconds = (t: string) => Math.round((words(t).length / WPS + 0.4) * 100) / 100;
+
+/** One narration string -> short spoken lines (no words lost, order kept). */
+export function splitSpoken(text: string, max = MAX_WORDS): string[] {
+  const sentences = text.replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+["”']?|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
+  const out: string[] = [];
+  for (const s of sentences) {
+    if (words(s).length <= max) { out.push(s); continue; }
+    // split at commas/semicolons/dashes, then at joining words, then by count
+    let parts = s.split(/(?<=[,;:—–])\s+/);
+    parts = parts.flatMap((p) => (words(p).length <= max ? [p] : p.split(/\s+(?=(?:and|but|so|because|then|or|which|while)\b)/i)));
+    const merged: string[] = [];
+    for (const p of parts) {
+      const last = merged.at(-1);
+      if (last && words(last).length + words(p).length <= max) merged[merged.length - 1] = `${last} ${p}`;
+      else merged.push(p);
+    }
+    for (const m of merged) {
+      const w = words(m);
+      if (w.length <= max + 2) { out.push(m); continue; }
+      const n = Math.ceil(w.length / max);
+      const size = Math.ceil(w.length / n);
+      for (let i = 0; i < w.length; i += size) out.push(w.slice(i, i + size).join(" "));
+    }
+  }
+  return out;
+}
+
+type Line = Project["script"]["lines"][number];
+
+/** Split long script lines; shots that covered a line now cover all its parts. Returns the old->new id map. */
+export function splitScript(p: Project): { project: Project; map: Record<string, string[]>; changed: boolean } {
+  const lines: Line[] = [];
+  const map: Record<string, string[]> = {};
+  let changed = false;
+  for (const l of p.script.lines) {
+    const parts = splitSpoken(l.narration);
+    if (parts.length <= 1) { map[l.id] = [l.id]; lines.push(l); continue; }
+    changed = true;
+    map[l.id] = parts.map((t, k) => { const id = `${l.id}-${k + 1}`; lines.push({ ...l, id, narration: t }); return id; });
+  }
+  if (!changed) return { project: p, map, changed };
+  const shots = p.shots.map((s) => ({ ...s, lineIds: s.lineIds.flatMap((id) => map[id] ?? [id]) }));
+  // Same words, new line breaks: the script approval stands only if nothing was approved yet anyway.
+  return { project: { ...p, script: { lines, approval: { status: "pending_review", by: null, at: null } }, shots }, map, changed };
+}
+
+/** Split talking shots that run past MAX_TALK_S into consecutive parts; edit cuts are moved to the part that holds their time window. */
+export function splitTalkingShots(p: Project): { project: Project; changed: string[] } {
+  const lineText = new Map(p.script.lines.map((l) => [l.id, l.narration]));
+  const changed: string[] = [];
+  const out: Shot[] = [];
+  const cutMoves: Array<{ from: string; parts: Array<{ id: string; start: number; end: number }> }> = [];
+  for (const s of [...p.shots].sort((a, b) => a.order - b.order)) {
+    const ids = s.lineIds.filter((id) => lineText.has(id));
+    const total = ids.reduce((a, id) => a + speechSeconds(lineText.get(id)!), 0);
+    if (s.technique !== "talking" || ids.length < 2 || total <= MAX_TALK_S) {
+      out.push(ids.length && s.technique === "talking" && total > 0 && !s.audio ? { ...s, durationS: Math.max(1, Math.round(total * 100) / 100) } : s);
+      continue;
+    }
+    const groups: string[][] = [[]];
+    let acc = 0;
+    for (const id of ids) {
+      const d = speechSeconds(lineText.get(id)!);
+      if (acc + d > MAX_TALK_S && groups.at(-1)!.length) { groups.push([]); acc = 0; }
+      groups.at(-1)!.push(id);
+      acc += d;
+    }
+    let start = 0;
+    const parts: Array<{ id: string; start: number; end: number }> = [];
+    groups.forEach((g, k) => {
+      const dur = Math.round(g.reduce((a, id) => a + speechSeconds(lineText.get(id)!), 0) * 100) / 100;
+      const id = k === 0 ? s.id : `${s.id}-p${k + 1}`;
+      out.push({ ...s, id, lineIds: g, durationS: dur, audio: null, takes: k === 0 ? s.takes : [], candidates: k === 0 ? s.candidates : [], selectedTakeId: k === 0 ? s.selectedTakeId : null, director: k === 0 ? s.director : null });
+      parts.push({ id, start, end: start + dur });
+      start += dur;
+    });
+    cutMoves.push({ from: s.id, parts });
+    changed.push(`${s.id} -> ${groups.length} talking shots`);
+  }
+  if (!changed.length) {
+    const same = out.every((s, i) => s === [...p.shots].sort((a, b) => a.order - b.order)[i]);
+    return { project: same ? p : { ...p, shots: out }, changed };
+  }
+  const shots = out.map((s, i) => ({ ...s, order: i + 1 }));
+  let cuts: Cut[] = p.edit.cuts;
+  if (cuts.length) {
+    cuts = cuts.flatMap((c) => {
+      const mv = cutMoves.find((m) => m.from === c.shotId);
+      if (!mv) return [c];
+      const part = mv.parts.find((x) => c.inS >= x.start - 1e-6 && c.inS < x.end - 1e-6) ?? mv.parts.at(-1)!;
+      const inS = Math.max(0, Math.round((c.inS - part.start) * 100) / 100);
+      return [{ ...c, shotId: part.id, inS, durationS: Math.min(c.durationS, Math.max(0.5, part.end - part.start - inS)) }];
+    });
+  }
+  return { project: { ...p, shots, edit: { ...p.edit, cuts } }, changed };
+}
