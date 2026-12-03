@@ -64,6 +64,6 @@ describe("actor reference set", () => {
     expect((await updateCasting("a5", { ageRange: "30s" })).casting.goodFor).toBe("warm health explainer");
     const { casting: _c, ...old } = a;
     expect((await updateActorText("a5", { displayName: "Lucía Moreno" })).displayName).toBe("Lucía Moreno");
-    expect(ActorSchema.parse(old).casting).toEqual({ goodFor: "", tags: [], ethnicity: "", ageRange: "", gender: "", bio: "", vibe: "", bestFormats: [], voice: null });
+    expect(ActorSchema.parse(old).casting).toEqual({ goodFor: "", tags: [], ethnicity: "", ageRange: "", gender: "", bio: "", vibe: "", bestFormats: [], why: "", howToUse: "", avoid: "", bestSettings: [], promptIdentity: "", voice: null });
   });
 });

@@ -16,6 +16,17 @@ export const ActorReferencesSchema = z.object({
 /** The turnaround sheet: the master plus these angles, each made from the master only (never chained). */
 export const ANGLES = ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "back", "fullBody", "fullBodyLeft", "fullBodyRight"] as const;
 export type Angle = (typeof ANGLES)[number];
+/** What each angle is for. Writers and models read this to pick the right reference for a shot (max two approved angles plus the master per generation). */
+export const ANGLE_USE: Record<Angle, string> = {
+  front: "Straight-on talking shots, direct-to-camera lines, thumbnails and title cards; the cleanest face reference after the master.",
+  threeQuarterLeft: "Natural talking shots where the person looks into the left of frame; best second reference for dialogue.",
+  threeQuarterRight: "Mirror coverage of 3/4 left: use for the reverse shot or when the next shot needs the person looking into the right of frame.",
+  profile: "Cutaways, reaction shots and thoughtful or listening moments; also a profile reference for side-on shots.",
+  back: "Walk-away and over-the-shoulder establishing shots, looking at a screen or scene with the actor's back to camera.",
+  fullBody: "Wide establishing shots (gym, outdoor, workshop) where posture, hands and wardrobe must be seen head to toe.",
+  fullBodyLeft: "Full-body side view facing left of frame: walking or turning shots and wide coverage with screen direction left.",
+  fullBodyRight: "Full-body side view facing right of frame: matching reverse wide shot with screen direction right.",
+};
 export const ANGLE_LABEL: Record<Angle, string> = { front: "Front", threeQuarterLeft: "3/4 left", threeQuarterRight: "3/4 right", profile: "Profile", back: "Back", fullBody: "Full body", fullBodyLeft: "Full body, left side", fullBodyRight: "Full body, right side" };
 
 /** Casting notes: what the actor is good for, filter tags, and the recommended voice (a suggestion, not a voice profile). */
@@ -31,6 +42,16 @@ export const CastingSchema = z.object({
   vibe: z.string().max(120).default(""),
   /** Video formats they suit best (e.g. "UGC testimonial", "explainer", "street interview"). */
   bestFormats: z.array(z.string().min(1).max(60)).max(10).default([]),
+  /** Why to pick this actor: the reasoning a writer or model can quote when choosing. */
+  why: z.string().max(400).default(""),
+  /** How to use them: framing, settings, delivery, pacing. Read this before writing their lines or prompts. */
+  howToUse: z.string().max(600).default(""),
+  /** When NOT to pick them. */
+  avoid: z.string().max(300).default(""),
+  /** Location ids (see /api/locations) where they look natural. */
+  bestSettings: z.array(z.string().min(1).max(60)).max(10).default([]),
+  /** One-line identity phrase to paste into an image prompt (look, age, hair, wardrobe). Never replaces the master portrait reference. */
+  promptIdentity: z.string().max(500).default(""),
   voice: z
     .object({ provider: z.string().default("Google Gemini TTS"), voice: z.string().min(1), style: z.string().max(400).default(""), note: z.string().max(400).default("") })
     .nullable()
@@ -50,6 +71,8 @@ export const AngleVersionSchema = z.object({
   promptId: z.string().nullable().default(null),
   prompt: z.string().default(""),
   at: z.string(),
+  /** Set when a newer version replaced this one. The file is kept; it is no longer the current or approved version. */
+  superseded: z.object({ at: z.string(), reason: z.string() }).optional(),
 });
 export type AngleVersion = z.infer<typeof AngleVersionSchema>;
 
@@ -72,7 +95,7 @@ export const ActorSchema = z.object({
   /** Reference-set angles (see ANGLES); empty until generated or uploaded. */
   angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
   /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
-  sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default("") }).nullable().default(null),
+  sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default(""), review: ApprovalRecordSchema.optional() }).nullable().default(null),
   /** Optional short reference video of the person (stored and shown; not yet used to drive generation). */
   referenceVideo: z.object({ file: z.string(), sha256: z.string(), note: z.string().default(""), at: z.string() }).nullable().default(null),
   casting: CastingSchema.default({}),

@@ -82,11 +82,14 @@ export function ActorDetail({ a, children }: { a: ActorCardData; children?: Reac
 }
 
 /** Bio, vibe, good for, best formats and voice: the casting profile. */
-export function ActorProfile({ a }: { a: Pick<ActorCardData, "bio" | "goodFor" | "bestFormats" | "voice" | "voiceRec" | "voiceStyle" | "tags"> }) {
+export function ActorProfile({ a }: { a: Pick<ActorCardData, "bio" | "goodFor" | "why" | "howToUse" | "avoid" | "bestFormats" | "voice" | "voiceRec" | "voiceStyle" | "tags"> }) {
   return (
     <dl className="space-y-2 text-sm">
       {a.bio ? <p className="leading-6 text-zinc-300">{a.bio}</p> : null}
       <Row label="Good for">{a.goodFor || <span className="text-zinc-500">not set</span>}</Row>
+      {a.why ? <Row label="Why pick">{a.why}</Row> : null}
+      {a.howToUse ? <Row label="How to use">{a.howToUse}</Row> : null}
+      {a.avoid ? <Row label="Avoid">{a.avoid}</Row> : null}
       {a.bestFormats.length ? <Row label="Best formats">{a.bestFormats.join(" · ")}</Row> : null}
       <Row label="Voice">{a.voice ? <Link href={`/voices/${a.voice.id}`} className="underline">{a.voice.name}</Link> : a.voiceRec ?? <span className="text-zinc-500">none yet</span>}{a.voiceStyle ? <span className="block text-xs text-zinc-500">{a.voiceStyle}</span> : null}</Row>
       {a.tags.length ? <div className="flex flex-wrap gap-1">{a.tags.map((t) => <span key={t} className="rounded bg-ink-800 px-1.5 py-0.5 text-[10px] text-zinc-400">{t}</span>)}</div> : null}

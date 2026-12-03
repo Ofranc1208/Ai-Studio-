@@ -1,7 +1,8 @@
 /** An actor's sample talking clip (shown on hover in the Cast step). Versioned file in the actor folder; never overwrites. */
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
-import { sha256 } from "@/lib/media/hash";
+import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
+import { decide } from "@/lib/quality/approval";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
 import { actorDir, readActor, writeActor } from "./store";
 import type { Actor } from "./schema";
@@ -40,4 +41,14 @@ export async function setActorReferenceVideo(actorId: string, bytes: Buffer, met
   }
   const file = `reference_video_v${n}.mp4`;
   return writeActor({ ...actor, referenceVideo: { file, sha256: sha256(bytes), note: meta.note ?? "", at }, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "reference_video_set", detail: `${file}${meta.note ? ` (${meta.note})` : ""}` }] });
+}
+
+/** Owner or delegate decision on the current sample clip; pins the clip hash so a replaced sample is no longer approved. */
+export async function reviewSample(actorId: string, input: { decision: "approve" | "reject"; by: string; notes?: string }, at = new Date().toISOString()): Promise<Actor> {
+  const actor = await readActor(actorId);
+  if (!actor.sample) throw new StudioError("validation", "This actor has no sample clip yet.");
+  const sha = await sha256FileOrMissing(path.join(actorDir(actorId), actor.sample.file));
+  if (sha === "missing") throw new StudioError("validation", `${actor.sample.file} is missing.`);
+  const review = decide({ ...input, pins: { "actor.sample": sha }, at });
+  return writeActor({ ...actor, sample: { ...actor.sample, review }, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: `sample_${input.decision}d`, detail: `${actor.sample.file} by ${input.by}${input.notes ? `: ${input.notes}` : ""}` }] });
 }

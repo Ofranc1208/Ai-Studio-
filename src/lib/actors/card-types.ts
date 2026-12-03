@@ -11,6 +11,10 @@ export type ActorCardData = {
   angleTotal: number;
   appearance: string;
   goodFor: string;
+  why: string;
+  howToUse: string;
+  avoid: string;
+  bestSettings: string[];
   tags: string[];
   voiceRec: string | null;
   voiceStyle: string;
