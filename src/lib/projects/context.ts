@@ -41,7 +41,7 @@ export function actorNotes(a: Actor, role = ""): string {
 export function writerContext(ctx: ProductionContext, roles: Record<string, string> = {}): string {
   return [
     ctx.brand ? `BRAND RULES (follow exactly)\n${brandRulesText(ctx.brand)}` : "",
-    ctx.actors.length ? `CAST (the first actor leads; write only for these people)\n${ctx.actors.map((a) => actorNotes(a, roles[a.id] ?? "")).join("\n\n")}` : "",
+    ctx.actors.length ? `CAST (the first actor leads; write only for these people)\nFor every shot with a cast member write CHARACTER: <their id>. Their approved master portrait is attached by the studio automatically: in a REFERENCE field write exactly "file refs/<their id>.png" (a placeholder the studio replaces), never a note.\n${ctx.actors.map((a) => actorNotes(a, roles[a.id] ?? "")).join("\n\n")}` : "",
     ctx.locations.length ? `LOCATIONS (set every shot in one of these; the first is the main set; only use the listed angles)\n${ctx.locations.map((l) => locationBrief(l)).join("\n\n")}` : "",
     "PACING: no single cut longer than 3 seconds; keep the picture constantly moving.",
   ].filter(Boolean).join("\n\n");

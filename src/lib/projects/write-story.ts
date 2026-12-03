@@ -22,13 +22,18 @@ export async function storyFacts(projectId: string): Promise<string> {
   ].filter(Boolean).join("\n\n");
 }
 
+/** The writer sometimes puts a note where a REFERENCE file belongs; the cast master replaces that input anyway, so use the placeholder path. */
+export function fixReferences(text: string): string {
+  return text.replace(/^(REFERENCE:\s*)(?!file\s)(.*)$/gim, (_m, k: string) => `${k}file refs/cast-master.png`);
+}
+
 export async function writeStory(projectId: string, generate: typeof generateDirector = generateDirector): Promise<WriteStoryResult> {
   if (!directorLlm() && generate === generateDirector) throw new StudioError("validation", "The AI writer is not connected on this computer. Type or paste your own script instead.");
   const p = await readProject(projectId);
   const subject = p.brief.topic.trim();
   if (subject.length < 3) throw new StudioError("validation", "Describe your video first.");
   const draft = await generate({ subject, facts: await storyFacts(projectId) });
-  const r = await importDirector(projectId, draft.text, { dryRun: false });
+  const r = await importDirector(projectId, fixReferences(draft.text), { dryRun: false });
   if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
   const latest = await readProject(projectId);
   // importDirector may carry the writer's own brand guess; the project's chosen brand, cast and locations win.

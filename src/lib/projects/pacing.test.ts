@@ -26,3 +26,10 @@ describe("pacing (no cut over 3 s)", () => {
     expect(r.project).toBe(p);
   });
 });
+
+describe("writer reference fix", () => {
+  it("turns a note in REFERENCE into the placeholder file the cast master replaces", async () => {
+    const { fixReferences } = await import("./write-story");
+    expect(fixReferences("SHOT 1: a\nREFERENCE: Approved master required; not supplied.\nREFERENCE: file refs/x.png\nREFERENCE: scene abc")).toBe("SHOT 1: a\nREFERENCE: file refs/cast-master.png\nREFERENCE: file refs/x.png\nREFERENCE: scene abc");
+  });
+});
