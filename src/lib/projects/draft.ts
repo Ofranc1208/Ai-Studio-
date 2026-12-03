@@ -16,6 +16,8 @@ import { makeTextCards, phoneShotsToUi } from "./cards";
 import { makeCaptions } from "./captions";
 import { polishScript } from "./polish";
 import { checkClipsForText, ocrAvailable } from "./text-check";
+import { qaStills, type StillQa } from "./still-check";
+import { generateShot } from "./generate";
 import { fitCutsToClips, fitStillLengths, varyTalkingFraming, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
@@ -47,8 +49,10 @@ export type DraftDeps = {
   renderPreview: (id: string) => Promise<unknown>;
   /** OCR clip check (null = not installed). */
   checkText?: ((id: string) => Promise<{ clean: string[]; withText: { shotId: string; text: string[] }[] }>) | null;
+  /** Still QA (OCR + right-object check) with up to two remakes (null = off). */
+  checkStills?: ((id: string, o: { cancelled: () => boolean; onProgress: (m: string) => void }) => Promise<StillQa>) | null;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })) };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
@@ -114,6 +118,16 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
   store.active = projectId;
   const step = (id: DraftStepId) => job.steps.find((s) => s.id === id)!;
   const set = (id: DraftStepId, status: DraftStepStatus, detail = "") => Object.assign(step(id), { status, detail });
+  const stillQa = async (): Promise<string> => {
+    if (!deps.checkStills || job.cancel) return "";
+    try {
+      const q = await deps.checkStills(projectId, { cancelled: () => job.cancel, onProgress: (m) => set("stills", "running", `Still check: ${m}`) });
+      if (!q.passed.length && !q.failed.length) return "";
+      return ` Still check (text + right object): ${q.passed.length} passed${q.remade.length ? `, ${plural(q.remade.length, "remake")}` : ""}${q.failed.length ? `; ${q.failed.length} still failing (${q.failed.map((f) => `${f.shotId}: ${f.why}`).join("; ")})` : ""}.`;
+    } catch (e) {
+      return ` Still check skipped: ${e instanceof Error ? e.message : String(e)}.`;
+    }
+  };
 
   const run = async () => {
     for (const id of DRAFT_STEPS) {
@@ -148,7 +162,7 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           const ph = phoneShotsToUi(b.project);
           const f = varyTalkingFraming(ph.project);
           const r = paceProject(f.project);
-          const notes = [...(a.changed ? [`${plural(a.project.script.lines.length, "short spoken line")}`] : []), ...b.changed, ...(f.changed.length ? [`${plural(f.changed.length, "talking shot")} get a new camera angle`] : []), ...(ph.changed.length ? [`${plural(ph.changed.length, "phone shot")} get a designed price-comparison screen`] : []), ...(r.changed.length ? [`${plural(r.changed.length, "long cut")} fixed`] : [])];
+          const notes = [...(a.changed ? [`${plural(a.project.script.lines.length, "short spoken line")}`] : []), ...b.changed, ...(f.changed.length ? [`${plural(f.changed.length, "talking shot")} ${f.changed.length === 1 ? "gets" : "get"} a new camera angle`] : []), ...(ph.changed.length ? [`${plural(ph.changed.length, "phone shot")} ${ph.changed.length === 1 ? "gets" : "get"} a designed price-comparison screen`] : []), ...(r.changed.length ? [`${plural(r.changed.length, "long cut")} fixed`] : [])];
           if (notes.length || r.project !== p) await writeProject({ ...r.project, history: [...r.project.history, { at: new Date().toISOString(), event: "paced", detail: notes.join("; ") || "talking lengths from the lines" }] });
           set(id, "done", notes.length ? `${notes.join("; ")}. Every cut is 3 s or less.` : "Lines are short and every cut is 3 s or less.");
         } else if (id === "stills") {
@@ -159,7 +173,8 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
             const msg = e instanceof Error ? e.message : String(e);
             if (!/Nothing to generate/i.test(msg)) throw e;
             const c = await deps.makeTextCards(projectId);
-            set(id, c.made.length ? "done" : "skipped", `Every photo shot already has a still.${c.made.length ? ` Made ${plural(c.made.length, "text card")}.` : ""}${c.skipped.length ? ` No card for ${c.skipped.join(", ")}.` : ""}`);
+            const q = await stillQa();
+            set(id, c.made.length || q ? "done" : "skipped", `Every photo shot already has a still.${c.made.length ? ` Made ${plural(c.made.length, "text card")}.` : ""}${c.skipped.length ? ` No card for ${c.skipped.join(", ")}.` : ""}${q}`);
             continue;
           }
           set(id, "running", `0 of ${sb.items.length} stills`);
@@ -173,7 +188,8 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           const bad = sb.items.filter((x) => x.status === "failed");
           if (job.cancel) { set(id, "cancelled", `${ok} of ${sb.items.length} stills made before you stopped.`); continue; }
           const cards = await deps.makeTextCards(projectId);
-          set(id, bad.length && !ok ? "failed" : "done", `${ok} of ${sb.items.length} stills made${bad.length ? `; ${bad.length} failed (${bad[0]!.error ?? "error"})` : ""}${cards.made.length ? `, plus ${plural(cards.made.length, "text card")}` : ""}. Review and approve the stills on the Storyboard.`);
+          const q = await stillQa();
+          set(id, bad.length && !ok ? "failed" : "done", `${ok} of ${sb.items.length} stills made${bad.length ? `; ${bad.length} failed (${bad[0]!.error ?? "error"})` : ""}${cards.made.length ? `, plus ${plural(cards.made.length, "text card")}` : ""}.${q} Review and approve the stills on the Storyboard.`);
         } else if (id === "voices") {
           const r = await deps.makeVoiceTakes(projectId, { cancelled: () => job.cancel, onProgress: (d, t) => set(id, "running", `${d} of ${t} takes`) });
           await refitCuts(projectId);

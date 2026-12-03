@@ -48,6 +48,14 @@ describe("Draft my video", () => {
     expect(p.history.at(-1)!.event).toBe("draft_run");
   });
 
+  it("runs the still check after the stills and reports failures", async () => {
+    await seedActor("ann", { approve: true });
+    await createProject({ id: "d3", displayName: "D3", brandId: "zynava", format: fmt, brief: { topic: "compare blender prices" }, cast: [{ actorId: "ann", voiceId: null, role: "" }], locations: [{ locationId: "cafe", why: "" }] });
+    await startDraft("d3", deps({ checkStills: async () => ({ passed: ["s1"], failed: [{ shotId: "s2", why: "wine bottles" }], remade: ["s2", "s2"] }) }));
+    await draftSettled();
+    expect(draftJob("d3")!.steps.find((s) => s.id === "stills")!.detail).toMatch(/1 passed, 2 remakes; 1 still failing \(s2: wine bottles\)/);
+  });
+
   it("stops at a failed step and can be cancelled while stills run", async () => {
     await createProject({ id: "d2", displayName: "D2", brandId: "zynava", format: fmt, brief: { topic: "compare prices" }, cast: [{ actorId: "ann", voiceId: null, role: "" }], locations: [{ locationId: "cafe", why: "" }], script: { lines: [{ id: "L1", narration: "Hi." }] }, shots: [{ id: "s1", order: 1, durationS: 2, technique: "still-motion" }] });
     const sb: StoryboardJob = { projectId: "d2", startedAt: "t", finishedAt: null, cancel: false, items: [{ shotId: "s1", status: "running" }] };
