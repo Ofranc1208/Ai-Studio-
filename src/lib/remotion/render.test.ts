@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardKind, cardProps, remotionArgs, remotionColors, STUDIO_COLORS } from "./render";
+import { cardKind, cardProps, labelLines, remotionArgs, remotionColors, STUDIO_COLORS } from "./render";
 
 describe("remotion cards", () => {
   it("reads the card kind from shot notes", () => {
@@ -24,5 +24,9 @@ describe("remotion cards", () => {
   it("builds CLI args for videos and stills", () => {
     expect(remotionArgs("cli.js", "render", "PriceCard", "o.mp4", "p.json")).toEqual(["cli.js", "render", "src/index.ts", "PriceCard", "o.mp4", "--props=p.json", "--log=error", "--codec=h264", "--crf=16"]);
     expect(remotionArgs("cli.js", "still", "EndCard", "o.png", "p.json", 89).at(-1)).toBe("--frame=89");
+  });
+  it("sizes label lines to the box", () => {
+    expect(labelLines(400, "MAGNESIUM", "60 SERVINGS")).toEqual([{ text: "MAGNESIUM", size: 42, weight: 900 }, { text: "60 SERVINGS", size: 20, weight: 700 }]);
+    expect(labelLines(400, "MAGNESIUM")).toHaveLength(1);
   });
 });

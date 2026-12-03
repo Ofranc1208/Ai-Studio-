@@ -103,18 +103,18 @@ export const EndCard: React.FC<EndCardProps> = ({ headline, sub, small, logo, co
   );
 };
 
-export type LabelBox = { x: number; y: number; w: number; h: number; rotate?: number; lines: Array<{ text: string; size: number; weight?: number }>; ink?: string };
+export type LabelBox = { x: number; y: number; w: number; h: number; rotate?: number; lines: Array<{ text: string; size: number; weight?: number }>; ink?: string; fill?: string; radius?: number };
 export type LabelStillProps = { image: string; labels: LabelBox[] };
 /** Paints label text onto blank labels; the photo's light shows through (multiply), with a soft curve at the edges. */
 export const LabelStill: React.FC<LabelStillProps> = ({ image, labels }) => (
   <AbsoluteFill>
     <Img src={staticFile(image)} style={{ width: "100%", height: "100%" }} />
     {labels.map((b, i) => (
-      <div key={i} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, transform: `rotate(${b.rotate ?? 0}deg)`, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", mixBlendMode: "multiply", fontFamily: FONT, color: b.ink ?? "#141414", overflow: "hidden" }}>
+      <div key={i} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, transform: `rotate(${b.rotate ?? 0}deg)`, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", mixBlendMode: b.fill ? "normal" : "multiply", background: b.fill, borderRadius: b.radius ?? 0, fontFamily: FONT, color: b.ink ?? "#141414", overflow: "hidden" }}>
         {b.lines.map((l, k) => (
           <div key={k} style={{ fontSize: l.size, fontWeight: l.weight ?? 900, lineHeight: 1.05, letterSpacing: l.size > 40 ? 1 : 0, transform: "scaleY(1.05)", whiteSpace: "nowrap", opacity: 0.92 }}>{l.text}</div>
         ))}
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(0,0,0,0.18), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 78%, rgba(0,0,0,0.18))" }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(0,0,0,0.22), rgba(0,0,0,0.04) 18%, rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.03) 80%, rgba(0,0,0,0.24))" }} />
       </div>
     ))}
   </AbsoluteFill>
