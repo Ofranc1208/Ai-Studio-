@@ -111,7 +111,7 @@ export type EnginePrompts = { image: string; motion: string; negative?: string }
 
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
 export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
-  const image = shot.imagePrompt ? withShotContext(shot.imagePrompt, stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" "))) : shot.imagePrompt;
+  const image = shot.imagePrompt ? withShotContext(nameProducts(shot.imagePrompt, ctx), stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" "))) : shot.imagePrompt;
   const motion = shot.motionPrompt ? `${withShotContext(stripTextAsks(shot.motionPrompt), motionContext(ctx, shot))} ${NO_TEXT}` : shot.motionPrompt;
   return { image, motion, negative: [shot.negativePrompt, NO_TEXT_NEGATIVE].filter(Boolean).join(", ") };
 }
@@ -129,6 +129,20 @@ export function stillContext(context: string): string {
     .join(" ")
     .replace(/,?\s*(and\s+)?an?\s+(small\s+)?(ceramic\s+|coffee\s+|tea\s+)?(cup|mug)\b/gi, "")
     .trim();
+}
+
+/**
+ * "Plain bottles" alone becomes wine or water bottles. For a supplement brand
+ * or topic, name the container in the shot text itself.
+ */
+export function nameProducts(prompt: string, ctx: Pick<ProductionContext, "brand" | "topic">): string {
+  const about = `${ctx.topic ?? ""} ${ctx.brand ? JSON.stringify(ctx.brand) : ""}`;
+  if (!/\b(supplements?|vitamins?|magnesium|protein|creatine|omega|probiotics?|collagen|melatonin)\b/i.test(about)) return prompt;
+  return prompt.replace(/\b((?:unlabell?ed|plain|grouped|matching|identical|blank|separate|two|three|one|a)\s+)*(?<!(?:supplement|pill|capsule|vitamin)\s)bottles?\b(?!\s+of\s+water)/gi, (m) => {
+    const plural = /bottles$/i.test(m);
+    const lead = m.replace(/bottles?$/i, "").trim();
+    return `${lead ? `${lead} ` : ""}white plastic supplement pill ${plural ? "bottles" : "bottle"}`;
+  });
 }
 
 /** Shots that show a product name its real category, so "two plain bottles" can't become wine. */

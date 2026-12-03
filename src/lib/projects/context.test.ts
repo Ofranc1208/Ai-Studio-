@@ -60,6 +60,13 @@ describe("production context", () => {
     expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "An empty table" })).toBe("");
   });
 
+  it("names supplement bottles for a supplement topic", async () => {
+    const { nameProducts } = await import("./context");
+    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two plain white plastic supplement pill bottles.");
+    expect(nameProducts("A plain bottle.", { brand: null, topic: "air fryers" })).toBe("A plain bottle.");
+    expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
+  });
+
   it("engine prompts add the context once and keep the shot text first", () => {
     const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "A desk", motionPrompt: "slow push", refs: { characterId: "maya" } });
     const e = enginePrompts(ctx, shot);
