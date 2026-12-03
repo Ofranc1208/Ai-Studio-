@@ -33,6 +33,7 @@ export const STILL_FLAGS = {
   steam: "steam, smoke or vapor anywhere",
   extraPeople: "a person, or part of one, other than the single presenter the description names (any person when it names none)",
   printedText: "readable words, brand names or logos printed on products, screens or walls",
+  presenterWrong: "when the description names a presenter: she or he appears more than once (for example also on a screen or poster), or is not the large main subject of the frame",
 } as const;
 export type StillFlag = keyof typeof STILL_FLAGS;
 
@@ -44,7 +45,7 @@ export function objectAsk(shot: Pick<Shot, "imagePrompt" | "refs">, topic: strin
     `The still is meant to show: ${named}`,
     "Answer each flag true only when it is clearly visible. Ignore pose, arrangement and composition differences from the description.",
     ...Object.entries(STILL_FLAGS).map(([k, v]) => `- ${k}: ${v}`),
-    'Reply with JSON only: {"seen": "<what the main product actually is>", "wrongObject": bool, "steam": bool, "extraPeople": bool, "printedText": bool, "note": "<short reason for any true flag>"}',
+    'Reply with JSON only: {"seen": "<what the main product actually is>", "wrongObject": bool, "steam": bool, "extraPeople": bool, "printedText": bool, "presenterWrong": bool, "note": "<short reason for any true flag>"}',
   ].join("\n");
 }
 
