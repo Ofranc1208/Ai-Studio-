@@ -71,13 +71,16 @@ async function excerpt(rel: string, max: number): Promise<string> {
 export type IdeasResult = { ideas: string[]; source: "luna" | "off" | "error"; note?: string };
 
 /** Three topic ideas for one brand, from the brand rules, the topic-selection notes and the writer pack. */
-export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat): Promise<IdeasResult> {
+export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat, brandProfileText = ""): Promise<IdeasResult> {
   const llm = directorLlm("topics");
   const ask = chat ?? (llm ? chatFor(llm, "topics") : null);
   if (!ask) return { ideas: [], source: "off", note: "Ideas need the AI writer, which is switched off. Type your own idea instead." };
   const [brandDoc, topicDoc, pack] = await Promise.all([excerpt("07-brand-and-claims.md", 3500), excerpt("05-topic-selection.md", 2500), excerpt("WRITER_PACK.md", 3500)]);
-  const system = `You suggest topics for 45-second vertical (9:16) videos for ONE brand. Follow the brand rules and writing reference below. Each idea: one plain sentence (max 18 words), one question or story for one audience, concrete and visual, no medical claims, no hype. Make the three ideas clearly different from each other and from the existing titles. Reply with JSON only: {"ideas":["...","...","..."]}
-
+  const system = `You suggest topics for 45-second vertical (9:16) videos for ONE brand. Follow the brand profile first, then the brand rules and writing reference below. Each idea: one plain sentence (max 18 words), one question or story for one audience, concrete and visual, no medical claims, no hype. Make the three ideas clearly different from each other and from the existing titles. Reply with JSON only: {"ideas":["...","...","..."]}
+${brandProfileText ? `
+BRAND PROFILE (highest priority)
+${brandProfileText}
+` : ""}
 BRAND RULES
 ${brandDoc}
 

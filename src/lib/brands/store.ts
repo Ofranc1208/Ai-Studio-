@@ -3,17 +3,26 @@ import path from "node:path";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { brandsRoot } from "@/lib/storage/roots";
 import { StudioError } from "@/lib/comfy/errors";
-import { brandSlug, mergeBrands, type Brand } from "./brands";
+import { brandSlug, brandTitle, defaultProfile, mergeBrands, type Brand, type BrandProfile } from "./brands";
 
 const file = () => path.join(brandsRoot(), "brands.json");
+type BrandsFile = { brands?: Brand[]; profiles?: Record<string, BrandProfile> };
+
+async function readFileJson(): Promise<BrandsFile> {
+  try {
+    return JSON.parse(await readFile(file(), "utf8")) as BrandsFile;
+  } catch {
+    return {};
+  }
+}
 
 async function readCustom(): Promise<Brand[]> {
-  try {
-    const j = JSON.parse(await readFile(file(), "utf8")) as { brands?: Brand[] };
-    return (j.brands ?? []).filter((b) => b && typeof b.id === "string" && typeof b.name === "string");
-  } catch {
-    return [];
-  }
+  return ((await readFileJson()).brands ?? []).filter((b) => b && typeof b.id === "string" && typeof b.name === "string");
+}
+
+async function writeAll(next: BrandsFile): Promise<void> {
+  await mkdir(brandsRoot(), { recursive: true });
+  await writeJsonAtomic(file(), next);
 }
 
 /** Every brand: the built-in ones, the ones added in the app, and any a project already uses. */
@@ -30,7 +39,29 @@ export async function addBrand(rawName: string): Promise<Brand> {
   const existing = all.find((b) => b.id === id);
   if (existing) return existing;
   const brand = { id, name };
-  await mkdir(brandsRoot(), { recursive: true });
-  await writeJsonAtomic(file(), { brands: [...(await readCustom()), brand] });
+  const cur = await readFileJson();
+  await writeAll({ ...cur, brands: [...(await readCustom()), brand] });
   return brand;
+}
+
+/** The saved profile, else the starting one (Zynava prefilled, others drafts). */
+export async function readBrandProfile(id: string): Promise<BrandProfile> {
+  const saved = (await readFileJson()).profiles?.[id];
+  const brand = (await listBrands([id])).find((b) => b.id === id) ?? { id, name: brandTitle(id) };
+  const base = defaultProfile(brand);
+  return saved ? { ...base, ...saved, id, name: saved.name || base.name } : base;
+}
+
+export async function listBrandProfiles(projectBrandIds: Array<string | null | undefined> = []): Promise<BrandProfile[]> {
+  return Promise.all((await listBrands(projectBrandIds)).map((b) => readBrandProfile(b.id)));
+}
+
+export type BrandPatch = Partial<Omit<BrandProfile, "id" | "updatedAt">>;
+
+/** Save profile fields. Saving from the editor marks it confirmed unless status says otherwise. */
+export async function saveBrandProfile(id: string, patch: BrandPatch, at = new Date().toISOString()): Promise<BrandProfile> {
+  const cur = await readFileJson();
+  const next: BrandProfile = { ...(await readBrandProfile(id)), ...patch, id, updatedAt: at };
+  await writeAll({ ...cur, profiles: { ...(cur.profiles ?? {}), [id]: next } });
+  return next;
 }

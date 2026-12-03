@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { OpenComfyLink } from "@/components/open-comfy-link";
 
 const LIBRARIES = [
+  { href: "/brands", label: "Brands", hint: "Brand rules every prompt follows" },
   { href: "/actors", label: "Actors", hint: "Your presenters: faces, voices, samples" },
   { href: "/voices", label: "Voices", hint: "Voice profiles and their takes" },
   { href: "/scenes", label: "Scenes", hint: "Places to set a video in, and scene stills" },

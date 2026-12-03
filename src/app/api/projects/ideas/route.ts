@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/http/responses";
-import { brandName } from "@/lib/brands/brands";
-import { listBrands } from "@/lib/brands/store";
+import { brandName, brandRulesText } from "@/lib/brands/brands";
+import { listBrands, readBrandProfile } from "@/lib/brands/store";
 import { suggestIdeas } from "@/lib/projects/start";
 import { listProjects } from "@/lib/projects/store";
 
@@ -15,7 +15,8 @@ export async function POST(request: Request) {
     const projects = await listProjects().catch(() => []);
     const brands = await listBrands([brandId]);
     const titles = projects.filter((p) => p.brandId === brandId).map((p) => p.displayName);
-    return NextResponse.json(await suggestIdeas(brandName(brands, brandId), titles));
+    const profile = brandId ? await readBrandProfile(brandId).catch(() => null) : null;
+    return NextResponse.json(await suggestIdeas(brandName(brands, brandId), titles, undefined, profile ? brandRulesText(profile) : ""));
   } catch (error) {
     return errorResponse(error);
   }
