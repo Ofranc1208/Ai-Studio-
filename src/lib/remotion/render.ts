@@ -89,7 +89,7 @@ export async function renderCard(kind: CardKind, props: Record<string, unknown>,
 }
 
 /** One label painted onto a blank (or misprinted) label in a still: a clean patch with the photo's light, and the given lines. */
-export type LabelBox = { x: number; y: number; w: number; h: number; rotate?: number; fill?: string; radius?: number; ink?: string; lines: Array<{ text: string; size: number; weight?: number }> };
+export type LabelBox = { x: number; y: number; w: number; h: number; rotate?: number; fill?: string; radius?: number; ink?: string; blur?: number; lines: Array<{ text: string; size: number; weight?: number }> };
 /** Default label lines sized to the box: product name large, a short second line small. */
 export function labelLines(w: number, name: string, second?: string): LabelBox["lines"] {
   return [{ text: name, size: Math.round(w * 0.105), weight: 900 }, ...(second ? [{ text: second, size: Math.round(w * 0.05), weight: 700 }] : [])];
