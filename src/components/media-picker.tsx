@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 /**
  * Library picker modelled on HeyGen's avatar and background pickers: tabs, a search box and filter
@@ -112,8 +112,19 @@ export function MediaPicker({
 function Tile({ item, focused, selected, badge, onFocus }: { item: PickerItem; focused: boolean; selected: boolean; badge?: string; onFocus: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const play = () => { if (item.preview && video.current) { setPlaying(true); video.current.currentTime = 0; void video.current.play().catch(() => setPlaying(false)); } };
+  const [armed, setArmed] = useState(false);
+  const play = () => {
+    if (!item.preview) return;
+    setArmed(true);
+    setPlaying(true);
+  };
   const stop = () => { setPlaying(false); video.current?.pause(); };
+  useEffect(() => {
+    const el = video.current;
+    if (!playing || !el || !item.preview) return;
+    el.currentTime = 0;
+    void el.play().catch(() => setPlaying(false));
+  }, [playing, armed, item.preview]);
   return (
     <button
       type="button"
@@ -126,7 +137,7 @@ function Tile({ item, focused, selected, badge, onFocus }: { item: PickerItem; f
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {item.thumb ? <img src={item.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 grid place-items-center text-[11px] text-zinc-600">no picture yet</span>}
-      {item.preview ? <video ref={video} src={item.preview} muted loop playsInline preload="none" className={`absolute inset-0 h-full w-full object-cover transition-opacity ${playing ? "opacity-100" : "opacity-0"}`} /> : null}
+      {item.preview && armed ? <video ref={video} src={item.preview} muted loop playsInline preload="none" onLoadedData={() => { if (playing) void video.current?.play().catch(() => undefined); }} className={`absolute inset-0 h-full w-full object-cover transition-opacity ${playing ? "opacity-100" : "opacity-0"}`} /> : null}
       {item.preview && !playing ? <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] text-zinc-200">▶</span> : null}
       {badge ? <span className="absolute left-1.5 top-1.5 rounded-md bg-brass-500 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">{badge}</span> : null}
       {selected && !badge ? <span className="absolute left-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brass-500 text-[11px] font-bold text-ink-950">✓</span> : null}

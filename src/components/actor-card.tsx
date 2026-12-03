@@ -4,30 +4,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MediaPicker, type PickerItem, type PickerTab } from "@/components/media-picker";
 import { Chip } from "@/components/ui";
+import { withWidth } from "@/lib/media/width";
+import type { ActorCardData, ActorLook } from "@/lib/actors/card-types";
 
-export type ActorLook = { angle: string; label: string; src: string; approved: boolean; stale: boolean };
-export type ActorCardData = {
-  id: string;
-  name: string;
-  portrait: string | null;
-  sample: string | null;
-  voice: { id: string; name: string } | null;
-  status: "approved" | "pending" | "rejected" | "draft" | "stale";
-  angles: number;
-  angleTotal: number;
-  appearance: string;
-  goodFor: string;
-  tags: string[];
-  voiceRec: string | null;
-  voiceStyle: string;
-  bio: string;
-  vibe: string;
-  bestFormats: string[];
-  ageRange: string;
-  gender: string;
-  ethnicity: string;
-  looks: ActorLook[];
-};
+export type { ActorCardData, ActorLook };
 
 const TONE = { approved: "ok", pending: "warn", rejected: "bad", draft: "muted", stale: "bad" } as const;
 const LABEL = { approved: "✓ Master approved", pending: "Master to approve", rejected: "Master rejected", draft: "Draft", stale: "Master changed" } as const;
@@ -52,7 +32,7 @@ export function actorPickerItem(a: ActorCardData): PickerItem {
   return {
     id: a.id,
     name: a.name,
-    thumb: a.portrait,
+    thumb: withWidth(a.portrait, 480),
     preview: a.sample,
     meta: [a.ageRange, a.vibe].filter(Boolean).join(" · ") || a.goodFor,
     facets: { gender, age: ageBucket(a.ageRange), look: a.ethnicity, useCase: a.tags.join(" | "), format: a.bestFormats.join(" | ") },
@@ -66,10 +46,10 @@ export function ActorDetail({ a, children }: { a: ActorCardData; children?: Reac
     <div className="space-y-3 text-sm">
       <div className="mx-auto aspect-[9/16] w-full max-w-[240px] overflow-hidden rounded-xl border border-ink-700 bg-ink-800">
         {a.sample ? (
-          <video key={a.sample} src={a.sample} poster={a.portrait ?? undefined} controls playsInline preload="metadata" className="h-full w-full object-cover" />
+          <video key={a.sample} src={a.sample} poster={withWidth(a.portrait, 720) ?? undefined} controls playsInline preload="metadata" className="h-full w-full object-cover" />
         ) : a.portrait ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={a.portrait} alt={a.name} className="h-full w-full object-cover" />
+          <img src={withWidth(a.portrait, 720) ?? a.portrait} alt={a.name} className="h-full w-full object-cover" />
         ) : null}
       </div>
       <div>
@@ -85,7 +65,7 @@ export function ActorDetail({ a, children }: { a: ActorCardData; children?: Reac
             {a.looks.map((l) => (
               <a key={l.angle} href={l.src} target="_blank" rel="noreferrer" title={`${l.label}${l.approved ? " (approved)" : l.stale ? " (made from an older master)" : " (not approved yet)"}`} className={`relative aspect-[9/16] overflow-hidden rounded-md border ${l.approved ? "border-emerald-500/60" : "border-ink-700"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={l.src} alt={l.label} loading="lazy" className={`h-full w-full object-cover ${l.stale ? "opacity-40" : ""}`} />
+                <img src={withWidth(l.src, 360) ?? l.src} alt={l.label} loading="lazy" className={`h-full w-full object-cover ${l.stale ? "opacity-40" : ""}`} />
                 {l.approved ? <span className="absolute right-0.5 top-0.5 text-[10px] text-emerald-300">✓</span> : null}
               </a>
             ))}

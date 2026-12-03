@@ -29,4 +29,12 @@ describe("fileResponse (playback)", () => {
     expect(contentTypeFor("a.wav")).toBe("audio/wav");
     expect(contentTypeFor("a.MP4")).toBe("video/mp4");
   });
+  it("returns 304 when If-None-Match matches the ETag", async () => {
+    const first = await fileResponse(new Request("http://x"), file, "clip.mp4");
+    const etag = first.headers.get("etag");
+    expect(etag).toBeTruthy();
+    const again = await fileResponse(new Request("http://x", { headers: { "if-none-match": etag! } }), file, "clip.mp4");
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+  });
 });

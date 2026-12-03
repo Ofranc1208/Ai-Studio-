@@ -3,7 +3,7 @@ import { readVoice } from "@/lib/voices/store";
 import { actorReferencePins } from "./approval";
 import { angleStatus, currentVersion } from "./angles";
 import { ANGLES, ANGLE_LABEL, type Actor } from "./schema";
-import type { ActorCardData } from "@/components/actor-card";
+import type { ActorCardData } from "./card-types";
 
 /** Everything an actor tile shows (portrait, sample clip, voice, master and angle approval). */
 export async function actorCard(a: Actor): Promise<ActorCardData> {

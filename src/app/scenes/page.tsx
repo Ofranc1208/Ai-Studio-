@@ -21,7 +21,7 @@ export default async function ScenesPage() {
           scenes={rows.map(({ s, usable }) => ({
             id: s.id,
             name: s.displayName,
-            thumb: `/api/scenes/${s.id}/media/${s.image.file}`,
+            thumb: `/api/scenes/${s.id}/media/${s.image.file}?w=480`,
             kind: s.kind,
             project: s.projectId ?? "(no project)",
             actor: s.actorId ?? "",

@@ -1,6 +1,6 @@
 /** Shared HTTP helpers for route handlers: error mapping and byte-range file responses. */
 import { NextResponse } from "next/server";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { ZodError } from "zod";
 import { StudioError } from "@/lib/comfy/errors";
 
@@ -27,11 +27,22 @@ export function contentTypeFor(file: string): string {
   return TYPES[file.toLowerCase().split(".").pop() ?? ""] ?? "application/octet-stream";
 }
 
-/** Serve a file with HTTP Range support so <video>/<audio> can seek (RFC 9110 §14). */
+function etagFor(size: number, mtimeMs: number): string {
+  return `"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`;
+}
+
+const REVALIDATE = "private, max-age=0, must-revalidate";
+
+/** Serve a file with HTTP Range support so <video>/<audio> can seek (RFC 9110 §14). Unchanged files get 304 via ETag so a grid refresh does not re-download every portrait. */
 export async function fileResponse(request: Request, fullPath: string, fileName: string): Promise<Response> {
-  const data = await readFile(fullPath);
+  const st = await stat(fullPath);
   const type = contentTypeFor(fileName);
-  const base = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": "no-store" };
+  const etag = etagFor(st.size, st.mtimeMs);
+  const base = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": REVALIDATE, ETag: etag };
+  if (!request.headers.get("range") && request.headers.get("if-none-match") === etag) {
+    return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": REVALIDATE } });
+  }
+  const data = await readFile(fullPath);
   const range = request.headers.get("range");
   const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
   if (!m || (m[1] === "" && m[2] === "")) {
