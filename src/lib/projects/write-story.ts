@@ -24,7 +24,7 @@ export async function storyFacts(projectId: string): Promise<string> {
 
 /** The writer sometimes puts a note where a REFERENCE file belongs; the cast master replaces that input anyway, so use the placeholder path. */
 export function fixReferences(text: string): string {
-  return text.replace(/^(REFERENCE:\s*)(?!file\s)(.*)$/gim, (_m, k: string) => `${k}file refs/cast-master.png`);
+  return text.replace(/^(REFERENCE:[ \t]*)(?![ \t]|(?:file|scene)\s)(.*)$/gim, (_m, k: string) => `${k}file refs/cast-master.png`);
 }
 
 export async function writeStory(projectId: string, generate: typeof generateDirector = generateDirector): Promise<WriteStoryResult> {
