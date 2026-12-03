@@ -3,13 +3,14 @@ import { ProjectNextBar, ProjectStepper } from "@/components/project-stepper";
 import { RememberProject } from "@/components/home/remember-project";
 import { ProjectTitle } from "@/components/project-title";
 import { Chip } from "@/components/ui";
+import { DraftVideo } from "@/components/draft-video";
 import { brandName } from "@/lib/brands/brands";
 import { listBrands } from "@/lib/brands/store";
 import { loadProgress, loadProject } from "./data";
 
 export const dynamic = "force-dynamic";
 
-/** Project frame: title, format, the five-step bar with what blocks the next step, and one Next-step button at the top and bottom of every step page. */
+/** Project frame: title, format, the seven-step bar with what blocks the next step, and one Next-step button at the top and bottom of every step page. */
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await loadProject(id);
@@ -33,6 +34,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         <Link href={`/projects/${p.id}/advanced`} className="btn-ghost text-xs">All-in-one view (advanced)</Link>
       </header>
       <ProjectStepper projectId={p.id} steps={g.steps} next={g.next} />
+      <DraftVideo projectId={p.id} ready={Boolean(p.brandId && p.brief.topic.trim().length >= 3)} why={!p.brandId ? "Pick a brand first, then Draft my video can do the rest." : "Describe the video idea on the Story step first."} />
       <div>{children}</div>
       <ProjectNextBar projectId={p.id} steps={g.steps} next={g.next} />
     </div>

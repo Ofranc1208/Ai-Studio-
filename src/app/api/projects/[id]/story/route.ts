@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { importDirector } from "@/lib/director/apply";
-import { directorLlm, generateDirector } from "@/lib/director/llm";
-import { StudioError } from "@/lib/comfy/errors";
 import { errorResponse } from "@/lib/http/responses";
-import { applyCast } from "@/lib/projects/cast";
-import { addMissingShots, saveStory, scriptText } from "@/lib/projects/story";
-import { readProject, writeProject } from "@/lib/projects/store";
+import { addMissingShots, saveStory } from "@/lib/projects/story";
+import { writeStory } from "@/lib/projects/write-story";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 900;
@@ -32,18 +28,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       const r = await addMissingShots(id);
       return NextResponse.json({ added: r.added, project: r.project });
     }
-    if (!directorLlm()) throw new StudioError("validation", "The AI writer is not connected on this computer. Type or paste your own script instead.");
-    const p = await readProject(id);
-    const subject = p.brief.topic.trim();
-    if (subject.length < 3) throw new StudioError("validation", "Describe your video first.");
-    const own = scriptText(p.script.lines);
-    const facts = [p.objective ? `NOTES FROM THE OWNER: ${p.objective}` : "", own ? `THE OWNER ALREADY WROTE THIS SCRIPT. Keep these lines as the narration (light fixes only) and build the shots around them:\n${own}` : ""].filter(Boolean).join("\n\n");
-    const draft = await generateDirector({ subject, facts });
-    const r = await importDirector(id, draft.text, { dryRun: false });
-    if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
-    const latest = await readProject(id);
-    await writeProject(applyCast(latest).project);
-    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary: r.summary, provider: draft.provider, model: draft.model, scoreModel: draft.scoreModel, usage: draft.usageByJob, estimatedUsd: draft.estimatedUsd });
+    const { draft, summary } = await writeStory(id);
+    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary, provider: draft.provider, model: draft.model, scoreModel: draft.scoreModel, usage: draft.usageByJob, estimatedUsd: draft.estimatedUsd });
   } catch (error) {
     return errorResponse(error);
   }
