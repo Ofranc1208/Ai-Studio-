@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { objectAsk, parseVerdict, strayText } from "./still-check";
+import { MAX_STILL_REMAKES, objectAsk, parseVerdict, remakeAllowed, strayText } from "./still-check";
 
 describe("still check", () => {
   it("asks about the named object, the topic and the known tells", () => {
@@ -22,5 +22,16 @@ describe("still check", () => {
     expect(bad.ok).toBe(false);
     expect(bad.problems[0]).toBe("wrongObject, steam: wine bottles, steam");
     expect(parseVerdict("no idea").ok).toBe(false);
+  });
+});
+
+describe("still remake cap", () => {
+  it("allows one remake per shot, counting every version ever made", () => {
+    expect(MAX_STILL_REMAKES).toBe(1);
+    expect(remakeAllowed(1, 0)).toBe(true);
+    expect(remakeAllowed(1, 1)).toBe(false);
+    expect(remakeAllowed(2, 0)).toBe(false);
+    expect(remakeAllowed(3, 0)).toBe(false);
+    expect(remakeAllowed(1, 0, 0)).toBe(false);
   });
 });

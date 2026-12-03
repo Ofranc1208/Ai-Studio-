@@ -140,26 +140,36 @@ export async function checkStills(projectId: string, deps: StillCheckDeps = DEFA
 export type StillQa = { passed: string[]; failed: { shotId: string; why: string }[]; remade: string[] };
 
 /**
- * Check pending stills; remake each failing one (at most `attempts` new
- * versions, old versions kept) and check again. Whatever still fails stays
+ * Check pending stills; remake each failing one (hard cap MAX_STILL_REMAKES
+ * over all versions ever made, old versions kept) and check again. Whatever still fails stays
  * rejected with its reason for a person to look at.
  */
+/** Remakes a failing still gets, ever: the first image plus one remake is two attempts; then a person decides. */
+export const MAX_STILL_REMAKES = 1;
+/** May this shot be remade? `version` counts every version ever made (earlier runs and hand remakes too); `remadeNow` counts this run. */
+export function remakeAllowed(version: number, remadeNow: number, max = MAX_STILL_REMAKES): boolean {
+  return remadeNow < max && version < 1 + max;
+}
+
 export async function qaStills(projectId: string, opts: { remake: (shotId: string) => Promise<unknown>; deps?: StillCheckDeps; attempts?: number; cancelled?: () => boolean; onProgress?: (msg: string) => void }): Promise<StillQa> {
+  const max = Math.min(opts.attempts ?? MAX_STILL_REMAKES, MAX_STILL_REMAKES);
+  const count = new Map<string, number>();
   const deps = opts.deps ?? DEFAULT_STILL_DEPS();
   if (!deps.findText && !deps.judge) return { passed: [], failed: [], remade: [] };
   let checks = await checkStills(projectId, deps);
   const passed = checks.filter((c) => c.ok).map((c) => c.shotId);
   const remade: string[] = [];
   let failing = checks.filter((c) => !c.ok);
-  for (let n = 0; n < (opts.attempts ?? 2) && failing.length && !opts.cancelled?.(); n++) {
+  for (let n = 0; n < max && failing.length && !opts.cancelled?.(); n++) {
     const capped = new Set<string>();
     for (const f of failing) {
       if (opts.cancelled?.()) break;
       // the cap counts every version ever made (earlier runs and hand remakes too)
       const sh = (await readProject(projectId)).shots.find((x) => x.id === f.shotId);
       const v = sh?.startImage?.id ? (await readScene(sh.startImage.id).catch(() => null))?.version ?? 1 : 1;
-      if (v >= 1 + (opts.attempts ?? 2)) { capped.add(f.shotId); continue; }
+      if (!remakeAllowed(v, count.get(f.shotId) ?? 0, max)) { capped.add(f.shotId); continue; }
       opts.onProgress?.(`remaking ${f.shotId} (${f.why})`);
+      count.set(f.shotId, (count.get(f.shotId) ?? 0) + 1);
       await opts.remake(f.shotId);
       remade.push(f.shotId);
     }
