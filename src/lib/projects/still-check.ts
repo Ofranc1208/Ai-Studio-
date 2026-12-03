@@ -19,6 +19,7 @@ import { IMAGE_PIN, startImageApproved } from "./refs";
 import type { Shot } from "./schema";
 import { readProject, writeProject } from "./store";
 import { ocrAvailable, textInVideo } from "./text-check";
+import { productName } from "./context";
 
 export type ObjectVerdict = { ok: boolean; seen: string; problems: string[] };
 export type StillCheck = { shotId: string; file: string; text: string[]; object: ObjectVerdict | null; ok: boolean; why: string };
@@ -32,7 +33,7 @@ export const STILL_FLAGS = {
   wrongObject: "an object the description names is visibly the wrong kind of item for the topic (for example wine, beverage or water bottles where supplement bottles are meant)",
   steam: "steam, smoke or vapor anywhere",
   extraPeople: "a person, or part of one, other than the single presenter the description names (any person when it names none)",
-  printedText: "readable words, brand names or logos printed on products, screens or walls",
+  printedText: "readable words, brand names or logos printed on products, screens or walls (the product's own name label, when allowed below, is fine; a garbled, misspelled or extra-word label is not)",
   presenterWrong: "when the description names a presenter: she or he appears more than once (for example also on a screen or poster), or is not the large main subject of the frame",
 } as const;
 export type StillFlag = keyof typeof STILL_FLAGS;
@@ -40,13 +41,21 @@ export type StillFlag = keyof typeof STILL_FLAGS;
 /** What the vision check is asked about one still. */
 export function objectAsk(shot: Pick<Shot, "imagePrompt" | "refs">, topic: string): string {
   const named = shot.imagePrompt.split(/(?<=[.!?])\s/)[0]!.slice(0, 400);
+  const label = productName(topic);
   return [
     `Video topic: ${topic || "(none)"}.`,
     `The still is meant to show: ${named}`,
+    label ? `Allowed text: a supplement bottle label that reads exactly ${label} (spelled correctly, nothing else legible on it). Any other words, or a garbled label, count as printedText.` : "",
     "Answer each flag true only when it is clearly visible. Ignore pose, arrangement and composition differences from the description.",
     ...Object.entries(STILL_FLAGS).map(([k, v]) => `- ${k}: ${v}`),
     'Reply with JSON only: {"seen": "<what the main product actually is>", "wrongObject": bool, "steam": bool, "extraPeople": bool, "printedText": bool, "presenterWrong": bool, "note": "<short reason for any true flag>"}',
-  ].join("\n");
+  ].filter(Boolean).join("\n");
+}
+
+/** OCR lines that are only the allowed product name are not painted text. */
+export function strayText(lines: string[], topic: string): string[] {
+  const label = productName(topic)?.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return label ? lines.filter((l) => l.toLowerCase().replace(/[^a-z0-9]/g, "") !== label) : lines;
 }
 
 export function parseVerdict(reply: string): ObjectVerdict {
@@ -110,7 +119,7 @@ export async function checkStills(projectId: string, deps: StillCheckDeps = DEFA
     if (only ? !only.includes(s.id) : await startImageApproved(p, s)) continue;
     const file = await stillFile(s);
     if (!file) continue;
-    const text = deps.findText ? await deps.findText(file).catch(() => []) : [];
+    const text = strayText(deps.findText ? await deps.findText(file).catch(() => []) : [], p.brief.topic);
     const object = deps.judge ? await deps.judge(file, objectAsk(s, p.brief.topic)).catch((e: unknown) => ({ ok: true, seen: "", problems: [], error: String(e) }) as ObjectVerdict) : null;
     const why = [text.length ? `painted text: ${text.slice(0, 3).join(" / ")}` : "", object && !object.ok ? `${object.problems.join("; ")}${object.seen ? ` (shows: ${object.seen})` : ""}` : ""].filter(Boolean).join("; ");
     out.push({ shotId: s.id, file, text, object, ok: !why, why });

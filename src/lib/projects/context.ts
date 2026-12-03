@@ -50,7 +50,9 @@ export function writerContext(ctx: ProductionContext, roles: Record<string, stri
 /** Which chosen location a shot is in: one it names (id or name in its text), else the main set. */
 export function locationForShot(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): Location | null {
   const text = `${shot.imagePrompt} ${shot.beat} ${shot.notes} ${shot.refs.masterIds.join(" ")}`.toLowerCase();
-  return ctx.locations.find((l) => text.includes(l.profile.id) || text.includes(l.profile.displayName.toLowerCase())) ?? ctx.locations[0] ?? null;
+  const named = ctx.locations.find((l) => text.includes(l.profile.id) || text.includes(l.profile.displayName.toLowerCase()));
+  // a shot without the presenter that names no set stages its own scene (every product still used to land on the same desk)
+  return named ?? (shot.refs.characterId ? ctx.locations[0] ?? null : null);
 }
 
 const ANGLE_WORDS: Record<string, string[]> = {
@@ -133,17 +135,26 @@ export function stillContext(context: string): string {
     .trim();
 }
 
+/** The supplement a topic is about, as printed on its label ("MAGNESIUM"), or null. */
+export function productName(topic: string | undefined): string | null {
+  const m = (topic ?? "").match(/\b(magnesium|vitamin\s+(?:b12|b6|[a-e]\d?)|omega[\s-]?3|probiotics?|collagen|melatonin|creatine|zinc|iron|ashwagandha)\b/i);
+  return m ? m[1]!.replace(/\s+/g, " ").toUpperCase() : null;
+}
+
 /**
- * "Plain bottles" alone becomes wine or water bottles. For a supplement brand
- * or topic, name the container in the shot text itself.
+ * "Plain bottles" alone becomes wine or water bottles, and "blank" bottles came
+ * back with gibberish labels anyway. For a supplement topic, name a real-looking
+ * bottle whose clean label shows only the product name (short words render well).
  */
 export function nameProducts(prompt: string, ctx: Pick<ProductionContext, "brand" | "topic">): string {
   const about = `${ctx.topic ?? ""} ${ctx.brand ? JSON.stringify(ctx.brand) : ""}`;
   if (!/\b(supplements?|vitamins?|magnesium|protein|creatine|omega|probiotics?|collagen|melatonin)\b/i.test(about)) return prompt;
+  const name = productName(ctx.topic);
   return prompt.replace(/\b((?:unlabell?ed|plain|grouped|matching|identical|blank|separate|two|three|one|a)\s+)*(?<!(?:supplement|pill|capsule|vitamin)\s)bottles?\b(?!\s+of\s+water)/gi, (m) => {
     const plural = /bottles$/i.test(m);
-    const lead = m.replace(/bottles?$/i, "").trim();
-    return `${lead ? `${lead} ` : ""}white plastic supplement pill ${plural ? "bottles" : "bottle"} with completely blank, label-free sides`;
+    const lead = m.replace(/bottles?$/i, "").replace(/\b(unlabell?ed|plain|blank)\s+/gi, "").trim().replace(/^(a)$/i, (x) => `${x}n`);
+    const label = name ? `a clean cream label printed with the single word ${name} in bold black capital letters` : "a clean plain cream label";
+    return `${lead ? `${lead} ` : ""}amber glass supplement ${plural ? "bottles" : "bottle"} with ${plural ? "black screw caps and" : "a black screw cap and"} ${label}`;
   });
 }
 
@@ -152,7 +163,7 @@ export function productLine(ctx: ProductionContext, shot: Pick<Shot, "imagePromp
   if (!ctx.topic || !/\b(bottles?|products?|packages?|packs?|jars?|boxes|box|capsules?|tablets?)\b/i.test(shot.imagePrompt)) return "";
   // never quote the topic: the image model paints quoted strings as text
   const about = ctx.topic.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
-  return `Every product shown is a real, recognisable product of the kind this video is about, ${about}, in plain blank packaging.`;
+  return `Every product shown is a real, recognisable product of the kind this video is about, ${about}, in clean real packaging whose label shows only the product name.`;
 }
 
 /** Talking clips pushed in until the face left the frame: drop camera moves, ask for a steady frame. */
@@ -163,7 +174,8 @@ export function steadyTalking(prompt: string): string {
 
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
 export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
-export const NO_TEXT_NEGATIVE = "text, subtitles, captions, letters, words, writing, logos, watermark, printed shirt, printed product label";
+/** The product's own name label is wanted; everything else that reads as text is not. */
+export const NO_TEXT_NEGATIVE = "subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt";
 /** Still rules for product and B-roll shots (AI tells seen in reviews). */
 export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
 

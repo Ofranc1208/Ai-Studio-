@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { objectAsk, parseVerdict } from "./still-check";
+import { objectAsk, parseVerdict, strayText } from "./still-check";
 
 describe("still check", () => {
   it("asks about the named object, the topic and the known tells", () => {
@@ -8,6 +8,12 @@ describe("still check", () => {
     expect(a).not.toContain("Warm light");
     expect(a).toContain("Cheap magnesium");
     expect(a).toMatch(/steam/);
+    expect(a).toContain("reads exactly MAGNESIUM");
+  });
+
+  it("the product's own name label is allowed text; anything else is not", () => {
+    expect(strayText(["MAGNESIUM", "Magnesium.", "MAGNESlUM GLYC1NATE", "Supplement Facts"], "Is cheap magnesium really better value?")).toEqual(["MAGNESlUM GLYC1NATE", "Supplement Facts"]);
+    expect(strayText(["MAGNESIUM"], "air fryers")).toEqual(["MAGNESIUM"]);
   });
 
   it("parses the flags; any flag fails, junk fails", () => {

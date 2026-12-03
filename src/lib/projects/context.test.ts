@@ -49,20 +49,23 @@ describe("production context", () => {
     expect(c).toContain("Person: woman, 30s");
     expect(c).toContain("Brand look (Zynava)");
     const other = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "still-motion", imagePrompt: "Hands typing" });
-    expect(shotContext(ctx, other)).toContain("Setting: Home office");
+    // a product shot that names no set stages its own scene
+    expect(shotContext(ctx, other)).not.toContain("Setting:");
+    expect(shotContext(ctx, { ...other, imagePrompt: "Hands typing in the home office" })).toContain("Setting: Home office");
   });
 
   it("still context drops brand names, haze and cups; products get their real category", async () => {
     const { stillContext, productLine } = await import("./context");
     const c = stillContext("Midground: a table, a small plant and a ceramic cup. Lighting: warm key. A faint studio haze. Brand look (Zynava): calm.");
     expect(c).toBe("Midground: a table, a small plant. Lighting: warm key. Brand look: calm.");
-    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "Two plain bottles on oak" })).toMatch(/cheap magnesium, in plain/);
+    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "Two plain bottles on oak" })).toMatch(/cheap magnesium, in clean real packaging/);
     expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "An empty table" })).toBe("");
   });
 
   it("names supplement bottles for a supplement topic", async () => {
     const { nameProducts } = await import("./context");
-    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two plain white plastic supplement pill bottles with completely blank, label-free sides.");
+    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two amber glass supplement bottles with black screw caps and a clean cream label printed with the single word MAGNESIUM in bold black capital letters.");
+    expect(nameProducts("A bottle.", { brand: null, topic: "supplement prices" })).toBe("An amber glass supplement bottle with a black screw cap and a clean plain cream label.");
     expect(nameProducts("A plain bottle.", { brand: null, topic: "air fryers" })).toBe("A plain bottle.");
     expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
   });
