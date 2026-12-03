@@ -16,6 +16,7 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 | Pace the edit, set text | [03-retention-pacing](03-retention-pacing.md) | 3 s rule, pattern interrupts, on-screen text, safe zones |
 | Check the loop of attention | [04-hooked-model](04-hooked-model.md) | Trigger, Action, Variable reward, Investment, applied ethically |
 | Write shots and prompts | [06-cinematography](06-cinematography.md) | Shot sizes, angles, movement, lenses, light, 9:16 composition, prompt phrasing |
+| Pick and describe a location/background | [09-cinematic-backgrounds](09-cinematic-backgrounds.md), [BACKGROUND_REFERENCES](BACKGROUND_REFERENCES.md) | Why plates looked bland, the cinematic recipe, angle packs, scene metadata, free books and reference-image list |
 | Brand voice and claim safety | [07-brand-and-claims](07-brand-and-claims.md) | Zynava rules, health claims, disclosures |
 | Score and red-team the result | [08-checklists](08-checklists.md) | 100-point rubric, critical failures, final checklist |
 | Choose a model for a job | [MODEL_CHOICE](MODEL_CHOICE.md) | Luna and Terra explained, recommendations, cost |

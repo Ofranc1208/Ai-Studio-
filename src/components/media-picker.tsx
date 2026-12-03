@@ -13,6 +13,8 @@ export type PickerItem = {
   thumb: string | null;
   /** Short muted video shown while the pointer is over the tile. */
   preview?: string | null;
+  /** Further pictures of the same item (other angles): the tile flips through them while the pointer is over it. */
+  altThumbs?: string[];
   /** One short line under the name (e.g. "late 20s · warm, steady"). */
   meta?: string;
   /** Facet values used by the dropdown filters (key → value; several values with " | "). */
@@ -113,12 +115,21 @@ function Tile({ item, focused, selected, badge, onFocus }: { item: PickerItem; f
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [armed, setArmed] = useState(false);
+  const [alt, setAlt] = useState(0);
+  const flipping = !item.preview && Boolean(item.altThumbs?.length);
   const play = () => {
+    if (flipping) { setPlaying(true); return; }
     if (!item.preview) return;
     setArmed(true);
     setPlaying(true);
   };
-  const stop = () => { setPlaying(false); video.current?.pause(); };
+  const stop = () => { setPlaying(false); setAlt(0); video.current?.pause(); };
+  useEffect(() => {
+    if (!flipping || !playing) return;
+    const n = (item.altThumbs?.length ?? 0) + 1;
+    const t = setInterval(() => setAlt((a) => (a + 1) % n), 800);
+    return () => clearInterval(t);
+  }, [flipping, playing, item.altThumbs]);
   useEffect(() => {
     const el = video.current;
     if (!playing || !el || !item.preview) return;
@@ -136,7 +147,7 @@ function Tile({ item, focused, selected, badge, onFocus }: { item: PickerItem; f
       className={`group relative aspect-[9/16] overflow-hidden rounded-xl border bg-ink-800 text-left transition ${focused ? "border-brass-400 ring-2 ring-brass-400/50" : selected ? "border-brass-500/70" : "border-ink-700 hover:border-zinc-500"}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {item.thumb ? <img src={item.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 grid place-items-center text-[11px] text-zinc-600">no picture yet</span>}
+      {item.thumb ? <img src={alt > 0 && item.altThumbs?.[alt - 1] ? item.altThumbs[alt - 1] : item.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 grid place-items-center text-[11px] text-zinc-600">no picture yet</span>}
       {item.preview && armed ? <video ref={video} src={item.preview} muted loop playsInline preload="none" onLoadedData={() => { if (playing) void video.current?.play().catch(() => undefined); }} className={`absolute inset-0 h-full w-full object-cover transition-opacity ${playing ? "opacity-100" : "opacity-0"}`} /> : null}
       {item.preview && !playing ? <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] text-zinc-200">▶</span> : null}
       {badge ? <span className="absolute left-1.5 top-1.5 rounded-md bg-brass-500 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">{badge}</span> : null}
