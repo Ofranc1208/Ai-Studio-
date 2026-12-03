@@ -69,7 +69,7 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.experimental).toBe(true);
     expect(r.expected.frames).toBe(97);
     expect(r.graph["2"]!.inputs.audio).toBe("dry-run/silence.wav");
-    expect(r.graph["9"]!.inputs.text).toBe("slow push No text, no subtitles, no captions, no letters, no logos anywhere in the frame.");
+    expect(r.graph["9"]!.inputs.text).toBe("slow push");
   });
 
   it("b-roll recipe choice: native I2V has no audio input, one frame count feeds video and audio latents; unknown ids are refused", async () => {
@@ -82,7 +82,7 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.graph["50"]!.inputs.value).toBe(97);
     expect(r.graph["12"]!.inputs).toMatchObject({ width: 544, height: 960, length: ["50", 0] });
     expect(r.graph["14"]!.inputs.frames_number).toEqual(["50", 0]);
-    expect(r.graph["9"]!.inputs.text).toBe("no hands, still plate No text, no subtitles, no captions, no letters, no logos anywhere in the frame.");
+    expect(r.graph["9"]!.inputs.text).toBe("no hands, still plate");
     expect(r.graph["21"]!.inputs.noise_seed).toBe(7);
     expect(r.graph["39"]!.inputs.noise_seed).toBe(7);
     expect(r.expected).toMatchObject({ frames: 97, width: 1088 });

@@ -67,6 +67,16 @@ describe("production context", () => {
     expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
   });
 
+  it("talking motion: no camera moves, steady frame, text bans only in the negative", async () => {
+    const { steadyTalking } = await import("./context");
+    expect(steadyTalking("Hannah nods. The camera slowly pushes in; the studio is quiet. Keep her identity.")).toBe("Hannah nods. Keep her identity. Steady locked-off camera; her head and shoulders stay fully in frame the whole time.");
+    const shot = ShotSchema.parse({ id: "t", order: 1, durationS: 2, technique: "talking", imagePrompt: "x", motionPrompt: "Maya talks. The camera pushes in.", refs: { characterId: "maya" } });
+    const e = enginePrompts(ctx, shot);
+    expect(e.motion).not.toMatch(/subtitle|caption/i);
+    expect(e.motion).not.toMatch(/pushes in/);
+    expect(e.negative).toMatch(/subtitles/);
+  });
+
   it("engine prompts add the context once and keep the shot text first", () => {
     const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "A desk", motionPrompt: "slow push", refs: { characterId: "maya" } });
     const e = enginePrompts(ctx, shot);

@@ -112,7 +112,9 @@ export type EnginePrompts = { image: string; motion: string; negative?: string }
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
 export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
   const image = shot.imagePrompt ? withShotContext(nameProducts(shot.imagePrompt, ctx), stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" "))) : shot.imagePrompt;
-  const motion = shot.motionPrompt ? `${withShotContext(stripTextAsks(shot.motionPrompt), motionContext(ctx, shot))} ${NO_TEXT}` : shot.motionPrompt;
+  // the video model can't negate: "no subtitles" in the positive prompt painted subtitles, so text bans live only in the negative
+  const own = shot.technique === "talking" ? steadyTalking(stripTextAsks(shot.motionPrompt)) : stripTextAsks(shot.motionPrompt);
+  const motion = shot.motionPrompt ? withShotContext(own, motionContext(ctx, shot)) : shot.motionPrompt;
   return { image, motion, negative: [shot.negativePrompt, NO_TEXT_NEGATIVE].filter(Boolean).join(", ") };
 }
 
@@ -151,6 +153,12 @@ export function productLine(ctx: ProductionContext, shot: Pick<Shot, "imagePromp
   // never quote the topic: the image model paints quoted strings as text
   const about = ctx.topic.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
   return `Every product shown is a real, recognisable product of the kind this video is about, ${about}, in plain blank packaging.`;
+}
+
+/** Talking clips pushed in until the face left the frame: drop camera moves, ask for a steady frame. */
+export function steadyTalking(prompt: string): string {
+  const kept = prompt.split(/(?<=[.!?])\s+/).filter((x) => !/\bcamera\b.*\b(push|pushes|dolly|pan|pans|tilt|tilts|zoom|zooms|moves|drifts)\b/i.test(x)).join(" ").trim();
+  return `${kept} Steady locked-off camera; her head and shoulders stay fully in frame the whole time.`.trim();
 }
 
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
