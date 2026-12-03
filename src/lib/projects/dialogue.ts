@@ -196,3 +196,16 @@ export function fitCutsToClips(p: Project, clipS: Record<string, number>): Proje
   });
   return changed ? { ...p, edit: { ...p.edit, cuts } } : p;
 }
+
+/** A still or card used as a longer cutaway gets its shot length raised to match (never past the 3 s cut limit). */
+export function fitStillLengths(p: Project): Project {
+  let changed = false;
+  const shots = p.shots.map((s) => {
+    if (s.technique === "talking") return s;
+    const need = Math.min(p.format.maxCutS, Math.max(0, ...p.edit.cuts.filter((c) => c.shotId === s.id).map((c) => c.inS + c.durationS)));
+    if (need <= s.durationS + 1e-6) return s;
+    changed = true;
+    return { ...s, durationS: Math.round(need * 100) / 100 };
+  });
+  return changed ? { ...p, shots } : p;
+}

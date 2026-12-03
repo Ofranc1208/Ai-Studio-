@@ -91,3 +91,17 @@ describe("fit cuts to clips", () => {
     expect(fitCutsToClips(r, { t: 5.373 })).toBe(r);
   });
 });
+
+describe("fit still lengths", () => {
+  it("raises a still's length to its longest cutaway, capped at 3 s", async () => {
+    const { fitStillLengths } = await import("./dialogue");
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [{ id: "b", order: 1, durationS: 2.2, technique: "still-motion" }, { id: "g", order: 2, durationS: 2, technique: "graphic" }],
+      edit: { cuts: [{ shotId: "b", inS: 0, durationS: 2.72 }, { shotId: "g", inS: 0, durationS: 1.5 }] },
+    });
+    const r = fitStillLengths(p);
+    expect(r.shots.map((s) => s.durationS)).toEqual([2.72, 2]);
+    expect(fitStillLengths(r)).toBe(r);
+  });
+});

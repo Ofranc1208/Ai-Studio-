@@ -13,7 +13,7 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
-import { fitCutsToClips, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
+import { fitCutsToClips, fitStillLengths, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
 import { renderProject } from "@/lib/editor/render";
@@ -53,12 +53,13 @@ async function refitCuts(projectId: string): Promise<void> {
   const p = await readProject(projectId);
   const stale = p.shots.filter((s) => {
     if (s.technique !== "talking" || !p.edit.cuts.length) return false;
-    const sum = p.edit.cuts.filter((c) => c.shotId === s.id).reduce((a, c) => a + c.durationS, 0);
-    return Math.abs(sum - s.durationS) > 0.05;
+    const end = Math.max(0, ...p.edit.cuts.filter((c) => c.shotId === s.id).map((c) => c.inS + c.durationS));
+    return end > s.durationS + 0.05 || end < s.durationS - p.format.maxCutS - 0.05;
   }).map((s) => s.id);
   const voiced = p.shots.filter((s) => s.technique === "talking").every((s) => s.audio);
-  if (voiced && (stale.length || voiceGaps(p) > 0.3)) { await writeProject(voiceFirstCuts(p)); return; }
-  if (stale.length) await writeProject(paceProject(refitTalkingCuts(p, stale)).project);
+  const next = voiced && (stale.length || voiceGaps(p) > 0.3) ? voiceFirstCuts(p) : stale.length ? paceProject(refitTalkingCuts(p, stale)).project : p;
+  const fitted = fitStillLengths(next);
+  if (fitted !== p) await writeProject(fitted);
 }
 
 /** Measure each talking clip and trim cuts that would read past its end. */
