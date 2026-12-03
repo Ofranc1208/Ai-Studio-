@@ -104,6 +104,9 @@ export default async function HealthPage() {
                         {model.license.status}
                       </span>
                       <div className="text-xs text-zinc-500">{model.license.name}</div>
+                      {model.license.territoryNotes ? (
+                        <div className="mt-1 text-xs text-zinc-500">{model.license.territoryNotes}</div>
+                      ) : null}
                     </td>
                     <td className="py-3 pr-3 text-xs text-zinc-400">
                       {missing ? `${missing} missing` : `${model.filesPresent.length} present`}

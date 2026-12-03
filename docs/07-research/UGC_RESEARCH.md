@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30 · External evidence only: none of this has been reproduced on our PC. Third-party tests are tagged with source and date; treat speed and quality numbers as UNVERIFIED for us. Model licences: [MODELS.md](../02-engines/MODELS.md). Pipeline: [../PRODUCTION_PIPELINES.md](../06-production/PIPELINES.md).
 
-**Summary:** For a US business, the only licensed paths are local TTS plus an audio-driven video model (Approach B), with LTX-2.5 A2V (already installed) and InfiniteTalk (native node, weights needed) as the two finalists. One-pass audiovisual generation (Approach A) is strongest in MiniMax H3, which the licence rules out; LTX-2.5 native audio is the licensed baseline. Short chunks cut at pauses, a fixed first frame, and the original WAV in the final mux are the consistent advice across sources.
+**Summary:** For a US business, the only licensed paths are local TTS plus an audio-driven video model (Approach B), with LTX-2.5 A2V (already installed) and InfiniteTalk (native node, weights needed) as the two finalists. One-pass audiovisual generation (Approach A) is strongest in MiniMax H3. The published Community Licence excludes the USA; a written authorization for Smarter Payouts is now filed (D-029). LTX-2.5 native audio remains the licensed baseline used in the current UGC path. Short chunks cut at pauses, a fixed first frame, and the original WAV in the final mux are the consistent advice across sources.
 
 ## 1. What "realistic UGC" needs
 
@@ -20,7 +20,7 @@ Updated: 2026-11-30 · External evidence only: none of this has been reproduced 
 | | A: integrated audiovisual | B: local TTS → audio-driven video |
 |---|---|---|
 | Licensed options for us | LTX-2.5 native audio (prompted speech) | Qwen3-TTS / Chatterbox → LTX-2.5 A2V or InfiniteTalk |
-| Best technical option | MiniMax H3 Ref2VA (published licence excludes the USA; see D-010) | InfiniteTalk (best sync in Everypixel test) |
+| Best technical option | MiniMax H3 Ref2VA (published licence excludes the USA; written authorization for Smarter Payouts filed, D-029) | InfiniteTalk (best sync in Everypixel test) |
 | Voice consistency across clips | Poor (voice regenerated every clip) | Good (same reference voice) |
 | Script control | Prompt-level; words may change | Exact words |
 | Verdict | Baseline in P3 only | **Primary (P-004)** |

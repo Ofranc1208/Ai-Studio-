@@ -15,8 +15,8 @@ The demonstrated generation uses cloud models (Seedance 2.5, Kling, GPT Image, N
 |---|---|---|
 | Z-Image Turbo bf16 | t2i, img2img, masked inpaint | Apache-2.0, cleared |
 | LTX-2.5 22B distilled int8 (+ ×2 latent upscaler, audio VAE, Gemma-4 12B encoder) | i2v, flf2v, a2v (one transformer; behaviour selected by conditioning nodes) | LTX-2 Community, cleared (under US$10M ARR) |
-| Qwen-Image 2.1 int8 + `qwen3.5_9b…pe_i2i` encoder | t2i and **image editing with reference images** | **Restricted: research only** |
-| MiniMax H3 fl2va / ref2va + turbo LoRAs | first/last-frame and reference-to-video with audio | **Restricted** (D-010) |
+| Qwen-Image 2.1 int8 + `qwen3.5_9b…pe_i2i` encoder | t2i and **image editing with reference images** | **Cleared: personal and non-commercial use** (Qwen Research Licence; D-029). Not for business output (F-002) |
+| MiniMax H3 fl2va / ref2va + turbo LoRAs | first/last-frame and reference-to-video with audio | **Cleared** for Smarter Payouts under written authorization (D-029, supersedes D-010) |
 | Qwen3-TTS (app runtime) | local voice | Apache-2.0 |
 
 - Also on disk: `qwen3vl_8b_int8_convrot`, `gemma4_e2b_it_int8_convrot` (text encoders).

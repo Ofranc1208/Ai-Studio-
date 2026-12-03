@@ -8,7 +8,7 @@ Updated: 2026-11-30 · All pipelines are PROPOSED; none has been run end-to-end.
 
 - Layered production and the two-failure stop rule from `PRODUCTION_LESSONS.md` apply.
 - Every take gets a sidecar ([ASSET_MANAGEMENT.md](ASSET_MANAGEMENT.md) §4). A take without one cannot be promoted.
-- Only models marked "business OK" in MODELS.md appear in anything published (D-004, D-010, F-002).
+- Only models marked "business OK" in MODELS.md appear in anything published (D-004, D-029, F-002).
 - Generate talking clips in chunks of roughly 3–8 s cut at sentence pauses; never one long take.
 - Delivery: 1080×1920, H.264 yuv420p, AAC; frame rate fixed per project (Market Month's concat code forces 30 fps — if reused, set it to the source fps instead of resampling LTX output).
 
@@ -35,7 +35,7 @@ One pass generates face and voice together. Options:
 | Model | Status |
 |---|---|
 | LTX-2.5 with native audio (prompted speech) | Allowed (community licence, under $10M ARR). Voice is not consistent across clips; use as P3 baseline only |
-| MiniMax H3 Ref2VA / FL2VA | Installed, technically strongest one-pass option. Published licence excludes the USA; retained under D-010 — no public or commercial use until the authorization is filed |
+| MiniMax H3 Ref2VA / FL2VA | Installed, technically strongest one-pass option. Cleared for Smarter Payouts under MiniMax's written authorization (D-029, supersedes D-010); use remains subject to that authorization's conditions |
 
 ## 4. Honest-advertising rules (P-009)
 
@@ -62,7 +62,7 @@ Follows `D:\AI-Movie-Studio\AGENTS.md` (Z-Image → image edit → LTX → audio
 | Sound | LTX native audio for ambience, plus layered SFX/music/dialogue in post |
 | Edit | FFmpeg or Resolve |
 
-Reproducing existing scenes is DEFERRED (F-006). For later: Scene 1–3 = jobs 74, 92, 75 (LTX); Scene 4 = job 93 (MiniMax H3 — re-do with LTX if the film is ever published).
+Reproducing existing scenes is DEFERRED (F-006). For later: Scene 1–3 = jobs 74, 92, 75 (LTX); Scene 4 = job 93 (MiniMax H3 — now usable under the filed Smarter Payouts authorization, D-029).
 
 ## 7. Failure recovery
 

@@ -1,8 +1,8 @@
 # Decisions
 
-Updated: 2026-12-01 (architecture revision D-018 recorded) · Single source of truth for decisions. Other docs cite these IDs instead of restating them.
+Updated: 2026-12-02 (D-029 MiniMax H3 authorization filed; Qwen-Image 2.1 personal/non-commercial clearance) · Single source of truth for decisions. Other docs cite these IDs instead of restating them.
 
-**Summary:** The owner has approved an independent, local-first studio on ComfyUI at `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (moved from `C:\Projects\AI-Production-Studio` on 2026-12-02, t74u; see D-012), a local Next.js production UI with ComfyUI as the engine (D-018, P-001…P-009 as revised), UGC first with Zynava and an original synthetic presenter, Qwen3-TTS as the first voice engine, and LTX-2.5 audio-to-video before any InfiniteTalk download. MiniMax H3 is retained pending filed licence authorization. Market Month as production host is SUPERSEDED. Items in "Not approved yet" need a new owner decision.
+**Summary:** The owner has approved an independent, local-first studio on ComfyUI at `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (moved from `C:\Projects\AI-Production-Studio` on 2026-12-02, t74u; see D-012), a local Next.js production UI with ComfyUI as the engine (D-018, P-001…P-009 as revised), UGC first with Zynava and an original synthetic presenter, Qwen3-TTS as the first voice engine, and LTX-2.5 audio-to-video before any InfiniteTalk download. MiniMax H3 is cleared under the Community Licence plus MiniMax's written authorization to Smarter Payouts (D-029, superseding D-010). Qwen-Image 2.1 is cleared for personal, local, non-commercial use only (F-002 still bars business output). Market Month as production host is SUPERSEDED. Items in "Not approved yet" need a new owner decision.
 
 Format: ID · Status · Decision · Reason · Source/date.
 
@@ -19,7 +19,7 @@ Format: ID · Status · Decision · Reason · Source/date.
 | D-007 | APPROVED | Every claim carries an evidence tag (AGENTS.md §3); external research ≠ local proof | Prevent invented findings | Owner brief 2026-11-30 |
 | D-008 | APPROVED | Never move/delete existing D: assets; never modify ComfyUI, Market Month or RepoBrain without explicit approval | Protect working assets | Owner brief 2026-11-30 |
 | D-009 | APPROVED | Architecture proposals P-001…P-009 below are approved. Keep it simple and modular. **Any additional model download requires validated necessity first** | Move from research to engineering | Oscar t3u, 2026-11-30 |
-| D-010 | APPROVED pending documentation of the authorization | MiniMax H3 is retained, subject to the licensing authorization Oscar has indicated covers it. Until that authorization is filed in this repo (source, scope, territory, date), **no public or commercial use**. The licence-text finding stands: the published Community Licence lists the USA as an Excluded Territory and covers Outputs ([research/MODELS.md](../02-engines/MODELS.md)) | Keep a capable model without assuming rights | Oscar t3u, 2026-11-30 |
+| D-010 | SUPERSEDED by D-029 | MiniMax H3 is retained, subject to the licensing authorization Oscar has indicated covers it. Until that authorization is filed in this repo (source, scope, territory, date), **no public or commercial use**. The licence-text finding stands: the published Community Licence lists the USA as an Excluded Territory and covers Outputs ([research/MODELS.md](../02-engines/MODELS.md)). **Update (D-029, 2026-12-02):** the authorization is now filed; see D-029 for current clearance and conditions. | Keep a capable model without assuming rights | Oscar t3u, 2026-11-30; superseded Oscar t102u/t103u, 2026-12-02 |
 | D-011 | APPROVED | Disable ComfyUI auto-update temporarily; after workflows are validated, update only deliberately, followed by smoke tests. Cursor performs the change | Reproducibility | Oscar t3u, 2026-11-30 |
 | D-012 | APPROVED, location updated 2026-12-02 | Originally: engineering workspace is `C:\Projects\AI-Production-Studio` (outside OneDrive), and the former desktop docs folder is a stale copy to remove after review. **Update (Oscar t73u/t74u, 2026-12-02):** the stale desktop docs folder is deleted (it was superseded by this repo). The running workspace is now `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` so Oscar can open it from the desktop. `node_modules`, `.next` and the TTS runtime stay off OneDrive under `%LOCALAPPDATA%\AI-Production-Studio\` and are junctioned in — the original D-012 reason (do not sync dependencies) still holds for those folders. | Easier to find and open in Cursor, without OneDrive syncing 8 GB+ of `node_modules` / runtime | Oscar t3u, 2026-11-30; t73u/t74u, 2026-12-02 |
 | D-013 | APPROVED (conditional) | Remove the duplicate 14.32 GB Gemma 4 LTX encoder in `models\vae\` only after Cursor verifies: (1) identical SHA-256 to the `models\text_encoders\` copy; (2) separate physical files, not hard links; (3) no recovered or active workflow references the `vae` copy; (4) the retained encoder loads in an LTX run. Quarantine it on D: first; delete permanently after the test passes. Recovers storage only, no speed gain | Storage hygiene without risk | Oscar t3u, 2026-11-30 |
@@ -44,7 +44,7 @@ Format: ID · Status · Decision · Reason · Source/date.
 | P-001 | **Revised by D-018:** Next.js is the primary production UI; ComfyUI remains the engine and advanced editor. App Mode and a small CLI stay optional later. The original "no standalone web app" clause is SUPERSEDED (S-003) | Official engine, professional local interface |
 | P-002 | **Recipe = validated workflow API JSON + manifest** (named patch targets, SHA-256 fingerprint, required models/nodes), stored in this workspace under `recipes/`; fail closed on mismatch | Pattern proven in Market Month; reproducible runs |
 | P-003 | **Files are the database:** one JSON sidecar per promoted output on D:; no SQLite/Postgres | Zero infrastructure |
-| P-004 | **UGC Approach B primary:** local TTS → audio-driven video. LTX-2.5 audio-to-video is tested first; InfiniteTalk only if that fails (N-001). Approach A (one-pass audiovisual) only as an LTX-2.5 native-audio baseline | Consistent reusable voice; H3 public use blocked by D-010 |
+| P-004 | **UGC Approach B primary:** local TTS → audio-driven video. LTX-2.5 audio-to-video is tested first; InfiniteTalk only if that fails (N-001). Approach A (one-pass audiovisual) only as an LTX-2.5 native-audio baseline | Consistent reusable voice; H3 now authorized for Smarter Payouts (D-029) |
 | P-005 | **Voice:** Qwen3-TTS 1.7B (Apache-2.0) first. Chatterbox / Chatterbox-Turbo (MIT) only if Qwen3-TTS proves insufficient (N-002) | Permissive, local |
 | P-006 | **Business-safe image stack:** Z-Image-Turbo (Apache-2.0) for generation; Qwen-Image-Edit-2511 (Apache-2.0) for edits once its necessity is shown (D-009) | Qwen-Image 2.1 is research-only |
 | P-007 | Active renders on NVMe; promote approved/keeper takes to D: | USB drive too slow and risky as a render target |
@@ -66,7 +66,7 @@ Format: ID · Status · Decision · Reason · Source/date.
 
 | ID | Item | Revisit when |
 |---|---|---|
-| F-001 | MiniMax H3 for public or commercial output | The authorization in D-010 is filed (source, scope, territory) |
+| F-001 | MiniMax H3 for public or commercial output | RESOLVED by D-029: written authorization for Smarter Payouts is filed; use remains subject to that authorization's conditions |
 | F-002 | Qwen-Image 2.1 for business output | Never under the current Qwen Research licence |
 | F-003 | LongCat-Video-Avatar 1.6, Wan Animate 2, HuMo, Wan S2V | LTX-2.5 A2V and (if approved) InfiniteTalk both fail, or a specific need appears |
 | F-004 | Market Month integration | P9; Market Month consumes studio capabilities, not the reverse |
@@ -78,7 +78,7 @@ Format: ID · Status · Decision · Reason · Source/date.
 | # | Question |
 |---|---|
 | O-1 | Which Zynava product for the first test (D-015)? Cursor needs real product photos in `D:\AI-Movie-Studio\_library\products\` |
-| O-2 | Where is the MiniMax H3 authorization documented? File it as `docs/licences/MINIMAX_H3_AUTHORIZATION.md` (no secrets) to complete D-010 |
+| O-2 | ANSWERED (D-029): MiniMax H3 authorization is filed at `docs/licences/MINIMAX_H3_AUTHORIZATION.md` and `D:\AI-Movie-Studio\_licences\minimax-h3\` |
 
 ## D-019 — One configurable root per drive (2026-12-01)
 
@@ -115,6 +115,10 @@ D-022 update (2026-12-02, t51u): the owner accepts Google Gemini / Google Cloud 
 ## D-026 — Experimental assets reach production only through promotion (2026-12-02)
 
 Status: DONE (code, unit + HTTP tests; checkpoint t53u). Normal review still refuses experimental outputs. Promotion requires verified source metadata, cleared model licences from the registry (unknown = blocked), inputs approved now with the exact hashes used, technical validation, explicit owner approval under the ordinary review rules, and records provenance. Missing information keeps the asset experimental. See [../06-production/PROMOTION_POLICY.md](../06-production/PROMOTION_POLICY.md).
+
+## D-029 — MiniMax H3 authorization filed; Qwen-Image 2.1 personal/non-commercial clearance (2026-12-02)
+
+Status: APPROVED (t102u, t103u). MiniMax's written authorization to Smarter Payouts is filed at `docs/licences/MINIMAX_H3_AUTHORIZATION.md` and `D:\AI-Movie-Studio\_licences\minimax-h3\` (screenshot plus this note: source API@minimax.io, subject "MiniMax H3 License Authorization", to ofrancis@smarterpayouts.com, received 1:12 AM as shown on the email). MiniMax authorizes Smarter Payouts to use MiniMax H3 and MiniMax H3 Works, subject to continued compliance with the commitments and representations in Smarter Payouts's request email. The pending-documentation hold in D-010 is **superseded**; both MiniMax H3 registry entries (FL2VA and Ref2VA) are cleared, and H3 recipes may be used under that authorization. Qwen-Image 2.1 is cleared for personal, local, non-commercial use under the Qwen Research Licence (owner statement t103u); F-002 still bars business or published commercial use.
 
 ## D-028 — Studio is the one app; Director paste import (2026-12-02)
 

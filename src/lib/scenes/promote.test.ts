@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as registry from "@/lib/models/registry";
 import { importMasterReference } from "@/lib/actors/reference";
 import { reviewActorReference } from "@/lib/actors/approval";
 import { readActor, writeActor } from "@/lib/actors/store";
@@ -28,8 +29,30 @@ describe("experimental scene promotion", () => {
   });
 
   it("blocks models with restricted or absent licence metadata", async () => {
-    await experimentalScene({ modelId: "qwen-image-2.1" });
-    await expect(promoteScene("s1", { by: "Owner", checks: ALL_PASS(SCENE_CHECK_IDS) })).rejects.toThrow(/model license qwen-image-2.1 \(license .* is restricted\)/);
+    const real = registry.getModel;
+    const spy = vi.spyOn(registry, "getModel").mockImplementation((id) => {
+      if (id === "restricted-test-model") {
+        return {
+          id,
+          family: "Test",
+          version: "1",
+          capabilities: [],
+          files: [],
+          requiredNodes: [],
+          validation: "installed",
+          license: { name: "Test Restricted Licence", status: "restricted", territoryNotes: "", source: "" },
+          lastSuccessfulExecution: null,
+          notes: "",
+        };
+      }
+      return real(id);
+    });
+    try {
+      await experimentalScene({ modelId: "restricted-test-model" });
+      await expect(promoteScene("s1", { by: "Owner", checks: ALL_PASS(SCENE_CHECK_IDS) })).rejects.toThrow(/model license restricted-test-model \(license Test Restricted Licence is restricted\)/);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("blocks an unregistered model and missing seed/recipe; the scene stays experimental", async () => {

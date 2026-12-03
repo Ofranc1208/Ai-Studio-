@@ -28,6 +28,7 @@ Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMont
 - Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.
 - App run `avery-quinn-talking-02-app` decodes bit-identically (video and audio MD5) to standalone EXP-B1.
 - D-013: duplicate Gemma encoder in `vae\` untouched; do not delete yet.
+- Licences (D-029, 2026-12-02): MiniMax H3 FL2VA and Ref2VA are cleared under the Community Licence plus MiniMax's written authorization to Smarter Payouts (record: `D:\AI-Movie-Studio\_licences\minimax-h3\` and `docs/licences/MINIMAX_H3_AUTHORIZATION.md`). Qwen-Image 2.1 is cleared for personal and non-commercial use only (Qwen Research Licence; F-002 still bars business output).
 
 ## Project record (D-027, VERIFIED LOCALLY 2026-12-02)
 

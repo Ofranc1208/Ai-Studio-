@@ -72,12 +72,12 @@ export const MODEL_REGISTRY: ModelRecord[] = [
     validation: "installed",
     license: {
       name: "Qwen Research Licence",
-      status: "restricted",
-      territoryNotes: "Non-commercial / research only (F-002).",
+      status: "cleared",
+      territoryNotes: "Qwen Research Licence: personal and non-commercial use. Not cleared for business or published commercial work (F-002). See docs/licences/QWEN_IMAGE_2.1_SCOPE.md (D-029).",
       source: "https://huggingface.co/Comfy-Org/Qwen-Image-2.1",
     },
     lastSuccessfulExecution: "2026-11-30 (46 jobs in the export).",
-    notes: "Do not use for business or published work. Qwen-Image-Edit-2511 is the proposed Apache replacement (not installed).",
+    notes: "Cleared for personal and non-commercial use only (D-029). Do not use for business or published commercial work (F-002). Qwen-Image-Edit-2511 is the Apache-licensed replacement for business work.",
   },
   {
     id: "qwen-image-edit-2511",
@@ -182,13 +182,13 @@ export const MODEL_REGISTRY: ModelRecord[] = [
     requiredNodes: [],
     validation: "installed",
     license: {
-      name: "MiniMax H3 Community Licence",
-      status: "restricted",
-      territoryNotes: "Published licence lists USA as an Excluded Territory and covers Outputs (D-010). No public or commercial use until authorization is filed.",
+      name: "MiniMax H3 Community Licence + written authorization (Smarter Payouts)",
+      status: "cleared",
+      territoryNotes: "USA use authorized for Smarter Payouts by MiniMax written authorization (email from API@minimax.io, subject MiniMax H3 License Authorization, to ofrancis@smarterpayouts.com), conditioned on continued compliance with the commitments and representations in Smarter Payouts's request email. Record: D:\\AI-Movie-Studio\\_licences\\minimax-h3\\ and docs/licences/MINIMAX_H3_AUTHORIZATION.md (D-029, supersedes D-010).",
       source: "https://huggingface.co/Comfy-Org/MiniMax-H3",
     },
     lastSuccessfulExecution: "2026-11-30 (export) and 2026-12-01 media (MiniMax_H3_00011–00019). Seeds after the Nov 30 export are unrecoverable.",
-    notes: "This app will not submit H3 jobs.",
+    notes: "Authorization filed (D-029). Recipes may be used subject to the written Smarter Payouts authorization.",
   },
   {
     id: "minimax-h3-ref2va",
@@ -202,13 +202,13 @@ export const MODEL_REGISTRY: ModelRecord[] = [
     requiredNodes: [],
     validation: "installed",
     license: {
-      name: "MiniMax H3 Community Licence",
-      status: "restricted",
-      territoryNotes: "Same USA exclusion as FL2VA (D-010).",
+      name: "MiniMax H3 Community Licence + written authorization (Smarter Payouts)",
+      status: "cleared",
+      territoryNotes: "Same written authorization as FL2VA (D-029). Record: D:\\AI-Movie-Studio\\_licences\\minimax-h3\\ and docs/licences/MINIMAX_H3_AUTHORIZATION.md.",
       source: "https://huggingface.co/Comfy-Org/MiniMax-H3",
     },
     lastSuccessfulExecution: "Not in the Nov 30 93-job export. Weights are installed; later use is UNVERIFIED.",
-    notes: "Blocked from submission until D-010 authorization is filed.",
+    notes: "Authorization filed (D-029). Recipes may be used subject to the written Smarter Payouts authorization.",
   },
 ];
 

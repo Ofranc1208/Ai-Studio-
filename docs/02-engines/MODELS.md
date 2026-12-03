@@ -1,8 +1,8 @@
 # Models
 
-Updated: 2026-11-30 · Single source of truth for model choice and licences. Licence facts are VERIFIED FROM PRIMARY SOURCE (model cards/licence files read 2026-11-30) unless marked. Installed status is VERIFIED LOCALLY (Grok Bot, 2026-11-30). **Nothing here is legal advice**; the owner decides on licence risk.
+Updated: 2026-12-02 (D-029) · Single source of truth for model choice and licences. Licence facts are VERIFIED FROM PRIMARY SOURCE (model cards/licence files read 2026-11-30) unless marked. Installed status is VERIFIED LOCALLY (Grok Bot, 2026-11-30). **Nothing here is legal advice**; the owner decides on licence risk.
 
-**Summary:** Two of the four installed families are business-usable (Z-Image-Turbo, LTX-2.5). Qwen-Image 2.1 is research-only; MiniMax H3 is retained but barred from public/commercial use until Oscar's authorization is filed (D-010). The proposed business stack adds Qwen-Image-Edit-2511, one local TTS (Qwen3-TTS or Chatterbox) and InfiniteTalk, all permissive licences.
+**Summary:** Business-usable installed families are Z-Image-Turbo, LTX-2.5, and MiniMax H3 for Smarter Payouts under the filed written authorization (D-029). Qwen-Image 2.1 is cleared only for personal and non-commercial use (F-002 still bars business output). The proposed business stack adds Qwen-Image-Edit-2511, one local TTS (Qwen3-TTS or Chatterbox) and InfiniteTalk, all permissive licences.
 
 ## 1. Installed
 
@@ -10,8 +10,8 @@ Updated: 2026-11-30 · Single source of truth for model choice and licences. Lic
 |---|---|---|---|
 | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (bf16) | Text→image, actor/product stills; 8 steps, 720×1280 in our jobs | Apache-2.0 | **Yes** |
 | [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) 22B distilled (int8) | I2V, FLF2V, T2V with native audio; audio-to-video | LTX-2.x Community licence: free for entities under US$10M annual revenue; above that a commercial licence is needed (code: Apache-2.0) | **Yes** while under the threshold (owner to confirm revenue status) |
-| [Qwen-Image 2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) (int8) | Image generation/edit; 46 of 93 jobs | Qwen Research licence: **non-commercial / research only** | **No** (F-002) |
-| [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3) FL2VA + Ref2VA (int8) + turbo LoRAs | One-pass audiovisual video; Scene 4 | MiniMax H3 Community Licence. Definition 5 lists **Excluded Territories: EU, UK, Republic of Korea, USA**; §V.4 bars using the Works *or Outputs* outside the Applicable Territory. Commercial licence only via Comfy, no public price. Generations run on Comfy Cloud are stated to include commercial rights (paid; conflicts with D-004) | **Not until filed:** retained under D-010 pending documented authorization (source, scope, territory); the published licence text alone does not grant US use |
+| [Qwen-Image 2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) (int8) | Image generation/edit; 46 of 93 jobs | Qwen Research Licence: **personal and non-commercial use** (D-029; [scope note](../licences/QWEN_IMAGE_2.1_SCOPE.md)) | **Personal / non-commercial only** — not for business or published commercial work (F-002) |
+| [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3) FL2VA + Ref2VA (int8) + turbo LoRAs | One-pass audiovisual video; Scene 4 | MiniMax H3 Community Licence + written authorization (Smarter Payouts). The published Community Licence still lists the USA as an Excluded Territory; MiniMax's written authorization to Smarter Payouts (filed at `docs/licences/MINIMAX_H3_AUTHORIZATION.md` and `D:\AI-Movie-Studio\_licences\minimax-h3\`) clears use, subject to continued compliance with the request-email commitments (D-029) | **Yes for Smarter Payouts** under the filed written authorization (D-029) |
 
 ## 2. Candidate additions (not installed; each download needs shown necessity and owner approval, D-009)
 
