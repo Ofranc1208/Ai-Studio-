@@ -56,7 +56,7 @@ describe("production context", () => {
     const { stillContext, productLine } = await import("./context");
     const c = stillContext("Midground: a table, a small plant and a ceramic cup. Lighting: warm key. A faint studio haze. Brand look (Zynava): calm.");
     expect(c).toBe("Midground: a table, a small plant. Lighting: warm key. Brand look: calm.");
-    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "Two plain bottles on oak" })).toContain("Cheap magnesium");
+    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "Two plain bottles on oak" })).toMatch(/cheap magnesium, in plain/);
     expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "An empty table" })).toBe("");
   });
 

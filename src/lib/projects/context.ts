@@ -134,7 +134,9 @@ export function stillContext(context: string): string {
 /** Shots that show a product name its real category, so "two plain bottles" can't become wine. */
 export function productLine(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt">): string {
   if (!ctx.topic || !/\b(bottles?|products?|packages?|packs?|jars?|boxes|box|capsules?|tablets?)\b/i.test(shot.imagePrompt)) return "";
-  return `Every product shown is a real, recognisable item from this video's topic ("${ctx.topic}") in plain packaging with no brand names.`;
+  // never quote the topic: the image model paints quoted strings as text
+  const about = ctx.topic.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+  return `Every product shown is a real, recognisable product of the kind this video is about, ${about}, in plain blank packaging.`;
 }
 
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
