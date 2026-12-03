@@ -36,7 +36,7 @@ export function wrapCard(text: string, max = 16): string[] {
     if (last !== undefined && (last + " " + w).length <= max) out[out.length - 1] = `${last} ${w}`;
     else out.push(w);
   }
-  return out.slice(0, 6);
+  return out.slice(0, 8);
 }
 
 export function cardText(s: Pick<Shot, "onScreenText" | "beat">): string {
@@ -50,7 +50,8 @@ function fontFile(): string | null {
 
 /** FFmpeg args for one card PNG (pure, for tests). With `logo`, the brand logo sits on a light panel above the text (closing card). */
 export function cardArgs(lines: string[], colors: { bg: string; accent: string }, w: number, h: number, font: string, out: string, logo: string | null = null): string[] {
-  const size = Math.round(w * 0.085);
+  // more than six lines shrink the type instead of dropping words
+  const size = Math.round(w * 0.085 * Math.min(1, 6 / Math.max(1, lines.length)));
   const lh = Math.round(size * 1.25);
   const top = Math.round((logo ? h * 0.56 : h / 2) - (lines.length * lh) / 2);
   const draw = lines.map((l, i) => `drawtext=fontfile='${escapeFilterPath(font)}':text='${escapeFilterText(l)}':fontcolor=white:fontsize=${size}:x=(w-text_w)/2:y=${top + i * lh}`);

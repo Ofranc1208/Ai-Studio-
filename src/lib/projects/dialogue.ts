@@ -183,7 +183,8 @@ export function voiceFirstCuts(p: Project, pauses: Record<string, number[]> = {}
   const isTalk = (id: string) => talking.some((s) => s.id === id);
   const last = old.at(-1);
   const closing = last && !isTalk(last.shotId) ? last : null;
-  const pool = old.filter((c) => !isTalk(c.shotId) && c !== closing);
+  // every cutaway shot once, in story order (re-cutting must not shrink the pool to the last edit's repeats)
+  const pool = order.filter((s) => !isTalk(s.id) && s.id !== closing?.shotId).map((s) => old.find((c) => c.shotId === s.id) ?? { shotId: s.id, inS: 0, durationS: s.durationS, zoom: [1, 1] as [number, number], focus: [0.5, 0.5] as [number, number], focusTo: null, text: "" });
   let k = 0;
   const cuts: Cut[] = [];
   for (const s of talking) {

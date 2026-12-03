@@ -147,4 +147,16 @@ describe("talking framing", () => {
     expect(out[1]!.imagePrompt).toMatch(/Staging: low angle/);
     expect(out[2]!.imagePrompt).toBe("A bottle.");
   });
+
+  it("re-cutting keeps every cutaway shot in the pool", async () => {
+    const { voiceFirstCuts } = await import("./dialogue");
+    const { ShotSchema } = await import("./schema");
+    const sh = (id: string, order: number, technique: string, d = 2) => ShotSchema.parse({ id, order, durationS: d, technique, audio: technique === "talking" ? { kind: "voiceTake", id: "v", file: "a.wav" } : null });
+    const p0 = { format: { maxCutS: 3 }, shots: [sh("t1", 1, "talking", 15), sh("b1", 2, "still-motion"), sh("b2", 3, "graphic"), sh("t2", 4, "talking", 15), sh("b3", 5, "still-motion"), sh("end", 6, "graphic")], edit: { cuts: [], audio: [] } } as never;
+    const once = voiceFirstCuts(p0);
+    const twice = voiceFirstCuts(once);
+    const seq = (x: unknown) => (x as { edit: { cuts: { shotId: string }[] } }).edit.cuts.map((c) => c.shotId);
+    expect(seq(twice)).toEqual(seq(once));
+    expect(seq(once).filter((x) => x.startsWith("b"))).toEqual(["b1", "b2", "b3", "b1"]);
+  });
 });
