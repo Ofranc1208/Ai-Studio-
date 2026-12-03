@@ -119,7 +119,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   }
   if (angleRefs.length === 1) values.image3 = values.image2;
   const patched = patchWorkflow(workflow, manifest, values);
-  const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
+  const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest } });
   const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));
   const generation = {
     modelId: manifest.modelIds[0] ?? "unknown",
@@ -227,7 +227,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   const wav = silent ? await uploadUnique(silentWav(shot.durationS), uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav") : null;
   const pl = plan({ imageRef: image.ref, audioRef: wav?.ref ?? "" });
   const patched = patchWorkflow(workflow, manifest, pl.values);
-  const run = await runWorkflow(patched, { label: `b-roll ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}` });
+  const run = await runWorkflow(patched, { label: `b-roll ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "broll-clip", label: `B-roll clip: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}`, detail: takeId }, manifest } });
   const file = `shots/${shot.id}/${takeId}.mp4`;
   await writeBufferExclusive(projectFile(p.id, file), run.bytes);
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);

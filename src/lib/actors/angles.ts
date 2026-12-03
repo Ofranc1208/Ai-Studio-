@@ -110,7 +110,7 @@ export async function generateAngle(actorId: string, req: AngleRequest) {
   await assertQueueIdle();
   const input = mirror ? await flipImage(master.bytes) : master.bytes;
   const up = await uploadUnique(input, uniqueUploadName(tag, "image", path.extname(master.file)), "studio/actors", "image/png");
-  const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { image: up.ref, prompt, seed, filenamePrefix }), { label: `angle ${actor.id} ${req.angle}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-angle-${tag}` });
+  const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { image: up.ref, prompt, seed, filenamePrefix }), { label: `angle ${actor.id} ${req.angle}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-angle-${tag}`, record: { kind: "actor-angle", label: `Actor angle: ${actor.displayName} · ${req.angle}`, subject: { type: "actor", id: actor.id, detail: req.angle }, manifest: r.manifest } });
   const bytes = mirror ? await flipImage(run.bytes) : run.bytes;
   const updated = await addAngleVersion(actor.id, req.angle, { bytes, ext: ".png" }, { recipeId: r.manifest.id, recipeFingerprint: r.manifest.fingerprint, seed, promptId: run.promptId, prompt: mirror ? `${MIRROR_NOTE}${prompt}` : prompt });
   return { dryRun: false as const, actor: updated, angle: req.angle };

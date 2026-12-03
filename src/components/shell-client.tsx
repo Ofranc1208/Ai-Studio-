@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { OpenComfyLink } from "@/components/open-comfy-link";
 
 const LIBRARIES = [
   { href: "/actors", label: "Actors", hint: "Your presenters: faces, voices, samples" },
@@ -43,6 +44,7 @@ export function NavLinks() {
         ) : null}
       </div>
       <Link href="/health" className={tab(path.startsWith("/health") || path.startsWith("/system"))}>System</Link>
+      <OpenComfyLink className={tab(false)}>ComfyUI ↗</OpenComfyLink>
     </nav>
   );
 }

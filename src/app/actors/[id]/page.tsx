@@ -29,7 +29,7 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
     ANGLES.map(async (a) => {
       const st = await angleStatus(actor, a);
       const rec = actor.angles[a];
-      return { angle: a, label: ANGLE_LABEL[a], state: st.state, reason: st.reason, versions: (rec?.versions ?? []).map((v) => ({ version: v.version, src: media(v.file), current: v.version === currentVersion(rec)?.version })) };
+      return { angle: a, label: ANGLE_LABEL[a], state: st.state, reason: st.reason, versions: (rec?.versions ?? []).map((v) => ({ version: v.version, src: media(v.file), current: v.version === currentVersion(rec)?.version, file: v.file, promptId: v.promptId })) };
     }),
   );
   return (
@@ -95,7 +95,7 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
       </div>
 
       <Panel title="Reference set" subtitle="Front, three-quarter left and right, profile, back, full body front and both full-body sides. Approve each one you trust; regenerate any angle on its own.">
-        <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} tiles={tiles} />
+        <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} masterFile={portrait} tiles={tiles} />
       </Panel>
 
       <details className="panel p-5">

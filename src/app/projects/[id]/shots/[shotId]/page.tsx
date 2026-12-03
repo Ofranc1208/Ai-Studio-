@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ReviewerField } from "@/components/project-actions";
+import { MadeWithList, type MadeWithItem } from "@/components/made-with";
 import { ReplaceImage } from "@/components/replace-image";
 import { GateStatus } from "@/components/review/gate-status";
 import { ReviewPanel } from "@/components/review/review-panel";
@@ -53,6 +54,24 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
   const nextToReview = g.shots.slice(i + 1).find((x) => x.image !== "approved") ?? g.shots.slice(0, i).find((x) => x.image !== "approved");
   const take = selectedTake(s);
   const reviewedCount = g.shots.filter((x) => x.image === "approved").length;
+  // How each version and clip was made: the keyframe versions, then the clip takes. The one in use is shown first.
+  const madeItems: MadeWithItem[] = [
+    ...s.candidates.map((c, k) => ({
+      id: c.takeId,
+      label: `Image ${versions[k]!.label.split(" · ")[0]}${versions[k]!.inUse ? " (in use)" : ""}`,
+      lookup: c.kind === "scene"
+        ? { promptId: c.promptId, root: "scenes" as const, rel: `${c.id}/${c.file}`, graphRel: c.version ? `${c.id}/scene_v${c.version}.workflow.api.json` : undefined, label: `Keyframe: ${s.id} ${c.takeId}` }
+        : { promptId: c.promptId, root: "projects" as const, rel: `${p.id}/${c.file}`, label: `Keyframe: ${s.id} ${c.takeId}` },
+    })),
+    ...s.takes.map((t) => ({
+      id: t.takeId,
+      label: `Clip ${t.takeId}${t.takeId === s.selectedTakeId ? " (in use)" : ""}`,
+      lookup: t.kind === "ugc" && t.id
+        ? { promptId: t.promptId, root: "ugc" as const, graphRel: `${t.id}/workflow.api.json`, label: `Clip: ${s.id} ${t.takeId}` }
+        : { promptId: t.promptId, root: "projects" as const, graphRel: `${p.id}/shots/${s.id}/${t.takeId}.workflow.api.json`, label: `Clip: ${s.id} ${t.takeId}` },
+    })),
+  ];
+  const madeFirst = s.candidates.find((c, k) => versions[k]!.inUse)?.takeId ?? take?.takeId;
 
   return (
     <div className="space-y-5">
@@ -134,6 +153,12 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
               </div>
             ) : <p className="text-sm text-zinc-500">Nothing to approve until the shot has an image.</p>}
           </Panel>
+
+          {madeItems.length ? (
+            <Panel title="How this was made" subtitle="The recipe, prompt, seed and the pictures that went in, and what each one did. Spot a flaw here, or open the exact graph in ComfyUI to fix it.">
+              <MadeWithList items={madeItems} initialId={madeFirst} />
+            </Panel>
+          ) : null}
 
           <Panel title="Prompt & camera" subtitle="Edits save to this shot only. “Reset to Director” restores a field from the last Director import.">
             <ShotEditor key={p.updatedAt} edited={fresh.edited} hasDirector={Boolean(s.director)} endpoint={`${api}/shots/${s.id}`} techniques={TECHNIQUES} recipes={KEYFRAME_RECIPES} initial={{ beat: s.beat, durationS: s.durationS, technique: s.technique, onScreenText: s.onScreenText, camera: { size: s.camera.size, angle: s.camera.angle, move: s.camera.move }, imagePrompt: s.imagePrompt, negativePrompt: s.negativePrompt, motionPrompt: s.motionPrompt, movement: s.movement, notes: s.notes, recipe: s.recipe }} />

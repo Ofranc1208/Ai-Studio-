@@ -41,6 +41,7 @@ export async function generateTalkingClip(input: CreateUgcClip): Promise<UgcClip
     filenamePrefix: prep.filenamePrefix,
     timeoutMs: TIMEOUT_MS,
     clientTag: `studio-ugc-${prep.id}`,
+    record: { kind: "talking-clip", label: `Talking clip: ${prep.displayName}`, subject: { type: "ugc", id: prep.id }, manifest: prep.manifest },
   });
 
   const dir = ugcDir(prep.id);

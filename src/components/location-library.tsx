@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MadeWith } from "@/components/made-with";
 import { MediaPicker, type PickerItem, type PickerTab } from "@/components/media-picker";
 import { Chip } from "@/components/ui";
 
@@ -75,6 +76,7 @@ function LocationDetail({ l }: { l: LocationCardData }) {
         </div>
       ) : <p className="text-xs text-zinc-500">Preview only: one wide picture so far. The full angle set is built later.</p>}
       {current ? <p className="text-xs text-zinc-400">{current.label} · {current.status.replace("_", " ")}</p> : null}
+      {current ? <MadeWith key={current.file} lookup={{ root: "locations", rel: `${l.id}/cinematic/${current.file}`, kind: "scene-plate", label: `${l.name} · ${current.label}` }} /> : null}
       <p className="font-semibold text-zinc-50">{l.name}</p>
       <div className="flex flex-wrap gap-1.5"><Chip tone="info">{l.category}</Chip>{l.mood ? <Chip>{l.mood}</Chip> : null}</div>
       {l.goodFor.length ? <p><span className="text-zinc-500">Good for: </span><span className="text-zinc-200">{l.goodFor.join(", ")}</span></p> : null}

@@ -2,18 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { MadeWithList, type MadeWithItem } from "@/components/made-with";
 import { ReviewerField } from "@/components/project-actions";
 import { useReviewer } from "@/components/review/use-post";
 import { Chip } from "@/components/ui";
 
-export type TileVersion = { version: number; src: string; current: boolean };
+export type TileVersion = { version: number; src: string; current: boolean; /** File in the actor folder and the ComfyUI prompt that made it (for "How this was made"). */ file?: string; promptId?: string | null };
 export type Tile = { angle: string; label: string; state: "missing" | "pending" | "approved" | "rejected" | "stale"; reason?: string; versions: TileVersion[] };
 
 const TONE = { missing: "muted", pending: "warn", approved: "ok", rejected: "bad", stale: "bad" } as const;
 const TEXT = { missing: "Not made yet", pending: "To approve", approved: "✓ Approved", rejected: "Rejected", stale: "Out of date" } as const;
 
 /** Turnaround sheet: the master plus six angles, each made from the master only, versioned, approved one by one. */
-export function ReferenceSet({ actorId, master, tiles }: { actorId: string; master: string | null; tiles: Tile[] }) {
+export function ReferenceSet({ actorId, master, masterFile, tiles }: { actorId: string; master: string | null; /** Master portrait file name in the actor folder. */ masterFile?: string | null; tiles: Tile[] }) {
   const router = useRouter();
   const api = `/api/actors/${actorId}/angles`;
   const [by] = useReviewer();
@@ -21,6 +22,13 @@ export function ReferenceSet({ actorId, master, tiles }: { actorId: string; mast
   const [progress, setProgress] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const missing = tiles.filter((t) => t.state === "missing").map((t) => t.angle);
+  const madeItems: MadeWithItem[] = [
+    ...(masterFile ? [{ id: "master", label: "Master", lookup: { root: "actors" as const, rel: `${actorId}/${masterFile}`, kind: "actor-portrait" as const, label: "Actor master portrait" } }] : []),
+    ...tiles.flatMap((t) => {
+      const v = t.versions.find((x) => x.current) ?? t.versions[t.versions.length - 1];
+      return v?.file ? [{ id: t.angle, label: `${t.label} v${v.version}`, lookup: { root: "actors" as const, rel: `${actorId}/${v.file}`, promptId: v.promptId ?? null, kind: "actor-angle" as const, label: `Actor angle: ${t.label} v${v.version}` } }] : [];
+    }),
+  ];
 
   async function call(body: Record<string, unknown>) {
     const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -88,6 +96,12 @@ export function ReferenceSet({ actorId, master, tiles }: { actorId: string; mast
         </figure>
         {tiles.map((t) => <AngleTile key={t.angle} t={t} busy={working === t.angle || Boolean(progress)} by={by} onGenerate={() => generate(t.angle)} onUse={(version) => act({ action: "use", angle: t.angle, version })} onReview={(decision) => act({ action: "review", angle: t.angle, decision, by })} onUpload={(f) => upload(t.angle, f)} />)}
       </div>
+      {madeItems.length ? (
+        <div className="space-y-2 rounded-xl border border-ink-700 p-3">
+          <p className="text-xs font-semibold text-zinc-300">How these were made <span className="font-normal text-zinc-500">Pick a picture to see its recipe, prompt, seed and which pictures went in, or open its exact graph in ComfyUI.</span></p>
+          <MadeWithList items={madeItems} />
+        </div>
+      ) : null}
     </div>
   );
 }

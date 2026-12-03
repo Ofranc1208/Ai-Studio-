@@ -4,6 +4,7 @@ import { readUgcClip } from "@/lib/ugc/store";
 import { clipApprovalCheck, currentClipPins } from "@/lib/ugc/gate";
 import { clipPromotionChecks } from "@/lib/ugc/promote";
 import { ClipPanel } from "@/components/lab/clip-panel";
+import { MadeWith } from "@/components/made-with";
 import { GateStatus } from "@/components/review/gate-status";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
         <p><span className="text-zinc-500">Prompt ID:</span> {clip.promptId ?? "—"}</p>
         <p><span className="text-zinc-500">Elapsed:</span> {clip.elapsedMs != null ? `${(clip.elapsedMs / 1000).toFixed(1)}s` : "—"}</p>
         <p className="whitespace-pre-wrap"><span className="text-zinc-500">Prompt:</span> {clip.prompt}</p>
+        <MadeWith lookup={{ promptId: clip.promptId, root: "ugc", graphRel: `${clip.id}/workflow.api.json`, label: `Talking clip: ${clip.displayName}` }} />
       </section>
     </div>
   );

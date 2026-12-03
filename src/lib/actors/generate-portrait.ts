@@ -40,6 +40,7 @@ export async function generateActorPortrait(input: {
     filenamePrefix,
     timeoutMs: TIMEOUT_MS,
     pollMs: 2_000,
+    record: { kind: "actor-portrait", label: `Actor portrait: ${actor.displayName}`, subject: { type: "actor", id: actor.id, detail: "master portrait" }, manifest },
   });
 
   const filename = "master_portrait_pending.png";

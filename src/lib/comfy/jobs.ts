@@ -5,6 +5,9 @@
  */
 import { randomBytes } from "node:crypto";
 import { fetchHistory, fetchQueue, queuePrompt, uploadInput, viewFile } from "./client";
+import { sha256 } from "@/lib/media/hash";
+import { kindFromPrefix } from "@/lib/provenance/graph";
+import { recordCompletion, recordSubmission, type RecordMeta } from "@/lib/provenance/store";
 import { StudioError } from "./errors";
 import type { ComfyApiWorkflow, ComfyHistoryEntry, ComfyViewFile } from "./types";
 
@@ -103,15 +106,22 @@ export type WorkflowRun = {
   elapsedMs: number;
 };
 
-/** Queue a patched workflow, wait for it, and fetch the deliverable of one output node. Shared by every recipe runner. */
+/**
+ * Queue a patched workflow, wait for it, and fetch the deliverable of one output node. Shared by every recipe runner.
+ * The exact graph and its reference files are recorded the moment ComfyUI accepts the job (see lib/provenance), so
+ * "Open in ComfyUI" and "How this was made" work for every take, whatever ComfyUI's history later holds.
+ */
 export async function runWorkflow(
   workflow: ComfyApiWorkflow,
-  opts: { label: string; outputNode: string; filenamePrefix: string; timeoutMs: number; pollMs?: number; clientTag?: string },
+  opts: { label: string; outputNode: string; filenamePrefix: string; timeoutMs: number; pollMs?: number; clientTag?: string; record?: Partial<RecordMeta> },
 ): Promise<WorkflowRun> {
   const started = Date.now();
   const promptId = await queuePrompt(workflow, opts.clientTag);
+  await recordSubmission(promptId, workflow, { kind: kindFromPrefix(opts.filenamePrefix), label: opts.label, clientTag: opts.clientTag, ...opts.record });
   const entry = await waitForPrompt(promptId, { label: opts.label, timeoutMs: opts.timeoutMs, pollMs: opts.pollMs });
   const output = pickOutput(entry, opts.outputNode, opts.filenamePrefix);
   const bytes = await viewFile(output);
-  return { promptId, output, bytes, elapsedMs: Date.now() - started };
+  const elapsedMs = Date.now() - started;
+  await recordCompletion(promptId, { nodeId: opts.outputNode, file: output.filename, subfolder: output.subfolder, type: output.type, sha256: sha256(bytes) }, elapsedMs);
+  return { promptId, output, bytes, elapsedMs };
 }

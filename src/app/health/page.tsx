@@ -1,4 +1,5 @@
 import { inspectHealth } from "@/lib/health/inspect";
+import { OpenComfyLink } from "@/components/open-comfy-link";
 import { formatBytes } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function HealthPage() {
       </header>
       <section className="rounded-xl border border-ink-700 bg-ink-900 p-5 space-y-2 text-sm">
         <Row label="ComfyUI URL" value={health.comfy.baseUrl} />
+        <p><OpenComfyLink className="text-brass-400 hover:underline">Open the ComfyUI editor ↗</OpenComfyLink> <span className="text-xs text-zinc-500">(or use “Open in ComfyUI” on any take, image, angle or scene plate to load its exact graph)</span></p>
         <Row label="Reachable" value={health.comfy.reachable ? "Yes" : "No"} tone={health.comfy.reachable ? "ok" : "bad"} />
         <Row label="Core / frontend" value={`${health.comfy.version ?? "—"} / ${health.comfy.frontend ?? "—"}`} />
         <Row label="PyTorch" value={health.comfy.pytorch ?? "—"} />

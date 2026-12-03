@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { loadSceneContext, requiredSceneChecks, sceneChecks } from "@/lib/scenes/approval";
 import { scenePromotionChecks } from "@/lib/scenes/promote";
 import { readScene } from "@/lib/scenes/store";
+import { MadeWith } from "@/components/made-with";
 import { GateStatus } from "@/components/review/gate-status";
 import { RequestForm } from "@/components/review/request-form";
 import { ReviewPanel } from "@/components/review/review-panel";
@@ -72,6 +73,7 @@ export default async function SceneDetailPage({ params }: { params: Promise<{ id
             <p className="whitespace-pre-wrap"><span className="text-zinc-500">Prompt:</span> {g.prompt || "—"}</p>
             <p className="break-all text-xs text-zinc-500">sha256 {scene.image.sha256}</p>
             {g.workflowFile ? <p><a className="text-brass-400" href={`/api/scenes/${scene.id}/media/${g.workflowFile}`} target="_blank" rel="noreferrer">Workflow JSON</a></p> : null}
+            <MadeWith lookup={{ promptId: typeof g.settings.promptId === "string" ? g.settings.promptId : null, root: "scenes", rel: `${scene.id}/${scene.image.file}`, graphRel: g.workflowFile ?? undefined, label: `Scene still: ${scene.displayName}` }} />
           </section>
           <section className="text-sm">
             <p className="text-zinc-500">Comparison evidence</p>
