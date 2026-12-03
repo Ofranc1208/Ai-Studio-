@@ -15,7 +15,7 @@ import { isOpenAiEnabled } from "@/lib/openai";
 import { resolveFfmpeg } from "@/lib/editor/media";
 import { decide } from "@/lib/quality/approval";
 import { readScene, sceneFile } from "@/lib/scenes/store";
-import { IMAGE_PIN } from "./refs";
+import { IMAGE_PIN, startImageApproved } from "./refs";
 import type { Shot } from "./schema";
 import { readProject, writeProject } from "./store";
 import { ocrAvailable, textInVideo } from "./text-check";
@@ -106,7 +106,7 @@ export async function checkStills(projectId: string, deps: StillCheckDeps = DEFA
   const p = await readProject(projectId);
   const out: StillCheck[] = [];
   for (const s of p.shots) {
-    if (only ? !only.includes(s.id) : s.imageApproval.status === "approved") continue;
+    if (only ? !only.includes(s.id) : await startImageApproved(p, s)) continue;
     const file = await stillFile(s);
     if (!file) continue;
     const text = deps.findText ? await deps.findText(file).catch(() => []) : [];
