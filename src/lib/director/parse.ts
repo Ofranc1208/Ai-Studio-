@@ -357,7 +357,7 @@ function shotBlock(b: Block, doc: DirectorDoc) {
     technique,
     durationS,
     lineIds,
-    claimIds: list(i.CLAIMS).map((x) => x.toUpperCase()),
+    claimIds: list(i.CLAIMS).map((x) => x.toUpperCase()).filter((x) => x && x !== "NONE" && x !== "NA" && x !== "N/A" && x !== "-"),
     onScreenText: body(b, "onScreenText") ?? "",
     camera: { size: i.FRAMING || i["SHOT SIZE"] || "", angle: i.ANGLE || "", move: i.MOVE || i["CAMERA MOVE"] || "" },
     refs: { characterId: i.CHARACTER ? slug(i.CHARACTER) : null, voiceId: i.VOICE ? slug(i.VOICE) : null, masterIds: list(i.MASTERS) },

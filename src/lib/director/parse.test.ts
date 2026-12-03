@@ -211,6 +211,7 @@ describe("parseDirector: Studio document", () => {
     const e = (t: string) => parseDirector(t).errors.join("\n");
     expect(e(STUDIO.replace("LINES: L1", "LINES: L9"))).toMatch(/unknown line L9/);
     expect(e(STUDIO.replace("CLAIMS: C1", "CLAIMS: C7"))).toMatch(/unknown claim C7/);
+    expect(e(STUDIO.replace("CLAIMS: C1", "CLAIMS: NONE"))).toBe(e(STUDIO.replace("CLAIMS: C1", "")));
     expect(e(STUDIO.replace("DURATION: 2\n", ""))).toMatch(/SHOT 2: DURATION is required/);
     expect(e(STUDIO.replace("TECHNIQUE: still-motion", "TECHNIQUE: cartoon"))).toMatch(/TECHNIQUE must be one of/);
     expect(e(STUDIO.replace("SHOT 2: s02-window", "SHOT 2: s01-hook"))).toMatch(/Duplicate shot id s01-hook/);

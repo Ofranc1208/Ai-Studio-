@@ -240,7 +240,7 @@ export async function generateDirector(input: { subject: string; facts: string }
     scoreUsage = addUsage(scoreUsage, u);
   });
   const system = await writerSystemPrompt();
-  const user = `SUBJECT: ${input.subject}\nAPPROVED FACTS / ASSETS: ${input.facts || "NONE"}\n\nThe owner pre-approves Phase 1: do it silently, run the red-team gate, and reply with the Phase 2 blocks only (BEGIN STUDIO BLOCKS ... END STUDIO BLOCKS).`;
+  const user = `SUBJECT: ${input.subject}\nAPPROVED FACTS / ASSETS: ${input.facts || "NONE"}\n\nThe owner pre-approves Phase 1: do it silently, run the red-team gate, and reply with the Phase 2 blocks only (BEGIN STUDIO BLOCKS ... END STUDIO BLOCKS). Every still-motion, broll-i2v and graphic shot needs an IMAGE PROMPT or a START IMAGE. If a shot states no claim, omit the CLAIMS field; never write CLAIMS: NONE.`;
   let text = extractBlocks(await askWriter(system, user));
   const rounds: DirectorDraft["rounds"] = [];
   for (let i = 0; i < 2; i++) {
