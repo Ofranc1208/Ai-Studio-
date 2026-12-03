@@ -6,6 +6,7 @@
  * overwritten.
  */
 import { access, rename } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256File } from "@/lib/media/hash";
@@ -67,7 +68,9 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   const fontPath = p.edit.fontFile ? (path.isAbsolute(p.edit.fontFile) ? p.edit.fontFile : projectFile(id, p.edit.fontFile)) : null;
   const out = projectFile(id, file);
   const tmp = out.replace(/\.mp4$/, ".partial.mp4");
-  const args = buildFfmpegArgs(edl, p.edit, fontPath, tmp);
+  const captions = p.edit.captionsFile ? projectFile(id, p.edit.captionsFile) : null;
+  const fontsDir = existsSync("C:/Windows/Fonts") ? "C:/Windows/Fonts" : null;
+  const args = buildFfmpegArgs(edl, p.edit, fontPath, tmp, captions && existsSync(captions) ? captions : null, fontsDir);
   const bin = opts.dryRun ? (() => { try { return resolveFfmpeg().path; } catch { return "ffmpeg (not found)"; } })() : resolveFfmpeg().path;
   if (opts.dryRun) return { dryRun: true as const, file, unapproved: gate.unapproved, edl, ffmpeg: [bin, ...args] };
   if (progress.get(id)?.state === "running") throw new StudioError("validation", `A render of ${id} is already running.`);

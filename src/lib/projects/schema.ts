@@ -171,6 +171,8 @@ export const ProjectSchema = z.object({
       textStyle: z.object({ sizeFrac: z.number().positive().default(0.07), yFrac: z.number().min(0).max(1).default(0.156), color: z.string().default("white"), box: z.string().default("0x1e140c@0.45") }).default({}),
       /** Optional extra ffmpeg video filter (e.g. a grade) applied to camera media, not to graphics. */
       videoFilter: z.string().default(""),
+      /** Project-relative ASS file with word-timed captions, burned in over the whole video (null = none). */
+      captionsFile: z.string().nullable().default(null),
       encode: z.object({ crf: z.number().int().min(0).max(51).default(18), preset: z.string().default("medium"), audioBitrate: z.string().default("192k"), loudnessI: z.number().default(-14) }).default({}),
     })
     .default({}),

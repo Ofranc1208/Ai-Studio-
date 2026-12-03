@@ -18,7 +18,7 @@ export function escapeFilterPath(p: string): string {
 
 const num = (n: number) => String(Math.round(n * 10000) / 10000);
 
-export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: string | null, outFile: string): string[] {
+export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: string | null, outFile: string, captionsPath: string | null = null, fontsDir: string | null = null): string[] {
   const { fps, width: W, height: H } = edl;
   const args: string[] = ["-hide_banner", "-v", "error", "-y"];
   const graph: string[] = [];
@@ -45,7 +45,8 @@ export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: strin
     }
     graph.push(`${f.join(",")}[v${c.index}]`);
   }
-  graph.push(`${edl.cuts.map((c) => `[v${c.index}]`).join("")}concat=n=${edl.cuts.length}:v=1:a=0[vout]`);
+  const caps = captionsPath ? `,ass='${escapeFilterPath(captionsPath)}'${fontsDir ? `:fontsdir='${escapeFilterPath(fontsDir)}'` : ""}` : "";
+  graph.push(`${edl.cuts.map((c) => `[v${c.index}]`).join("")}concat=n=${edl.cuts.length}:v=1:a=0${caps}[vout]`);
 
   const T = num(edl.totalS);
   const base = edl.cuts.length;

@@ -31,12 +31,21 @@ if ch > 1: x = x.reshape(-1, ch).mean(axis=1)
 t = np.arange(0, len(x) / sr, 1 / 16000)
 a = np.interp(t, np.arange(len(x)) / sr, x).astype(np.float32)
 m = WhisperModel(sys.argv[1], device="cpu", compute_type="int8")
-segs, _ = m.transcribe(a, language="en", beam_size=5, initial_prompt=sys.argv[3] if len(sys.argv) > 3 else None)
-print(json.dumps({"text": " ".join(s.text.strip() for s in segs)}))
+segs, _ = m.transcribe(a, language="en", beam_size=5, word_timestamps=True, initial_prompt=sys.argv[3] if len(sys.argv) > 3 else None)
+segs = list(segs)
+words = [{"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)} for s in segs for w in (s.words or [])]
+print(json.dumps({"text": " ".join(s.text.strip() for s in segs), "words": words}))
 `;
+
+export type HeardWord = { w: string; s: number; e: number };
 
 /** Transcribe one WAV. `hint` (e.g. brand names) helps spelling; it is not the line itself. */
 export async function transcribe(file: string, hint = "", timeoutMs = 120_000): Promise<string> {
+  return (await transcribeWords(file, hint, timeoutMs)).text;
+}
+
+/** Transcript plus per-word start/end seconds (for captions and phrase-boundary cuts). */
+export async function transcribeWords(file: string, hint = "", timeoutMs = 120_000): Promise<{ text: string; words: HeardWord[] }> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "studio-asr-"));
   const script = path.join(dir, "asr.py");
   await writeFile(script, SCRIPT, "utf8");
@@ -51,7 +60,10 @@ export async function transcribe(file: string, hint = "", timeoutMs = 120_000): 
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) return reject(new Error(`speech recognizer failed: ${err.slice(-300)}`));
-      try { resolve(String((JSON.parse(out.trim().split("\n").at(-1) ?? "{}") as { text?: string }).text ?? "")); } catch { reject(new Error("speech recognizer gave no result")); }
+      try {
+        const j = JSON.parse(out.trim().split("\n").at(-1) ?? "{}") as { text?: string; words?: HeardWord[] };
+        resolve({ text: String(j.text ?? ""), words: j.words ?? [] });
+      } catch { reject(new Error("speech recognizer gave no result")); }
     });
   });
 }
