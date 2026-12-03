@@ -124,6 +124,8 @@ Each `location.json` now also carries: `whyItWorks` (light, mood and layout in p
 | clinic-consult-room | full pack (11 plates), all approved by builder QA (Oscar t120u) |
 | office, office-desk, podcast-set, hotel-lobby, pharmacy-counter, gym, living-room, cozy-kitchen, bedroom | full packs (11 each), all approved. Gym plates have a small red EXIT sign in the background (noted, not rejected). Pharmacy labels look blank at contact-sheet size; check at full res if it matters. |
 | bathroom-vanity | 10 approved, `side` rejected (dark blank wall, no real use) |
-| dining-table and the rest of the preview pack, then train-station and restaurant redos | queued (dining-table running at 05:02 ET) |
+| dining-table, window-nook, yoga-studio, park, car-interior, garage-workshop | full packs (11 each), all approved by builder QA (Oscar t120u) |
+| city-street | 10 approved, `high` rejected (person silhouette in the shop window) |
+| forest-trail, grocery-aisle, then train-station and restaurant master redos | queued (forest-trail running at 06:20 ET) |
 
 The queue is `scripts/scenes-bg/pro_queue.ps1` (runs `cinema_runner_pro.py` per location; it waits while `gpu.lock` is held by the actor worker, then submits one job at a time to ComfyUI). New plates stay `pending_review` until the builder QA step (`apply_qa.py`, which sets `approved` or `rejected` with a reason in the sidecar); `rejected` plates stay on disk and are not offered by the library.
