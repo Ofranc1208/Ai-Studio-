@@ -37,7 +37,7 @@ export async function writeStory(projectId: string, generate: typeof generateDir
   if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
   const latest = await readProject(projectId);
   // importDirector may carry the writer's own brand guess; the project's chosen brand, cast and locations win.
-  const kept = { ...applyCast({ ...latest, brandId: p.brandId ?? latest.brandId, locations: p.locations }).project };
+  const kept = { ...applyCast({ ...latest, displayName: p.displayName, brandId: p.brandId ?? latest.brandId, locations: p.locations }).project };
   const paced = paceProject(kept);
   await writeProject(paced.project);
   return { draft, summary: r.summary, paced: paced.changed };
