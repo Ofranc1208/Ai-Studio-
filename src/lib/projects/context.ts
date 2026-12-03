@@ -65,6 +65,9 @@ function angleFor(l: Location, shot: Pick<Shot, "camera" | "imagePrompt">): stri
   return hit ? hit.angle : null;
 }
 
+/** Generated people get plain clothes: image models write garbled letters on shirts. */
+export const WARDROBE = "Wardrobe: plain clothing with no text, letters, numbers, logos or graphics on it.";
+
 /** Compact context for an image or motion prompt: the set, the actor's identity, the brand look. Kept short so the image model still reads the shot text first. */
 export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera">): string {
   const l = locationForShot(ctx, shot);
@@ -78,6 +81,7 @@ export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePromp
     p?.watchOut ? `Avoid in this set: ${p.watchOut}` : "",
     actor?.casting.promptIdentity ? `Person: ${actor.casting.promptIdentity}` : "",
     actor?.casting.avoid ? `For this person avoid: ${actor.casting.avoid}` : "",
+    actor ? WARDROBE : "",
     ctx.brand ? brandLookLine(ctx.brand) : "",
   ].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
@@ -100,7 +104,7 @@ export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" 
 export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): string {
   const l = locationForShot(ctx, shot);
   const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
-  return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : ""].filter(Boolean).join(" ").trim();
+  return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : "", actor ? WARDROBE : ""].filter(Boolean).join(" ").trim();
 }
 
 export type EnginePrompts = { image: string; motion: string };

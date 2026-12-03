@@ -49,7 +49,7 @@ describe("shot generation (dry run, no GPU)", () => {
     const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number; sceneId: string };
     expect(r.seed).toBe(1101);
     expect(r.sceneId).toBe("demo-s1");
-    expect(r.graph["27"]!.inputs.text).toBe("medium shot at a table");
+    expect(r.graph["27"]!.inputs.text).toBe("medium shot at a table\n[Context] Wardrobe: plain clothing with no text, letters, numbers, logos or graphics on it.");
     expect(r.graph["3"]!.inputs).toMatchObject({ seed: 1101, denoise: 0.8, steps: 8 });
     expect(r.graph["1"]!.inputs.image).toBe("dry-run/refs/comp.png");
     expect(r.graph["2"]!.inputs.image).toBe("dry-run/refs/mask.png");
