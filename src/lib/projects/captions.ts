@@ -97,13 +97,20 @@ export function voiceStarts(p: Project): Map<string, number> {
 
 /** Pauses in each talking take (midpoints of word gaps of 0.15 s or more, seconds into the take). */
 export async function speechPauses(p: Project, deps: CaptionDeps = { words: transcribeWords }, hint = ""): Promise<Record<string, number[]>> {
-  const out: Record<string, number[]> = {};
+  return (await speechTiming(p, deps, hint)).pauses;
+}
+
+/** Word gaps (pauses) and first-to-last word span, in seconds into each talking shot's voice take. */
+export async function speechTiming(p: Project, deps: CaptionDeps = { words: transcribeWords }, hint = ""): Promise<{ pauses: Record<string, number[]>; spans: Record<string, [number, number]> }> {
+  const pauses: Record<string, number[]> = {};
+  const spans: Record<string, [number, number]> = {};
   for (const s of p.shots) {
     if (s.technique !== "talking" || !s.audio?.id || !s.audio.file) continue;
     const w = (await deps.words(path.join(voiceDir(s.audio.id), s.audio.file), hint).catch(() => ({ words: [] as HeardWord[] }))).words;
-    out[s.id] = w.slice(1).map((x, i) => ({ gap: x.s - w[i]!.e, mid: (x.s + w[i]!.e) / 2 })).filter((g) => g.gap >= 0.15).map((g) => Math.round(g.mid * 100) / 100);
+    pauses[s.id] = w.slice(1).map((x, i) => ({ gap: x.s - w[i]!.e, mid: (x.s + w[i]!.e) / 2 })).filter((g) => g.gap >= 0.15).map((g) => Math.round(g.mid * 100) / 100);
+    if (w.length) spans[s.id] = [w[0]!.s, w.at(-1)!.e];
   }
-  return out;
+  return { pauses, spans };
 }
 
 export type CaptionDeps = { words: (file: string, hint: string) => Promise<{ words: HeardWord[] }> };

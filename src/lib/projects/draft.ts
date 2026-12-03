@@ -13,7 +13,7 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards, phoneShotsToUi } from "./cards";
-import { makeCaptions, speechPauses } from "./captions";
+import { makeCaptions, speechTiming } from "./captions";
 import { readBrandProfile } from "@/lib/brands/store";
 import { polishScript } from "./polish";
 import { checkClipsForText, ocrAvailable } from "./text-check";
@@ -88,8 +88,8 @@ async function cutAtPauses(projectId: string): Promise<void> {
   const talking = p.shots.filter((s) => s.technique === "talking");
   if (!talking.length || !talking.every((s) => s.audio) || !p.edit.cuts.length || !asrAvailable()) return;
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
-  const pauses = await speechPauses(p, undefined, brand?.name ?? "");
-  await writeProject(fitStillLengths(voiceFirstCuts(p, pauses)));
+  const { pauses, spans } = await speechTiming(p, undefined, brand?.name ?? "");
+  await writeProject(fitStillLengths(voiceFirstCuts(p, pauses, spans)));
 }
 
 /** Measure each talking clip and trim cuts that would read past its end. */

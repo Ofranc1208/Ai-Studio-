@@ -174,7 +174,11 @@ export function pauseWindows(d: number, max: number, pauses: number[] = []): num
   return out;
 }
 
-export function voiceFirstCuts(p: Project, pauses: Record<string, number[]> = {}): Project {
+/** Silence kept before the first and after the last spoken word when a take's edges are trimmed. */
+export const EDGE_LEAD_S = 0.12;
+export const EDGE_TAIL_S = 0.2;
+
+export function voiceFirstCuts(p: Project, pauses: Record<string, number[]> = {}, spans: Record<string, [number, number]> = {}): Project {
   const max = p.format.maxCutS;
   const order = [...p.shots].sort((a, b) => a.order - b.order);
   const talking = order.filter((s) => s.technique === "talking");
@@ -188,8 +192,12 @@ export function voiceFirstCuts(p: Project, pauses: Record<string, number[]> = {}
   let k = 0;
   const cuts: Cut[] = [];
   for (const s of talking) {
-    const wins = pauseWindows(s.durationS, max, pauses[s.id]);
-    let at = 0;
+    // with heard word times, the silence at each take's head and tail is left out (the voice stays in sync: audio starts at first cut minus its inS)
+    const sp = spans[s.id];
+    const head = sp ? Math.max(0, Math.round((sp[0] - EDGE_LEAD_S) * 100) / 100) : 0;
+    const end = sp ? Math.min(s.durationS, Math.round((sp[1] + EDGE_TAIL_S) * 100) / 100) : s.durationS;
+    const wins = pauseWindows(end - head, max, (pauses[s.id] ?? []).map((x) => x - head));
+    let at = head;
     for (let w = 0; w < wins.length; w++) {
       const d = wins[w]!;
       const inS = Math.round(at * 100) / 100;

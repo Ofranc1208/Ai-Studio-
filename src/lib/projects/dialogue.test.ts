@@ -159,4 +159,18 @@ describe("talking framing", () => {
     expect(seq(twice)).toEqual(seq(once));
     expect(seq(once).filter((x) => x.startsWith("b"))).toEqual(["b1", "b2", "b3", "b1"]);
   });
+  it("leaves out the silence at each take's head and tail when word times are known", async () => {
+    const { voiceFirstCuts, EDGE_LEAD_S, EDGE_TAIL_S } = await import("./dialogue");
+    const { ShotSchema } = await import("./schema");
+    const sh = (id: string, order: number, technique: string, d = 2) => ShotSchema.parse({ id, order, durationS: d, technique, audio: technique === "talking" ? { kind: "voiceTake", id: "v", file: "a.wav" } : null });
+    const p0 = { format: { maxCutS: 3 }, shots: [sh("t1", 1, "talking", 6), sh("b1", 2, "still-motion"), sh("t2", 3, "talking", 6)], edit: { cuts: [], audio: [] } } as never;
+    const cuts = (x: unknown) => (x as { edit: { cuts: { shotId: string; inS: number; durationS: number }[] } }).edit.cuts;
+    const full = cuts(voiceFirstCuts(p0));
+    const trimmed = cuts(voiceFirstCuts(p0, {}, { t1: [0.5, 5.0], t2: [0.6, 5.2] }));
+    const total = (c: { durationS: number }[]) => c.reduce((a, x) => a + x.durationS, 0);
+    expect(total(full)).toBeCloseTo(12, 2);
+    expect(total(trimmed)).toBeCloseTo(5.0 + EDGE_TAIL_S - (0.5 - EDGE_LEAD_S) + 5.2 + EDGE_TAIL_S - (0.6 - EDGE_LEAD_S), 2);
+    expect(trimmed[0]).toMatchObject({ shotId: "t1", inS: 0.38 });
+    expect(trimmed.find((c) => c.shotId === "t2")!.inS).toBeCloseTo(0.48, 2);
+  });
 });
