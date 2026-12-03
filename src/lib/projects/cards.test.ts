@@ -10,6 +10,7 @@ describe("text cards for graphic shots", () => {
   it("reads brand colors and wraps text", () => {
     expect(cardColors("#0F766E and white")).toEqual({ bg: "0x0f766e", accent: "0xd9a441" });
     expect(cardColors("navy, gold").accent).toBe("0xd9a441");
+    expect(cardColors("#121e31 ink navy, #65ad16 leaf green, #ff8700 orange")).toEqual({ bg: "0x121e31", accent: "0x65ad16" });
     expect(cardColors("")).toEqual({ bg: "0x15120f", accent: "0xffffff" });
     expect(wrapCard("Find the best price at Zynava")).toEqual(["Find the best", "price at Zynava"]);
     const a = cardArgs(["Hi: there"], { bg: "0x111111", accent: "0xffffff" }, 1080, 1920, "C:/f.ttf", "o.png");

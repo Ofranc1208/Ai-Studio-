@@ -22,7 +22,8 @@ const NAMED: Record<string, string> = { black: "0x111111", white: "0xffffff", na
 
 /** Background and accent from free-text brand colors ("#0F766E and white", "navy, gold"). */
 export function cardColors(colors: string): { bg: string; accent: string } {
-  const found = [...colors.matchAll(/#([0-9a-f]{6})\b|\b([a-z]+)\b/gi)].map((m) => (m[1] ? `0x${m[1].toLowerCase()}` : NAMED[m[2]!.toLowerCase()])).filter((x): x is string => Boolean(x));
+  const hex = [...colors.matchAll(/#([0-9a-f]{6})\b/gi)].map((m) => `0x${m[1]!.toLowerCase()}`);
+  const found = hex.length ? hex : [...colors.matchAll(/\b([a-z]+)\b/gi)].map((m) => NAMED[m[1]!.toLowerCase()]).filter((x): x is string => Boolean(x));
   const dark = found.filter((c) => c !== "0xffffff");
   return { bg: dark[0] ?? "0x15120f", accent: dark[1] ?? (dark[0] && dark[0] !== "0xd9a441" ? "0xd9a441" : "0xffffff") };
 }
