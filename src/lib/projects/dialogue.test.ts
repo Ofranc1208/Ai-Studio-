@@ -35,3 +35,16 @@ describe("short spoken lines", () => {
     expect(speechSeconds("one two three")).toBeCloseTo(1.55, 2);
   });
 });
+
+describe("refit talking cuts", () => {
+  it("replaces a talking shot's stale cuts with one cut over the take", async () => {
+    const { refitTalkingCuts } = await import("./dialogue");
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [{ id: "t", order: 1, durationS: 7.4, technique: "talking" }, { id: "b", order: 2, durationS: 2, technique: "still-motion" }],
+      edit: { cuts: [{ shotId: "t", inS: 0, durationS: 3 }, { shotId: "t", inS: 3, durationS: 2 }, { shotId: "b", inS: 0, durationS: 2 }] },
+    });
+    const r = refitTalkingCuts(p, ["t"]);
+    expect(r.edit.cuts.map((c) => [c.shotId, c.durationS])).toEqual([["t", 7.4], ["b", 2]]);
+  });
+});

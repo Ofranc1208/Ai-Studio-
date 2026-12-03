@@ -110,3 +110,22 @@ export function splitTalkingShots(p: Project): { project: Project; changed: stri
   }
   return { project: { ...p, shots, edit: { ...p.edit, cuts } }, changed };
 }
+
+/**
+ * After a voice take sets a talking shot's real length, its old cuts no longer
+ * match. Replace that shot's cuts with one cut over the whole take at the place
+ * of its first cut; paceProject then re-splits it into <= 3 s push/pull windows.
+ */
+export function refitTalkingCuts(p: Project, shotIds: readonly string[]): Project {
+  if (!p.edit.cuts.length || !shotIds.length) return p;
+  const want = new Set(shotIds);
+  const seen = new Set<string>();
+  const cuts = p.edit.cuts.flatMap((c) => {
+    if (!want.has(c.shotId)) return [c];
+    if (seen.has(c.shotId)) return [];
+    seen.add(c.shotId);
+    const shot = p.shots.find((s) => s.id === c.shotId);
+    return shot ? [{ ...c, inS: 0, durationS: shot.durationS }] : [c];
+  });
+  return { ...p, edit: { ...p.edit, cuts } };
+}

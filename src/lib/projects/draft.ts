@@ -13,7 +13,7 @@ import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
 import { makeTextCards } from "./cards";
-import { splitScript, splitTalkingShots } from "./dialogue";
+import { refitTalkingCuts, splitScript, splitTalkingShots } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
 import { renderProject } from "@/lib/editor/render";
@@ -45,6 +45,18 @@ const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, sta
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
 const store: Store = (g.__studioDraft ??= { jobs: new Map(), active: null, done: null });
+
+/** Talking shots whose cuts no longer add up to the take's length get re-cut (<= 3 s windows). */
+async function refitCuts(projectId: string): Promise<void> {
+  const p = await readProject(projectId);
+  const stale = p.shots.filter((s) => {
+    if (s.technique !== "talking" || !p.edit.cuts.length) return false;
+    const sum = p.edit.cuts.filter((c) => c.shotId === s.id).reduce((a, c) => a + c.durationS, 0);
+    return Math.abs(sum - s.durationS) > 0.05;
+  }).map((s) => s.id);
+  if (!stale.length) return;
+  await writeProject(paceProject(refitTalkingCuts(p, stale)).project);
+}
 
 export function draftJob(projectId: string): DraftJob | null {
   return store.jobs.get(projectId) ?? null;
@@ -136,6 +148,7 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           set(id, bad.length && !ok ? "failed" : "done", `${ok} of ${sb.items.length} stills made${bad.length ? `; ${bad.length} failed (${bad[0]!.error ?? "error"})` : ""}${cards.made.length ? `, plus ${plural(cards.made.length, "text card")}` : ""}. Review and approve the stills on the Storyboard.`);
         } else if (id === "voices") {
           const r = await deps.makeVoiceTakes(projectId, { cancelled: () => job.cancel, onProgress: (d, t) => set(id, "running", `${d} of ${t} takes`) });
+          await refitCuts(projectId);
           if (!r.length) { set(id, "skipped", "Every talking shot already has an approved voice take."); continue; }
           const ok = r.filter((x) => x.approved).length;
           const errs = r.filter((x) => x.error);
