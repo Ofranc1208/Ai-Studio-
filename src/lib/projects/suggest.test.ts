@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
+import { parsePicks, rankByMatch, suggestCast } from "./suggest";
+import { createProject, readProject } from "./store";
+
+describe("top-3 suggestions", () => {
+  useTempLibrary();
+
+  it("keeps only known ids, at most 3, no duplicates", () => {
+    const known = new Set(["a", "b", "c", "d"]);
+    expect(parsePicks('{"picks":[{"id":"a","why":"x"},{"id":"zzz"},{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]}', known).map((p) => p.id)).toEqual(["a", "b", "c"]);
+    expect(parsePicks("nonsense", known)).toEqual([]);
+  });
+
+  it("word match ranks the closest items first", () => {
+    const r = rankByMatch([{ id: "gym", t: "fitness gym workout" }, { id: "kitchen", t: "cooking kitchen" }], (x) => x.id, (x) => x.t, "a quick gym workout", null);
+    expect(r[0]!.id).toBe("gym");
+  });
+
+  it("suggestCast asks Luna with brand rules and offers only approved actors", async () => {
+    await seedActor("ann", { approve: true });
+    await seedActor("bob", { approve: true });
+    await seedActor("raw");
+    await createProject({ id: "p1", displayName: "P1", brandId: "zynava", format: { durationS: 10, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, brief: { topic: "price check on a blender" } });
+    let seen = "";
+    const r = await suggestCast(await readProject("p1"), async (_s, u) => { seen = u; return '{"picks":[{"id":"raw","why":"no"},{"id":"bob","why":"fits"},{"id":"ann","why":"ok"}]}'; });
+    expect(r.source).toBe("luna");
+    expect(r.picks.map((p) => p.id)).toEqual(["bob", "ann"]);
+    expect(seen).toContain("Find the best price at Zynava");
+    expect(seen).not.toContain("raw:");
+    const off = await suggestCast(await readProject("p1"), async () => { throw new Error("down"); });
+    expect(off.source).toBe("match");
+    expect(off.picks.length).toBe(2);
+  });
+});

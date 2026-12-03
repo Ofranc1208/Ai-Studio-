@@ -42,7 +42,7 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-2">
       <StepIntro
-        step="Step 3 of 5 · Storyboard"
+        step="Step 5 of 7 · Storyboard"
         title="Make a picture for every shot"
         
       >

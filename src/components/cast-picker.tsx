@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ACTOR_FACETS, ActorDetail, actorPickerItem, type ActorCardData } from "@/components/actor-card";
 import { MediaPicker, type PickerTab } from "@/components/media-picker";
+import { useUnsavedGuard } from "@/lib/ui/unsaved";
 
 /** Pick the project's cast (HeyGen-style avatar picker). The first actor leads; shots without an actor take the lead's master and voice. */
 export type VoiceOption = { id: string; name: string; actorId: string | null };
@@ -21,6 +22,7 @@ export function CastPicker({ projectId, actors, initial, voices = [], initialVoi
   const [savedVoices, setSavedVoices] = useState(voiceFor);
   const byId = new Map(actors.map((a) => [a.id, a]));
   const dirty = cast.join() !== saved.join() || cast.some((id) => (voiceFor[id] ?? null) !== (savedVoices[id] ?? null));
+  useUnsavedGuard("cast", dirty && !busy);
   // Picking an actor attaches their default voice straight away (change it in the panel).
   const toggle = (id: string) => {
     setCast((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
@@ -32,6 +34,17 @@ export function CastPicker({ projectId, actors, initial, voices = [], initialVoi
     { id: "cast", label: "In this project", test: (id) => cast.includes(id) },
     { id: "ready", label: "Ready to use", test: (id) => byId.get(id)?.status === "approved" },
   ];
+
+  const [picks, setPicks] = useState<{ picks: Array<{ id: string; why: string }>; source: string } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  async function suggest() {
+    setSuggesting(true);
+    const r = await fetch(`/api/projects/${projectId}/cast`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "suggest" }) });
+    const j = (await r.json().catch(() => ({}))) as { picks?: Array<{ id: string; why: string }>; source?: string; error?: string };
+    setSuggesting(false);
+    if (!r.ok) { setMsg({ ok: false, text: j.error ?? "Could not get suggestions." }); return; }
+    setPicks({ picks: j.picks ?? [], source: j.source ?? "" });
+  }
 
   async function save() {
     setBusy(true);
@@ -58,9 +71,26 @@ export function CastPicker({ projectId, actors, initial, voices = [], initialVoi
         </div>
         <p className="text-sm text-zinc-300">{cast.length ? <>Cast: <b className="text-zinc-50">{cast.map((id) => byId.get(id)?.name ?? id).join(", ")}</b> <span className="text-xs text-zinc-500">(first is the lead)</span></> : "Nobody picked yet."}</p>
         <button type="button" onClick={save} disabled={busy || !dirty || cast.length === 0} className="btn-primary">{busy ? "Saving…" : dirty ? "Save cast" : "Saved ✓"}</button>
+        <button type="button" onClick={suggest} disabled={suggesting} className="btn-secondary px-3 py-1.5 text-xs" data-testid="suggest-cast">{suggesting ? "Thinking…" : "✦ Suggest top 3"}</button>
         <Link href="/actors/new" className="btn-ghost ml-auto text-xs">+ Create a new actor</Link>
         {msg ? <p className={`w-full text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p> : null}
       </div>
+      {picks ? (
+        <div className="panel space-y-2 p-3" data-testid="cast-suggestions">
+          <p className="text-xs text-zinc-500">Top 3 for this video{picks.source === "luna" ? " (picked by Luna from your brand and idea)" : " (word match; the AI writer was not used)"}:</p>
+          {picks.picks.map((x, k) => {
+            const a = byId.get(x.id);
+            return (
+              <div key={x.id} className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {a?.portrait ? <img src={a.portrait} alt={a.name} className="h-10 w-10 rounded-full object-cover object-top" /> : null}
+                <p className="min-w-0 flex-1 text-sm text-zinc-300"><b className="text-zinc-50">{k + 1}. {a?.name ?? x.id}</b> · {x.why}</p>
+                <button type="button" onClick={() => { if (!cast.includes(x.id)) toggle(x.id); }} disabled={cast.includes(x.id)} className="btn-ghost px-2 py-1 text-xs">{cast.includes(x.id) ? "In cast" : "Use"}</button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <MediaPicker
         items={actors.map(actorPickerItem)}
         tabs={tabs}

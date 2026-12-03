@@ -151,6 +151,8 @@ export const ProjectSchema = z.object({
     .default({}),
   /** The actors chosen for this project (Cast step). Empty = derived from the shots' characterId. */
   cast: z.array(z.object({ actorId: ID, voiceId: z.string().nullable().default(null), role: z.string().default("") })).default([]),
+  /** The locations chosen for this project (Scenes step), 1 to 3; the first is the main set. Their briefs go into every prompt. */
+  locations: z.array(z.object({ locationId: ID, why: z.string().max(400).default("") })).max(3).default([]),
   /** Locked references: characters (actor ids), voices, locations/props (scene ids or files). */
   masters: z
     .array(z.object({ id: z.string().min(1), kind: z.enum(["character", "voice", "location", "prop", "style"]), ref: AssetRefSchema, note: z.string().default("") }))

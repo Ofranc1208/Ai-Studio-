@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { StepId, StepStatus } from "@/lib/projects/progress";
+import { confirmLeave } from "@/lib/ui/unsaved";
 
-const ROUTE: Record<StepId, string> = { cast: "cast", story: "story", storyboard: "storyboard", production: "production", render: "render" };
+const ROUTE: Record<StepId, string> = { brand: "brand", cast: "cast", scenes: "scenes", story: "story", storyboard: "storyboard", production: "production", render: "render" };
 
 function activeStep(path: string): StepId | null {
   const seg = path.split("/")[3] ?? "";
   if (seg === "shots" || seg === "review") return "storyboard";
-  return (["cast", "story", "storyboard", "production", "render"] as const).find((s) => s === seg) ?? null;
+  return (["brand", "cast", "scenes", "story", "storyboard", "production", "render"] as const).find((s) => s === seg) ?? null;
 }
 
 /** The project step bar: state per step, the current step highlighted, and what blocks it. */
@@ -20,13 +21,13 @@ export function ProjectStepper({ projectId, steps, next }: { projectId: string; 
   const nextStep = steps.find((s) => s.id === next);
   return (
     <div className="panel overflow-hidden p-0">
-      <ol className="grid grid-cols-5">
+      <ol className="grid grid-cols-7">
         {steps.map((s, i) => {
           const on = s.id === active;
           const ring = s.state === "done" ? "border-emerald-400 bg-emerald-400 text-ink-950" : s.state === "progress" ? "border-brass-400 text-brass-300" : "border-ink-500 text-zinc-500";
           return (
             <li key={s.id} className="relative">
-              <Link href={`/projects/${projectId}/${ROUTE[s.id]}`} className={`flex h-full items-start gap-3 px-4 py-3.5 transition hover:bg-ink-800/70 ${on ? "bg-ink-800" : ""}`}>
+              <Link href={`/projects/${projectId}/${ROUTE[s.id]}`} onClick={(e) => { if (!on && !confirmLeave()) e.preventDefault(); }} className={`flex h-full items-start gap-3 px-3 py-3.5 transition hover:bg-ink-800/70 ${on ? "bg-ink-800" : ""}`}>
                 <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${ring}`}>{s.state === "done" ? "✓" : i + 1}</span>
                 <span className="min-w-0">
                   <span className={`block text-sm font-semibold ${on ? "text-zinc-50" : "text-zinc-300"}`}>{s.label}{s.id === next && s.state !== "done" ? <span className="ml-1.5 rounded bg-brass-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brass-300">next</span> : null}</span>
@@ -73,6 +74,7 @@ export function NextStepButton({ projectId, steps, next, className = "" }: { pro
   return (
     <Link
       href={`/projects/${projectId}/${ROUTE[target.id]}`}
+      onClick={(e) => { if (!confirmLeave()) e.preventDefault(); }}
       title={open ? `Some things on ${cur!.label} are still open; you can come back.` : undefined}
       className={`${open ? "btn-secondary" : "btn-primary hover:text-ink-950"} px-3 py-1.5 text-xs ${className}`}
     >

@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import type { Actor } from "@/lib/actors/schema";
+import { DEFAULT_PROFILES } from "@/lib/brands/brands";
+import type { Location } from "@/lib/locations/store";
+import { LocationProfileSchema } from "@/lib/locations/schema";
+import { actorNotes, enginePrompts, locationForShot, shotContext, withShotContext, writerContext, type ProductionContext } from "./context";
+import { ShotSchema } from "./schema";
+
+const actor = {
+  id: "maya",
+  displayName: "Maya",
+  angles: { front: { versions: [], current: 1, approval: { status: "approved", by: "o", at: "t" } }, profile: { versions: [], current: 1, approval: { status: "pending_review", by: null, at: null } } },
+  casting: { vibe: "warm, steady", promptIdentity: "woman, 30s, curly hair, denim shirt", howToUse: "medium framing, hands on table", avoid: "fast cuts on her face", bestSettings: ["home-office"], voice: { provider: "Google Gemini TTS", voice: "Aoede", style: "warm", note: "" } },
+} as unknown as Actor;
+
+const loc = (id: string, name: string): Location => ({
+  profile: LocationProfileSchema.parse({ id, displayName: name, category: "Work", mood: "calm", layoutNote: "Desk left, window right.", lighting: "Soft window light.", palette: "warm wood", whyItWorks: "Feels real.", angleGuide: { front: "talking head", wide: "establish", low: "never used" }, watchOut: "Keep the monitor blank." }),
+  plates: [{ angle: "front", file: `${id}_front_v1.png`, version: 1, status: "approved" }, { angle: "master_wide", file: `${id}_master_wide_v1.png`, version: 1, status: "approved" }],
+  superseded: false,
+});
+
+const ctx: ProductionContext = { brand: DEFAULT_PROFILES.zynava!, actors: [actor], locations: [loc("home-office", "Home office"), loc("cafe", "Cafe")] };
+
+describe("production context", () => {
+  it("actor notes carry identity, how to use, avoid, settings, approved angles and voice", () => {
+    const n = actorNotes(actor, "host");
+    for (const s of ["curly hair", "hands on table", "fast cuts", "home-office", "Master portrait, Front", "Aoede", "role: host"]) expect(n).toContain(s);
+    expect(n).not.toContain("Profile");
+  });
+
+  it("writer context has brand rules, cast and location briefs (only approved angles in the guide)", () => {
+    const t = writerContext(ctx);
+    expect(t).toContain("Find the best price at Zynava");
+    expect(t).toContain("ACTOR: Maya");
+    expect(t).toContain("LOCATION: Home office");
+    expect(t).toContain("Why it works: Feels real.");
+    expect(t).toContain("Front, straight on = talking head");
+    expect(t).not.toContain("never used");
+    expect(t).toContain("Watch out: Keep the monitor blank.");
+    expect(t).toMatch(/3 seconds/);
+  });
+
+  it("shot context: the named set or the main set, the actor's identity, the brand look", () => {
+    const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "talking", imagePrompt: "Maya at the cafe counter, front view", refs: { characterId: "maya" } });
+    expect(locationForShot(ctx, shot)!.profile.id).toBe("cafe");
+    const c = shotContext(ctx, shot);
+    expect(c).toContain("Setting: Cafe");
+    expect(c).toContain("Camera: talking head");
+    expect(c).toContain("Person: woman, 30s");
+    expect(c).toContain("Brand look (Zynava)");
+    const other = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "still-motion", imagePrompt: "Hands typing" });
+    expect(shotContext(ctx, other)).toContain("Setting: Home office");
+  });
+
+  it("engine prompts add the context once and keep the shot text first", () => {
+    const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "A desk", motionPrompt: "slow push", refs: { characterId: "maya" } });
+    const e = enginePrompts(ctx, shot);
+    expect(e.image.startsWith("A desk\n[Context] ")).toBe(true);
+    expect(e.motion).toContain("Performance, avoid: fast cuts");
+    expect(withShotContext(e.image, "more")).toBe(e.image);
+    expect(enginePrompts({ brand: null, actors: [], locations: [] }, shot).image).toBe("A desk");
+  });
+});

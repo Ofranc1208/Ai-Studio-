@@ -35,13 +35,13 @@ export type ShotStatus = {
   blockers: string[];
 };
 
-export const STEPS = ["cast", "story", "storyboard", "production", "render"] as const;
+export const STEPS = ["brand", "cast", "scenes", "story", "storyboard", "production", "render"] as const;
 export type StepId = (typeof STEPS)[number];
 export type StepState = "done" | "progress" | "todo";
 export type StepStatus = { id: StepId; label: string; state: StepState; summary: string; blockers: string[] };
 export type ProjectProgress = { shots: ShotStatus[]; steps: StepStatus[]; next: StepId; thumb: string | null };
 
-export const STEP_LABELS: Record<StepId, string> = { cast: "Cast", story: "Story", storyboard: "Storyboard", production: "Production", render: "Render" };
+export const STEP_LABELS: Record<StepId, string> = { brand: "Brand", cast: "Cast", scenes: "Scenes", story: "Story", storyboard: "Storyboard", production: "Production", render: "Render" };
 
 const needsMotion = (t: Shot["technique"]) => t === "talking" || t === "broll-i2v";
 
@@ -123,7 +123,7 @@ export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Pure: step states from the project and its shot statuses. */
-export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast">, shots: ShotStatus[]): StepStatus[] {
+export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Pick<Project, "brandId" | "locations">>, shots: ShotStatus[]): StepStatus[] {
   const n = shots.length;
   const lines = p.script.lines.filter((l) => l.narration.trim()).length;
   const story: StepStatus = {
@@ -176,7 +176,22 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
     summary: last ? `render v${last.version}${last.preview ? " (preview)" : ""}${last.validation ? (last.validation.ok ? " · checks pass" : " · checks fail") : ""}` : "no renders yet",
     blockers: notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : [],
   };
-  return [castStep, story, storyboard, production, render];
+  const brand: StepStatus = {
+    id: "brand",
+    label: STEP_LABELS.brand,
+    state: p.brandId ? "done" : "todo",
+    summary: p.brandId ? p.brandId.replace(/-/g, " ") : "pick the brand",
+    blockers: p.brandId ? [] : ["Pick a brand"],
+  };
+  const locs = p.locations ?? [];
+  const scenes: StepStatus = {
+    id: "scenes",
+    label: STEP_LABELS.scenes,
+    state: locs.length ? "done" : "todo",
+    summary: locs.length ? plural(locs.length, "location") : "pick where it happens",
+    blockers: locs.length ? [] : ["Pick 1 to 3 locations"],
+  };
+  return [brand, castStep, scenes, story, storyboard, production, render];
 }
 
 export async function projectProgress(p: Project): Promise<ProjectProgress> {

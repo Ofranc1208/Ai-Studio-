@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useUnsavedGuard } from "@/lib/ui/unsaved";
 
 type Fields = { topic: string; script: string; hook: string; notes: string };
 
@@ -21,6 +22,7 @@ export function StoryEditor({ projectId, initial, hasShots, children }: { projec
   useEffect(() => { fetch("/api/director/generate").then((r) => r.json()).then((j: { enabled: boolean }) => setLlm(Boolean(j.enabled))).catch(() => setLlm(false)); }, []);
 
   const dirty = f.topic !== saved.topic || f.script !== saved.script || f.hook !== saved.hook || f.notes !== saved.notes;
+  useUnsavedGuard("story", dirty && busy !== "save");
   const lines = f.script.split(/\r?\n/).filter((l) => l.trim()).length;
   const words = f.script.split(/\s+/).filter(Boolean).length;
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setF({ ...f, [k]: e.target.value });

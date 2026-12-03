@@ -33,6 +33,7 @@ import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
 import { clipSource, keyframeSource } from "./baseline";
+import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
 import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
@@ -61,9 +62,11 @@ function loadActiveRecipe(id: string): { manifest: RecipeManifest; workflow: Com
 export async function generateShot(projectId: string, shotId: string, req: GenerateRequest) {
   const p = await readProject(projectId);
   const shot = findShot(p, shotId);
-  if (req.step === "keyframe") return generateKeyframe(p, shot, req);
-  if (shot.technique === "talking") return generateTalking(p, shot, req);
-  if (shot.technique === "broll-i2v") return generateBroll(p, shot, req);
+  // Brand look, cast identity and the chosen set go into the engine prompt automatically (context.ts); the shot's own text is stored unchanged.
+  const prompts = enginePrompts(await loadProductionContext(p), shot);
+  if (req.step === "keyframe") return generateKeyframe(p, shot, req, prompts);
+  if (shot.technique === "talking") return generateTalking(p, shot, req, prompts);
+  if (shot.technique === "broll-i2v") return generateBroll(p, shot, req, prompts);
   throw new StudioError("validation", `Shot ${shot.id} (${shot.technique}) has no clip step; the editor animates it.`);
 }
 
@@ -82,7 +85,7 @@ async function actorMasterFor(shot: Shot): Promise<{ actor: Actor; file: string;
   }
 }
 
-async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
+async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
   if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
   const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
   // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
@@ -94,7 +97,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
-  const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: shot.imagePrompt, seed, filenamePrefix };
+  const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: prompts.image, seed, filenamePrefix };
   const refKeys = ["image2", "image3"] as const;
   for (const [key, f] of files) values[key] = key === "image" && master ? `dry-run/actor:${shot.refs.characterId}/${master.file}` : `dry-run/${f.$file}`;
   angleRefs.forEach((r, i) => { values[refKeys[i]!] = `dry-run/actor:${shot.refs.characterId}/${r.file}`; });
@@ -127,7 +130,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
     recipeVersion: manifest.version,
     recipeFingerprint: manifest.fingerprint,
     workflowFile: null,
-    prompt: shot.imagePrompt,
+    prompt: prompts.image,
     negative: shot.negativePrompt,
     seed,
     settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}) },
@@ -152,7 +155,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest) {
 
 // ---------------------------------------------------------------- clips
 
-async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
+async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
   if (!shot.refs.characterId) throw new StudioError("validation", `Talking shot ${shot.id} needs refs.characterId.`);
   if (shot.audio?.kind !== "voiceTake") throw new StudioError("validation", `Talking shot ${shot.id} needs an approved voice take as its audio.`);
   const input: CreateUgcClip = {
@@ -164,7 +167,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
     takeFile: shot.audio.file ?? undefined,
     experimental: Boolean(req.experimental),
     benchmarkId: req.benchmarkId,
-    prompt: shot.motionPrompt || undefined,
+    prompt: prompts.motion || undefined,
     movement: shot.movement,
     negative: shot.negativePrompt || undefined,
     seed: req.seed,
@@ -203,7 +206,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest) {
   return { dryRun: false as const, clip: last.clip, mouth: runs.map((r) => ({ clipId: r.clip.id, check: r.mouth })), project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${runs.map((r) => r.clip.id).join(", ")}`)) };
 }
 
-async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
+async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
   if (!shot.startImage) throw new StudioError("validation", `B-roll shot ${shot.id} needs a start image.`);
   const start = await resolveRef(p.id, shot.startImage);
   if (!start.isImage) throw new StudioError("validation", `B-roll shot ${shot.id}: start image is not an image.`);
@@ -215,7 +218,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest) {
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
   const seed = req.seed ?? randomSeed();
   const plan = (refs: { imageRef: string; audioRef: string }) =>
-    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: shot.motionPrompt, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
+    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: prompts.motion, negative: shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
   if (req.dryRun) {
     const pl = plan({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
     return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, expected: pl.expected, graph: patchWorkflow(workflow, manifest, pl.values) };

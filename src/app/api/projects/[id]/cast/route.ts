@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse } from "@/lib/http/responses";
 import { castOf, setCast } from "@/lib/projects/cast";
 import { readProject } from "@/lib/projects/store";
+import { suggestCast } from "@/lib/projects/suggest";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,16 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   try {
     const { cast } = Body.parse(await request.json());
     return NextResponse.json(await setCast((await context.params).id, cast));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+/** { action: "suggest" }: Luna's top 3 actors for this project, with reasons. Saves nothing. */
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    z.object({ action: z.literal("suggest") }).parse(await request.json());
+    return NextResponse.json(await suggestCast(await readProject((await context.params).id)));
   } catch (error) {
     return errorResponse(error);
   }

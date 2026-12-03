@@ -32,7 +32,7 @@ export default async function RenderPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-6">
-      <StepIntro step="Step 5 of 5 · Render" title="Put it together">
+      <StepIntro step="Step 7 of 7 · Render" title="Put it together">
         The timeline shows every cut in order. Press <b className="text-zinc-200">Preview</b> for a quick draft that checks the cuts, sound and timing (it can include clips you have not approved). When every shot is approved, make the <b className="text-zinc-200">Final render</b>, which is the file you publish.
       </StepIntro>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">

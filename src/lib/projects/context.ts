@@ -1,0 +1,114 @@
+/**
+ * Production context: what every writer, storyboard and shot prompt is told
+ * automatically, from the project's brand profile, cast and chosen locations.
+ * The pure builders are separate from the loader so they are easy to test.
+ */
+import { ANGLE_LABEL as ACTOR_ANGLE_LABEL, type Actor } from "@/lib/actors/schema";
+import { readActor } from "@/lib/actors/store";
+import { brandLookLine, brandRulesText, type BrandProfile } from "@/lib/brands/brands";
+import { readBrandProfile } from "@/lib/brands/store";
+import { locationBrief } from "@/lib/locations/brief";
+import { ANGLE_LABEL as LOCATION_ANGLE_LABEL } from "@/lib/locations/schema";
+import { readLocation, type Location } from "@/lib/locations/store";
+import { castOf } from "./cast";
+import type { Project, Shot } from "./schema";
+
+export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[] };
+
+/** Approved, current reference angles of an actor (labels). */
+export function approvedActorAngles(a: Actor): string[] {
+  return Object.entries(a.angles)
+    .filter(([, r]) => r && r.current !== null && r.approval.status === "approved")
+    .map(([k]) => ACTOR_ANGLE_LABEL[k as keyof typeof ACTOR_ANGLE_LABEL] ?? k);
+}
+
+/** Everything a writer needs to know about one cast member. */
+export function actorNotes(a: Actor, role = ""): string {
+  const c = a.casting;
+  const angles = approvedActorAngles(a);
+  return [
+    `ACTOR: ${a.displayName} (id ${a.id})${role ? `, role: ${role}` : ""}${c.vibe ? `. Vibe: ${c.vibe}` : ""}.`,
+    c.promptIdentity && `Identity (for image prompts): ${c.promptIdentity}`,
+    c.howToUse && `How to use: ${c.howToUse}`,
+    c.avoid && `Avoid: ${c.avoid}`,
+    c.bestSettings.length ? `Best settings: ${c.bestSettings.join(", ")}.` : "",
+    `Approved angles: ${["Master portrait", ...angles].join(", ")}.`,
+    c.voice ? `Voice: ${c.voice.voice} (${c.voice.provider})${c.voice.style ? `, ${c.voice.style}` : ""}.` : "",
+  ].filter(Boolean).join("\n");
+}
+
+/** Full text block for LLM prompts (story writer, storyboard, suggestions). */
+export function writerContext(ctx: ProductionContext, roles: Record<string, string> = {}): string {
+  return [
+    ctx.brand ? `BRAND RULES (follow exactly)\n${brandRulesText(ctx.brand)}` : "",
+    ctx.actors.length ? `CAST (the first actor leads; write only for these people)\n${ctx.actors.map((a) => actorNotes(a, roles[a.id] ?? "")).join("\n\n")}` : "",
+    ctx.locations.length ? `LOCATIONS (set every shot in one of these; the first is the main set; only use the listed angles)\n${ctx.locations.map((l) => locationBrief(l)).join("\n\n")}` : "",
+    "PACING: no single cut longer than 3 seconds; keep the picture constantly moving.",
+  ].filter(Boolean).join("\n\n");
+}
+
+/** Which chosen location a shot is in: one it names (id or name in its text), else the main set. */
+export function locationForShot(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): Location | null {
+  const text = `${shot.imagePrompt} ${shot.beat} ${shot.notes} ${shot.refs.masterIds.join(" ")}`.toLowerCase();
+  return ctx.locations.find((l) => text.includes(l.profile.id) || text.includes(l.profile.displayName.toLowerCase())) ?? ctx.locations[0] ?? null;
+}
+
+const ANGLE_WORDS: Record<string, string[]> = {
+  master_wide: ["wide", "establish"], front: ["front", "straight on"], side: ["side view", "from the side"], left45: ["45° left", "left 45", "three-quarter left"], right45: ["45° right", "right 45", "three-quarter right"],
+  reverse: ["reverse", "over the shoulder"], medium: ["medium"], detail: ["detail", "close-up", "close up", "insert"], low: ["low angle"], high: ["high angle", "overhead"], evening: ["evening", "night"],
+};
+
+/** The approved angle that matches the shot's camera words (or null). */
+function angleFor(l: Location, shot: Pick<Shot, "camera" | "imagePrompt">): string | null {
+  const want = `${shot.camera.size} ${shot.camera.angle} ${shot.imagePrompt}`.toLowerCase();
+  const hit = l.plates.find((p) => (ANGLE_WORDS[p.angle] ?? [(LOCATION_ANGLE_LABEL[p.angle] ?? p.angle).toLowerCase()]).some((w) => want.includes(w)));
+  return hit ? hit.angle : null;
+}
+
+/** Compact context for an image or motion prompt: the set, the actor's identity, the brand look. Kept short so the image model still reads the shot text first. */
+export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera">): string {
+  const l = locationForShot(ctx, shot);
+  const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
+  const p = l?.profile;
+  const angle = l ? angleFor(l, shot) : null;
+  const guideKey = angle === "master_wide" ? "wide" : angle;
+  return [
+    p ? `Setting: ${p.displayName}. ${p.layoutNote} Lighting: ${p.lighting}${p.palette ? ` Palette: ${p.palette}.` : ""}` : "",
+    p && guideKey && p.angleGuide[guideKey] ? `Camera: ${p.angleGuide[guideKey]}` : "",
+    p?.watchOut ? `Avoid in this set: ${p.watchOut}` : "",
+    actor?.casting.promptIdentity ? `Person: ${actor.casting.promptIdentity}` : "",
+    actor?.casting.avoid ? `For this person avoid: ${actor.casting.avoid}` : "",
+    ctx.brand ? brandLookLine(ctx.brand) : "",
+  ].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** The prompt sent to the engine: the shot's own text, then the context once (never doubled). */
+export function withShotContext(prompt: string, context: string): string {
+  if (!context || prompt.includes("[Context]")) return prompt;
+  return `${prompt.trim()}\n[Context] ${context}`;
+}
+
+/** Load brand, cast and locations for a project. Missing records are skipped, never fatal. */
+export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations">): Promise<ProductionContext> {
+  const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
+  const actors = (await Promise.all(castOf(p).map((c) => readActor(c.actorId).catch(() => null)))).filter((a): a is Actor => Boolean(a));
+  const locations = (await Promise.all((p.locations ?? []).map((x) => readLocation(x.locationId).catch(() => null)))).filter((l): l is Location => Boolean(l && l.plates.length));
+  return { brand, actors, locations };
+}
+
+/** Short context for video motion prompts: only what keeps the clip in character and on set. */
+export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): string {
+  const l = locationForShot(ctx, shot);
+  const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
+  return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : ""].filter(Boolean).join(" ").trim();
+}
+
+export type EnginePrompts = { image: string; motion: string };
+
+/** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
+export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
+  return {
+    image: shot.imagePrompt ? withShotContext(shot.imagePrompt, shotContext(ctx, shot)) : shot.imagePrompt,
+    motion: shot.motionPrompt ? withShotContext(shot.motionPrompt, motionContext(ctx, shot)) : shot.motionPrompt,
+  };
+}

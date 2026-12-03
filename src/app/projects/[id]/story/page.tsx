@@ -14,7 +14,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
   return (
     <div>
-      <StepIntro step="Step 2 of 5 · Story" title="Describe your video">
+      <StepIntro step="Step 4 of 7 · Story" title="Describe your video">
         Say what you want to make and press <b className="text-zinc-200">Write the story</b>, or just type or paste your own script. You can change any line afterwards. Next you will turn the script into pictures.
       </StepIntro>
       <StoryEditor projectId={p.id} hasShots={p.shots.length > 0} initial={{ topic: p.brief.topic, script: scriptText(p.script.lines), hook: p.brief.hook, notes: p.objective }}>

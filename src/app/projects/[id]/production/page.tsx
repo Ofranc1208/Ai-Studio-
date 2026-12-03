@@ -47,7 +47,7 @@ export default async function ProductionPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
-      <StepIntro step="Step 4 of 5 · Production" title="Turn the pictures into moving clips">
+      <StepIntro step="Step 6 of 7 · Production" title="Turn the pictures into moving clips">
         First listen to each line of dialogue and approve the ones that sound right. Then press the clip button to animate every approved picture, one after another on your GPU. A clip shows up here when it is done; watch it, and approve it if you like it. Pictures that are not approved yet are skipped.
       </StepIntro>
       <div className="grid gap-3 sm:grid-cols-4">

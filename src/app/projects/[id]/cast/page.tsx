@@ -19,7 +19,7 @@ export default async function CastPage({ params }: { params: Promise<{ id: strin
   const cast = castOf(p);
   return (
     <div>
-      <StepIntro step="Step 1 of 5 · Cast" title="Who is in your video?" next={<Link href="/actors" className="btn-ghost text-xs">Manage actors</Link>}>
+      <StepIntro step="Step 2 of 7 · Cast" title="Who is in your video?" next={<Link href="/actors" className="btn-ghost text-xs">Manage actors</Link>}>
         Pick one or more actors with <b className="text-zinc-200">Use in this project</b>. Move your pointer over a card to see and hear a short sample. The first actor is the lead: every talking shot uses their face and voice automatically, so you never have to set it per shot.
       </StepIntro>
       <CastPicker projectId={p.id} actors={actors} initial={cast.map((c) => c.actorId)} voices={voices} initialVoices={Object.fromEntries(cast.map((c) => [c.actorId, c.voiceId]))} />
