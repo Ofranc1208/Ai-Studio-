@@ -2,13 +2,14 @@ import { inspectHealth } from "@/lib/health/inspect";
 import { formatBytes } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "System" };
 
 export default async function HealthPage() {
   const health = await inspectHealth();
   return (
     <div className="space-y-8">
       <header>
-        <h2 className="text-2xl font-semibold text-zinc-50">System Health</h2>
+        <h2 className="text-2xl font-semibold text-zinc-50">System</h2>
         <p className="text-sm text-zinc-400">
           Live values from this machine. Evidence: queried just now
           ({new Date(health.checkedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET).

@@ -5,6 +5,7 @@ import { MODEL_REGISTRY } from "@/lib/models/registry";
 import { libraryRoot } from "@/lib/storage/paths";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Asset library" };
 
 export default async function AssetsPage() {
   const storage = await ensureActorsRoot();
@@ -12,10 +13,9 @@ export default async function AssetsPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h2 className="text-2xl font-semibold text-zinc-50">Asset Library</h2>
-        <p className="text-sm text-zinc-400">
-          Permanent libraries live on D:. This checkpoint lists actors and registered model capabilities.
-          Voice, product and brand libraries are planned.
+        <h2 className="text-2xl font-semibold text-zinc-50">Asset library</h2>
+        <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+          Where everything is saved: one permanent library on D:. For browsing, use Actors, Voices, Scenes and Talking clips in the Libraries menu; this page shows the location and a plain list of actors.
         </p>
       </header>
       <section className="rounded-xl border border-ink-700 bg-ink-900 p-5 text-sm">
@@ -27,7 +27,7 @@ export default async function AssetsPage() {
         <div className="flex items-baseline justify-between">
           <h3 className="text-sm uppercase tracking-wide text-zinc-500">Actors</h3>
           <Link href="/actors" className="text-sm text-brass-400">
-            Open Actor Studio
+            Open Actors
           </Link>
         </div>
         {actors.length === 0 ? (

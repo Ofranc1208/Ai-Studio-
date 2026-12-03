@@ -3,7 +3,7 @@ import "./globals.css";
 import { Shell } from "@/components/shell";
 
 export const metadata: Metadata = {
-  title: "AI Production Studio",
+  title: { default: "AI Production Studio", template: "%s · AI Production Studio" },
   description: "Local-first production studio. ComfyUI remains the generation engine.",
 };
 

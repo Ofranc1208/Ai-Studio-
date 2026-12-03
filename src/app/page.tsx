@@ -21,7 +21,7 @@ export default async function HomePage() {
         <div>
           <p className="eyebrow">Studio</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50">Projects</h1>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">Each project goes Story → Storyboard → Shot review → Production → Render. Everything runs on this PC; nothing is approved for you.</p>
+          <p className="mt-1 max-w-2xl text-sm text-zinc-400">Each project goes Cast → Story → Storyboard → Production → Render, and opens at the step that needs you next. Everything runs on this PC; nothing is approved for you.</p>
         </div>
         <Link href="/projects/new" className="btn-primary px-4 py-2 hover:text-ink-950">＋ New project</Link>
       </header>

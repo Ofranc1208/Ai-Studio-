@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listVoices } from "@/lib/voices/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Voices" };
 
 export default async function VoicesPage() {
   const voices = await listVoices();
@@ -9,15 +10,13 @@ export default async function VoicesPage() {
     <div className="space-y-6">
       <header className="flex items-end justify-between">
         <div>
-          <h2 className="text-2xl font-semibold text-zinc-50">Voice Studio</h2>
-          <p className="text-sm text-zinc-400">Local Qwen3-TTS profiles. No paid voice APIs.</p>
+          <h2 className="text-2xl font-semibold text-zinc-50">Voices</h2>
+          <p className="mt-1 max-w-2xl text-sm text-zinc-400">Voice profiles and their takes. Open one to listen, approve a take or add a new one. In a project, the Cast step attaches a voice to each actor.</p>
         </div>
-        <Link href="/voices/new" className="rounded-md bg-brass-500 px-3 py-1.5 text-sm text-ink-950">
-          New voice
-        </Link>
+        <Link href="/voices/new" className="btn-primary hover:text-ink-950">+ Create a new voice</Link>
       </header>
       {voices.length === 0 ? (
-        <p className="text-sm text-zinc-500">No voice profiles yet.</p>
+        <p className="text-sm text-zinc-500">No voices yet. <Link href="/voices/new" className="text-brass-400">Create the first voice</Link>.</p>
       ) : (
         <ul className="space-y-2">
           {voices.map((voice) => (

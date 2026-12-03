@@ -44,7 +44,7 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
       <StepIntro
         step="Step 3 of 5 · Storyboard"
         title="Make a picture for every shot"
-        next={n && approved === n ? <Link className="btn-primary hover:text-ink-950" href={`/projects/${p.id}/production`}>Next: Production →</Link> : null}
+        
       >
         Press <b className="text-zinc-200">Create storyboard</b> and each line of your story becomes a shot with a picture. On every card you can change the prompt and press <b className="text-zinc-200">Regenerate</b> for a new version, flip between versions with the arrows, or <b className="text-zinc-200">Replace image</b> with your own. Approve the pictures you like ({approved} of {n} so far); only approved pictures move on to Production.
       </StepIntro>

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ProjectStepper } from "@/components/project-stepper";
+import { ProjectNextBar, ProjectStepper } from "@/components/project-stepper";
 import { Chip } from "@/components/ui";
 import { loadProgress, loadProject } from "./data";
 
 export const dynamic = "force-dynamic";
 
-/** Project frame: title, format and the five-step bar with what blocks the next step. */
+/** Project frame: title, format, the five-step bar with what blocks the next step, and one Next-step button at the top and bottom of every step page. */
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await loadProject(id);
@@ -28,6 +28,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
       </header>
       <ProjectStepper projectId={p.id} steps={g.steps} next={g.next} />
       <div>{children}</div>
+      <ProjectNextBar projectId={p.id} steps={g.steps} next={g.next} />
     </div>
   );
 }

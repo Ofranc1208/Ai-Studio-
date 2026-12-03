@@ -6,17 +6,17 @@ import { listVoices } from "@/lib/voices/store";
 import { UgcActions } from "@/components/ugc-actions";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Talking clips" };
 
 export default async function UgcIndexPage() {
   const [clips, actors, voices] = await Promise.all([listUgcClips(), listActors(), listVoices()]);
   return (
     <div className="space-y-8 max-w-4xl">
       <header>
-        <h2 className="text-2xl font-semibold text-zinc-50">UGC Studio</h2>
+        <h2 className="text-2xl font-semibold text-zinc-50">Talking clips</h2>
         <LegacyNote kind="library" />
         <p className="mt-1 text-sm text-zinc-400">
-          Local LTX-2.5 talking clips: actor still + voice take → audio-conditioned video. Clips are saved under the D:
-          library as pending review. This first pipeline is a short 5–8s 9:16 talking head.
+          Lip-synced talking clips: an actor&apos;s picture plus a voice take becomes a short 9:16 video. Projects make these for you in the Production step; use this page for a one-off clip or to review them. New clips wait for your approval.
         </p>
       </header>
       <UgcActions

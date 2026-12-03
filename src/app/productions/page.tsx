@@ -4,6 +4,7 @@ import { finalApprovalCheck } from "@/lib/productions/review";
 import { listProductions } from "@/lib/productions/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Productions" };
 
 export default async function ProductionsPage() {
   const items = await listProductions();
@@ -15,7 +16,7 @@ export default async function ProductionsPage() {
         <LegacyNote kind="superseded" />
         <p className="text-sm text-zinc-400">Final edits. A render can only be approved while every segment is approved and unchanged.</p>
       </header>
-      {rows.length === 0 ? <p className="text-sm text-zinc-500">No productions yet (POST /api/productions).</p> : null}
+      {rows.length === 0 ? <p className="text-sm text-zinc-500">No productions here. New work happens in a project (Projects in the top bar).</p> : null}
       <table className="w-full text-sm">
         <thead className="text-left text-zinc-500"><tr><th>Production</th><th>Segments</th><th>Render</th><th>Final</th></tr></thead>
         <tbody>

@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const LIBRARIES = [
-  { href: "/actors", label: "Actors", hint: "Faces and master portraits" },
-  { href: "/voices", label: "Voices", hint: "Voice profiles and takes" },
-  { href: "/scenes", label: "Images", hint: "Every generated still" },
-  { href: "/ugc", label: "Talking clips", hint: "Lip-sync clip records" },
-  { href: "/assets", label: "Asset library", hint: "Files on D:" },
+  { href: "/actors", label: "Actors", hint: "Your presenters: faces, voices, samples" },
+  { href: "/voices", label: "Voices", hint: "Voice profiles and their takes" },
+  { href: "/scenes", label: "Scenes", hint: "Places to set a video in, and scene stills" },
+  { href: "/ugc", label: "Talking clips", hint: "Lip-synced clips of your actors" },
+  { href: "/assets", label: "Asset library", hint: "Where everything is saved (D:)" },
 ];
 
 export function NavLinks() {
@@ -42,7 +42,7 @@ export function NavLinks() {
           </div>
         ) : null}
       </div>
-      <Link href="/health" className={tab(path.startsWith("/health"))}>System</Link>
+      <Link href="/health" className={tab(path.startsWith("/health") || path.startsWith("/system"))}>System</Link>
     </nav>
   );
 }

@@ -8,6 +8,7 @@ import { loadSceneContext, sceneChecks } from "@/lib/scenes/approval";
 import { listScenes } from "@/lib/scenes/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Scenes" };
 
 /** Location library (same layout as Actors) plus the production stills registered per project. */
 export default async function ScenesPage() {
@@ -42,7 +43,7 @@ export default async function ScenesPage() {
       <section className="space-y-3">
         <h3 className="text-lg font-semibold text-zinc-50">Production stills</h3>
         <p className="text-sm text-zinc-400">Each still is reviewed against the master portrait and approved on its own. Open one to compare at full resolution.</p>
-        {rows.length === 0 ? <p className="text-sm text-zinc-500">No scene stills registered yet (POST /api/scenes).</p> : (
+        {rows.length === 0 ? <p className="text-sm text-zinc-500">No scene stills yet. Stills made inside a project show up here.</p> : (
           <ScenePicker
             scenes={rows.map(({ s, usable }) => ({
               id: s.id,

@@ -4,6 +4,7 @@ import { actorCard } from "@/lib/actors/cards";
 import { listActors } from "@/lib/actors/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Actors" };
 
 export default async function ActorsPage() {
   const actors = await Promise.all((await listActors()).map(actorCard));
