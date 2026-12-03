@@ -11,6 +11,8 @@ export const ActorReferencesSchema = z.object({
   waistUp: z.string().nullable(),
   fullBody: z.string().nullable(),
   voiceProfile: z.string().nullable(),
+  /** Secondary free local voice (e.g. a Qwen3-TTS designed voice) next to the primary voice. */
+  localVoiceProfile: z.string().nullable().default(null),
 });
 
 /** The turnaround sheet: the master plus these angles, each made from the master only (never chained). */

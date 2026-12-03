@@ -1,12 +1,15 @@
 /**
  * Voice engine boundary. Studio code calls synthesize(); engines own their
- * runtime. Qwen3-TTS (local, Apache-2.0) is the only registered engine.
+ * runtime. Registered engines are local and Apache-2.0: Qwen3-TTS 0.6B
+ * CustomVoice (nine fixed speakers) and Qwen3-TTS 1.7B designed voices
+ * (VoiceDesign reference + Base clone, see qwen3-designed-engine.ts).
  * Providers stay interchangeable: audio from any other provider (e.g. Google
  * Gemini TTS rendered outside the app) enters through an import-only profile
  * (IMPORT_ENGINE_ID) and src/lib/voices/import.ts, with its provenance and
  * usage rights recorded per take. No cloud engine is built in.
  */
 import { StudioError } from "@/lib/comfy/errors";
+import { QWEN3_DESIGNED } from "./qwen3-designed-engine";
 import { QWEN3_TTS } from "./qwen3-engine";
 
 export type SynthesisRequest = {
@@ -16,6 +19,8 @@ export type SynthesisRequest = {
   instruct: string;
   seed: number;
   outputPath: string;
+  /** Designed voices: the reference take the engine clones (absolute WAV path + its transcript). */
+  reference?: { audioPath: string; text: string };
 };
 
 export type SynthesisResult = {
@@ -28,11 +33,11 @@ export interface VoiceEngine {
   model: string;
   license: string;
   local: boolean;
-  speakers: readonly { id: string; description: string; nativeLanguage: string; presentation: "male" | "female" }[];
+  speakers: readonly { id: string; description: string; nativeLanguage: string; presentation: "male" | "female" | "any" }[];
   synthesize(req: SynthesisRequest): Promise<SynthesisResult>;
 }
 
-export const VOICE_ENGINES: readonly VoiceEngine[] = [QWEN3_TTS];
+export const VOICE_ENGINES: readonly VoiceEngine[] = [QWEN3_TTS, QWEN3_DESIGNED];
 
 /** Profiles whose takes are imported WAVs from an external provider. */
 export const IMPORT_ENGINE_ID = "external-import";

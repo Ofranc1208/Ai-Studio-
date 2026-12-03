@@ -75,6 +75,8 @@ export type CreateVoiceInput = {
   engineId?: string;
   /** Required for import-only profiles: who rendered the audio, which model, under what licence. */
   external?: { provider: string; model: string; license: string };
+  /** How the actor link is made: primary (references.voiceProfile, default) or local (references.localVoiceProfile, the free on-PC voice next to the primary). */
+  role?: "primary" | "local";
 };
 
 function engineRecord(input: CreateVoiceInput): { engine: VoiceProfile["engine"]; speaker: string } {
@@ -121,7 +123,7 @@ export async function createVoice(input: CreateVoiceInput): Promise<VoiceProfile
     approval: { ...pendingApproval(), status: "draft" },
   };
   await writeVoice(voice);
-  if (actorId) await linkVoiceToActor(actorId, id);
+  if (actorId) await (input.role === "local" ? linkLocalVoiceToActor(actorId, id) : linkVoiceToActor(actorId, id));
   return voice;
 }
 
@@ -131,6 +133,16 @@ export async function linkVoiceToActor(actorId: string, voiceId: string): Promis
   actor.references.voiceProfile = voiceId;
   actor.updatedAt = now;
   actor.productionHistory.push({ at: now, event: "voice_linked", detail: voiceId });
+  await writeActor(actor);
+}
+
+/** Link a free local voice as the actor's secondary voice; the primary (e.g. Gemini) link is untouched. */
+export async function linkLocalVoiceToActor(actorId: string, voiceId: string): Promise<void> {
+  const actor = await readActor(actorId);
+  const now = new Date().toISOString();
+  actor.references.localVoiceProfile = voiceId;
+  actor.updatedAt = now;
+  actor.productionHistory.push({ at: now, event: "local_voice_linked", detail: voiceId });
   await writeActor(actor);
 }
 

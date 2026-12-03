@@ -15,7 +15,7 @@ function pythonBin(): string {
   return process.env.STUDIO_TTS_PYTHON?.trim() || path.join(ttsRuntimeRoot(), "venv", "Scripts", "python.exe");
 }
 
-function runPython(args: string[], timeoutMs: number): Promise<string> {
+export function runPython(args: string[], timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), args, {
       cwd: ttsRuntimeRoot(),

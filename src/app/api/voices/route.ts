@@ -18,6 +18,7 @@ const CreateBody = z.object({
   instruct: z.string().optional(),
   seed: z.number().int().nonnegative().max(2 ** 31).optional(),
   engineId: z.string().optional(),
+  role: z.enum(["primary", "local"]).optional(),
   external: z.object({ provider: z.string().min(1), model: z.string().default(""), license: z.string().min(1) }).optional(),
 });
 

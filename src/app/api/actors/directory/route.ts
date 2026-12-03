@@ -32,7 +32,7 @@ export async function GET() {
       vibe: a.casting.vibe,
       bio: a.casting.bio,
       promptIdentity: a.casting.promptIdentity,
-      voice: { profile: a.references.voiceProfile, recommended: a.casting.voice },
+      voice: { profile: a.references.voiceProfile, local: a.references.localVoiceProfile, recommended: a.casting.voice },
       approval: a.approval.status,
       master: a.references.masterPortrait ? `/api/actors/${a.id}/media/${a.references.masterPortrait}` : null,
       sample: a.sample ? { src: `/api/actors/${a.id}/media/${a.sample.file}`, review: a.sample.review?.status ?? "pending_review", reviewNotes: a.sample.review?.notes ?? "" } : null,

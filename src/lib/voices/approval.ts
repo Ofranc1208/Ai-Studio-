@@ -13,8 +13,9 @@ import { voiceDir } from "./store";
 export const VOICE_PROFILE_PIN = "voice.profile";
 export const VOICE_TAKE_PIN = "voice.take";
 
-/** Identity fingerprint of a profile: engine/provider plus speaking characteristics. */
+/** Identity fingerprint of a profile: engine/provider plus speaking characteristics (plus the reference take for designed voices; unchanged for others). */
 export function voiceProfilePin(voice: VoiceProfile): string {
+  if (voice.reference) return sha256(JSON.stringify({ engine: voice.engine, characteristics: voice.characteristics, reference: voice.reference.sha256 }));
   return sha256(JSON.stringify({ engine: voice.engine, characteristics: voice.characteristics }));
 }
 

@@ -25,6 +25,7 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
   const media = (f: string) => `/api/actors/${actor.id}/media/${f}`;
   const effective = effectiveApproval(actor.approval, await actorReferencePins(actor));
   const voice = actor.references.voiceProfile ? await readVoice(actor.references.voiceProfile).catch(() => null) : null;
+  const localVoice = actor.references.localVoiceProfile ? await readVoice(actor.references.localVoiceProfile).catch(() => null) : null;
   const tiles: Tile[] = await Promise.all(
     ANGLES.map(async (a) => {
       const st = await angleStatus(actor, a);
@@ -41,6 +42,7 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Chip tone={effective.status === "approved" ? "ok" : effective.status === "rejected" || effective.status === "invalidated" ? "bad" : "warn"}>Master {effective.status.replace("_", " ")}</Chip>
             <Chip tone={voice ? "info" : "muted"}>{voice ? <>Voice: <Link href={`/voices/${voice.id}`} className="underline">{voice.displayName}</Link></> : "No voice linked yet"}</Chip>
+            {localVoice ? <Chip tone="info">Local voice: <Link href={`/voices/${localVoice.id}`} className="underline">{localVoice.displayName}</Link></Chip> : null}
           </div>
         </div>
         <p className="max-w-md text-xs text-zinc-500">The master picture is the identity for everything. The reference set below shows the same person from every side, so you can check the face holds up before using them in a video.</p>

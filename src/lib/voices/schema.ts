@@ -40,6 +40,19 @@ export const VoiceSampleSchema = z.object({
 });
 export type VoiceSample = z.infer<typeof VoiceSampleSchema>;
 
+/**
+ * Designed voices (engine qwen3-tts-1.7b-designed): the take that defines the voice.
+ * New lines clone this take, so its file hash is part of the profile pin.
+ */
+export const VoiceReferenceSchema = z.object({
+  file: z.string().min(1),
+  text: z.string().min(1),
+  sha256: z.string().min(1),
+  /** How the reference was made (VoiceDesign description and seed). */
+  design: z.object({ model: z.string(), instruct: z.string(), seed: z.number().int().optional() }).optional(),
+});
+export type VoiceReference = z.infer<typeof VoiceReferenceSchema>;
+
 export const VoiceProfileSchema = z.object({
   schema: z.literal("studio.voice.v1"),
   id: z.string(),
@@ -54,6 +67,7 @@ export const VoiceProfileSchema = z.object({
   }),
   characteristics: VoiceCharacteristicsSchema,
   samples: z.array(VoiceSampleSchema),
+  reference: VoiceReferenceSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
   approval: VoiceApprovalSchema,

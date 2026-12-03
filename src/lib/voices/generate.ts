@@ -33,7 +33,8 @@ export async function generateSpeech(voice: VoiceProfile, input: GenerateSpeechI
   const wavPath = path.join(dir, fileName);
 
   const started = Date.now();
-  const result = await engine.synthesize({ text, speaker, language, instruct, seed, outputPath: wavPath });
+  const reference = voice.reference ? { audioPath: path.join(dir, voice.reference.file), text: voice.reference.text } : undefined;
+  const result = await engine.synthesize({ text, speaker, language, instruct, seed, outputPath: wavPath, reference });
   const bytes = await readFile(wavPath);
   const info = readWavInfo(bytes);
   if (!info) throw new StudioError("unknown", "TTS engine did not produce a readable WAV.");
@@ -45,7 +46,7 @@ export async function generateSpeech(voice: VoiceProfile, input: GenerateSpeechI
     file: fileName,
     created: new Date().toISOString(),
     recipe: { id: engine.id },
-    inputs: { text, speaker, language, instruct, seed },
+    inputs: { text, speaker, language, instruct, seed, ...(voice.reference ? { reference: voice.reference.file, referenceSha256: voice.reference.sha256 } : {}) },
     models: [{ file: engine.model }],
     audio: { sha256, sampleRate: info.sampleRate, channels: info.channels, durationS: info.durationS },
     licence_ok_for_business: engine.license === "Apache-2.0",

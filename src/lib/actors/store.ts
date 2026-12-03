@@ -94,6 +94,7 @@ export async function createActor(input: {
       waistUp: null,
       fullBody: null,
       voiceProfile: null,
+      localVoiceProfile: null,
     },
     angles: {},
     sample: null,
