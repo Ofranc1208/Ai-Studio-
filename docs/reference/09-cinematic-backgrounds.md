@@ -65,3 +65,20 @@ Each location folder `<library>/_library/scenes-bg/<id>/` holds `location.json` 
 ## Status rules
 
 New plates are `pending_review` (nothing approved on Oscar's behalf). v1 plates stay in place and are marked superseded by a `cinematic/` folder per location; none deleted.
+
+## Review of the scoped six packs and preview masters (2026-12-02, 21:00 ET)
+
+All new plates are `pending_review`. Nothing was approved. Old v1 plates were kept (superseded note on the location folder).
+
+**The six full packs** (master + front, side, 45° L/R, reverse, medium, detail, low, high, evening) clearly beat the old bland plates on light, colour, depth and atmosphere.
+
+- Home office, backyard/patio, modern kitchen, public hall, cafe: usable packs. Front, side, reverse, medium, detail, low and evening are distinct; 45° left/right still move only modestly (known Qwen limit).
+- Beach: the master and most angles are strong. **beach front** failed: Qwen invented a bare rectangular room around the sand, like a doorway portal. Do not use that angle; redo later. Other beach angles stay on the beach.
+
+**Preview masters (21 locations, wide only):** most are cinematic and empty. Flag for a later redo (do not use as-is if the issue matters):
+
+- Train station v2 still has silhouettes of people on the platform and in the train, plus a garbled departure board.
+- Restaurant v2 is empty of people (good) but has readable-ish bar lettering ("RES BOCO").
+- Grocery aisle has a scribbled chalkboard; pharmacy boxes are mostly blank but a few marks look like labels. Milder issues.
+
+Full angle packs for the preview locations, and the flagged redos, are later work.
