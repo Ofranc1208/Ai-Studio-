@@ -62,7 +62,7 @@ describe("production context", () => {
 
   it("names supplement bottles for a supplement topic", async () => {
     const { nameProducts } = await import("./context");
-    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two plain white plastic supplement pill bottles.");
+    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two plain white plastic supplement pill bottles with completely blank, label-free sides.");
     expect(nameProducts("A plain bottle.", { brand: null, topic: "air fryers" })).toBe("A plain bottle.");
     expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
   });

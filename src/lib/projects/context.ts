@@ -143,7 +143,7 @@ export function nameProducts(prompt: string, ctx: Pick<ProductionContext, "brand
   return prompt.replace(/\b((?:unlabell?ed|plain|grouped|matching|identical|blank|separate|two|three|one|a)\s+)*(?<!(?:supplement|pill|capsule|vitamin)\s)bottles?\b(?!\s+of\s+water)/gi, (m) => {
     const plural = /bottles$/i.test(m);
     const lead = m.replace(/bottles?$/i, "").trim();
-    return `${lead ? `${lead} ` : ""}white plastic supplement pill ${plural ? "bottles" : "bottle"}`;
+    return `${lead ? `${lead} ` : ""}white plastic supplement pill ${plural ? "bottles" : "bottle"} with completely blank, label-free sides`;
   });
 }
 
@@ -163,7 +163,7 @@ export function steadyTalking(prompt: string): string {
 
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
 export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
-export const NO_TEXT_NEGATIVE = "text, subtitles, captions, letters, words, writing, logos, watermark, printed shirt";
+export const NO_TEXT_NEGATIVE = "text, subtitles, captions, letters, words, writing, logos, watermark, printed shirt, printed product label";
 /** Still rules for product and B-roll shots (AI tells seen in reviews). */
 export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
 
