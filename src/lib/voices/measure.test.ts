@@ -44,3 +44,13 @@ describe("measured take checks", () => {
     expect(takeChecks(m, text, "male").find((x) => x.label.startsWith("words match"))!.ok).toBe(false);
   });
 });
+
+describe("word error rate", () => {
+  it("scores words and tolerates the brand name's spelling", async () => {
+    const { wordErrorRate } = await import("./measure");
+    expect(wordErrorRate("Find the best price at Zynava.", "Find the best price at Zenava", ["Zynava"])).toBe(0);
+    expect(wordErrorRate("Find the best price at Zynava.", "Find the best price at Zenava")).toBeCloseTo(1 / 6, 3);
+    expect(wordErrorRate("It doesn't sell products itself.", "it doesn’t sell product itself")).toBeCloseTo(0.2, 3);
+    expect(wordErrorRate("Double-check the label", "double check the label")).toBe(0);
+  });
+});

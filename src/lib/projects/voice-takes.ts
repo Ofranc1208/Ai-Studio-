@@ -15,8 +15,10 @@ import { readActor } from "@/lib/actors/store";
 import { IMPORT_ENGINE_ID } from "@/lib/voices/engine";
 import { geminiSpeak, geminiTtsEnabled, geminiTtsModel } from "@/lib/voices/gemini-tts";
 import { generateSpeech } from "@/lib/voices/generate";
+import { ASR_MODEL, asrAvailable, transcribe } from "@/lib/voices/asr";
+import { readBrandProfile } from "@/lib/brands/store";
 import { importTake } from "@/lib/voices/import";
-import { measureTake, takeChecks, type Presentation, type TakeCheck } from "@/lib/voices/measure";
+import { measureTake, takeChecks, wordErrorRate, type Presentation, type TakeCheck } from "@/lib/voices/measure";
 import { reviewTake } from "@/lib/voices/approval";
 import type { VoiceProfile } from "@/lib/voices/schema";
 import { readVoice, voiceDir, writeVoice } from "@/lib/voices/store";
@@ -35,6 +37,8 @@ export type VoiceDeps = {
   speakLocal: (voice: VoiceProfile, text: string, seed: number) => Promise<VoiceProfile>;
   speakGemini: (voice: VoiceProfile, text: string) => Promise<VoiceProfile>;
   geminiOn: () => boolean;
+  /** Local speech recognizer for the WER check; null = not installed (the check is skipped and said so). */
+  transcribe?: ((file: string, hint: string) => Promise<string>) | null;
 };
 
 const DEFAULT_DEPS: VoiceDeps = {
@@ -42,6 +46,7 @@ const DEFAULT_DEPS: VoiceDeps = {
   speakGemini: async (voice, text) =>
     importTake(voice, { bytes: await geminiSpeak(text, voice.characteristics.speaker, voice.characteristics.instruct), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
   geminiOn: geminiTtsEnabled,
+  transcribe: (file, hint) => (asrAvailable() ? transcribe(file, hint) : Promise.reject(new Error("not installed"))),
 };
 
 const isGemini = (v: VoiceProfile) => v.engine.id === IMPORT_ENGINE_ID && /gemini/i.test(`${v.engine.provider ?? ""} ${v.engine.model} ${v.displayName}`);
@@ -85,6 +90,9 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
   const results: VoiceTakeResult[] = [];
   if (!todo.length) return results;
   const owner = `voices ${projectId}`;
+  let asr = deps.transcribe ?? null;
+  const brand = p0.brandId ? await readBrandProfile(p0.brandId).catch(() => null) : null;
+  const names = [brand?.name, ...p0.cast.map((c) => c.actorId.split("-").slice(-2).join(" "))].filter((x): x is string => Boolean(x));
   claimGpu(owner);
   try {
     for (const s of todo) {
@@ -110,8 +118,13 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
           const after = route.via === "gemini" ? await deps.speakGemini(route.voice, text) : await deps.speakLocal(route.voice, text, seed);
           route.voice = after;
           const take = after.samples.find((x) => !before.has(x.file))!;
-          const bytes = await readFile(path.join(voiceDir(after.id), take.file));
-          const m = measureTake(bytes, text);
+          const takePath = path.join(voiceDir(after.id), take.file);
+          const bytes = await readFile(takePath);
+          let wer: number | null = null;
+          if (asr) {
+            try { wer = wordErrorRate(text, await asr(takePath, names.join(", ")), names); } catch { asr = null; }
+          }
+          const m = measureTake(bytes, text, wer);
           const checks = m ? takeChecks(m, text, presentationOf(actor)) : [{ label: "readable WAV", ok: false, detail: "not 16-bit PCM" }];
           const score = checks.filter((c) => c.ok).length;
           if (!best || score > best.score) best = { file: take.file, checks, durationS: m?.durationS ?? take.durationS ?? s.durationS, score };
@@ -120,7 +133,8 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
         res.checks = best!.checks;
         res.approved = best!.checks.every((c) => c.ok);
         if (res.approved) {
-          const notes = `Automatic: every measured check passed (${best!.checks.map((c) => `${c.label}: ${c.detail}`).join("; ")}). WER not measured: no local ASR installed.`;
+          const werDone = best!.checks.some((c) => c.label.startsWith("words match"));
+          const notes = `Automatic: every measured check passed (${best!.checks.map((c) => `${c.label}: ${c.detail}`).join("; ")}).${werDone ? ` Words checked by the local recognizer (${ASR_MODEL}).` : " WER not measured: the local speech recognizer is not installed."}`;
           await writeVoice(await reviewTake(await readVoice(route.voice.id), best!.file, { decision: "approve", by: AUTO_REVIEWER, notes }));
         }
         const cur = await readProject(projectId);

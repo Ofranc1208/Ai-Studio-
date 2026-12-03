@@ -93,3 +93,34 @@ export function takeChecks(m: TakeMeasure, text: string, who: Presentation): Tak
   if (m.wer !== null) checks.push({ label: "words match (WER)", ok: m.wer <= 0.15, detail: `WER ${(m.wer * 100).toFixed(0)}%` });
   return checks;
 }
+
+const werWords = (s: string) => s.toLowerCase().replace(/[’`]/g, "'").replace(/-/g, " ").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+function edits(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]!;
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]!; d[j] = Math.min(d[j]! + 1, d[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length]!;
+}
+
+/**
+ * Word error rate of a transcript against the line. Names in `tolerate` (brand
+ * names the recognizer cannot know, like "Zynava") count as right when the
+ * heard word is within two letters of them ("Zinava", "Zenava").
+ */
+export function wordErrorRate(line: string, heard: string, tolerate: string[] = []): number {
+  const r = werWords(line);
+  const h = werWords(heard);
+  if (!r.length) return h.length ? 1 : 0;
+  const names = new Set(tolerate.flatMap(werWords));
+  const same = (a: string, b: string) => a === b || (names.has(a) && edits(a, b) <= 2);
+  const d = Array.from({ length: h.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= r.length; i++) {
+    let prev = d[0]!;
+    d[0] = i;
+    for (let j = 1; j <= h.length; j++) { const t = d[j]!; d[j] = Math.min(d[j]! + 1, d[j - 1]! + 1, prev + (same(r[i - 1]!, h[j - 1]!) ? 0 : 1)); prev = t; }
+  }
+  return Math.round((d[h.length]! / r.length) * 1000) / 1000;
+}
