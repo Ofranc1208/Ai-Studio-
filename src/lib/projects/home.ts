@@ -45,8 +45,12 @@ export function ago(iso: string, now = Date.now()): string {
 export const LAST_PROJECT_COOKIE = "studio_last_project";
 export const LAST_BRAND_COOKIE = "studio_last_brand";
 
-/** The brand the start box offers: the last one used, else the brand of the newest project, else the first brand. */
+/** New projects start on Zynava (the only confirmed brand for now; the others are drafts). */
+export const DEFAULT_BRAND_ID = "zynava";
+
+/** The brand the start box offers: Zynava, else the last one used, else the brand of the newest project, else the first brand. A ?brand= link still wins on the New project page. */
 export function defaultBrandId(brandIds: string[], lastUsed: string | null | undefined, newestProjectBrand: string | null | undefined): string {
+  if (brandIds.includes(DEFAULT_BRAND_ID)) return DEFAULT_BRAND_ID;
   if (lastUsed && brandIds.includes(lastUsed)) return lastUsed;
   if (newestProjectBrand && brandIds.includes(newestProjectBrand)) return newestProjectBrand;
   return brandIds[0] ?? "zynava";

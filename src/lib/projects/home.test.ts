@@ -30,3 +30,11 @@ describe("home picker helpers", () => {
     expect(ago("2026-11-20T19:00:00Z", now)).toBe("Nov 20");
   });
 });
+
+describe("default brand for new projects", () => {
+  it("starts on Zynava even when another brand was used last", async () => {
+    const { defaultBrandId } = await import("./home");
+    expect(defaultBrandId(["zynava", "biznuvita"], "biznuvita", "biznuvita")).toBe("zynava");
+    expect(defaultBrandId(["biznuvita", "x"], "x", null)).toBe("x");
+  });
+});
