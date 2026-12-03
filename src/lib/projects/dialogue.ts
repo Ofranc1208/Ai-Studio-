@@ -6,6 +6,7 @@
  * shots (same actor, same still) so each clip and voice take stays short and
  * the edit still shows one continuous conversation.
  */
+import { pendingApproval } from "@/lib/quality/approval";
 import type { Cut, Project, Shot } from "./schema";
 
 export const MAX_WORDS = 9;
@@ -86,7 +87,7 @@ export function splitTalkingShots(p: Project): { project: Project; changed: stri
     groups.forEach((g, k) => {
       const dur = Math.round(g.reduce((a, id) => a + speechSeconds(lineText.get(id)!), 0) * 100) / 100;
       const id = k === 0 ? s.id : `${s.id}-p${k + 1}`;
-      out.push({ ...s, id, lineIds: g, durationS: dur, audio: null, takes: k === 0 ? s.takes : [], candidates: k === 0 ? s.candidates : [], selectedTakeId: k === 0 ? s.selectedTakeId : null, director: k === 0 ? s.director : null });
+      out.push({ ...s, id, lineIds: g, durationS: dur, audio: null, takes: k === 0 ? s.takes : [], candidates: k === 0 ? s.candidates : [], selectedTakeId: k === 0 ? s.selectedTakeId : null, director: k === 0 ? s.director : null, startImage: k === 0 ? s.startImage : null, imageApproval: k === 0 ? s.imageApproval : pendingApproval(), approval: k === 0 ? s.approval : pendingApproval() });
       parts.push({ id, start, end: start + dur });
       start += dur;
     });
@@ -208,4 +209,32 @@ export function fitStillLengths(p: Project): Project {
     return { ...s, durationS: Math.round(need * 100) / 100 };
   });
   return changed ? { ...p, shots } : p;
+}
+
+/** Camera framings that rotate across talking shots so the face is not one repeated picture. */
+export const TALK_FRAMINGS = [
+  { size: "medium", text: "medium shot, waist up, facing the camera" },
+  { size: "close-up", text: "close-up, head and shoulders, facing the camera" },
+  { size: "medium", text: "three-quarter view from the left, chest up, eyes to camera" },
+  { size: "medium close-up", text: "three-quarter view from the right, chest up, eyes to camera" },
+] as const;
+
+/**
+ * Talking shots that still need a picture get a different framing each (the
+ * first keeps the writer's). Their stills are then made from the actor's
+ * approved master, so every angle stays the same person.
+ */
+export function varyTalkingFraming(p: Project): { project: Project; changed: string[] } {
+  const changed: string[] = [];
+  let i = 0;
+  const byId = new Map<string, Shot>();
+  for (const s of [...p.shots].sort((a, b) => a.order - b.order)) {
+    if (s.technique !== "talking") continue;
+    const k = i++;
+    if (k === 0 || s.startImage || /Framing:/i.test(s.imagePrompt)) continue;
+    const f = TALK_FRAMINGS[k % TALK_FRAMINGS.length]!;
+    byId.set(s.id, { ...s, camera: { ...s.camera, size: f.size }, imagePrompt: `${s.imagePrompt.trim()}${s.imagePrompt.trim() ? " " : ""}Framing: ${f.text}.` });
+    changed.push(`${s.id}: ${f.text}`);
+  }
+  return changed.length ? { project: { ...p, shots: p.shots.map((s) => byId.get(s.id) ?? s) }, changed } : { project: p, changed };
 }

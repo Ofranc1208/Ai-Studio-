@@ -105,3 +105,22 @@ describe("fit still lengths", () => {
     expect(fitStillLengths(r)).toBe(r);
   });
 });
+
+describe("talking framing", () => {
+  it("gives later talking shots without a picture a different camera framing", async () => {
+    const { varyTalkingFraming, TALK_FRAMINGS } = await import("./dialogue");
+    const p = ProjectSchema.parse({
+      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
+      shots: [
+        { id: "a", order: 1, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
+        { id: "b", order: 2, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
+        { id: "c", order: 3, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
+      ],
+    });
+    const r = varyTalkingFraming(p);
+    expect(r.project.shots[0]!.imagePrompt).toBe("Diego at the counter.");
+    expect(r.project.shots[1]!.imagePrompt).toContain(TALK_FRAMINGS[1].text);
+    expect(r.project.shots[2]!.imagePrompt).toContain(TALK_FRAMINGS[2].text);
+    expect(varyTalkingFraming(r.project).changed).toEqual([]);
+  });
+});
