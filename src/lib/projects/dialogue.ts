@@ -9,7 +9,8 @@
 import { pendingApproval } from "@/lib/quality/approval";
 import type { Cut, Project, Shot } from "./schema";
 
-export const MAX_WORDS = 9;
+/** Natural spoken sentences stay whole up to this many words; longer ones split at phrase boundaries. */
+export const MAX_WORDS = 16;
 export const MAX_TALK_S = 9;
 const WPS = 2.6;
 
@@ -172,7 +173,11 @@ export function voiceFirstCuts(p: Project): Project {
       const d = w === n - 1 ? Math.round((s.durationS - part * (n - 1)) * 100) / 100 : part;
       const inS = Math.round(part * w * 100) / 100;
       const away = w % 2 === 1 && pool.length > 0;
-      if (away) { const b = pool[k++ % pool.length]!; cuts.push({ ...b, inS: 0, durationS: Math.min(d, max) }); }
+      if (away) {
+        const b = pool[k++ % pool.length]!;
+        const still = b.zoom[0] === 1 && b.zoom[1] === 1;
+        cuts.push({ ...b, inS: 0, durationS: Math.min(d, max), text: "", ...(still ? { zoom: k % 2 ? [1, 1.08] as [number, number] : [1.08, 1] as [number, number], focusTo: k % 3 === 0 ? [0.56, 0.5] as [number, number] : null } : {}) });
+      }
       else cuts.push({ shotId: s.id, inS, durationS: d, zoom: w % 4 === 0 ? [1, 1.06] : [1.06, 1], focus: [0.5, 0.42], focusTo: null, text: "" });
     }
   }

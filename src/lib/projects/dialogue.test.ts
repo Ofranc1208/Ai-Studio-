@@ -5,10 +5,11 @@ import { ProjectSchema } from "./schema";
 const long = "Is the cheapest air fryer really cheapest? First, pick the model you actually want. Now compare that exact model across stores, but the listed price isn't the whole picture, so check the checkout total including any shipping or other applicable fees. Those extra charges add up. Find the best price at Zynava.";
 
 describe("short spoken lines", () => {
-  it("splits narration into lines of about 8 words without losing words", () => {
+  it("splits narration into whole spoken sentences (long ones at phrase boundaries) without losing words", () => {
     const parts = splitSpoken(long);
-    expect(parts.length).toBeGreaterThan(5);
-    expect(parts.every((p) => p.split(" ").length <= 11)).toBe(true);
+    expect(parts.length).toBeGreaterThan(4);
+    expect(parts.every((p) => p.split(" ").length <= 18)).toBe(true);
+    expect(parts[0]).toBe("Is the cheapest air fryer really cheapest?");
     expect(parts.join(" ").replace(/\s+/g, " ")).toBe(long);
   });
 
