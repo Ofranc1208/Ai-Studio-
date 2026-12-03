@@ -54,7 +54,15 @@ export type DraftDeps = {
   /** Still QA (OCR + right-object check) with up to two remakes (null = off). */
   checkStills?: ((id: string, o: { cancelled: () => boolean; onProgress: (m: string) => void }) => Promise<StillQa>) | null;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: async (id) => { await cutAtPauses(id).catch(() => null); await fitToClips(id); await makeCaptions(id).catch(() => null); return renderProject(id, { preview: true }); }, checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: (id) => renderDraftPreview(id), checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
+
+/** The Draft preview on its own: cuts at speech pauses, fit to clips, captions, preview render. */
+export async function renderDraftPreview(id: string) {
+  await cutAtPauses(id).catch(() => null);
+  await fitToClips(id);
+  await makeCaptions(id).catch(() => null);
+  return renderProject(id, { preview: true });
+}
 
 type Store = { jobs: Map<string, DraftJob>; active: string | null; done: Promise<void> | null };
 const g = globalThis as unknown as { __studioDraft?: Store };
