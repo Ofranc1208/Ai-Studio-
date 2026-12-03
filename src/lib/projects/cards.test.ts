@@ -30,3 +30,15 @@ describe("text cards for graphic shots", () => {
     delete process.env.STUDIO_CARD_FONT;
   });
 });
+
+describe("closing card logo", () => {
+  it("puts the logo on a light panel above the text", async () => {
+    const { cardArgs, brandLogo } = await import("./cards");
+    const a = cardArgs(["Find the best", "price at Zynava"], { bg: "0x121e31", accent: "0x65ad16" }, 1080, 1920, "f.ttf", "o.png", "logo.png");
+    expect(a).toContain("-filter_complex");
+    expect(a[a.indexOf("-i", 4) + 1]).toBe("logo.png");
+    expect(a.join(" ")).toContain("overlay=");
+    expect(brandLogo("missing/logo.png")).toBeNull();
+    expect(brandLogo(__filename)).toBe(__filename);
+  });
+});

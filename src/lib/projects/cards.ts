@@ -48,14 +48,27 @@ function fontFile(): string | null {
   return c.find((f) => existsSync(f)) ?? null;
 }
 
-/** FFmpeg args for one card PNG (pure, for tests). */
-export function cardArgs(lines: string[], colors: { bg: string; accent: string }, w: number, h: number, font: string, out: string): string[] {
+/** FFmpeg args for one card PNG (pure, for tests). With `logo`, the brand logo sits on a light panel above the text (closing card). */
+export function cardArgs(lines: string[], colors: { bg: string; accent: string }, w: number, h: number, font: string, out: string, logo: string | null = null): string[] {
   const size = Math.round(w * 0.085);
   const lh = Math.round(size * 1.25);
-  const top = Math.round(h / 2 - (lines.length * lh) / 2);
+  const top = Math.round((logo ? h * 0.56 : h / 2) - (lines.length * lh) / 2);
   const draw = lines.map((l, i) => `drawtext=fontfile='${escapeFilterPath(font)}':text='${escapeFilterText(l)}':fontcolor=white:fontsize=${size}:x=(w-text_w)/2:y=${top + i * lh}`);
   const bar = `drawbox=x=${Math.round(w * 0.38)}:y=${top + lines.length * lh + Math.round(lh * 0.5)}:w=${Math.round(w * 0.24)}:h=${Math.max(6, Math.round(h * 0.006))}:color=${colors.accent}:t=fill`;
-  return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", [...draw, bar].join(","), out];
+  if (!logo) return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", [...draw, bar].join(","), out];
+  const lw = Math.round(w * 0.56);
+  const pad = Math.round(w * 0.05);
+  const py = Math.round(h * 0.2);
+  const panel = `drawbox=x=${Math.round((w - lw) / 2) - pad}:y=${py}:w=${lw + 2 * pad}:h=${Math.round(lw * 0.42) + 2 * pad}:color=0xfffcf7:t=fill`;
+  const graph = `[0]${[panel, ...draw, bar].join(",")}[bg];[1]scale=${lw}:-1[lg];[bg][lg]overlay=x=(W-w)/2:y=${py + pad}+(${Math.round(lw * 0.42)}-h)/2,format=rgb24`;
+  return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-i", logo, "-frames:v", "1", "-filter_complex", graph, out];
+}
+
+/** The brand logo file, when the profile names one that exists (relative paths are from the app folder). */
+export function brandLogo(logoPath: string | undefined | null, root = process.cwd()): string | null {
+  if (!logoPath?.trim()) return null;
+  const f = path.isAbsolute(logoPath) ? logoPath : path.join(root, logoPath);
+  return existsSync(f) ? f : null;
 }
 
 export type CardDeps = { render: (args: string[]) => Promise<void> };
@@ -72,6 +85,9 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
   const font = fontFile();
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const colors = cardColors(brand?.colors ?? "");
+  const logo = brandLogo(brand?.logoPath);
+  const order = orderedShots(p);
+  const closingId = order.at(-1)?.technique === "graphic" ? order.at(-1)!.id : null;
   const made: string[] = [];
   const skipped: string[] = [];
   for (const s of orderedShots(p)) {
@@ -82,11 +98,12 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
     const rel = `cards/${s.id}-v${v}.png`;
     const out = projectFile(p.id, rel);
     await mkdir(path.dirname(out), { recursive: true });
-    await deps.render(cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out));
+    const withLogo = s.id === closingId ? logo : null;
+    await deps.render(cardArgs(wrapCard(text), colors, p.format.width, p.format.height, font, out, withLogo));
     const hash = sha256(await readFile(out));
     const at = new Date().toISOString();
     const ref = { kind: "file" as const, id: null, file: rel, sha256: hash, version: v, note: "text card" };
-    const ok = { decision: "approve" as const, by: "Studio auto-check", notes: "Text card: the shot's on-screen text on brand colors, rendered at the project size." };
+    const ok = { decision: "approve" as const, by: "Studio auto-check", notes: `Text card: the shot's on-screen text on brand colors${withLogo ? " with the brand logo" : ""}, rendered at the project size.` };
     const next: Shot = { ...s, startImage: ref, candidates: [...s.candidates, { ...ref, takeId: `cand${v}`, recipeId: "text-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at }], imageApproval: decide({ ...ok, pins: { [IMAGE_PIN]: hash }, at }), approval: decide({ ...ok, pins: { [SHOT_TAKE_PIN]: hash }, at }) };
     p = { ...p, shots: p.shots.map((x) => (x.id === s.id ? next : x)), history: [...p.history, { at, event: "text_card", detail: `${s.id} ${rel}` }], updatedAt: at };
     made.push(s.id);
