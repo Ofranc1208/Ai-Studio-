@@ -13,7 +13,7 @@ import { readLocation, type Location } from "@/lib/locations/store";
 import { castOf } from "./cast";
 import type { Project, Shot } from "./schema";
 
-export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[] };
+export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[]; topic?: string };
 
 /** Approved, current reference angles of an actor (labels). */
 export function approvedActorAngles(a: Actor): string[] {
@@ -93,11 +93,11 @@ export function withShotContext(prompt: string, context: string): string {
 }
 
 /** Load brand, cast and locations for a project. Missing records are skipped, never fatal. */
-export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations">): Promise<ProductionContext> {
+export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations"> & { brief?: { topic?: string } }): Promise<ProductionContext> {
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const actors = (await Promise.all(castOf(p).map((c) => readActor(c.actorId).catch(() => null)))).filter((a): a is Actor => Boolean(a));
   const locations = (await Promise.all((p.locations ?? []).map((x) => readLocation(x.locationId).catch(() => null)))).filter((l): l is Location => Boolean(l && l.plates.length));
-  return { brand, actors, locations };
+  return { brand, actors, locations, topic: p.brief?.topic?.trim() || undefined };
 }
 
 /** Short context for video motion prompts: only what keeps the clip in character and on set. */
@@ -111,16 +111,37 @@ export type EnginePrompts = { image: string; motion: string; negative?: string }
 
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
 export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
-  const image = shot.imagePrompt ? withShotContext(shot.imagePrompt, [shotContext(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" ")) : shot.imagePrompt;
+  const image = shot.imagePrompt ? withShotContext(shot.imagePrompt, stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES].filter(Boolean).join(" "))) : shot.imagePrompt;
   const motion = shot.motionPrompt ? `${withShotContext(stripTextAsks(shot.motionPrompt), motionContext(ctx, shot))} ${NO_TEXT}` : shot.motionPrompt;
   return { image, motion, negative: [shot.negativePrompt, NO_TEXT_NEGATIVE].filter(Boolean).join(", ") };
+}
+
+/**
+ * Still-model tells from review: a named brand in the prompt gets printed on
+ * the packaging, and haze or a cup in the set text becomes rising steam. Drop
+ * those words from the context (naming "steam" at all invites it).
+ */
+export function stillContext(context: string): string {
+  return context
+    .replace(/Brand look \([^)]*\)/g, "Brand look")
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => !/\b(haze|hazy|dust|steam|smoke|vapou?r|mist|fog)\b/i.test(x))
+    .join(" ")
+    .replace(/,?\s*(and\s+)?an?\s+(small\s+)?(ceramic\s+|coffee\s+|tea\s+)?(cup|mug)\b/gi, "")
+    .trim();
+}
+
+/** Shots that show a product name its real category, so "two plain bottles" can't become wine. */
+export function productLine(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt">): string {
+  if (!ctx.topic || !/\b(bottles?|products?|packages?|packs?|jars?|boxes|box|capsules?|tablets?)\b/i.test(shot.imagePrompt)) return "";
+  return `Every product shown is a real, recognisable item from this video's topic ("${ctx.topic}") in plain packaging with no brand names.`;
 }
 
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
 export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
 export const NO_TEXT_NEGATIVE = "text, subtitles, captions, letters, words, writing, logos, watermark, printed shirt";
 /** Still rules for product and B-roll shots (AI tells seen in reviews). */
-export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). No steam, smoke or vapor. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
+export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table. Phone and laptop screens are plain dark glass; screen content is added in the edit.";
 
 /** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
 export function stripTextAsks(prompt: string): string {
