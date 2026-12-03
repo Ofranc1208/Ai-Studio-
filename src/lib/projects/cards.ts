@@ -53,14 +53,17 @@ export function cardArgs(lines: string[], colors: { bg: string; accent: string }
   // more than six lines shrink the type instead of dropping words
   const size = Math.round(w * 0.085 * Math.min(1, 6 / Math.max(1, lines.length)));
   const lh = Math.round(size * 1.25);
-  const top = Math.round((logo ? h * 0.56 : h / 2) - (lines.length * lh) / 2);
-  const draw = lines.map((l, i) => `drawtext=fontfile='${escapeFilterPath(font)}':text='${escapeFilterText(l)}':fontcolor=white:fontsize=${size}:x=(w-text_w)/2:y=${top + i * lh}`);
-  const bar = `drawbox=x=${Math.round(w * 0.38)}:y=${top + lines.length * lh + Math.round(lh * 0.5)}:w=${Math.round(w * 0.24)}:h=${Math.max(6, Math.round(h * 0.006))}:color=${colors.accent}:t=fill`;
-  if (!logo) return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", [...draw, bar].join(","), out];
   const lw = Math.round(w * 0.56);
   const pad = Math.round(w * 0.05);
   const py = Math.round(h * 0.2);
-  const panel = `drawbox=x=${Math.round((w - lw) / 2) - pad}:y=${py}:w=${lw + 2 * pad}:h=${Math.round(lw * 0.42) + 2 * pad}:color=0xfffcf7:t=fill`;
+  const panelH = Math.round(lw * 0.42) + 2 * pad;
+  const centred = Math.round((logo ? h * 0.56 : h / 2) - (lines.length * lh) / 2);
+  // with a logo the text always starts below its panel (long closing cards used to run up into it)
+  const top = logo ? Math.max(centred, py + panelH + Math.round(lh * 0.5)) : centred;
+  const draw = lines.map((l, i) => `drawtext=fontfile='${escapeFilterPath(font)}':text='${escapeFilterText(l)}':fontcolor=white:fontsize=${size}:x=(w-text_w)/2:y=${top + i * lh}`);
+  const bar = `drawbox=x=${Math.round(w * 0.38)}:y=${top + lines.length * lh + Math.round(lh * 0.5)}:w=${Math.round(w * 0.24)}:h=${Math.max(6, Math.round(h * 0.006))}:color=${colors.accent}:t=fill`;
+  if (!logo) return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", [...draw, bar].join(","), out];
+  const panel = `drawbox=x=${Math.round((w - lw) / 2) - pad}:y=${py}:w=${lw + 2 * pad}:h=${panelH}:color=0xfffcf7:t=fill`;
   const graph = `[0]${[panel, ...draw, bar].join(",")}[bg];[1]scale=${lw}:-1[lg];[bg][lg]overlay=x=(W-w)/2:y=${py + pad}+(${Math.round(lw * 0.42)}-h)/2,format=rgb24`;
   return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-i", logo, "-frames:v", "1", "-filter_complex", graph, out];
 }

@@ -61,3 +61,13 @@ describe("phone screens", () => {
     expect(a).not.toMatch(/\$\d/);
   });
 });
+
+describe("closing card layout", () => {
+  it("long closing text starts below the logo panel", () => {
+    const lines = ["Find the best", "price at Zynava", "Free price", "comparison", "Educational only", "• not medical"];
+    const g = cardArgs(lines, { bg: "0x111111", accent: "0x22aa66" }, 1080, 1920, "C:/f.ttf", "o.png", "logo.png").join(" ");
+    const panel = /drawbox=x=\d+:y=(\d+):w=\d+:h=(\d+):color=0xfffcf7/.exec(g)!;
+    const firstY = Number(/fontsize=\d+:x=\(w-text_w\)\/2:y=(\d+)/.exec(g)![1]);
+    expect(firstY).toBeGreaterThan(Number(panel[1]) + Number(panel[2]));
+  });
+});
