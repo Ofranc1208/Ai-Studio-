@@ -54,3 +54,23 @@ describe("word error rate", () => {
     expect(wordErrorRate("Double-check the label", "double check the label")).toBe(0);
   });
 });
+
+describe("word check reads numbers the way they are spoken", () => {
+  it("spells digits, money, cents and percent", async () => {
+    const { spellNumbers, numberWords } = await import("./measure");
+    expect(numberWords(120)).toBe("one hundred twenty");
+    expect(numberWords(1200)).toBe("one thousand two hundred");
+    expect(spellNumbers("$12 for 60").replace(/\s+/g, " ").trim()).toBe("twelve dollars for sixty");
+    expect(spellNumbers("$0.20").trim()).toBe("twenty cents");
+    expect(spellNumbers("$18.50").trim()).toBe("eighteen dollars fifty cents");
+    expect(spellNumbers("20¢").trim()).toBe("twenty cents");
+    expect(spellNumbers("50%").trim()).toBe("fifty percent");
+  });
+  it("scores digits against spelled numbers as the same words", async () => {
+    const { wordErrorRate } = await import("./measure");
+    expect(wordErrorRate("Here's an example. Twelve dollars for sixty servings is twenty cents a serving.", "Here's an example, $12 for 60 servings is 20 cents a serving.")).toBe(0);
+    expect(wordErrorRate("Eighteen dollars for one hundred twenty servings is fifteen cents.", "$18 for one hundred and twenty servings is 15 cents.")).toBe(0);
+    expect(wordErrorRate("Twelve dollars for sixty servings.", "$13 for 60 servings.")).toBeGreaterThan(0);
+  });
+});
+

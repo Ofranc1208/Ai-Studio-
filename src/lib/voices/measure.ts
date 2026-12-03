@@ -94,7 +94,36 @@ export function takeChecks(m: TakeMeasure, text: string, who: Presentation): Tak
   return checks;
 }
 
-const werWords = (s: string) => s.toLowerCase().replace(/[’`]/g, "'").replace(/-/g, " ").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+/** 0..999999 in words ("120" -> "one hundred twenty"); larger numbers are left as digits. */
+export function numberWords(n: number): string {
+  if (!Number.isInteger(n) || n < 0 || n > 999_999) return String(n);
+  if (n < 20) return ONES[n]!;
+  if (n < 100) return `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
+  if (n < 1000) return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` ${numberWords(n % 100)}` : ""}`;
+  return `${numberWords(Math.floor(n / 1000))} thousand${n % 1000 ? ` ${numberWords(n % 1000)}` : ""}`;
+}
+const NUMBER_WORD = new Set([...ONES, ...TENS.filter(Boolean), "hundred", "thousand"]);
+/** Say digits the way a voice reads them: "$12" -> "twelve dollars", "$0.20" -> "twenty cents", "20¢" -> "twenty cents", "1,200" -> "one thousand two hundred", "50%" -> "fifty percent". */
+export function spellNumbers(text: string): string {
+  const int = (d: string) => numberWords(Number(d.replace(/,/g, "")));
+  return text
+    .replace(/\$\s?(\d[\d,]*)(?:\.(\d{2}))?/g, (_, d: string, c?: string) => {
+      const dollars = Number(d.replace(/,/g, ""));
+      const cents = c ? Number(c) : 0;
+      const parts = [dollars ? `${int(d)} ${dollars === 1 ? "dollar" : "dollars"}` : "", cents ? `${numberWords(cents)} ${cents === 1 ? "cent" : "cents"}` : ""].filter(Boolean);
+      return ` ${parts.join(" ") || "zero dollars"} `;
+    })
+    .replace(/(\d[\d,]*)\s?¢/g, (_, d: string) => ` ${int(d)} cents `)
+    .replace(/(\d[\d,]*)\s?%/g, (_, d: string) => ` ${int(d)} percent `)
+    .replace(/\d{1,3}(?:,\d{3})+|\d+/g, (d) => ` ${int(d)} `);
+}
+const werWords = (s: string) => {
+  const w = spellNumbers(s).toLowerCase().replace(/[’`]/g, "'").replace(/-/g, " ").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+  // "one hundred and twenty" reads the same as "one hundred twenty"
+  return w.filter((x, i) => !(x === "and" && NUMBER_WORD.has(w[i - 1] ?? "") && NUMBER_WORD.has(w[i + 1] ?? "")));
+};
 function edits(a: string, b: string): number {
   const d = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
