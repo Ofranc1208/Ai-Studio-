@@ -40,16 +40,28 @@ describe("project document", () => {
 describe("shot generation (dry run, no GPU)", () => {
   useTempLibrary();
 
-  it("keyframe: face-locked inpaint recipe patched from shot data; project files become upload placeholders", async () => {
+  it("keyframe: an actor shot on a non-Qwen recipe (face-locked inpaint) is routed to Qwen-Image-Edit-2511 with the actor portrait as image 1", async () => {
     await seedActor("a1", { approve: true });
     await createProject(plan({
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "talking", refs: { characterId: "a1" }, imagePrompt: "medium shot at a table",
         recipe: { id: "z-image-turbo-facelock-inpaint", inputs: { denoise: 0.8, seed: 1101, image: { $file: "refs/comp.png" }, mask: { $file: "refs/mask.png" } } } }],
     }));
-    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number; sceneId: string };
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number; sceneId: string; recipe: { id: string }; route: { rerouted: boolean; portraitActorId: string } };
+    expect(r.recipe.id).toMatch(/^qwen-image-edit-2511-/);
+    expect(r.route).toMatchObject({ rerouted: true, portraitActorId: "a1" });
     expect(r.seed).toBe(1101);
     expect(r.sceneId).toBe("demo-s1");
-    expect(r.graph["27"]!.inputs.text).toBe("medium shot at a table\n[Context] Wardrobe: plain clothing with no text, letters, numbers, logos or graphics on it.");
+    expect(String(r.graph["1"]!.inputs.image)).toMatch(/^dry-run\/actor:a1\//);
+    expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/^medium shot at a table\n\[Context\] Image 1 is the approved portrait/);
+    expect(JSON.stringify(r.graph)).not.toContain("refs/mask.png");
+  });
+
+  it("keyframe: an actor-free shot keeps its own recipe and project files become upload placeholders", async () => {
+    await createProject(plan({
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", imagePrompt: "amber bottles on a shelf", lock: { actor: false },
+        recipe: { id: "z-image-turbo-facelock-inpaint", inputs: { denoise: 0.8, seed: 1101, image: { $file: "refs/comp.png" }, mask: { $file: "refs/mask.png" } } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number };
     expect(r.graph["3"]!.inputs).toMatchObject({ seed: 1101, denoise: 0.8, steps: 8 });
     expect(r.graph["1"]!.inputs.image).toBe("dry-run/refs/comp.png");
     expect(r.graph["2"]!.inputs.image).toBe("dry-run/refs/mask.png");

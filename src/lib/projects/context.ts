@@ -11,9 +11,11 @@ import { locationBrief } from "@/lib/locations/brief";
 import { ANGLE_LABEL as LOCATION_ANGLE_LABEL } from "@/lib/locations/schema";
 import { readLocation, type Location } from "@/lib/locations/store";
 import { castOf } from "./cast";
+import { continuityWriterBlock, lockPromptLines, shotLocks } from "./continuity";
 import type { Project, Shot } from "./schema";
 
-export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[]; topic?: string };
+/** `lockProject` (when loaded from a project) turns on the continuity locks in every prompt (continuity.ts). */
+export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[]; topic?: string; lockProject?: Pick<Project, "cast" | "shots" | "continuity" | "locations"> };
 
 /** Approved, current reference angles of an actor (labels). */
 export function approvedActorAngles(a: Actor): string[] {
@@ -42,13 +44,18 @@ export function writerContext(ctx: ProductionContext, roles: Record<string, stri
   return [
     ctx.brand ? `BRAND RULES (follow exactly)\n${brandRulesText(ctx.brand)}` : "",
     ctx.actors.length ? `CAST (the first actor leads; write only for these people)\nFor every shot with a cast member write CHARACTER: <their id>. Their approved master portrait is attached by the studio automatically: in a REFERENCE field write exactly "file refs/<their id>.png" (a placeholder the studio replaces), never a note.\n${ctx.actors.map((a) => actorNotes(a, roles[a.id] ?? "")).join("\n\n")}` : "",
+    ctx.lockProject ? continuityWriterBlock(ctx.lockProject) : "",
     ctx.locations.length ? `LOCATIONS (set every shot in one of these; the first is the main set; only use the listed angles)\n${ctx.locations.map((l) => locationBrief(l)).join("\n\n")}` : "",
     "PACING: no single cut longer than 3 seconds; keep the picture constantly moving. Write the narration as natural, complete spoken sentences in plain conversational American English (usually 6 to 14 words each), one sentence per LINE, never fragments and never one long paragraph. Read every line aloud in your head: it must sound like a real person talking. A talking shot covers at most about 9 seconds of lines; use several talking shots for a longer conversation, cut with B-roll on phrase boundaries.",
   ].filter(Boolean).join("\n\n");
 }
 
 /** Which chosen location a shot is in: one it names (id or name in its text), else the main set. */
-export function locationForShot(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): Location | null {
+export function locationForShot(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs"> & { lock?: Pick<Shot["lock"], "setId"> }): Location | null {
+  // a set locked on the shot wins; "" = own scene (no set)
+  const locked = shot.lock?.setId;
+  if (locked === "") return null;
+  if (locked) return ctx.locations.find((l) => l.profile.id === locked) ?? null;
   const text = `${shot.imagePrompt} ${shot.beat} ${shot.notes} ${shot.refs.masterIds.join(" ")}`.toLowerCase();
   const named = ctx.locations.find((l) => text.includes(l.profile.id) || text.includes(l.profile.displayName.toLowerCase()));
   // a shot without the presenter that names no set stages its own scene (every product still used to land on the same desk)
@@ -71,7 +78,7 @@ function angleFor(l: Location, shot: Pick<Shot, "camera" | "imagePrompt">): stri
 export const WARDROBE = "Wardrobe: plain clothing with no text, letters, numbers, logos or graphics on it.";
 
 /** Compact context for an image or motion prompt: the set, the actor's identity, the brand look. Kept short so the image model still reads the shot text first. */
-export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera">): string {
+export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera"> & { lock?: Pick<Shot["lock"], "setId"> }): string {
   const l = locationForShot(ctx, shot);
   const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
   const p = l?.profile;
@@ -95,15 +102,16 @@ export function withShotContext(prompt: string, context: string): string {
 }
 
 /** Load brand, cast and locations for a project. Missing records are skipped, never fatal. */
-export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations"> & { brief?: { topic?: string } }): Promise<ProductionContext> {
+export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations"> & { brief?: { topic?: string }; continuity?: Project["continuity"] }): Promise<ProductionContext> {
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const actors = (await Promise.all(castOf(p).map((c) => readActor(c.actorId).catch(() => null)))).filter((a): a is Actor => Boolean(a));
   const locations = (await Promise.all((p.locations ?? []).map((x) => readLocation(x.locationId).catch(() => null)))).filter((l): l is Location => Boolean(l && l.plates.length));
-  return { brand, actors, locations, topic: p.brief?.topic?.trim() || undefined };
+  const lockProject = p.continuity ? { cast: p.cast, shots: p.shots, continuity: p.continuity, locations: p.locations ?? [] } : undefined;
+  return { brand, actors, locations, topic: p.brief?.topic?.trim() || undefined, lockProject };
 }
 
 /** Short context for video motion prompts: only what keeps the clip in character and on set. */
-export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs">): string {
+export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs"> & { lock?: Pick<Shot["lock"], "setId"> }): string {
   const l = locationForShot(ctx, shot);
   const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
   return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : "", actor ? WARDROBE : ""].filter(Boolean).join(" ").trim();
@@ -112,8 +120,17 @@ export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePro
 export type EnginePrompts = { image: string; motion: string; negative?: string };
 
 /** The image and motion prompts the engine gets for a shot (stored shot text stays as written). */
-export function enginePrompts(ctx: ProductionContext, shot: Shot): EnginePrompts {
-  const image = shot.imagePrompt ? withShotContext(nameProducts(shot.imagePrompt, ctx), stillContext([shotContext(ctx, shot), productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
+export function enginePrompts(ctx: ProductionContext, raw: Shot): EnginePrompts {
+  // continuity locks: the shot is read as having exactly its locked actor (or none), set and props
+  const L = ctx.lockProject ? shotLocks(ctx.lockProject, raw) : null;
+  const shot: Shot = L ? { ...raw, refs: { ...raw.refs, characterId: L.actor.actorId } } : raw;
+  const actor = L?.actor.actorId ? ctx.actors.find((a) => a.id === L.actor.actorId) ?? null : null;
+  // the set itself is written by shotContext (Setting: ...), so it is not repeated here
+  const locks = L ? lockPromptLines(L, actor ? { displayName: actor.displayName, promptIdentity: actor.casting.promptIdentity } : null, null) : "";
+  // locked props describe the product themselves (blank label; the clean name label is added in the edit)
+  const propsLocked = Boolean(L?.props.length);
+  const still = propsLocked ? shot.imagePrompt : nameProducts(shot.imagePrompt, ctx);
+  const image = shot.imagePrompt ? withShotContext(still, stillContext([locks, shotContext(ctx, shot), propsLocked ? "" : productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
   // the video model can't negate: "no subtitles" in the positive prompt painted subtitles, so text bans live only in the negative
   const own = shot.technique === "talking" ? steadyTalking(stripTextAsks(shot.motionPrompt)) : stripTextAsks(shot.motionPrompt);
   const motion = shot.motionPrompt ? withShotContext(own, motionContext(ctx, shot)) : shot.motionPrompt;

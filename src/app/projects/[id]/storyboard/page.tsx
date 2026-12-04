@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { StoryboardBoard, type BoardShot } from "@/components/storyboard-board";
 import type { CardApprove, CardVersion } from "@/components/shot-card";
+import { ContinuityPanel } from "@/components/shot-locks";
+import { readActor } from "@/lib/actors/store";
+import { readLocation } from "@/lib/locations/store";
+import { castOf } from "@/lib/projects/cast";
+import { approvedActorAngles } from "@/lib/projects/context";
+import { lockIssues, lockTags, projectActorLock, shotLocks } from "@/lib/projects/continuity";
+import { actorFacts } from "@/lib/projects/continuity-store";
 import { StepIntro } from "@/components/ui";
 import { candidateInUse } from "@/lib/projects/edit-shot";
 import { orderedShots } from "@/lib/projects/shots";
@@ -29,12 +36,26 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
   const g = await loadProgress(id);
   const lines = new Map(p.script.lines.map((l) => [l.id, l.narration]));
   const byId = new Map(orderedShots(p).map((s) => [s.id, s]));
+  // continuity bible: cast (Actors library), sets (project locations), props/wardrobe (project.continuity)
+  const cast = castOf(p);
+  const castActors = (await Promise.all(cast.map((c) => readActor(c.actorId).catch(() => null)))).filter((a) => a !== null);
+  const actorNames = new Map(castActors.map((a) => [a.id, a.displayName]));
+  // reference pack per cast actor: master portrait + approved angles (Qwen gets the best-matching angle and the front face)
+  const castPacks = castActors.map((a) => {
+    const angles = approvedActorAngles(a);
+    return `${a.displayName} (${angles.length ? `portrait + ${angles.length} approved angles: ${angles.join(", ")}` : "portrait only; a turnaround pack is the next step"})`;
+  });
+  const sets = (await Promise.all(p.locations.map(async (l) => ({ id: l.locationId, name: (await readLocation(l.locationId).catch(() => null))?.profile.displayName ?? l.locationId })))) ;
+  const facts = await actorFacts([...cast.map((c) => c.actorId), ...p.shots.map((s) => s.refs.characterId)]);
   const shots: BoardShot[] = await Promise.all(
     g.shots.map(async (st) => {
       const s = byId.get(st.id)!;
       const { approve, sceneSha } = await approveOf(s);
       const versions: CardVersion[] = s.candidates.map((c, k) => ({ takeId: c.takeId, label: `${k + 1}`, src: candSrc(p.id, c), inUse: candidateInUse(s, c, sceneSha), source: c.source ?? null }));
-      return { ...st, line: s.lineIds.map((l) => lines.get(l) ?? "").join(" "), onScreenText: s.onScreenText, prompt: s.imagePrompt, recipe: s.recipe?.id ?? null, versionList: versions, approve };
+      const L = shotLocks(p, s);
+      const actorName = L.actor.actorId ? actorNames.get(L.actor.actorId) ?? L.actor.actorId : (cast[0] ? actorNames.get(cast[0].actorId) ?? null : null);
+      const lock = { tags: lockTags(L, { actor: actorName, set: L.setId ? sets.find((x) => x.id === L.setId)?.name ?? L.setId : null }), issues: lockIssues(p, s, facts), raw: s.lock, actorOn: L.actor.on, actorName, camera: s.camera };
+      return { ...st, line: s.lineIds.map((l) => lines.get(l) ?? "").join(" "), onScreenText: s.onScreenText, prompt: s.imagePrompt, recipe: s.recipe?.id ?? null, versionList: versions, approve, lock };
     }),
   );
   const n = shots.length;
@@ -48,7 +69,8 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
       >
         Press <b className="text-zinc-200">Create storyboard</b> and each line of your story becomes a shot with a picture. On every card you can change the prompt and press <b className="text-zinc-200">Regenerate</b> for a new version, flip between versions with the arrows, or <b className="text-zinc-200">Replace image</b> with your own. Approve the pictures you like ({approved} of {n} so far); only approved pictures move on to Production.
       </StepIntro>
-      <StoryboardBoard projectId={p.id} shots={shots} hasScript={p.script.lines.length > 0} />
+      <ContinuityPanel projectId={p.id} actorLock={projectActorLock(p)} actorLockAuto={p.continuity.actorLock === null} castNames={castPacks} castIds={castActors.map((a) => a.id)} castSheets={p.continuity.castSheets} wardrobe={p.continuity.wardrobe} props={p.continuity.props} sets={sets.map((x) => x.name)} />
+      <StoryboardBoard projectId={p.id} shots={shots} hasScript={p.script.lines.length > 0} lockOptions={{ sets, props: p.continuity.props.map((x) => ({ id: x.id, name: x.name })), wardrobe: p.continuity.wardrobe }} />
     </div>
   );
 }

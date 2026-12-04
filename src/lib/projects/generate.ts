@@ -19,13 +19,13 @@ import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
 import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
-import { enforceGate } from "@/lib/quality/approval";
+import { decide, enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
 import { patchWorkflow } from "@/lib/recipes/validate";
 import { createScene, replaceSceneImage } from "@/lib/scenes/register";
-import { sceneExists } from "@/lib/scenes/store";
+import { sceneExists, sceneFile } from "@/lib/scenes/store";
 import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
 import { generateTalkingClip } from "@/lib/ugc/generate";
 import { ugcDir } from "@/lib/ugc/store";
@@ -34,13 +34,18 @@ import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
 import { clipSource, keyframeSource } from "./baseline";
 import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
+import { assertLocks, keyframeRoute, lockedActorId } from "./continuity";
+import { actorFacts } from "./continuity-store";
+import { defaultIdentityJudge, type IdentityJudge } from "./identity-check";
+import { IMAGE_PIN } from "./refs";
+import { remakeAllowed } from "./still-check";
 import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
 
-export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string };
+export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string; /** Keyframes: skip the one automatic remake after a failed identity check. */ noRemake?: boolean };
 
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
@@ -64,13 +69,69 @@ export async function generateShot(projectId: string, shotId: string, req: Gener
   const shot = findShot(p, shotId);
   // Brand look, cast identity and the chosen set go into the engine prompt automatically (context.ts); the shot's own text is stored unchanged.
   const prompts = enginePrompts(await loadProductionContext(p), shot);
-  if (req.step === "keyframe") return generateKeyframe(p, shot, req, prompts);
+  if (req.step === "keyframe") return generateLockedKeyframe(p, shot, req, prompts);
   if (shot.technique === "talking") return generateTalking(p, shot, req, prompts);
   if (shot.technique === "broll-i2v") return generateBroll(p, shot, req, prompts);
   throw new StudioError("validation", `Shot ${shot.id} (${shot.technique}) has no clip step; the editor animates it.`);
 }
 
 // ---------------------------------------------------------------- keyframe
+
+export type LockedKeyframeDeps = { identityJudge?: IdentityJudge | null };
+
+/**
+ * Continuity-locked keyframe: validate the shot's locks (missing ones block),
+ * route a shot with the actor lock through Qwen-Image-Edit-2511 with the
+ * actor's portrait as image 1, render, then check the person against the
+ * portrait. A drifted still is rejected and remade once (hard cap: the first
+ * image plus one remake over all versions, as the still check); old versions
+ * are kept.
+ */
+export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts, deps: LockedKeyframeDeps = {}) {
+  const actorId = lockedActorId(p, shot);
+  assertLocks(p, shot, await actorFacts([actorId]));
+  const route = keyframeRoute(p, shot);
+  let routed: Shot = { ...shot, recipe: { id: route.recipeId, inputs: route.inputs }, refs: { ...shot.refs, characterId: route.portraitActorId ?? (route.identityActorId ? null : shot.refs.characterId) } };
+  let base = p;
+  if (route.rerouted && !req.dryRun) {
+    // the person rule moved this shot off text-to-image: save that on the shot so the card, the stale check and the next run agree
+    const at = new Date().toISOString();
+    base = await writeProject(replaceShot(p, routed, at, `recipe_routed ${shot.id} ${shot.recipe?.id ?? "none"} -> ${route.recipeId} (actor lock ${route.portraitActorId})`));
+    routed = findShot(base, shot.id);
+  }
+  const first = await generateKeyframe(base, routed, req, prompts);
+  if (first.dryRun) return { ...first, route };
+  const judge = deps.identityJudge === undefined ? defaultIdentityJudge() : deps.identityJudge;
+  if (!route.identityActorId || !judge) return { ...first, route, identity: null };
+  type Made = Extract<Awaited<ReturnType<typeof generateKeyframe>>, { dryRun: false }>;
+  const check = async (r: Made) => {
+    const a = await readActor(route.identityActorId!);
+    const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
+    const verdict = await judge(portrait, sceneFile(r.scene.id, r.scene.image.file), a.casting.promptIdentity).catch((e: unknown) => ({ ok: true, why: `identity check skipped: ${e instanceof Error ? e.message : String(e)}` }));
+    return recordIdentity(p.id, shot.id, route.identityActorId!, verdict);
+  };
+  let result: Awaited<ReturnType<typeof generateKeyframe>> = first;
+  let verdict = await check(first);
+  let remade = false;
+  if (!verdict.ok && !req.noRemake && req.seed === undefined && remakeAllowed(first.scene.version, 0)) {
+    remade = true;
+    const latest = await readProject(p.id);
+    result = await generateKeyframe(latest, { ...findShot(latest, shot.id), recipe: routed.recipe, refs: { ...findShot(latest, shot.id).refs, characterId: routed.refs.characterId } }, req, prompts);
+    if (!result.dryRun) verdict = await check(result);
+  }
+  return { ...result, project: await readProject(p.id), route, identity: { ...verdict, remade } };
+}
+
+/** Save the identity verdict on the newest candidate; a failed one also rejects the shot's image with the reason. */
+async function recordIdentity(projectId: string, shotId: string, actorId: string, v: { ok: boolean; why: string }) {
+  const latest = await readProject(projectId);
+  const cur = findShot(latest, shotId);
+  const at = new Date().toISOString();
+  const candidates = cur.candidates.map((c, i) => (i === cur.candidates.length - 1 ? { ...c, identity: { ok: v.ok, why: v.why, actorId } } : c));
+  const next: Shot = { ...cur, candidates, ...(v.ok ? {} : { imageApproval: decide({ decision: "reject", by: "Studio identity check", notes: `Identity check failed (not ${actorId}): ${v.why}. Remake it.`, pins: { [IMAGE_PIN]: cur.startImage?.sha256 ?? "" }, at }) }) };
+  await writeProject(replaceShot(latest, next, at, `identity_check ${shotId} ${v.ok ? "ok" : "failed"}${v.why ? `: ${v.why}` : ""}`));
+  return v;
+}
 
 /** The shot's actor's master portrait (library), or null when the shot has no actor or the actor has none. */
 async function actorMasterFor(shot: Shot): Promise<{ actor: Actor; file: string; bytes: Buffer } | null> {
@@ -90,8 +151,8 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
   // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
   const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
-  // When the actor has APPROVED reference angles, up to two of them (chosen for the framing) go in as image2/image3 of the multi-reference variant of the same graph.
-  const angleRefs: ReferenceAngle[] = master ? await approvedReferenceAngles(master.actor, `${shot.imagePrompt} ${shot.beat}`) : [];
+  // Actor reference pack: when the actor has APPROVED reference angles, the best match for the shot's camera angle/pose and the front face go in as image2/image3 of the multi-reference variant of the same graph (the master portrait stays image 1).
+  const angleRefs: ReferenceAngle[] = master ? await approvedReferenceAngles(master.actor, `${shot.camera.size} ${shot.camera.angle} ${shot.lock.pose} ${shot.imagePrompt} ${shot.beat}`) : [];
   const recipeId = angleRefs.length ? MULTIREF_RECIPE : shot.recipe.id;
   const { manifest, workflow } = loadActiveRecipe(recipeId);
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());

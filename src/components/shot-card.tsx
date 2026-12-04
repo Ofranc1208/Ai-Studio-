@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReplaceImage } from "@/components/replace-image";
 import { ReviewPanel, type CheckState } from "@/components/review/review-panel";
+import { ShotLockStrip, type LockOptions, type ShotLockView } from "@/components/shot-locks";
 import { useReviewer } from "@/components/review/use-post";
 import { Chip, TECHNIQUE_LABEL } from "@/components/ui";
 import type { ShotStatus } from "@/lib/projects/progress";
 
 export type CardVersion = { takeId: string; label: string; src: string; inUse: boolean; source: string | null };
 export type CardApprove = { kind: "none" } | { kind: "file" } | { kind: "scene"; sceneId: string; ownerChecks: string[]; current: CheckState; notes: string; experimental: boolean; needsEvidence: boolean };
-export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove };
+export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove; lock: ShotLockView };
 
 /** One shot on the storyboard: image, versions, prompt, Regenerate, Approve, Replace image. Everything for the common case, in place. */
-export function ShotCard({ projectId, shot, queued, busyElsewhere }: { projectId: string; shot: CardShot; queued?: { status: string } | null; busyElsewhere: boolean }) {
+export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }: { projectId: string; shot: CardShot; queued?: { status: string } | null; busyElsewhere: boolean; lockOptions: LockOptions }) {
   const router = useRouter();
   const [by] = useReviewer();
   const api = `/api/projects/${projectId}/shots/${shot.id}`;
@@ -120,7 +121,7 @@ export function ShotCard({ projectId, shot, queued, busyElsewhere }: { projectId
         ) : null}
 
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          {shot.recipe ? <button type="button" disabled={working || busyElsewhere || Boolean(queued)} onClick={regenerate} className="btn-primary px-3 py-1.5 text-xs">↻ Regenerate</button> : null}
+          {shot.recipe ? <button type="button" disabled={working || busyElsewhere || Boolean(queued) || shot.lock.issues.length > 0} title={shot.lock.issues.length ? shot.lock.issues.join(" ") : undefined} onClick={regenerate} className="btn-primary px-3 py-1.5 text-xs">↻ Regenerate</button> : null}
           {shot.image !== "approved" && shot.approve.kind === "file" ? <button type="button" disabled={busy || !by.trim() || shot.image === "missing" || viewingOther} title={by.trim() ? "Approve the image in use" : "Type your name at the top first"} onClick={approve} className="btn-ok px-3 py-1.5 text-xs">Approve</button> : null}
           {shot.image !== "approved" && shot.approve.kind === "scene" ? <button type="button" disabled={shot.image === "missing"} onClick={() => setReview((x) => !x)} className="btn-ok px-3 py-1.5 text-xs">{review ? "Close" : "Approve…"}</button> : null}
           <ReplaceImage endpoint={`${api}/image`} compact />
@@ -133,6 +134,7 @@ export function ShotCard({ projectId, shot, queued, busyElsewhere }: { projectId
         ) : null}
         {msg ? <p className={`text-xs ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p> : null}
         <Link href={`/projects/${projectId}/shots/${shot.id}`} className="text-[11px] text-zinc-500 hover:text-brass-300">More options for this shot →</Link>
+        {shot.technique !== "graphic" ? <ShotLockStrip key={JSON.stringify(shot.lock)} api={api} lock={shot.lock} options={lockOptions} /> : null}
       </div>
     </article>
   );

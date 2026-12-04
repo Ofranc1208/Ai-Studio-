@@ -12,6 +12,7 @@ import { loadRecipe } from "@/lib/recipes/load";
 import { replaceSceneImage } from "@/lib/scenes/register";
 import { readScene, sceneFile } from "@/lib/scenes/store";
 import { resetFields } from "./baseline";
+import { ShotLockPatchSchema } from "./continuity";
 import { resolveRef } from "./refs";
 import { TECHNIQUES, type AssetRef, type Project, type Shot, type Take } from "./schema";
 import { findShot, replaceShot } from "./shots";
@@ -33,6 +34,8 @@ export const ShotPatchSchema = z
     recipe: z.object({ id: z.string().min(1), inputs: z.record(z.unknown()).default({}) }).nullable(),
     lineIds: z.array(z.string()),
     claimIds: z.array(z.string()),
+    /** Continuity locks (actor on/off, wardrobe, set, props, lighting, pose); merged into the shot's lock. */
+    lock: ShotLockPatchSchema,
     /** Put the Director's value back for these fields (applied after the other fields). */
     reset: z.array(z.string()).min(1),
   })
@@ -47,7 +50,7 @@ export async function patchShot(projectId: string, shotId: string, raw: unknown,
   if (patch.recipe) loadRecipe(patch.recipe.id);
   if (patch.motionRecipeId) loadRecipe(patch.motionRecipeId);
   const { reset, ...fields } = patch;
-  let next: Shot = { ...shot, ...fields, camera: fields.camera ?? shot.camera };
+  let next: Shot = { ...shot, ...fields, camera: fields.camera ?? shot.camera, lock: { ...shot.lock, ...(fields.lock ?? {}) } };
   if (reset) {
     try {
       next = resetFields(next, reset);

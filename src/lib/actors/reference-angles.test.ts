@@ -16,6 +16,14 @@ describe("approved reference angles for keyframes", () => {
     expect(anglePreference("side view as she turns")[0]).toBe("profile");
   });
 
+  it("reference pack: the best-matching angle for the camera angle, then the front face", () => {
+    expect(anglePreference("medium close-up three-quarter right").slice(0, 2)).toEqual(["threeQuarterRight", "front"]);
+    expect(anglePreference("close-up 45° left").slice(0, 2)).toEqual(["threeQuarterLeft", "front"]);
+    expect(anglePreference("Front, straight on").slice(0, 2)).toEqual(["front", "threeQuarterLeft"]);
+    expect(anglePreference("full body, standing left of the counter").slice(0, 2)).toEqual(["fullBodyLeft", "front"]);
+    expect(new Set(anglePreference("profile")).size).toBe(anglePreference("profile").length);
+  });
+
   it("uses only approved, current angles, at most two", async () => {
     await seedActor("r1");
     expect(await approvedReferenceAngles(await readActor("r1"), "close-up")).toEqual([]);
@@ -24,7 +32,8 @@ describe("approved reference angles for keyframes", () => {
     await reviewAngle("r1", "threeQuarterRight", { decision: "approve", by: "Owner" });
     await reviewAngle("r1", "front", { decision: "approve", by: "Owner" });
     const refs = await approvedReferenceAngles(await readActor("r1"), "close-up");
-    expect(refs.map((r) => r.angle)).toEqual(["threeQuarterRight", "front"]);
+    // best match (3/4 left) isn't approved, so the front face comes first, then the next best
+    expect(refs.map((r) => r.angle)).toEqual(["front", "threeQuarterRight"]);
   });
 
   it("the multi-reference recipe is the validated graph plus image2/image3 on both encoders", () => {

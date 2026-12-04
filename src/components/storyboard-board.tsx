@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ReviewerField } from "@/components/project-actions";
 import { ShotCard, type CardShot } from "@/components/shot-card";
+import type { LockOptions } from "@/components/shot-locks";
 
 type Item = { shotId: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; error?: string; startedAt?: string; finishedAt?: string };
 type Job = { startedAt: string; finishedAt: string | null; items: Item[] };
@@ -18,7 +19,7 @@ const FILTERS = [
 ] as const;
 
 /** Storyboard: "Create storyboard" makes any missing shots and images (one GPU job at a time); each card edits, regenerates, approves and replaces in place. */
-export function StoryboardBoard({ projectId, shots, hasScript }: { projectId: string; shots: BoardShot[]; hasScript: boolean }) {
+export function StoryboardBoard({ projectId, shots, hasScript, lockOptions }: { projectId: string; shots: BoardShot[]; hasScript: boolean; lockOptions: LockOptions }) {
   const endpoint = `/api/projects/${projectId}/storyboard`;
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(null);
@@ -113,7 +114,7 @@ export function StoryboardBoard({ projectId, shots, hasScript }: { projectId: st
             })}
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((s) => <ShotCard key={s.id} projectId={projectId} shot={s} queued={live.get(s.id) ?? null} busyElsewhere={running} />)}
+            {visible.map((s) => <ShotCard key={s.id} projectId={projectId} shot={s} queued={live.get(s.id) ?? null} busyElsewhere={running} lockOptions={lockOptions} />)}
           </div>
         </>
       ) : (
