@@ -15,7 +15,9 @@ export const MAX_EXTRA_REFERENCES = 2;
 
 /** Best-matching angle order by framing (camera angle, pose, prompt and beat text). */
 function framingOrder(t: string): Angle[] {
-  if (/full[- ]?body|head to toe|wide shot|walking|walks|standing|stands|whole body/.test(t)) return /\bleft\b/.test(t) ? ["fullBodyLeft", "fullBody", "fullBodyRight", "threeQuarterLeft", "threeQuarterRight", "front"] : /\bright\b/.test(t) ? ["fullBodyRight", "fullBody", "fullBodyLeft", "threeQuarterRight", "threeQuarterLeft", "front"] : ["fullBody", "fullBodyRight", "fullBodyLeft", "threeQuarterLeft", "threeQuarterRight", "front"];
+  // "standing" in a medium or close shot is not a full-body framing
+  const fullBody = /full[- ]?body|head to toe|whole body/.test(t) || (!/\b(close[- ]?up|close detail|medium)\b/.test(t) && /wide shot|walking|walks|standing|stands/.test(t));
+  if (fullBody) return /\bleft\b/.test(t) ? ["fullBodyLeft", "fullBody", "fullBodyRight", "threeQuarterLeft", "threeQuarterRight", "front"] : /\bright\b/.test(t) ? ["fullBodyRight", "fullBody", "fullBodyLeft", "threeQuarterRight", "threeQuarterLeft", "front"] : ["fullBody", "fullBodyRight", "fullBodyLeft", "threeQuarterLeft", "threeQuarterRight", "front"];
   if (/profile|side view|from the side|looks away|turns/.test(t)) return ["profile", "threeQuarterLeft", "threeQuarterRight", "front", "fullBody"];
   if (/from behind|back view|over the shoulder/.test(t)) return ["back", "threeQuarterLeft", "profile", "fullBody"];
   if (/(three[- ]quarter|3\/4|45\s*°?)\s*right|right\s*(45|three[- ]quarter)/.test(t)) return ["threeQuarterRight", "threeQuarterLeft", "front", "profile", "fullBody"];

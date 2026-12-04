@@ -78,7 +78,7 @@ function angleFor(l: Location, shot: Pick<Shot, "camera" | "imagePrompt">): stri
 export const WARDROBE = "Wardrobe: plain clothing with no text, letters, numbers, logos or graphics on it.";
 
 /** Compact context for an image or motion prompt: the set, the actor's identity, the brand look. Kept short so the image model still reads the shot text first. */
-export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera"> & { lock?: Pick<Shot["lock"], "setId"> }): string {
+export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs" | "camera"> & { lock?: Pick<Shot["lock"], "setId"> }, opts: { identityInLocks?: boolean } = {}): string {
   const l = locationForShot(ctx, shot);
   const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
   const p = l?.profile;
@@ -88,7 +88,8 @@ export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePromp
     p ? `Setting: ${p.displayName}. ${p.layoutNote} Lighting: ${p.lighting}${p.palette ? ` Palette: ${p.palette}.` : ""}` : "",
     p && guideKey && p.angleGuide[guideKey] ? `Camera: ${p.angleGuide[guideKey]}` : "",
     p?.watchOut ? `Avoid in this set: ${p.watchOut}` : "",
-    actor?.casting.promptIdentity ? `Person: ${actor.casting.promptIdentity}` : "",
+    // with continuity locks the identity (without clothing) and wardrobe are already written by the lock lines
+    actor?.casting.promptIdentity && !opts.identityInLocks ? `Person: ${actor.casting.promptIdentity}` : "",
     actor?.casting.avoid ? `For this person avoid: ${actor.casting.avoid}` : "",
     actor ? WARDROBE : "",
     ctx.brand ? brandLookLine(ctx.brand) : "",
@@ -130,7 +131,7 @@ export function enginePrompts(ctx: ProductionContext, raw: Shot): EnginePrompts 
   // locked props describe the product themselves (blank label; the clean name label is added in the edit)
   const propsLocked = Boolean(L?.props.length);
   const still = propsLocked ? shot.imagePrompt : nameProducts(shot.imagePrompt, ctx);
-  const image = shot.imagePrompt ? withShotContext(still, stillContext([locks, shotContext(ctx, shot), propsLocked ? "" : productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
+  const image = shot.imagePrompt ? withShotContext(still, stillContext([locks, shotContext(ctx, shot, { identityInLocks: Boolean(L?.actor.on && actor) }), propsLocked ? "" : productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
   // the video model can't negate: "no subtitles" in the positive prompt painted subtitles, so text bans live only in the negative
   const own = shot.technique === "talking" ? steadyTalking(stripTextAsks(shot.motionPrompt)) : stripTextAsks(shot.motionPrompt);
   const motion = shot.motionPrompt ? withShotContext(own, motionContext(ctx, shot)) : shot.motionPrompt;
