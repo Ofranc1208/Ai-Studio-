@@ -24,7 +24,7 @@ export type EdlCut = {
   focusTo: [number, number] | null;
   text: string;
 };
-export type EdlAudio = { label: string; path: string; sha256: string; startS: number; inS: number; gainDb: number };
+export type EdlAudio = { label: string; path: string; sha256: string; startS: number; inS: number; gainDb: number; durationS?: number | null };
 export type Edl = {
   fps: number;
   width: number;
@@ -62,13 +62,13 @@ export async function buildEdl(p: Project): Promise<Edl> {
         const at = firstCutAt.get(s.id);
         if (!s.audio || !at) return [];
         const startS = at.t - at.inS;
-        return [{ ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0 }];
+        return [{ ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0, durationS: null }];
       });
   const audio: EdlAudio[] = [];
   for (const a of placements) {
     const r = await resolveRef(p.id, a.ref);
     checks.push(...r.checks);
-    audio.push({ label: a.ref.id ?? a.ref.file ?? a.ref.kind, path: r.path, sha256: r.sha256, startS: a.startS, inS: a.inS, gainDb: a.gainDb });
+    audio.push({ label: a.ref.id ?? a.ref.file ?? a.ref.kind, path: r.path, sha256: r.sha256, startS: a.startS, inS: a.inS, gainDb: a.gainDb, durationS: a.durationS ?? null });
   }
   const pins = Object.fromEntries([...cuts.map((c) => [`cut${c.index}:${c.shotId}`, c.sha256]), ...audio.map((a, i) => [`audio${i}:${a.label}`, a.sha256])]);
   return { fps, width, height, totalFrames, totalS: totalFrames / fps, cuts, audio, checks, pins };

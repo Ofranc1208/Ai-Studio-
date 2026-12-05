@@ -5,7 +5,7 @@ alwaysApply: true
 
 # AI Production Studio
 
-Local-first Next.js app at `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` is the generation engine; recipes live in `recipes/`.
+Local-first Next.js app: `npm run dev` → `127.0.0.1:5000`; `npm start` → `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` is the generation engine; recipes live in `recipes/`.
 
 Workspace (open this): `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (`STUDIO_APP_ROOT`) — a junction to `%LOCALAPPDATA%\AI-Production-Studio\`, where the real files live. `C:\Projects\AI-Production-Studio` is another junction to the same folder. Permanent assets: `D:\AI-Movie-Studio` (`STUDIO_LIBRARY_ROOT`).
 

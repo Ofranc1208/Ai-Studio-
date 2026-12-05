@@ -40,7 +40,9 @@ export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: strin
     if (edit.videoFilter && c.technique !== "graphic") f.push(edit.videoFilter);
     if (c.text && fontPath) {
       const s = edit.textStyle;
-      const size = Math.round(Math.min(W * s.sizeFrac, (W * 1.45) / Math.max(1, c.text.length)));
+      // Fit the longest line, not the whole string: a two-line caption must not shrink as if it were one line.
+      const longest = Math.max(1, ...c.text.split("\n").map((l) => l.length));
+      const size = Math.round(Math.min(W * s.sizeFrac, (W * 1.45) / longest));
       f.push(`drawtext=fontfile='${escapeFilterPath(fontPath)}':expansion=none:text='${escapeFilterText(c.text)}':fontsize=${size}:fontcolor=${s.color}:x=(w-text_w)/2:y=${Math.round(H * s.yFrac)}:box=1:boxcolor=${s.box}:boxborderw=${Math.round(W * 0.024)}`);
     }
     graph.push(`${f.join(",")}[v${c.index}]`);
@@ -54,7 +56,9 @@ export function buildFfmpegArgs(edl: Edl, edit: Project["edit"], fontPath: strin
     edl.audio.forEach((a, j) => {
       args.push("-i", a.path);
       const ms = Math.round(a.startS * 1000);
-      graph.push(`[${base + j}:a]atrim=start=${num(a.inS)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume=${num(a.gainDb)}dB,adelay=${ms}:all=1[a${j}]`);
+      const span = a.durationS ? `:end=${num(a.inS + a.durationS)}` : "";
+      const fades = a.durationS ? `,afade=t=in:d=0.08,afade=t=out:st=${num(Math.max(0, a.durationS - 0.12))}:d=0.12` : "";
+      graph.push(`[${base + j}:a]atrim=start=${num(a.inS)}${span},asetpts=PTS-STARTPTS${fades},aresample=48000,aformat=channel_layouts=stereo,volume=${num(a.gainDb)}dB,adelay=${ms}:all=1[a${j}]`);
     });
     graph.push(`${edl.audio.map((_, j) => `[a${j}]`).join("")}amix=inputs=${edl.audio.length}:normalize=0:duration=longest,apad=whole_dur=${T},atrim=end=${T},loudnorm=I=${num(edit.encode.loudnessI)}:TP=-1.5:LRA=11,aresample=48000[aout]`);
   } else {

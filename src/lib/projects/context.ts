@@ -90,16 +90,24 @@ export function shotContext(ctx: ProductionContext, shot: Pick<Shot, "imagePromp
     p?.watchOut ? `Avoid in this set: ${p.watchOut}` : "",
     // with continuity locks the identity (without clothing) and wardrobe are already written by the lock lines
     actor?.casting.promptIdentity && !opts.identityInLocks ? `Person: ${actor.casting.promptIdentity}` : "",
-    actor?.casting.avoid ? `For this person avoid: ${actor.casting.avoid}` : "",
+    // casting.avoid is a casting note (which ads to put this actor in), never an image instruction:
+    // "avoid emotional storytelling" pasted into a prompt flattens every expression.
     actor ? WARDROBE : "",
-    ctx.brand ? brandLookLine(ctx.brand) : "",
+    // Brand mood and colours only where the brand's packaging is on screen: "Friendly, clear and calm" plus hex
+    // colours on every frame fought each scene's own mood (a dark bedroom, a contrasty coffee insert).
+    ctx.brand && SHOWS_PACKAGING.test(shot.imagePrompt) ? brandLookLine(ctx.brand).replace(/\s*#[0-9a-f]{3,8}\b/gi, "") : "",
   ].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 
+/** A shot that shows packaging (where the brand's look belongs). A loose pill or a mug is not packaging. */
+export const SHOWS_PACKAGING = /\b(bottles?|jars?|packag\w*|packs?|boxes|box|labels?|products?|tubs?|sachets?|cartons?|end ?card)\b/i;
+
 /** The prompt sent to the engine: the shot's own text, then the context once (never doubled). */
 export function withShotContext(prompt: string, context: string): string {
-  if (!context || prompt.includes("[Context]")) return prompt;
-  return `${prompt.trim()}\n[Context] ${context}`;
+  // plain sentences, no "[Context]" tag: the model reads every word it is given
+  // already added (or an old prompt saved with the former "[Context]" tag): never twice
+  if (!context || prompt.includes(context) || prompt.includes("[Context]")) return prompt;
+  return `${prompt.trim()}\n\n${context}`;
 }
 
 /** Load brand, cast and locations for a project. Missing records are skipped, never fatal. */
@@ -114,8 +122,8 @@ export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" 
 /** Short context for video motion prompts: only what keeps the clip in character and on set. */
 export function motionContext(ctx: ProductionContext, shot: Pick<Shot, "imagePrompt" | "beat" | "notes" | "refs"> & { lock?: Pick<Shot["lock"], "setId"> }): string {
   const l = locationForShot(ctx, shot);
-  const actor = shot.refs.characterId ? ctx.actors.find((a) => a.id === shot.refs.characterId) : null;
-  return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : "", actor?.casting.avoid ? `Performance, avoid: ${actor.casting.avoid}` : "", actor ? WARDROBE : ""].filter(Boolean).join(" ").trim();
+  // no clothing-text rule here: it does nothing for motion (printed shirts are banned in the negative prompt)
+  return [l ? `Set: ${l.profile.displayName}.` : "", l?.profile.watchOut ? `Avoid: ${l.profile.watchOut}` : ""].filter(Boolean).join(" ").trim();
 }
 
 export type EnginePrompts = { image: string; motion: string; negative?: string };
@@ -131,7 +139,9 @@ export function enginePrompts(ctx: ProductionContext, raw: Shot): EnginePrompts 
   // locked props describe the product themselves (blank label; the clean name label is added in the edit)
   const propsLocked = Boolean(L?.props.length);
   const still = propsLocked ? shot.imagePrompt : nameProducts(shot.imagePrompt, ctx);
-  const image = shot.imagePrompt ? withShotContext(still, stillContext([locks, shotContext(ctx, shot, { identityInLocks: Boolean(L?.actor.on && actor) }), propsLocked ? "" : productLine(ctx, shot), shot.refs.characterId ? "" : PRODUCT_RULES, SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "))) : shot.imagePrompt;
+  // The owner's locks go in as written; only the automatic context is filtered (the cup filter cut "a coffee mug" out of a prop's size note).
+  const auto = stillContext([shotContext(ctx, shot, { identityInLocks: Boolean(L?.actor.on && actor) }), propsLocked ? "" : productLine(ctx, shot), !shot.refs.characterId && DEVICE_WORDS.test(shot.imagePrompt) ? PRODUCT_RULES : "", SCREEN_WORDS.test(shot.imagePrompt) ? SCREEN_RULE : ""].filter(Boolean).join(" "));
+  const image = shot.imagePrompt ? withShotContext(still, [locks, auto].filter(Boolean).join(" ")) : shot.imagePrompt;
   // the video model can't negate: "no subtitles" in the positive prompt painted subtitles, so text bans live only in the negative
   const own = shot.technique === "talking" ? steadyTalking(stripTextAsks(shot.motionPrompt)) : stripTextAsks(shot.motionPrompt);
   const motion = shot.motionPrompt ? withShotContext(own, motionContext(ctx, shot)) : shot.motionPrompt;
@@ -194,11 +204,14 @@ export function steadyTalking(prompt: string): string {
 export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
 /** The product's own name label is wanted; everything else that reads as text is not. */
 export const NO_TEXT_NEGATIVE = "subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt";
-/** Still rules for product and B-roll shots (AI tells seen in reviews). */
+/** Shots of a device, where invented buttons and dials are the failure. */
+const DEVICE_WORDS = /\b(devices?|gadgets?|appliances?|machines?|blenders?|fryers?|kettles?|toasters?|trackers?|smartwatch\w*|headphones|earbuds|speakers?|chargers?|controllers?|remotes?|thermometers?|massagers?|monitors?)\b/i;
+/** Still rules for device shots (AI tells seen in reviews: extra dials and buttons). Not for food, pills or drinks. */
 export const PRODUCT_RULES = "The product is clearly identifiable as what the shot names, with only its real buttons and parts (no extra dials or controls). Clear, crisp air and a tidy table.";
 /** Only for shots that name a screen: naming laptops in every product still put a laptop in every product still. */
 export const SCREEN_RULE = "Phone and laptop screens are plain dark glass; screen content is added in the edit.";
-const SCREEN_WORDS = /\b(phones?|laptops?|screens?|tablets?|monitors?|computers?)\b/i;
+/** "tablet" alone means a pill in this studio (supplement shots); only "tablet computer/screen/device" or "iPad" is a screen. */
+const SCREEN_WORDS = /\b(phones?|smartphones?|laptops?|screens?|monitors?|computers?|ipads?|tablet (?:computers?|screens?|devices?))\b/i;
 
 /** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
 export function stripTextAsks(prompt: string): string {

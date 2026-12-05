@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FinishButton } from "@/components/finish-button";
 import { ReplaceImage } from "@/components/replace-image";
 import { ReviewPanel, type CheckState } from "@/components/review/review-panel";
 import { ShotLockStrip, type LockOptions, type ShotLockView } from "@/components/shot-locks";
@@ -126,6 +127,7 @@ export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }
           {shot.image !== "approved" && shot.approve.kind === "scene" ? <button type="button" disabled={shot.image === "missing"} onClick={() => setReview((x) => !x)} className="btn-ok px-3 py-1.5 text-xs">{review ? "Close" : "Approve…"}</button> : null}
           <ReplaceImage endpoint={`${api}/image`} compact />
         </div>
+        {shot.approve.kind === "scene" && shot.image !== "missing" ? <FinishButton sceneId={shot.approve.sceneId} disabled={working || busyElsewhere || viewingOther} title={viewingOther ? "Finish works on the version in use" : undefined} /> : null}
         {review && shot.approve.kind === "scene" ? (
           <div className="rounded-xl border border-ink-700 bg-ink-950 p-3">
             {shot.approve.needsEvidence ? <p className="mb-2 text-xs text-amber-300">This image needs a master-vs-still comparison first: open the shot page.</p> : null}

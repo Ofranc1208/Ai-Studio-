@@ -3,7 +3,7 @@
 A local-first studio that turns a creative brief into finished UGC ads and cinematic shorts on one RTX 5090, with ComfyUI as the engine and a local Next.js app as the UI.
 
 **Workspace:** `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`  
-**Open the app:** double-click **AI Production Studio** on the desktop (starts the dev server and ComfyUI if needed, then opens http://127.0.0.1:3000).  
+**Open the app:** double-click **AI Production Studio** on the desktop (starts the dev server and ComfyUI if needed, then opens http://127.0.0.1:5000).  
 **Open the code in Cursor:** File → Open Folder, and choose this folder (or run `Cursor.exe` with this path).
 
 Current status: [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md). Handbook: [docs/INDEX.md](docs/INDEX.md). Agent rules: [AGENTS.md](AGENTS.md).
@@ -13,7 +13,8 @@ Current status: [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md). Handbook: [docs/
 ```bash
 cd "C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio"
 npm install          # only if node_modules is missing
-npm run dev          # http://127.0.0.1:3000  (127.0.0.1 only)
+npm run dev          # http://127.0.0.1:5000  (127.0.0.1 only)
+npm start            # http://127.0.0.1:3000  (after build)
 npm test
 npm run typecheck
 npm run lint

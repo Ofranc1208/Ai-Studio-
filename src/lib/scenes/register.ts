@@ -61,6 +61,7 @@ export async function createScene(raw: CreateSceneInput, upload: ImageUpload, at
   const { image, generation } = await writeVersion(id, 1, upload, input.generation);
   return writeScene({
     schema: "studio.scene.v1",
+    finishes: [],
     id,
     projectId: input.projectId,
     kind: input.kind,

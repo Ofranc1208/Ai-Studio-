@@ -1,22 +1,57 @@
 # AI Production Studio — agent instructions
 
-Updated: 2026-12-02 · Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`  
+Updated: 2026-12-03 · Workspace: `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio`  
+**Live coordination (read before code):** [docs/08-checkpoints/ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) — active work, **production writer** (D: + GPU), debt status, handovers.  
 **Current checkpoint and next action:** [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md)  
 **Table of contents:** [docs/INDEX.md](docs/INDEX.md)  
-**Code map, schema, recipes, how to change things:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) (read before editing code) · **Owner's how-to:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+**Code map, schema, recipes, how to change things:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) (read before editing code) · **Owner's how-to:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)  
 **Writing and production reference (hooks, story, cinematography, claims, model choice; inject `WRITER_PACK.md` into the story LLM):** [docs/reference/README.md](docs/reference/README.md)  
 
 One independent, local-first AI Production Studio for Zynava, Biznuvita and Smart Repayouts. Priority one is realistic UGC video ads; priority two is cinematic work (The Last Guardian). ComfyUI is the generation engine. A local Next.js app is the primary production UI (D-018).
 
-## How to start
+## Agent quick navigation
 
-1. Read this file, then [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md) and only the chapter your task needs from [docs/INDEX.md](docs/INDEX.md).
-2. Do not read the entire handbook. Follow links only as needed.
-3. Decisions live only in [docs/01-foundation/DECISIONS.md](docs/01-foundation/DECISIONS.md). Do not invent new standing rules in other files.
+**Mandatory read order (stop when your task is unblocked):**
+
+1. This file — standing rules, ports, safety.
+2. [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) **§A–B** — production writer, path claims, open debt.
+3. [CURRENT_STATE.md](docs/CURRENT_STATE.md) — checkpoint, verified facts, owner next action.
+4. [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) — **§1a** task→code map, then only the sections your task needs.
+5. [DECISIONS.md](docs/01-foundation/DECISIONS.md) — when policy or D-xxx IDs matter.
+
+**Consult only when relevant** (do not read the whole handbook):
+
+| Need | Open |
+|---|---|
+| Code location, APIs, recipes, tests | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) |
+| Owner-facing how-to | [USER_GUIDE.md](docs/USER_GUIDE.md) |
+| Chapter pick-list | [docs/INDEX.md](docs/INDEX.md) |
+| Paths, env names, standards | [05-engineering/](docs/05-engineering/INDEX.md) |
+| Gates, pipelines, QC | [06-production/](docs/06-production/INDEX.md) |
+| Story / hooks / cinematography for LLM prompts | [reference/](docs/reference/README.md) |
+| Architecture or maturity snapshot (read-only) | Board-linked [audits](docs/08-checkpoints/INDEX.md) |
+| Point-in-time evidence | [08-checkpoints/](docs/08-checkpoints/) — URLs/ports may be historical |
+| Strategy / old plans | [10-recalibration/](docs/10-recalibration/), [archive/](docs/archive/) — **not** implementation truth |
+
+Decisions live only in [DECISIONS.md](docs/01-foundation/DECISIONS.md). Do not invent new standing rules elsewhere.
+
+## Documentation authority (what to trust)
+
+| Priority | Document | Use for |
+|---|---|---|
+| 1 | This file + `.cursor/rules/studio.mdc` | Standing rules, safety |
+| 2 | [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) | Who is editing what; writer port; open debt |
+| 3 | [CURRENT_STATE.md](docs/CURRENT_STATE.md) | Checkpoint, verified facts, next owner action |
+| 4 | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) | Code map, schemas, recipes, limitations |
+| 5 | [DECISIONS.md](docs/01-foundation/DECISIONS.md) | Policy IDs |
+| 6 | [08-checkpoints/](docs/08-checkpoints/) | Point-in-time evidence |
+| 7 | [10-recalibration/](docs/10-recalibration/), [archive/](docs/archive/) | History and strategy — not implementation truth |
+
+Prefer **verified** claims (tests, checkpoints) over older narrative docs.
 
 ## Architecture (the running system)
 
-- One Next.js app, bound to `127.0.0.1:3000`. ComfyUI at `127.0.0.1:8188` runs the recipes in `recipes/`.
+- One Next.js app on `127.0.0.1`. **Dev:** `npm run dev` → **5000** (`.next-5000`); desktop shortcut uses the same. **`npm start`** (after build) → **3000**. Other ports (e.g. **4000**) may still run as a second dev session — only one may be **production writer** (board §A). ComfyUI at `127.0.0.1:8188` runs the recipes in `recipes/`.
 - One `project.json` per production, at `D:\AI-Movie-Studio\_library\projects\<id>\project.json` (schema `studio.project.v1`).
 - The guided UI is Cast → Story → Storyboard → Production → Render (review is part of Storyboard; the shot page is the detail view). Reuse existing APIs; do not rebuild the backend to change the UI. Code map and recipes: [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
 - Production stages consume only approved inputs (D-025). Experimental clips and preview renders are allowed for testing and can never be marked approved. Never mark anything approved on the owner's behalf.
@@ -53,15 +88,32 @@ Details: [docs/05-engineering/PATHS.md](docs/05-engineering/PATHS.md). Configura
 
 ```bash
 npm install
-npm run dev                 # http://127.0.0.1:3000
+npm run dev                 # http://127.0.0.1:5000 (.next-5000) — see package.json
+npm start                   # http://127.0.0.1:3000 (after build)
 npm test
 npm run typecheck
 npm run lint
-npm run preserve-history    # incremental /history export to D:
+npm run preserve-history    # incremental /history export to D: (writes D: — writer only)
 ```
 
 The desktop shortcut **AI Production Studio** runs `scripts/launch-studio.ps1` (starts the dev server and ComfyUI only if they are down, then opens the app). Recreate shortcuts with `scripts/install-desktop-shortcut.ps1`.
 
+## Coding conventions (short)
+
+Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/05-engineering/STANDARDS.md). Thin orchestrators ([AUDIT_CP3B](docs/05-engineering/AUDIT_CP3B.md)): API routes stay thin; logic in `src/lib/*`; `StudioError` + `errorResponse`; Zod at boundaries; tests use `library-fixture` (never production D:). Before handover: board §C checklist.
+
+## Multi-agent safety (Grok, Cursor, Claude Code, Codex)
+
+- **Shared repo** — no branch/worktree requirement. Use [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) §A before overlapping edits. **Claims are temporary**, not ownership.
+- **Single writer:** Only one dev server may hold **production library + GPU** permission. Set the writer row (port + agent); clear it when done. The other server stays read-only for generation and D: writes.
+- Default dev port is **5000**; **3000** (`npm start`) stays. Older **4000** sessions may still run — do not remove 3000 without owner approval.
+- **Never** revert or overwrite another agent's in-progress work. Do not approve assets for the owner.
+- **Handover:** Append board §D (archive when >5 entries). Update debt §B if you close or discover issues.
+
+## When you change the product
+
+Update docs in the same change set (or handover) when you alter **behavior, architecture, API contracts, recipes, approval gates, or dev workflow**. Minimum: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) if code map or limits move; [CURRENT_STATE.md](docs/CURRENT_STATE.md) if verified facts or checkpoint change; [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) §B if debt opens/closes; [DECISIONS.md](docs/01-foundation/DECISIONS.md) only when the owner approves a new policy. Prefer **linking** one authoritative section over copying rules into multiple files.
+
 ## Cursor and other agents
 
-Cursor reviews independently. Use [docs/08-checkpoints/](docs/08-checkpoints/) and the handover document. Do not treat chat history as a substitute for the handbook.
+Use [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) for coordination and [docs/08-checkpoints/](docs/08-checkpoints/) for evidence. Do not treat chat history as a substitute for the handbook.

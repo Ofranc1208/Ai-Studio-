@@ -1,5 +1,7 @@
 # 10 — Recalibration (strategic pause, 2026-12-02)
 
+**Not implementation truth** — strategy, research, and deferred plans from the 2026-12-02 pause. Running system facts: [CURRENT_STATE.md](../CURRENT_STATE.md), [DEVELOPER_GUIDE.md](../DEVELOPER_GUIDE.md), [ENGINEERING_BOARD.md](../08-checkpoints/ENGINEERING_BOARD.md).
+
 This chapter is research and planning only. No code, models, ComfyUI or GPU work changed for it. Start with the report; open the other files only when you need the evidence behind it.
 
 | File | Contents |

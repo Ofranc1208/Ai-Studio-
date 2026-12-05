@@ -9,7 +9,8 @@ export type ModelCapability =
   | "image-to-video"
   | "first-last-frame-video"
   | "audio-to-video"
-  | "reference-to-video";
+  | "reference-to-video"
+  | "image-upscale";
 
 export type ModelRecord = {
   id: string;
@@ -187,7 +188,7 @@ export const MODEL_REGISTRY: ModelRecord[] = [
       territoryNotes: "USA use authorized for Smarter Payouts by MiniMax written authorization (email from API@minimax.io, subject MiniMax H3 License Authorization, to ofrancis@smarterpayouts.com), conditioned on continued compliance with the commitments and representations in Smarter Payouts's request email. Record: D:\\AI-Movie-Studio\\_licences\\minimax-h3\\ and docs/licences/MINIMAX_H3_AUTHORIZATION.md (D-029, supersedes D-010).",
       source: "https://huggingface.co/Comfy-Org/MiniMax-H3",
     },
-    lastSuccessfulExecution: "2026-11-30 (export) and 2026-12-01 media (MiniMax_H3_00011–00019). Seeds after the Nov 30 export are unrecoverable.",
+    lastSuccessfulExecution: "2026-12-04 in this application: recipe minimax-h3-i2v (B-roll motion), 124 frames 704x1248 24 fps with audio, ~150 s per shot warm (first run incl. load 220 s). Earlier: 2026-11-30 export and 2026-12-01 media (MiniMax_H3_00011–00019).",
     notes: "Authorization filed (D-029). Recipes may be used subject to the written Smarter Payouts authorization.",
   },
   {
@@ -211,6 +212,25 @@ export const MODEL_REGISTRY: ModelRecord[] = [
     notes: "Authorization filed (D-029). Recipes may be used subject to the written Smarter Payouts authorization.",
   },
 ];
+
+MODEL_REGISTRY.push({
+  id: "kandinsky-imagesr-2.0",
+  family: "Kandinsky ImageSR 2.0",
+  version: "BF16 (revision 44f95143)",
+  capabilities: ["image-upscale"],
+  // Lives outside ComfyUI's models folder, in the side venv bundle (src/lib/finish/kandinsky.ts).
+  files: [],
+  requiredNodes: [],
+  validation: "installed",
+  license: {
+    name: "MIT",
+    status: "cleared",
+    territoryNotes: "MIT code and weights. Runs only in the side venv D:\\AI-Movie-Studio\\_experiments\\upscale-cutout-eval\\venv-imagesr, never in ComfyUI's env.",
+    source: "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0",
+  },
+  lastSuccessfulExecution: "2026-12-04 eval (UPSCALE_AND_CUTOUT_RESEARCH.md §12).",
+  notes: "Owner-approved finishing step: x2, creativity 0 (2 for soft sources). Creativity 4 over-crunches skin; not offered.",
+});
 
 export function getModel(id: string): ModelRecord | undefined {
   return MODEL_REGISTRY.find((m) => m.id === id);

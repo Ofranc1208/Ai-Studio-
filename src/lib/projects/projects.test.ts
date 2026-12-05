@@ -52,8 +52,22 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.seed).toBe(1101);
     expect(r.sceneId).toBe("demo-s1");
     expect(String(r.graph["1"]!.inputs.image)).toMatch(/^dry-run\/actor:a1\//);
-    expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/^medium shot at a table\n\[Context\] Image 1 is the approved portrait/);
+    expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/^medium shot at a table\n\nImage 1 is the approved portrait/);
     expect(JSON.stringify(r.graph)).not.toContain("refs/mask.png");
+  });
+
+  it("keyframe: a locked prop with a reference photo goes in as image 3 of the person recipe, and the prompt says so", async () => {
+    await seedActor("a1", { approve: true });
+    await createProject(plan({
+      continuity: { actorLock: true, wardrobe: "", props: [{ id: "pill", name: "Multivitamin pill", note: "white oblong tablet", sheetFile: "refs/pill.png" }], castSheets: {} },
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "she holds the tablet", lock: { props: ["pill"] },
+        recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; referenceAngles: string[] };
+    expect(r.recipe.id).toBe("qwen-image-edit-2511-multiref");
+    expect(r.graph["18"]!.inputs.image).toBe("dry-run/refs/pill.png");
+    expect(r.referenceAngles.at(-1)).toMatch(/^prop Multivitamin pill/);
+    expect(String(r.graph["8"]!.inputs.prompt)).toContain("Image 3 is a photo of the exact Multivitamin pill");
   });
 
   it("keyframe: an actor-free shot keeps its own recipe and project files become upload placeholders", async () => {

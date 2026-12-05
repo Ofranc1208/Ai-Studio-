@@ -1,6 +1,6 @@
 # Storyboard pipeline plan (55-second Zynava short)
 
-Updated: 2026-12-02, 10:45 AM ET · Status: PLAN (t55u). Read-only review; no code or GPU work was done for this plan. Sources copied for reference to the box at `/workspace/project-setup/`.
+Updated: 2026-12-02, 10:45 AM ET · Status: PLAN (t55u). Read-only review; no code or GPU work was done for this plan. **Not implementation truth** — for current dev URL and ports see [AGENTS.md](../../AGENTS.md). Sources copied for reference to the box at `/workspace/project-setup/`.
 
 ## A. Source material and the techniques it teaches
 

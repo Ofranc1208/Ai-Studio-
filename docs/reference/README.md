@@ -18,6 +18,7 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 | Write shots and prompts | [06-cinematography](06-cinematography.md) | Shot sizes, angles, movement, lenses, light, 9:16 composition, prompt phrasing |
 | Pick and describe a location/background | [09-cinematic-backgrounds](09-cinematic-backgrounds.md), [BACKGROUND_REFERENCES](BACKGROUND_REFERENCES.md) | Why plates looked bland, the cinematic recipe, angle packs, scene metadata, free books and reference-image list |
 | Brand voice and claim safety | [07-brand-and-claims](07-brand-and-claims.md) | Zynava rules, health claims, disclosures |
+| Make it look filmed, not stock | [08-realistic-short-look](08-realistic-short-look.md) | Film-style prompt ending, motivated light, lived-in sets, every shot moves, H3 for B-roll, grade and grain |
 | Score and red-team the result | [08-checklists](08-checklists.md) | 100-point rubric, critical failures, final checklist |
 | Choose a model for a job | [MODEL_CHOICE](MODEL_CHOICE.md) | Luna and Terra explained, recommendations, cost |
 | Find outside material | [REPOS](REPOS.md), [sources](sources.md) | Verified GitHub candidates; every source used |

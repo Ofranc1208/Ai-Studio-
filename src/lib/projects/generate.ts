@@ -34,7 +34,7 @@ import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
 import { clipSource, keyframeSource } from "./baseline";
 import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
-import { assertLocks, keyframeRoute, lockedActorId } from "./continuity";
+import { assertLocks, keyframeRoute, lockedActorId, propSheet, shotLocks } from "./continuity";
 import { actorFacts } from "./continuity-store";
 import { defaultIdentityJudge, type IdentityJudge } from "./identity-check";
 import { IMAGE_PIN } from "./refs";
@@ -152,8 +152,11 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
   const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
   // Actor reference pack: when the actor has APPROVED reference angles, the best match for the shot's camera angle/pose and the front face go in as image2/image3 of the multi-reference variant of the same graph (the master portrait stays image 1).
-  const angleRefs: ReferenceAngle[] = master ? await approvedReferenceAngles(master.actor, `${shot.camera.size} ${shot.camera.angle} ${shot.lock.pose} ${shot.imagePrompt} ${shot.beat}`) : [];
-  const recipeId = angleRefs.length ? MULTIREF_RECIPE : shot.recipe.id;
+  // A locked prop with a reference photo takes image 3 (the prompt says so, continuity.ts); the best angle keeps image 2.
+  // Words alone drew the pill as a disc in her hand four times.
+  const prop = master ? propSheet(shotLocks(p, shot)) : null;
+  const angleRefs: ReferenceAngle[] = master ? (await approvedReferenceAngles(master.actor, `${shot.camera.size} ${shot.camera.angle} ${shot.lock.pose} ${shot.imagePrompt} ${shot.beat}`)).slice(0, prop ? 1 : 2) : [];
+  const recipeId = angleRefs.length || prop ? MULTIREF_RECIPE : shot.recipe.id;
   const { manifest, workflow } = loadActiveRecipe(recipeId);
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
@@ -163,8 +166,12 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   for (const [key, f] of files) values[key] = key === "image" && master ? `dry-run/actor:${shot.refs.characterId}/${master.file}` : `dry-run/${f.$file}`;
   angleRefs.forEach((r, i) => { values[refKeys[i]!] = `dry-run/actor:${shot.refs.characterId}/${r.file}`; });
   // One approved angle: it fills both extra slots (the graph always has three images).
-  if (angleRefs.length === 1) values.image3 = values.image2;
-  const referenceAngles = angleRefs.map((r) => `${r.angle} v${r.version}`);
+  if (angleRefs.length === 1 && !prop) values.image3 = values.image2;
+  if (prop) {
+    values.image3 = `dry-run/${prop.file}`;
+    if (!angleRefs.length) values.image2 = values.image;
+  }
+  const referenceAngles = [...angleRefs.map((r) => `${r.angle} v${r.version}`), ...(prop ? [`prop ${prop.name} (${prop.file})`] : [])];
   const sceneId = `${p.id}-${shot.id}`;
   if (req.dryRun) {
     return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, referenceAngles, seed, graph: patchWorkflow(workflow, manifest, values) };
@@ -181,7 +188,14 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
     const key = refKeys[i]!;
     values[key] = (await uploadUnique(await readAngleBytes(master!.actor, r), uniqueUploadName(tag, key, path.extname(r.file)), UPLOAD_SUBFOLDER, mimeOf(r.file))).ref;
   }
-  if (angleRefs.length === 1) values.image3 = values.image2;
+  if (angleRefs.length === 1 && !prop) values.image3 = values.image2;
+  if (prop) {
+    const bytes = await readFile(projectFile(p.id, prop.file)).catch(() => {
+      throw new StudioError("validation", `The ${prop.name} reference photo ${prop.file} is missing from project ${p.id}.`);
+    });
+    values.image3 = (await uploadUnique(bytes, uniqueUploadName(tag, "image3", path.extname(prop.file)), UPLOAD_SUBFOLDER, mimeOf(prop.file))).ref;
+    if (!angleRefs.length) values.image2 = values.image;
+  }
   const patched = patchWorkflow(workflow, manifest, values);
   const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest } });
   const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));

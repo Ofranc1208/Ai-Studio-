@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ReviewerField } from "@/components/project-actions";
 import { MadeWithList, type MadeWithItem } from "@/components/made-with";
+import { FinishButton, FinishedList } from "@/components/finish-button";
 import { ReplaceImage } from "@/components/replace-image";
+import { finishedItems } from "@/lib/scenes/finish";
 import { GateStatus } from "@/components/review/gate-status";
 import { ReviewPanel } from "@/components/review/review-panel";
 import { CompareVersions, ShotEditor, type VersionItem } from "@/components/shot-editor";
@@ -172,6 +174,15 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
               ) : <p className="text-xs text-zinc-500">No model recipe: this shot&apos;s image is a designed file (graphic or existing still).</p>}
             </div>
           </Panel>
+
+          {scene ? (
+            <Panel title="Finish: Kandinsky 2x" subtitle="Optional final step: a sharper 2x copy of the image in use (Kandinsky ImageSR 2.0, MIT). It is a new file; the shot image, its approval and its clips are unchanged. Runs only when the GPU is idle.">
+              <div className="space-y-2">
+                <FinishButton sceneId={scene.id} />
+                <FinishedList sceneId={scene.id} items={finishedItems(scene.finishes)} />
+              </div>
+            </Panel>
+          ) : null}
 
           <Panel title="Use your own picture" subtitle="Upload a PNG, JPG or WEBP (or drop it here), or pick one from the library. It is fitted to this shot's size and added as a new version; the others are kept. Clips made from the old picture are marked out of date.">
             <ReplaceImage endpoint={`${api}/shots/${s.id}/image`} dropTarget />

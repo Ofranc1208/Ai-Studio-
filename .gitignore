@@ -1,6 +1,8 @@
 # Dependencies, build output and secrets must never be committed (and must stay off OneDrive).
 node_modules
 .next
+.next-4000
+.next-5000
 out
 coverage
 *.log

@@ -133,7 +133,8 @@ export const CutSchema = z.object({
 });
 export type Cut = z.infer<typeof CutSchema>;
 
-export const AudioPlacementSchema = z.object({ ref: AssetRefSchema, startS: z.number().nonnegative(), inS: z.number().nonnegative().default(0), gainDb: z.number().default(0) });
+/** `durationS` (optional) plays only that much of the source, with short fades (ambience under one cut); null = to the end. */
+export const AudioPlacementSchema = z.object({ ref: AssetRefSchema, startS: z.number().nonnegative(), inS: z.number().nonnegative().default(0), gainDb: z.number().default(0), durationS: z.number().positive().nullable().default(null) });
 export type AudioPlacement = z.infer<typeof AudioPlacementSchema>;
 
 export const ProjectSchema = z.object({

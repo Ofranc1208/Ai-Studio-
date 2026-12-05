@@ -2,7 +2,7 @@
 # Starts the dev server and ComfyUI only when they are not already running, then opens the studio.
 $ErrorActionPreference = "SilentlyContinue"
 $Repo = Split-Path -Parent $PSScriptRoot
-$Url = "http://127.0.0.1:3000/"
+$Url = "http://127.0.0.1:5000/"
 $ComfyExe = "C:\Program Files\Comfy Desktop\Comfy Desktop.exe"   # the existing Comfy Desktop launch method
 
 function Test-Url($u) {
@@ -16,7 +16,7 @@ if (-not (Test-Url "http://127.0.0.1:8188/system_stats")) {
   }
 }
 
-# 2. Studio dev server on 127.0.0.1:3000 (npm run dev in its own minimized window).
+# 2. Studio dev server on 127.0.0.1:5000 (npm run dev in its own minimized window).
 if (-not (Test-Url $Url)) {
   Start-Process -FilePath "cmd.exe" -ArgumentList "/k", "title AI Production Studio - dev server && npm run dev" -WorkingDirectory $Repo -WindowStyle Minimized
   for ($i = 0; $i -lt 90; $i++) { Start-Sleep -Seconds 1; if (Test-Url $Url) { break } }

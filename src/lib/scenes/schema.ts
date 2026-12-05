@@ -47,6 +47,25 @@ export const SceneDialogueSchema = z.object({
   takeFile: z.string().nullable().default(null),
 });
 
+const FinishImage = z.object({ file: z.string(), sha256: z.string(), width: z.number().nullable(), height: z.number().nullable() });
+export const SceneFinishSchema = z.object({
+  step: z.string(),
+  model: z.string(),
+  modelId: z.string(),
+  license: z.string(),
+  settings: z.record(z.unknown()),
+  /** The scene version and file this was made from. */
+  sourceVersion: z.number().int().positive(),
+  source: FinishImage,
+  output: FinishImage,
+  /** Provenance sidecar beside the output. */
+  provenanceFile: z.string(),
+  seconds: z.number(),
+  peakVramMiB: z.number().nullable(),
+  at: z.string(),
+});
+export type SceneFinish = z.infer<typeof SceneFinishSchema>;
+
 export const SceneSchema = z.object({
   schema: z.literal("studio.scene.v1"),
   id: ID,
@@ -74,6 +93,8 @@ export const SceneSchema = z.object({
   pendingRegeneration: z.object({ version: z.number().int().positive(), by: z.string(), at: z.string(), notes: z.string().default("") }).nullable().optional(),
   /** Provenance of an experimental -> production promotion (src/lib/scenes/promote.ts). */
   promotion: PromotionRecordSchema.optional(),
+  /** Finished derivatives (e.g. Kandinsky 2x). Separate files beside the still; never replace it or touch its approval. */
+  finishes: z.array(SceneFinishSchema).default([]),
   history: z.array(z.object({ at: z.string(), event: z.string(), detail: z.string().optional() })).default([]),
   createdAt: z.string(),
   updatedAt: z.string(),

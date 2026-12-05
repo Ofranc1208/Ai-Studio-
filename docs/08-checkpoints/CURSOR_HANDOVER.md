@@ -1,5 +1,7 @@
 # Cursor handover — Checkpoint 3b
 
+> **Status:** Historical snapshot (2026-12-02). For current checkpoint, writer rules, ports, and debt use [CURRENT_STATE.md](../CURRENT_STATE.md) and [ENGINEERING_BOARD.md](ENGINEERING_BOARD.md). Do not treat URLs or “next action” here as live truth.
+
 Prepared: 2026-12-02, 12:20 AM America/New_York, by Grok Bot. Reproduce on the PC; do not treat untested items as done.
 
 ## State

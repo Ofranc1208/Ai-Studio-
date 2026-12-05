@@ -1,8 +1,19 @@
 # Current state
 
-Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMonth is a read-only reference, the Studio is the one app — [decision](10-recalibration/MARKETMONTH_DECISION.md)).
+Updated: 2026-12-03 (governance board added). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
+
+## Active development (agents)
+
+Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **3000** and **4000** may both run (different `.next` caches) — see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+
+## Realistic look and H3 B-roll (2026-12-04, VERIFIED LOCALLY)
+
+- Style rules for film-like shorts: [reference/08-realistic-short-look.md](reference/08-realistic-short-look.md). Image prompts end with the film-still sentence; every shot moves.
+- B-roll recipe `minimax-h3-i2v` (MiniMax H3, licence D-029) runs through the app's clip queue: 704×1248, 24 fps, own sound, ~4.3 min per shot. Talking shots stay on LTX-2.5 A2V.
+- Edit: `edit.videoFilter` grade + grain; audio placements accept `durationS` (H3 sound under a single cut). Two-line captions now size by the longest line.
+- Preview `multivitamin-working-against-you/renders/render_v8_preview.mp4` (50.6 s, all render checks pass) plus the 5-second hook `hook_v8_preview_5s.mp4`. Pending owner review; nothing approved. See board §D.
 
 ## Simplified five-step UI, Replace image, Cast and reference sets (2026-12-02, t77u–t79u)
 
@@ -22,7 +33,7 @@ Updated: 2026-12-02, 2:00 PM America/New_York (Director import added; MarketMont
 
 ## Verified now (VERIFIED LOCALLY)
 
-- App http://127.0.0.1:3000 (dev). ComfyUI Desktop 1.2.3, core 0.46.2. 136/136 tests, `tsc`, `eslint` and `next build` clean on the PC; 93/93 HTTP gate checks (2026-12-02).
+- App dev: `http://127.0.0.1:4000` via `npm run dev` (package.json) and desktop shortcut; `http://127.0.0.1:3000` for `npm start` or a second dev session. ComfyUI Desktop 1.2.3, core 0.46.2. **214/214 tests passed, 4 skipped** (`npm test`, 2026-12-03); `tsc` clean (2026-12-03). **Lint:** clean (DEBT-005 closed 2026-12-04). Prior: 136/136 tests and `next build` clean (2026-12-02); **93/93 HTTP gate checks** (2026-12-02). **Docs:** agent quick nav and task→code map in [AGENTS.md](../AGENTS.md) / [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) (2026-12-03 governance pass).
 - Default lip-sync engine `ltx-2.5-a2v-two-stage`: 544×960 → ×2 → 1088×1920, 24 fps, frames = 1 + floor(24·d/8)·8.
 - `avery-quinn-talking-01` (CP3): **production_rejected** by the owner; technical validation passed (audio was preserved — the defect was generation quality, not muxing).
 - Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.

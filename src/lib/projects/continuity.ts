@@ -50,7 +50,7 @@ export type ShotLocks = {
   /** Location id, or null for "own scene / automatic". */
   setId: string | null;
   setAuto: boolean;
-  props: { id: string; name: string; note: string }[];
+  props: { id: string; name: string; note: string; sheetFile?: string | null }[];
   lighting: string;
   camera: { size: string; angle: string; move: string };
   cameraStyle: "" | "handheld-selfie" | "tripod";
@@ -163,11 +163,21 @@ export type LockActorInfo = { displayName: string; promptIdentity: string };
 export type LockSetInfo = { id: string; displayName: string; lighting: string };
 
 /** The shot prompt restates in words which reference parts must not change. */
+/** Props that are packaging (have a cap and a label). */
+const PACKAGING = /\b(bottles?|jars?|tubs?|tubes?|box(es)?|packs?|packets?|packag\w*|sachets?|cartons?|cans?)\b/i;
+
+/** The first locked prop with a reference photo (sent as image 3 with the actor), or null. */
+export function propSheet(L: Pick<ShotLocks, "props">): { name: string; file: string } | null {
+  const p = L.props.find((x) => x.sheetFile);
+  return p ? { name: p.name, file: p.sheetFile! } : null;
+}
+
 export function mustNotChange(L: Pick<ShotLocks, "actor" | "props" | "wardrobe">, hasActor: boolean): string {
   const parts = [
     L.actor.on && hasActor ? "the person's face, facial features, skin texture and marks such as moles, hairstyle and hair length, glasses and body build from image 1" : "",
     L.actor.on && L.wardrobe ? "the wardrobe as described" : "",
-    L.props.length ? `the ${L.props.map((x) => x.name).join(" and ")}: shape, size, colour, cap and plain label` : "",
+    // a cap and a label only for packaging: "do not change the pill's cap and label" told the model a pill was a bottle
+    ...L.props.map((x) => `the ${x.name}: shape, size${PACKAGING.test(`${x.name} ${x.note}`) ? ", colour, cap and plain label" : " and colour"}`),
   ].filter(Boolean);
   return parts.length ? `Do not change: ${parts.join("; ")}.` : "";
 }
@@ -184,6 +194,8 @@ export function lockPromptLines(L: ShotLocks, actor: LockActorInfo | null, set: 
     L.wardrobe ? `Wardrobe: ${L.wardrobe}.` : "",
     set ? `Set: ${set.displayName}.` : "",
     L.props.length ? `Props: ${L.props.map((x) => (x.note ? `${x.name} (${x.note})` : x.name)).join("; ")}.` : "",
+    // the prop's photo goes in as image 3 of the person recipe (generate.ts) so its shape is shown, not described
+    L.actor.on && actor && propSheet(L) ? `Image 3 is a photo of the exact ${propSheet(L)!.name}: copy its shape, colour and proportions.` : "",
     L.lighting ? `Lighting: ${L.lighting}.` : set?.lighting ? `Lighting: ${set.lighting}` : "",
     L.camera.size || L.camera.angle ? `Camera: ${[L.camera.size, L.camera.angle].filter(Boolean).join(", ")}.` : "",
     L.cameraStyle ? CAMERA_STYLE_LINE[L.cameraStyle]! : "",

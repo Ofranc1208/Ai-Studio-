@@ -1,10 +1,10 @@
 # Developer guide (for Cursor and other LLM agents)
 
-Updated 2026-12-02. Read [AGENTS.md](../AGENTS.md) first for the standing rules (never approve for the owner, snapshot before touching D:, one GPU job at a time, no secrets, MarketMonth/RepoBrain read-only). This file says where the code is and how to change it. Everything here comes from the code, not from plans. For a non-technical walkthrough see [USER_GUIDE.md](USER_GUIDE.md).
+Updated 2026-12-03. Read [AGENTS.md](../AGENTS.md) first for the standing rules (never approve for the owner, snapshot before touching D:, one GPU job at a time, no secrets, MarketMonth/RepoBrain read-only). This file says where the code is and how to change it. Everything here comes from the code, not from plans. For a non-technical walkthrough see [USER_GUIDE.md](USER_GUIDE.md).
 
 ## 1. Architecture map
 
-One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `127.0.0.1:3000`; ComfyUI on `127.0.0.1:8188` runs workflows. All state is JSON/files under `STUDIO_LIBRARY_ROOT` (`D:\AI-Movie-Studio\_library`). No database.
+One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `127.0.0.1`. **Dev:** `npm run dev` → port **5000** (`.next-5000`). **After build:** `npm start` → port **3000**. Do not run two writers against D: at once ([ENGINEERING_BOARD](08-checkpoints/ENGINEERING_BOARD.md)). ComfyUI on `127.0.0.1:8188` runs workflows. All state is JSON/files under `STUDIO_LIBRARY_ROOT` (`D:\AI-Movie-Studio\_library`). No database.
 
 | Folder | What it holds |
 |---|---|
@@ -20,11 +20,36 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects). `src/app/actors/` actor pages. `/productions`, `/lab` are legacy |
 | `src/components/` | UI. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
 
+### 1a. Task → code (subsystem map)
+
+Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted. HTTP evidence checkpoints may cite an older dev port — trust `package.json` and [AGENTS.md](../AGENTS.md) for ports.
+
+| Subsystem | Primary lib | UI / routes | Tests | Handbook |
+|---|---|---|---|---|
+| **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
+| **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
+| **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
+| **Storyboard + keyframes** | `storyboard.ts`, `generate.ts`, `gpu-lock.ts` | `storyboard`, `api/.../shots/.../generate`, `storyboard` queue | `storyboard.test.ts`, `replace-image.test.ts` | §3 step 3; §5–6 |
+| **Production + clips** | `clip-queue.ts`, `generate.ts`, `motion.ts` | `production`, `api/.../clips` | `clip-queue.test.ts` | §3 step 4; [LTX_BENCHMARK](06-production/LTX_BENCHMARK.md) |
+| **Render / EDL** | `editor/edl.ts`, `render.ts`, `ffmpeg.ts` | `render`, `api/projects/[id]/render` | `editor.test.ts` | §3 step 5; §8 |
+| **Approvals / gates** | `quality/approval.ts`, `gates.ts`, `refs.ts` | `api/.../review` on shots, actors, scenes, voices, ugc | `approval.test.ts`, `gates.test.ts`, module `*/approval.test.ts` | [APPROVAL_GATES](06-production/APPROVAL_GATES.md), [APPROVAL_UI](06-production/APPROVAL_UI.md) |
+| **Actors + reference set** | `actors/*`, `reference-angles.ts` | `app/actors/`, `api/actors/` | `angles.test.ts`, `reference-angles.test.ts`, `reference.test.ts`, `schema.test.ts`, `approval.test.ts` | §6; [03-studios/actor-studio](03-studios/actor-studio.md) |
+| **Voices** | `voices/*` | `app/voices/`, `api/voices/` | `voices/schema.test.ts`, `approval.test.ts`, `engine.test.ts` | [03-studios/voice-studio](03-studios/voice-studio.md) |
+| **Scenes** | `scenes/*` | `app/scenes/`, `api/scenes/` | `scenes/approval.test.ts`, `promote.test.ts`, `regenerate.test.ts` | [03-studios/INDEX](03-studios/INDEX.md); [APPROVAL_UI](06-production/APPROVAL_UI.md) |
+| **UGC / talking clips** | `ugc/*` | `app/ugc/`, `api/ugc/` | `ugc/*.test.ts` (gate, plan, recipe, frames, promote, movement, schema) | [03-studios/ugc-studio](03-studios/ugc-studio.md) |
+| **Locations** | `locations/store.ts`, `schema.ts`, `brief.ts` | `app/scenes/`, `api/locations/` | `locations.test.ts` | Board §A if another agent owns paths |
+| **Recipes / ComfyUI** | `recipes/*`, `comfy/*` | (via lib callers) | `fingerprint.test.ts`, `benchmark.test.ts`, `comfy/*.test.ts` | §5; [02-engines/](02-engines/INDEX.md) |
+| **Finish (Kandinsky 2x)** | `finish/kandinsky.ts`, `scenes/finish.ts`, `scripts/kandinsky_finish.py` | `api/scenes/[id]/finish`, `components/finish-button.tsx` | `finish/kandinsky.test.ts` | Side venv only (never Comfy env); holds the GPU lock, refuses with a busy ComfyUI queue or <17 GB free VRAM; new `<name>_k2x.png` + `.json` provenance; `scene.finishes[]`. [UPSCALE research §12](07-research/UPSCALE_AND_CUTOUT_RESEARCH.md) |
+| **Media utilities** | `media/*` | — | `width.test.ts`, `thumbnail.test.ts`, `wav.test.ts` | §6 replace-image |
+| **Legacy productions** | `productions/*` | `/productions`, `/lab` | `productions/independence.test.ts`, `review.test.ts` | DEBT-006; prefer `/projects` flow |
+| **Health / roots** | `storage/roots.ts`, `paths.ts` | `api/health` | `roots.test.ts`, `paths.test.ts` | [PATHS](05-engineering/PATHS.md) |
+| **History preserve** | `history/preserve.ts` | CLI `npm run preserve-history` | `preserve.test.ts` | [02-engines/history](02-engines/INDEX.md) |
+
 ### API routes (`src/app/api/**/route.ts`)
 
 - Projects: `POST /api/projects`, `GET/PATCH /api/projects/[id]`, `POST /api/projects/director` (create from paste), `/[id]/director` (re-import), `/[id]/story` (PATCH save, POST `{action:"write"|"shots"}`), `/[id]/cast` (GET, PUT), `/[id]/storyboard` (queue: start/cancel/status), `/[id]/clips` (clip queue), `/[id]/render`, `/[id]/media/[...path]`.
 - Shots: `/[id]/shots/[shotId]` (PATCH prompt/fields), `/generate` (keyframe or clip, `dryRun`), `/image` (GET target+library; POST upload or library pick), `/review` (`{decision, by, target?: "image"|"media"}`), `/use` (select a version), `/attach`.
-- Actors: `/api/actors`, `/[id]`, `/reference` (master upload), `/generate-portrait`, `/angles` (generate/use/review/upload), `/sample` (mp4), `/approve`, `/media/[file]`. Voices: `/api/voices` (+ `/generate`, `/import`, `/approve`, `/takes/[file]/review`). Scenes: `/api/scenes` (+ `/regenerate`, `/image`, `/review`, `/promote`). UGC: `/api/ugc`.
+- Actors: `/api/actors`, `/[id]`, `/reference` (master upload), `/generate-portrait`, `/angles` (generate/use/review/upload), `/sample` (mp4), `/approve`, `/media/[file]`. Voices: `/api/voices` (+ `/generate`, `/import`, `/approve`, `/takes/[file]/review`). Scenes: `/api/scenes` (+ `/regenerate`, `/image`, `/review`, `/promote`, `/finish` `{creativity: 0|2}` → Kandinsky 2x). UGC: `/api/ugc`.
 - `GET/POST /api/director/generate` (is the AI writer on? write a Director draft), `/api/health`.
 
 ## 2. `project.json` (`studio.project.v1`, `src/lib/projects/schema.ts`)
@@ -55,7 +80,7 @@ Order in `lib/projects/progress.ts` (`STEPS`, `stepsFrom`); stepper in `componen
 1. **Cast** (`/projects/[id]/cast`, `lib/projects/cast.ts`, `components/cast-picker.tsx`). `setCast` validates actors/voices, stores `project.cast`, and `applyCast` fills EMPTY `characterId`/`voiceId` on talking shots from the lead. It never overrides a shot that already names an actor (its scene image was made for that actor). Keyframes with recipe `qwen-image-edit-2511-reference` use the shot actor's master as the image input (`actorMasterFor` in `generate.ts`).
 2. **Story** (`/story`, `lib/projects/story.ts`, `components/story-editor.tsx`, `/api/projects/[id]/story`). `saveStory` stores topic/hook/notes and the plain-text script (`linesFromText` keeps line ids stable). "Write the story" calls `directorLlm()` + `generateDirector` + `importDirector` (needs a key; otherwise a friendly message and the user can type or paste). `addMissingShots` adds a quick `still-motion` shot per uncovered line. The Director paste, claims, hook options and JSON editor sit under "Advanced" (`DirectorPaste`, `PlanEditor`).
 3. **Storyboard** (`/storyboard`, `lib/projects/storyboard.ts`, `components/storyboard-board.tsx`, `shot-card.tsx`). "Create storyboard" = `POST story {action:"shots"}` then the storyboard queue (`startStoryboard`, sequential, claims the GPU lock). Each card: PATCH the prompt, then `POST generate {step:"keyframe"}` for that one shot (new candidate), version arrows (`/use`), Approve (`/review target:"image"` for file images; scene images use the scene's own review with checks), Replace image (section 6).
-4. **Production** (`/production`, `lib/projects/clip-queue.ts`, `generate.ts`, `motion.ts`). Voice takes are reviewed in the Voices module; clips run through `startClips` (sequential; talking = LTX-2.5 two-stage benchmark B1 `PROVEN_TALKING`; b-roll = `ltx-2.5-i2v` or the a2v recipe). Clips are refused unless the start image and audio are approved, unless `experimental` (those can never be approved).
+4. **Production** (`/production`, `lib/projects/clip-queue.ts`, `generate.ts`, `motion.ts`). Voice takes are reviewed in the Voices module; clips run through `startClips` (sequential; talking = LTX-2.5 two-stage benchmark B1 `PROVEN_TALKING`; b-roll = `ltx-2.5-i2v` (default), `minimax-h3-i2v` (MiniMax H3, best local motion realism, 24 fps on a 17k+5 frame grid, minimum 124 frames, with its own soundscape) or the a2v recipe; per shot via `motionRecipeId`). Clips are refused unless the start image and audio are approved, unless `experimental` (those can never be approved).
 5. **Render** (`/render`, `lib/editor/*`). `buildEdl` (cuts, audio, checks) -> `buildFfmpegArgs` -> one ffmpeg run -> probe/decode/loudness validation stored in `renders[]`. Final renders require every shot approved and current (`enforceGate`); previews are marked `_preview`.
 
 ## 4. Versioning, stale and approval rules
@@ -72,7 +97,7 @@ A recipe is `recipes/<id>/{manifest.json, workflow.api.json}`. The manifest has 
 
 - **Add a recipe**: export the workflow in API format, create the folder, write `manifest.json` (copy a sibling), set `targets` to the node inputs you will patch, compute the fingerprint with `computeWorkflowFingerprint` (`recipes/fingerprint.ts`; there is a test pattern in `fingerprint.test.ts`), list `requiredNodes`/`requiredModels`, then call it from a lib the way `generate.ts` or `actors/angles.ts` does. No new models, nodes or paid nodes without the owner.
 - **Modify a recipe**: change the graph, recompute the fingerprint, bump `version`, run its tests and a dry run (`dryRun:true` returns the patched graph without touching ComfyUI).
-- Recipes in use: `z-image-turbo-portrait` (images from text), `z-image-turbo-facelock-inpaint`, `qwen-image-edit-2511-reference` (identity from the actor master only; used for storyboard keyframes with an actor and for reference-set angles), `ltx-2.5-i2v`, `ltx-2.5-a2v-two-stage`, `ltx-2.5-talking-clip`.
+- Recipes in use: `z-image-turbo-portrait` (images from text), `z-image-turbo-facelock-inpaint`, `qwen-image-edit-2511-reference` (identity from the actor master only; used for storyboard keyframes with an actor and for reference-set angles), `ltx-2.5-i2v`, `minimax-h3-i2v`, `ltx-2.5-a2v-two-stage`, `ltx-2.5-talking-clip`.
 
 ## 6. Replace image, reference sets and samples
 
@@ -93,7 +118,7 @@ Spec: [06-production/DIRECTOR_PROMPT.md](06-production/DIRECTOR_PROMPT.md). `dir
 
 ## 8. Edit and render pipeline
 
-`edit.cuts` empty = one full-length cut per shot. `buildEdl` (`editor/edl.ts`) resolves media (selected take, or still image + zoom/pan), checks `maxCutS`, audio placement (default: each shot's audio at its first cut so lips stay in sync). `render.ts` refuses unapproved/changed inputs unless preview, runs ffmpeg once, then probes, decodes and measures loudness (target `edit.encode.loudnessI`), and stores the result and EDL file; renders are versioned.
+`edit.cuts` empty = one full-length cut per shot. `edit.audio[]` placements (`ref`, `startS`, `inS`, `gainDb`, optional `durationS`) override the default; a placement with `durationS` plays only that span with short fades, e.g. a B-roll clip's own ambience at about -18 dB under one cut (a `file` ref to `shots/<id>/<take>.mp4`). `buildEdl` (`editor/edl.ts`) resolves media (selected take, or still image + zoom/pan), checks `maxCutS`, audio placement (default: each shot's audio at its first cut so lips stay in sync). `render.ts` refuses unapproved/changed inputs unless preview, runs ffmpeg once, then probes, decodes and measures loudness (target `edit.encode.loudnessI`), and stores the result and EDL file; renders are versioned.
 
 ## 9. Environment variables (names only; never print or read values)
 
@@ -102,7 +127,8 @@ Spec: [06-production/DIRECTOR_PROMPT.md](06-production/DIRECTOR_PROMPT.md). `dir
 ## 10. Run and test
 
 ```bash
-npm run dev          # 127.0.0.1:3000 (the desktop shortcut starts it with ComfyUI)
+npm run dev          # 127.0.0.1:5000 (desktop shortcut)
+npm start            # 127.0.0.1:3000 after build
 npm run typecheck && npm run lint && npm test
 ```
 Tests use a throwaway library (`lib/testing/library-fixture.ts`, `project-fixture.ts`) and mock the ComfyUI client; they never touch D:. On a non-Windows box set `STUDIO_APP_ROOT` to the repo; `roots.test.ts` has 2 Windows-path tests that only pass on Windows. Do not restart the dev server while a GPU job runs.
@@ -121,7 +147,7 @@ Tests use a throwaway library (`lib/testing/library-fixture.ts`, `project-fixtur
 - Scene-based images need the scene's quality checks to approve; file images use the simple approve.
 - Replace image: no EXIF orientation handling; no manual crop (centre cover-fit); one file per request.
 - One GPU job at a time; storyboard/clip queues are in-memory (a dev-server restart drops the queue status, not the files).
-- Reference-set quality depends on Qwen-Image-Edit-2511 (back/profile views may drift; approve per angle). Reference sets are not yet fed to keyframe generation (only the master is).
+- Reference-set quality depends on Qwen-Image-Edit-2511 (back/profile views may drift; approve per angle). Approved angles can augment keyframes via multiref (§6); LTX clip recipes still take one start image.
 - Voices: Gemini audio is imported, not generated in-app; the local Qwen3-TTS engine is the only in-app voice.
 - Legacy `/productions` and `/lab` remain for data only.
 

@@ -76,6 +76,20 @@ describe("editor: EDL and the single ffmpeg pass", () => {
     expect(args[args.indexOf("-filter_complex") + 1]).toContain("concat=n=3:v=1:a=0[vout]");
     expect(args[args.indexOf("-filter_complex") + 1]).toContain("text='Sunlight\\: 100\\%'");
     expect(escapeFilterPath("D:\\fonts\\a.ttf")).toBe("D\\:/fonts/a.ttf");
+    // A placement with a length plays only that span, faded (ambience under one cut); without one it runs to the end.
+    const amb = buildFfmpegArgs({ ...edl, audio: [{ ...edl.audio[0]!, inS: 1, durationS: 2, gainDb: -18 }] }, (await readProject("demo")).edit, null, "out.mp4");
+    const g = amb[amb.indexOf("-filter_complex") + 1]!;
+    expect(g).toContain("atrim=start=1:end=3,asetpts=PTS-STARTPTS,afade=t=in:d=0.08,afade=t=out:st=1.88:d=0.12");
+    expect(g).toContain("volume=-18dB");
+    expect(args[args.indexOf("-filter_complex") + 1]).not.toContain("afade");
+    // A two-line caption is sized by its longest line, not by the whole string.
+    const edit = (await readProject("demo")).edit;
+    const size = (text: string) => {
+      const a = buildFfmpegArgs({ ...edl, cuts: [{ ...edl.cuts[0]!, text }] }, edit, "D:\\fonts\\a.ttf", "out.mp4");
+      return Number(/fontsize=(\d+)/.exec(a[a.indexOf("-filter_complex") + 1]!)![1]);
+    };
+    expect(size("Find the best price\nat Zynava")).toBe(size("Find the best price"));
+    expect(size("Find the best price\nat Zynava")).toBeGreaterThan(size("Find the best price at Zynava"));
   });
 
   it("parses ffprobe JSON and ffmpeg progress", () => {

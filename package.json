@@ -4,7 +4,7 @@
   "private": true,
   "description": "Local-first AI Production Studio. ComfyUI is the generation engine.",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "dev": "set STUDIO_DIST_DIR=.next-5000&& next dev --hostname 127.0.0.1 --port 5000",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "lint": "eslint .",

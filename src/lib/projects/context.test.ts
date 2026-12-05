@@ -47,7 +47,11 @@ describe("production context", () => {
     expect(c).toContain("Setting: Cafe");
     expect(c).toContain("Camera: talking head");
     expect(c).toContain("Person: woman, 30s");
-    expect(c).toContain("Brand look (Zynava)");
+    // brand mood and colours only where packaging is on screen, and never as hex codes
+    expect(c).not.toContain("Brand look");
+    const pack = shotContext(ctx, { ...shot, imagePrompt: "Maya holds a supplement bottle at the cafe" });
+    expect(pack).toContain("Brand look (Zynava)");
+    expect(pack).not.toMatch(/#[0-9a-f]{6}/i);
     const other = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "still-motion", imagePrompt: "Hands typing" });
     // a product shot that names no set stages its own scene
     expect(shotContext(ctx, other)).not.toContain("Setting:");
@@ -66,6 +70,9 @@ describe("production context", () => {
     const shot = ShotSchema.parse({ id: "p", order: 1, durationS: 2, technique: "still-motion", imagePrompt: "A bottle on marble." });
     expect(enginePrompts(ctx, shot).image).not.toMatch(/laptop/i);
     expect(enginePrompts(ctx, { ...shot, imagePrompt: "A phone beside a bottle." }).image).toMatch(/plain dark glass/);
+    // A pill called a "tablet" is not a screen: adding the rule there put a phone in the actor's hand.
+    expect(enginePrompts(ctx, { ...shot, imagePrompt: "She holds one oval tablet beside her mug." }).image).not.toMatch(/plain dark glass/);
+    expect(enginePrompts(ctx, { ...shot, imagePrompt: "An iPad on the table." }).image).toMatch(/plain dark glass/);
   });
 
   it("names supplement bottles for a supplement topic", async () => {
@@ -89,10 +96,30 @@ describe("production context", () => {
   it("engine prompts add the context once and keep the shot text first", () => {
     const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "A desk", motionPrompt: "slow push", refs: { characterId: "maya" } });
     const e = enginePrompts(ctx, shot);
-    expect(e.image.startsWith("A desk\n[Context] ")).toBe(true);
-    expect(e.motion).toContain("Performance, avoid: fast cuts");
-    expect(withShotContext(e.image, "more")).toBe(e.image);
+    expect(e.image.startsWith("A desk\n\n")).toBe(true);
+    expect(e.image).not.toContain("[Context]");
+    // The casting note (which ads to cast this actor in) never reaches the engine prompts.
+    expect(e.motion).not.toContain("fast cuts");
+    expect(e.image).not.toContain("fast cuts");
+    expect(withShotContext(e.image, e.image.split("\n\n")[1]!)).toBe(e.image);
+    expect(withShotContext("old\n[Context] x", "more")).toBe("old\n[Context] x");
     expect(enginePrompts({ brand: null, actors: [], locations: [] }, shot).image).toBe("A desk");
+    // the clothing-text rule is for stills only
+    expect(e.motion).not.toContain("Wardrobe");
+  });
+
+  it("locked props reach the prompt as written; a pill is not packaging; gadget rules only for devices", () => {
+    const pill = { id: "pill", name: "Multivitamin pill", note: "white oblong tablet, about a fifth of the height of a coffee mug", sheetFile: "refs/pill.png" };
+    const lockProject = { cast: [{ actorId: "maya", voiceId: null, role: "lead" }], shots: [], locations: [], continuity: { actorLock: true, wardrobe: "", props: [pill], castSheets: {} } } as unknown as NonNullable<ProductionContext["lockProject"]>;
+    const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "She holds the tablet.", refs: { characterId: "maya" }, lock: { props: ["pill"] } });
+    const e = enginePrompts({ ...ctx, lockProject }, shot);
+    expect(e.image).toContain("about a fifth of the height of a coffee mug");
+    expect(e.image).toContain("the Multivitamin pill: shape, size and colour");
+    expect(e.image).not.toContain("cap and plain label");
+    expect(e.image).toContain("Image 3 is a photo of the exact Multivitamin pill");
+    const macro = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "broll-i2v", imagePrompt: "A tablet beside a mug of coffee." });
+    expect(enginePrompts(ctx, macro).image).not.toMatch(/buttons|tidy table/);
+    expect(enginePrompts(ctx, { ...macro, imagePrompt: "A blender on the counter." }).image).toMatch(/no extra dials/);
   });
 });
 
