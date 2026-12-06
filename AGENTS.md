@@ -35,6 +35,8 @@ One independent, local-first AI Production Studio for Zynava, Biznuvita and Smar
 
 Decisions live only in [DECISIONS.md](docs/01-foundation/DECISIONS.md). Do not invent new standing rules elsewhere.
 
+**Two kinds of instructions, kept apart.** *Engineering* instructions (this file, `CLAUDE.md`, `.cursor/rules/`, DEVELOPER_GUIDE) are for coding agents and never reach the Director. *Runtime creative* instructions are read by the app and sent to the Director LLM or pasted into ChatGPT: [DIRECTOR_PROMPT](docs/06-production/DIRECTOR_PROMPT.md) (block format), [WRITER_PACK](docs/reference/WRITER_PACK.md) (universal), [PROFILES](docs/reference/PROFILES.md) (one format profile + subject/brand rules per project). Brand-specific rules go only in a `## BRAND <id>` section or the app's brand profile. What footage proved goes in [MODEL_EVIDENCE](docs/reference/MODEL_EVIDENCE.md). Build new technology only when a real production shows the need.
+
 ## Documentation authority (what to trust)
 
 | Priority | Document | Use for |
@@ -51,7 +53,7 @@ Prefer **verified** claims (tests, checkpoints) over older narrative docs.
 
 ## Architecture (the running system)
 
-- One Next.js app on `127.0.0.1`. **Dev:** `npm run dev` → **5000** (`.next-5000`); desktop shortcut uses the same. **`npm start`** (after build) → **3000**. Other ports (e.g. **4000**) may still run as a second dev session — only one may be **production writer** (board §A). ComfyUI at `127.0.0.1:8188` runs the recipes in `recipes/`.
+- One Next.js app on `127.0.0.1`. **Dev:** `npm run dev` → **5000** (`.next-5000`); desktop shortcut uses the same. **`npm start`** (after build) → **3000**. There is no other port: run one dev server; it is the **production writer** (board §A). ComfyUI at `127.0.0.1:8188` runs the recipes in `recipes/`.
 - One `project.json` per production, at `D:\AI-Movie-Studio\_library\projects\<id>\project.json` (schema `studio.project.v1`).
 - The guided UI is Cast → Story → Storyboard → Production → Render (review is part of Storyboard; the shot page is the detail view). Reuse existing APIs; do not rebuild the backend to change the UI. Code map and recipes: [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
 - Production stages consume only approved inputs (D-025). Experimental clips and preview renders are allowed for testing and can never be marked approved. Never mark anything approved on the owner's behalf.
@@ -106,7 +108,7 @@ Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/0
 
 - **Shared repo** — no branch/worktree requirement. Use [ENGINEERING_BOARD.md](docs/08-checkpoints/ENGINEERING_BOARD.md) §A before overlapping edits. **Claims are temporary**, not ownership.
 - **Single writer:** Only one dev server may hold **production library + GPU** permission. Set the writer row (port + agent); clear it when done. The other server stays read-only for generation and D: writes.
-- Default dev port is **5000**; **3000** (`npm start`) stays. Older **4000** sessions may still run — do not remove 3000 without owner approval.
+- Dev port is **5000**; **3000** (`npm start`) stays. Do not add or use other ports (4000 was retired 2026-12-06); do not remove 3000 without owner approval.
 - **Never** revert or overwrite another agent's in-progress work. Do not approve assets for the owner.
 - **Handover:** Append board §D (archive when >5 entries). Update debt §B if you close or discover issues.
 

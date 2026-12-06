@@ -93,9 +93,13 @@ Shallow depth for isolation; deeper focus when information matters (a label, a c
 
 ## 8. Prompt phrasing that works (by model and recipe)
 
-Universal formula: shot size and angle, subject and action, setting and time, light, composition and negative space, camera look, constraint. Keep it to about eight technical cues. Put the camera move first for video prompts.
+Evidence class per item (see [MODEL_EVIDENCE](MODEL_EVIDENCE.md)): **official docs**, **film principle**, **community**, **hypothesis**, **preliminary local** (one graded take here), **validated local**. Only installed models are covered.
+
+Universal formula (film principle): shot size and angle, subject and action, setting and time, light, composition and negative space, camera look, constraint. Keep it to about eight technical cues. Put the camera move first for video prompts.
 
 ### Image: Z-Image-Turbo (no-people stills, B-roll, scenes)
+
+Class: official docs (authors' notes) + validated local (in production use).
 
 - Write one detailed natural-language paragraph. Tongyi (the model's authors) say it works best with long, detailed prompts and that, being a few-step distilled model without classifier-free guidance, it does not use negative prompts at all. Describe what you want to see rather than what to avoid; the studio's NEGATIVE PROMPT field has no effect on this model (it may on others).
 - Default prompt length limit is 512 tokens in the demo; local pipelines can raise `max_sequence_length` to 1024 (authors' reply).
@@ -103,17 +107,25 @@ Universal formula: shot size and angle, subject and action, setting and time, li
 
 ### Image edit: Qwen-Image-Edit (presenter shots from the master portrait)
 
+Class: community + preliminary local (reference-pack routing, 2026-12).
+
 - Name each reference: "image 1 is the approved presenter portrait; keep her face, hair and green linen blouse unchanged; change only the pose and place..." Do not assume a file mentioned in the prompt is loaded.
 - Describe the target frame fully (shot size, angle, pose, expression, light) and what must stay the same.
 - Use the master portrait as the anchor; do not chain edits.
 
 ### Video: LTX (talking clips, real movement)
 
+Class: official docs (LTX guide); the A2V two-stage talking recipe is validated local (benchmark B1, owner-reviewed lip sync).
+
 From LTX's official prompting guide (docs.ltx.io): one flowing paragraph in the present tense, usually 4 to 8 sentences; establish the shot, set lighting, palette, texture and atmosphere; write the action as a sequence with real verbs; describe characters by age, hair, clothing and physical emotion cues instead of abstract labels; state camera movement relative to the subject and how the subject looks after the move; describe ambient sound and put spoken words in quotation marks. Keep the scene focused, lighting consistent, start simple and layer. Rewrite prompts from other video models instead of pasting them. LTX-2.5 supports multi-shot prompts and a prompt enhancer (see the guide). Pace the beats in the prompt ("she pauses").
 
 Example (talking clip; wording is illustrative): "Medium close-up at eye level, a woman in her thirties with shoulder-length brown hair and a green linen blouse sits by a bright kitchen window, soft daylight from camera left. She raises one eyebrow, looks at the glass in her hand, then back to camera and says, 'Here is the part the label does not shout about.' Her hands stay relaxed. The camera pushes in slowly from the medium close-up and ends on a close-up of her face. Quiet kitchen ambience."
 
 Rules of thumb for the studio: one action per clip, mouth moves only while speaking, hands stay calm, no generated speech in B-roll clips, generate a little extra length and trim in the edit.
+
+### Video: MiniMax H3 reference-to-video (multi-shot scene from references)
+
+Class: community (shot-director rules, tested by their author on Kling 4.0) + preliminary local (T1, 2026-12-06). Scene prompt order: one job sentence per reference (`<Picture i>`, `<Audio j>`), one look-and-place line, a delivery sentence ("natural, normal conversational speed, no long pauses"), timed shots with verb, action and quoted line, sound line. T1 showed: timed hard cuts land within 0.5 s; prompt wardrobe beats the reference's clothes; identity holds across locations; without a delivery sentence the line is slow; identity lines apply to every shot unless a shot says otherwise. About 25 min per 15 s at 20 steps. Details: [MODEL_EVIDENCE](MODEL_EVIDENCE.md).
 
 ### Still-motion (FFmpeg) and graphics
 

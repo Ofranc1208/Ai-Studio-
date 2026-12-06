@@ -32,7 +32,7 @@ export async function writeStory(projectId: string, generate: typeof generateDir
   const p = await readProject(projectId);
   const subject = p.brief.topic.trim();
   if (subject.length < 3) throw new StudioError("validation", "Describe your video first.");
-  const draft = await generate({ subject, facts: await storyFacts(projectId) });
+  const draft = await generate({ subject, facts: await storyFacts(projectId), profile: p.style?.profile ?? null, brandId: p.brandId ?? null, topic: subject });
   const r = await importDirector(projectId, fixReferences(draft.text), { dryRun: false });
   if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
   const latest = await readProject(projectId);

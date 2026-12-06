@@ -26,6 +26,27 @@ export const AssetRefSchema = z.object({
 export type AssetRef = z.infer<typeof AssetRefSchema>;
 
 /** A generated candidate (keyframe) or take (clip) with how it was made. */
+/** One mark of the take grade (shot-director's four marks): hit, half or miss. */
+export const GRADE_MARK = z.enum(["hit", "half", "miss"]);
+
+/**
+ * Quality grade of one generated take, by an agent or the owner. A grade is
+ * evidence for learning (which model, prompt and references work); it is never
+ * an approval and no gate reads it. Marks: shots = cuts land where planned;
+ * lines = every line heard in its shot; sync = the right mouth on the words;
+ * same = face, wardrobe and props hold.
+ */
+export const TakeGradeSchema = z.object({
+  by: z.string().min(1),
+  at: z.string(),
+  marks: z.object({ shots: GRADE_MARK, lines: GRADE_MARK, sync: GRADE_MARK, same: GRADE_MARK }).partial().default({}),
+  defects: z.array(z.string()).default([]),
+  /** What to change in the next attempt (one change per retry). */
+  next: z.string().default(""),
+  note: z.string().default(""),
+});
+export type TakeGrade = z.infer<typeof TakeGradeSchema>;
+
 export const TakeSchema = AssetRefSchema.extend({
   takeId: z.string().min(1),
   recipeId: z.string().nullable().default(null),
@@ -39,6 +60,8 @@ export const TakeSchema = AssetRefSchema.extend({
   sourceHash: z.string().nullable().default(null),
   /** Identity check against the locked actor's portrait (keyframes with the actor lock on). */
   identity: z.object({ ok: z.boolean(), why: z.string().default(""), actorId: z.string() }).optional(),
+  /** Optional quality grade (not approval). Absent on older records. */
+  grade: TakeGradeSchema.optional(),
   at: z.string(),
 });
 export type Take = z.infer<typeof TakeSchema>;

@@ -417,7 +417,7 @@ function validate(doc: DirectorDoc) {
       if (s.durationS !== null && c.inS + c.durationS > s.durationS + 1e-6) warnings.push(`${n}: runs past the shot's ${s.durationS}s.`);
       if (c.durationS > maxCut + 1e-6) warnings.push(`${n}: ${c.durationS}s on screen; pacing limit is ${maxCut}s.`);
       if (s.technique === "talking") {
-        if (c.durationS > 3 + 1e-6) warnings.push(`${n}: presenter on screen ${c.durationS}s; keep her under 3 s and cover the rest with B-roll over her audio.`);
+        if (c.durationS > maxCut + 1e-6) warnings.push(`${n}: presenter on screen ${c.durationS}s; keep her under ${maxCut} s and cover the rest with B-roll over her audio.`);
         const f = firstAt.get(s.id);
         if (!f) firstAt.set(s.id, { at: t, inS: c.inS });
         else {
@@ -435,7 +435,7 @@ function validate(doc: DirectorDoc) {
     ordered.forEach((s, k) => {
       const prev = ordered[k - 1];
       if (prev && setupKey(prev) === setupKey(s)) warnings.push(`SHOT ${s.order} (${s.id}): same setup as shot ${prev.order}; change framing or subject.`);
-      if (s.technique === "talking" && s.durationS !== null && s.durationS > 3) warnings.push(`SHOT ${s.order} (${s.id}): presenter on screen ${s.durationS}s with no EDIT block; add an EDIT block with B-roll cuts over her audio.`);
+      if (s.technique === "talking" && s.durationS !== null && s.durationS > maxCut) warnings.push(`SHOT ${s.order} (${s.id}): presenter on screen ${s.durationS}s with no EDIT block; add an EDIT block with B-roll cuts over her audio.`);
     });
   }
 }

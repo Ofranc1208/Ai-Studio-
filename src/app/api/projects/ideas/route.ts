@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const brands = await listBrands([brandId]);
     const titles = projects.filter((p) => p.brandId === brandId).map((p) => p.displayName);
     const profile = brandId ? await readBrandProfile(brandId).catch(() => null) : null;
-    return NextResponse.json(await suggestIdeas(brandName(brands, brandId), titles, undefined, profile ? brandRulesText(profile) : ""));
+    return NextResponse.json(await suggestIdeas(brandName(brands, brandId), titles, undefined, profile ? brandRulesText(profile) : "", brandId));
   } catch (error) {
     return errorResponse(error);
   }

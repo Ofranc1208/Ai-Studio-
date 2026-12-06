@@ -11,7 +11,7 @@ Updated: 2026-11-30 · Status: APPROVED (D-001, D-002, D-009, D-012, D-018). Che
 | ComfyUI Desktop (core 0.46.2) | Generation engine, queue, history, advanced workflow editor | VERIFIED LOCALLY (Grok Bot, 2026-11-30) |
 | ComfyUI App Mode (`.app.json`) | Simplified manual screens per recipe | VERIFIED FROM PRIMARY SOURCE; not yet used here |
 | Recipes | A validated workflow + manifest (named inputs, fingerprint, model files) | APPROVED (P-002); none built |
-| Next.js studio app | Primary production UI (guided projects path, Health, Actor/Voice/Scene modules) on 127.0.0.1 — dev **4000** (`npm run dev`), production preview **3000** (`npm start`) | APPROVED (D-018); Checkpoint 1+ implemented |
+| Next.js studio app | Primary production UI (guided projects path, Health, Actor/Voice/Scene modules) on 127.0.0.1 — dev **5000** (`npm run dev`), production preview **3000** (`npm start`) | APPROVED (D-018); Checkpoint 1+ implemented |
 | Studio CLI | Run recipe, wait, fetch, write sidecar, promote, assemble | APPROVED (P-001, P-008); not built |
 | comfy-mcp | Lets Cursor drive local ComfyUI | VERIFIED FROM PRIMARY SOURCE; not installed |
 | Local voice | Qwen3-TTS first; Chatterbox only if needed | APPROVED (P-005); not installed |

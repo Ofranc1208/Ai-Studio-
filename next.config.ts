@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Prevent Next.js from appending to our project AGENTS.md.
   agentRules: false,
-  // npm run dev sets STUDIO_DIST_DIR so port 5000 does not share .next with 3000/4000 sessions.
+  // npm run dev sets STUDIO_DIST_DIR so port 5000 does not share .next with the 3000 (npm start) build.
   ...(process.env.STUDIO_DIST_DIR ? { distDir: process.env.STUDIO_DIST_DIR } : {}),
 };
 

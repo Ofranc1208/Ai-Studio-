@@ -208,7 +208,7 @@ export const MODEL_REGISTRY: ModelRecord[] = [
       territoryNotes: "Same written authorization as FL2VA (D-029). Record: D:\\AI-Movie-Studio\\_licences\\minimax-h3\\ and docs/licences/MINIMAX_H3_AUTHORIZATION.md.",
       source: "https://huggingface.co/Comfy-Org/MiniMax-H3",
     },
-    lastSuccessfulExecution: "Not in the Nov 30 93-job export. Weights are installed; later use is UNVERIFIED.",
+    lastSuccessfulExecution: "VERIFIED LOCALLY 2026-12-06: 15 s, 4-shot reference-to-video at 704x1248, 20 steps (no turbo LoRA), 1531 s; graded in docs/reference/MODEL_EVIDENCE.md (T1). Recipe: recipes/minimax-h3-ref2va.",
     notes: "Authorization filed (D-029). Recipes may be used subject to the written Smarter Payouts authorization.",
   },
 ];

@@ -1,6 +1,7 @@
 /**
  * Optional Director LLM: SUBJECT + FACTS -> STUDIO BLOCKS, using the prompt in
- * docs/06-production/DIRECTOR_PROMPT.md plus docs/reference/WRITER_PACK.md, then
+ * docs/06-production/DIRECTOR_PROMPT.md, docs/reference/WRITER_PACK.md and the
+ * project's profile, subject and brand sections from PROFILES.md (profiles.ts), then
  * a separate 0-100 scoring pass (one revision when the total is under 90 or a
  * critical failure is found). Off unless the owner enables a key:
  * STUDIO_OPENAI_ENABLED=true + OPENAI_API_KEY, or STUDIO_GEMINI_ENABLED=true +
@@ -17,6 +18,7 @@ import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { isOpenAiEnabled } from "@/lib/openai";
 import { parseDirector } from "./parse";
+import { directorContext, type DirectorContext } from "./profiles";
 
 export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
@@ -28,6 +30,8 @@ export type DirectorDraft = {
   scoreModel: string;
   text: string;
   rounds: { scores: Scores | null }[];
+  /** Production profile the draft was written for (profiles.ts). */
+  profile?: string;
   errors: string[];
   warnings: string[];
   usage: TokenUsage;
@@ -123,9 +127,16 @@ export async function writerPack(): Promise<string> {
   return (await readFile(path.join(process.cwd(), "docs", "reference", "WRITER_PACK.md"), "utf8")).trim();
 }
 
-/** System prompt for the story writer: Director block format plus the writer pack. */
-export async function writerSystemPrompt(): Promise<string> {
-  return `${await directorPrompt()}\n\n---\n\n${await writerPack()}`;
+export type DirectorTarget = { profile?: string | null; brandId?: string | null; topic?: string };
+
+/**
+ * System prompt for the story writer: Director block format, the universal writer
+ * pack, then only this project's profile, subject rules and brand rules. The same
+ * text is offered for copying to the manual ChatGPT workflow.
+ */
+export async function writerSystemPrompt(target: DirectorTarget = {}, ctx?: DirectorContext): Promise<string> {
+  const c = ctx ?? (await directorContext(target));
+  return [await directorPrompt(), await writerPack(), c.text].join("\n\n---\n\n");
 }
 
 export type Chat = (system: string, user: string) => Promise<string>;
@@ -223,12 +234,15 @@ export function parseScores(reply: string): Scores | null {
   }
 }
 
-const SCORE_SYSTEM = `You are the RED-TEAM reviewer for a 9:16 educational short storyboard written in STUDIO BLOCKS.
-Score /100 with these maxima (sum to 100): claims 25, hook 15, story 15, pacing 15, visual 15, narration 10, brand 5. total is the sum, not an average.
-Critical failures: an unverified claim spoken or shown; a fabricated source or number; no payoff; a cut or presenter on screen over 3 s (judge the EDIT cuts, not the talking-shot media duration); two adjacent cuts with the same setup; text asked for inside generated images; Zynava described as selling or a CTA other than "find the best price at Zynava"; missing required Studio fields.
-Reply with JSON only: {"scores":{"claims":n,"hook":n,"story":n,"pacing":n,"visual":n,"narration":n,"brand":n},"total":n,"criticalFailures":["..."],"fixes":["specific fix", ...]}`;
+/** Red-team scoring prompt, brand-neutral; the brand's own rules are appended when there is a brand. */
+export function scoreSystem(ctx: Pick<DirectorContext, "profile" | "maxCutS" | "brandRules">): string {
+  return `You are the RED-TEAM reviewer for a 9:16 short storyboard (production profile: ${ctx.profile}) written in STUDIO BLOCKS.
+Score /100 with these maxima (sum to 100): claims 25, hook 15, story 15, pacing 15, visual 15, narration 10, brand 5. total is the sum, not an average. "brand" scores fit to the profile and the brand rules below (full marks when there is no brand and none is used).
+Critical failures: an unverified claim spoken or shown (in words or pictures); a fabricated source or number; no hook or no payoff; an EDIT cut over ${ctx.maxCutS} s (judge the EDIT cuts, not a talking shot's source-media DURATION); two adjacent cuts with the same setup without a stated match-cut or comparison reason; text asked for inside generated images; a broken rule or CTA from the BRAND RULES below; missing required Studio fields.
+Reply with JSON only: {"scores":{"claims":n,"hook":n,"story":n,"pacing":n,"visual":n,"narration":n,"brand":n},"total":n,"criticalFailures":["..."],"fixes":["specific fix", ...]}${ctx.brandRules ? "\n\n" + ctx.brandRules : ""}`;
+}
 
-export async function generateDirector(input: { subject: string; facts: string }, chat?: Chat): Promise<DirectorDraft> {
+export async function generateDirector(input: { subject: string; facts: string } & DirectorTarget, chat?: Chat): Promise<DirectorDraft> {
   const writer = directorLlm("writer");
   const scorer = directorLlm("scoring");
   if (!writer && !chat) throw new StudioError("validation", "Director LLM is off. Enable STUDIO_OPENAI_ENABLED + OPENAI_API_KEY or STUDIO_GEMINI_ENABLED + GEMINI_API_KEY in .env.local.");
@@ -240,12 +254,14 @@ export async function generateDirector(input: { subject: string; facts: string }
   const askScore = chat ?? chatFor(scorer ?? writer!, "scoring", (u) => {
     scoreUsage = addUsage(scoreUsage, u);
   });
-  const system = await writerSystemPrompt();
+  const ctx = await directorContext({ profile: input.profile, brandId: input.brandId, topic: input.topic ?? input.subject });
+  const system = await writerSystemPrompt({}, ctx);
+  const scoring = scoreSystem(ctx);
   const user = `SUBJECT: ${input.subject}\nAPPROVED FACTS / ASSETS: ${input.facts || "NONE"}\n\nThe owner pre-approves Phase 1: do it silently, run the red-team gate, and reply with the Phase 2 blocks only (BEGIN STUDIO BLOCKS ... END STUDIO BLOCKS). Every still-motion, broll-i2v and graphic shot needs an IMAGE PROMPT or a START IMAGE. If a shot states no claim, omit the CLAIMS field; never write CLAIMS: NONE.`;
   let text = extractBlocks(await askWriter(system, user));
   const rounds: DirectorDraft["rounds"] = [];
   for (let i = 0; i < 2; i++) {
-    const scores = parseScores(await askScore(SCORE_SYSTEM, text));
+    const scores = parseScores(await askScore(scoring, text));
     rounds.push({ scores });
     if (!scores || (scores.total >= 90 && scores.criticalFailures.length === 0) || i === 1) break;
     const fixes = [...scores.criticalFailures, ...scores.fixes].map((f) => `- ${f}`).join("\n");
@@ -258,6 +274,7 @@ export async function generateDirector(input: { subject: string; facts: string }
     scoreModel: scorer?.model ?? writer?.model ?? "test",
     text,
     rounds,
+    profile: ctx.profile,
     errors: doc.errors,
     warnings: doc.warnings,
     usage: addUsage(writerUsage, scoreUsage),

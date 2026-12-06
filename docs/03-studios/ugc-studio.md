@@ -4,7 +4,7 @@ Status: **IMPLEMENTED (CP3b)**. Default engine: official LTX-2.5 two-stage A2V. 
 
 ## Use it
 
-- Generate from [UGC Studio](http://127.0.0.1:4000/ugc) (dev; `npm start` uses :3000) or run controlled experiments in the [Production Lab](http://127.0.0.1:4000/lab) (legacy).
+- Generate from [UGC Studio](http://127.0.0.1:5000/ugc) (dev; `npm start` uses :3000) or run controlled experiments in the [Production Lab](http://127.0.0.1:5000/lab) (legacy).
 - Output: `D:\AI-Movie-Studio\_library\ugc\<id>\` → `clip.mp4`, `clip.json` (v2: quality + repro), `workflow.api.json` (the exact graph sent), `technical_report.json`.
 - Clip ids are never reused; nothing is overwritten.
 

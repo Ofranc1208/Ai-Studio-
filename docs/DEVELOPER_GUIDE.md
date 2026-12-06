@@ -12,7 +12,7 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/projects/` | The production model: `schema.ts`, `store.ts`, `shots.ts`, `refs.ts` (resolve/approve assets), `progress.ts` (step and shot status), `freshness.ts`/`baseline.ts` (stale/edited), `generate.ts` (keyframe/clip run), `storyboard.ts` + `clip-queue.ts` + `gpu-lock.ts` (batch queues), `review.ts` (approvals), `edit-shot.ts`, `attach.ts`, `story.ts`, `cast.ts`, `replace-image.ts`, `motion.ts` (b-roll recipe choice) |
 | `src/lib/actors/` | Actors: `schema.ts`, `store.ts`, `reference.ts` (master import), `angles.ts` (reference set), `sample.ts`, `cards.ts`, `approval.ts`, `generate-portrait.ts` |
 | `src/lib/voices/`, `scenes/`, `ugc/` | Voice profiles + takes, approved scene images, UGC clips (each has its own approval) |
-| `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (optional OpenAI/Gemini writer) |
+| `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (optional OpenAI/Gemini writer; `writerSystemPrompt`, `scoreSystem`), `profiles.ts` (production profile, MAX CUT, which PROFILES.md sections apply) |
 | `src/lib/editor/` | `edl.ts` (cut list), `ffmpeg.ts` (args), `render.ts` (render + validation), `media.ts` (probe, `resolveFfmpeg`) |
 | `src/lib/quality/` | `approval.ts` (decide, pins, gates), `gates.ts`, `validator.ts`, `promotion.ts` |
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
@@ -28,7 +28,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 |---|---|---|---|---|
 | **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
 | **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
-| **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
+| **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts`, `profiles.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
 | **Storyboard + keyframes** | `storyboard.ts`, `generate.ts`, `gpu-lock.ts` | `storyboard`, `api/.../shots/.../generate`, `storyboard` queue | `storyboard.test.ts`, `replace-image.test.ts` | §3 step 3; §5–6 |
 | **Production + clips** | `clip-queue.ts`, `generate.ts`, `motion.ts` | `production`, `api/.../clips` | `clip-queue.test.ts` | §3 step 4; [LTX_BENCHMARK](06-production/LTX_BENCHMARK.md) |
 | **Render / EDL** | `editor/edl.ts`, `render.ts`, `ffmpeg.ts` | `render`, `api/projects/[id]/render` | `editor.test.ts` | §3 step 5; §8 |
@@ -50,7 +50,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 - Projects: `POST /api/projects`, `GET/PATCH /api/projects/[id]`, `POST /api/projects/director` (create from paste), `/[id]/director` (re-import), `/[id]/story` (PATCH save, POST `{action:"write"|"shots"}`), `/[id]/cast` (GET, PUT), `/[id]/storyboard` (queue: start/cancel/status), `/[id]/clips` (clip queue), `/[id]/render`, `/[id]/media/[...path]`.
 - Shots: `/[id]/shots/[shotId]` (PATCH prompt/fields), `/generate` (keyframe or clip, `dryRun`), `/image` (GET target+library; POST upload or library pick), `/review` (`{decision, by, target?: "image"|"media"}`), `/use` (select a version), `/attach`.
 - Actors: `/api/actors`, `/[id]`, `/reference` (master upload), `/generate-portrait`, `/angles` (generate/use/review/upload), `/sample` (mp4), `/approve`, `/media/[file]`. Voices: `/api/voices` (+ `/generate`, `/import`, `/approve`, `/takes/[file]/review`). Scenes: `/api/scenes` (+ `/regenerate`, `/image`, `/review`, `/promote`, `/finish` `{creativity: 0|2}` → Kandinsky 2x). UGC: `/api/ugc`.
-- `GET/POST /api/director/generate` (is the AI writer on? write a Director draft), `/api/health`.
+- `GET/POST /api/director/generate` (is the AI writer on? write a Director draft; optional `projectId`, `profile`, `brandId`), `POST /api/director/prompt` (the full assembled Director prompt for the manual ChatGPT workflow; no LLM call), `/api/health`.
 
 ## 2. `project.json` (`studio.project.v1`, `src/lib/projects/schema.ts`)
 
@@ -69,7 +69,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | `renders[]` | versioned render records (file, sha256, preview flag, EDL file, validation) |
 | `history[]` | audit trail of changes |
 
-Shot: `id, order, beat, durationS, technique` (`talking` | `broll-i2v` | `still-motion` | `graphic`), `lineIds, claimIds, onScreenText, camera, refs{characterId, voiceId, masterIds}`, `imagePrompt, motionPrompt, negativePrompt`, `startImage` / `endImage` / `audio` (an `AssetRef`: kind `scene|ugc|voiceTake|file`, id or file, `sha256`, `version`), `recipe{id, inputs}` (keyframe recipe), `motionRecipeId`, `candidates[]` (image versions, a `Take`), `takes[]` (clip versions), `selectedTakeId`, `approval` (the selected clip/media), `imageApproval` (the start image when it is a project file), `director` (the importer's copy of its fields, for "edited" flags), `notes`.
+Shot: `id, order, beat, durationS, technique` (`talking` | `broll-i2v` | `still-motion` | `graphic`), `lineIds, claimIds, onScreenText, camera, refs{characterId, voiceId, masterIds}`, `imagePrompt, motionPrompt, negativePrompt`, `startImage` / `endImage` / `audio` (an `AssetRef`: kind `scene|ugc|voiceTake|file`, id or file, `sha256`, `version`), `recipe{id, inputs}` (keyframe recipe), `motionRecipeId`, `candidates[]` (image versions, a `Take`), `takes[]` (clip versions), `selectedTakeId`, `approval` (the selected clip/media), `imageApproval` (the start image when it is a project file), `director` (the importer's copy of its fields, for "edited" flags), `notes`. A `Take` may carry an optional `grade` (`by`, `at`, `marks{shots,lines,sync,same}` = hit/half/miss, `defects[]`, `next`, `note`): learning evidence only, never read by a gate and never an approval. `style.profile` (free-form record) picks the production profile.
 
 `Take`: `takeId, recipeId, recipeFingerprint, promptId, seed, experimental, sourceHash` (hash of the inputs it was made from), `source` (`upload` | `library` | null = generated).
 
@@ -97,7 +97,7 @@ A recipe is `recipes/<id>/{manifest.json, workflow.api.json}`. The manifest has 
 
 - **Add a recipe**: export the workflow in API format, create the folder, write `manifest.json` (copy a sibling), set `targets` to the node inputs you will patch, compute the fingerprint with `computeWorkflowFingerprint` (`recipes/fingerprint.ts`; there is a test pattern in `fingerprint.test.ts`), list `requiredNodes`/`requiredModels`, then call it from a lib the way `generate.ts` or `actors/angles.ts` does. No new models, nodes or paid nodes without the owner.
 - **Modify a recipe**: change the graph, recompute the fingerprint, bump `version`, run its tests and a dry run (`dryRun:true` returns the patched graph without touching ComfyUI).
-- Recipes in use: `z-image-turbo-portrait` (images from text), `z-image-turbo-facelock-inpaint`, `qwen-image-edit-2511-reference` (identity from the actor master only; used for storyboard keyframes with an actor and for reference-set angles), `ltx-2.5-i2v`, `minimax-h3-i2v`, `ltx-2.5-a2v-two-stage`, `ltx-2.5-talking-clip`.
+- Recipes in use: `z-image-turbo-portrait` (images from text), `z-image-turbo-facelock-inpaint`, `qwen-image-edit-2511-reference` (identity from the actor master only; used for storyboard keyframes with an actor and for reference-set angles), `ltx-2.5-i2v`, `minimax-h3-i2v`, `ltx-2.5-a2v-two-stage`, `ltx-2.5-talking-clip`. Saved but not wired to a step yet: `minimax-h3-ref2va` (multi-shot reference-to-video with voice; one graded test, see reference/MODEL_EVIDENCE).
 
 ## 6. Replace image, reference sets and samples
 
@@ -115,6 +115,8 @@ A recipe is `recipes/<id>/{manifest.json, workflow.api.json}`. The manifest has 
 ## 7. Director paste format and parser
 
 Spec: [06-production/DIRECTOR_PROMPT.md](06-production/DIRECTOR_PROMPT.md). `director/parse.ts` is pure: labelled sections (`SHOT n`, `UPPERCASE KEY: value`, headings as whole lines), also MarketMonth `SCENE n` blocks; unknown sections are reported and dropped; validation fails closed. `apply.ts` `planFromDirector`/`importDirector` merge into a project (dry run first; keeps edits via `shot.director` baselines). `llm.ts` `directorLlm()` reads the provider switches (names in section 9) and `generateDirector` drafts + self-scores + repairs.
+
+**What the Director receives (runtime creative instructions).** `llm.ts` `writerSystemPrompt` builds the system prompt = DIRECTOR_PROMPT (PROMPT START…END) + [WRITER_PACK](reference/WRITER_PACK.md) (universal) + one `## PROFILE` from [PROFILES](reference/PROFILES.md) with its MAX CUT, `## RULES health-and-claims` only for health brands/topics, `## BRAND <id>` only for that brand (`profiles.ts` `directorContext`). The user message carries the subject and the project facts (`write-story.ts` `storyFacts`: owner notes, script, brand profile, cast, locations, continuity). The red-team scorer (`scoreSystem`) is brand-neutral and gets the same brand rules and MAX CUT. Idea suggestions (`start.ts` `ideaReference`) get chosen sections, not a character cut. The manual ChatGPT workflow gets the identical text from `POST /api/director/prompt` (button "Copy full Director prompt for ChatGPT" in `DirectorPaste`). Profile: `project.style.profile`, else the brand default; the project's `format.maxCutS` is set from it at start and from `MAX CUT` on import. Engineering instructions for coding agents (AGENTS.md, this guide) are never sent to the Director.
 
 ## 8. Edit and render pipeline
 

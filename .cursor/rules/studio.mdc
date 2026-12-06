@@ -13,4 +13,4 @@ One `project.json` per production (`D:\AI-Movie-Studio\_library\projects\<id>\`,
 
 Never mark anything approved on the owner's behalf. Unapproved inputs are refused except experimental / preview runs, which cannot be approved later. One GPU job at a time. Bind only to 127.0.0.1. Do not read `.env` secrets. Do not delete D: assets, and do not modify Market Month, RepoBrain, or ComfyUI's Python environment. No new models, custom nodes, or paid services without the owner.
 
-Read `docs/DEVELOPER_GUIDE.md` (code map, project.json, recipes, how to add fields/recipes/pages) and `AGENTS.md` and `docs/CURRENT_STATE.md` before changing production behaviour. Decisions live only in `docs/01-foundation/DECISIONS.md`.
+`AGENTS.md` is the authority; this rule is a summary. Runtime creative instructions (DIRECTOR_PROMPT, WRITER_PACK, PROFILES) are sent to the Director LLM; engineering instructions (AGENTS.md, DEVELOPER_GUIDE) are not. Read `docs/DEVELOPER_GUIDE.md` (code map, project.json, recipes, how to add fields/recipes/pages) and `AGENTS.md` and `docs/CURRENT_STATE.md` before changing production behaviour. Decisions live only in `docs/01-foundation/DECISIONS.md`.

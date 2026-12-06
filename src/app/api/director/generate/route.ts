@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { directorJobModels, directorLlm, generateDirector } from "@/lib/director/llm";
 import { errorResponse } from "@/lib/http/responses";
+import { readProject } from "@/lib/projects/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 900;
@@ -17,12 +18,25 @@ export async function GET() {
   });
 }
 
-const Body = z.object({ subject: z.string().min(3).max(2000), facts: z.string().max(20_000).default("") });
+const Body = z.object({
+  subject: z.string().max(2000).optional(),
+  facts: z.string().max(20_000).default(""),
+  profile: z.string().max(40).nullish(),
+  brandId: z.string().max(80).nullish(),
+  /** When set, the project's topic, profile and brand fill whatever the body leaves out. */
+  projectId: z.string().max(120).optional(),
+});
 
 /** Draft STUDIO BLOCKS from a brief, with the scoring pass. Returns text only; Preview / Apply as usual. */
 export async function POST(request: Request) {
   try {
-    return NextResponse.json(await generateDirector(Body.parse(await request.json())));
+    const b = Body.parse(await request.json());
+    const p = b.projectId ? await readProject(b.projectId) : null;
+    const subject = (b.subject?.trim() || p?.brief.topic || "").trim();
+    if (subject.length < 3) return NextResponse.json({ error: "Describe the subject first (3+ characters)." }, { status: 400 });
+    return NextResponse.json(
+      await generateDirector({ subject, facts: b.facts, profile: b.profile ?? p?.style?.profile ?? null, brandId: b.brandId ?? p?.brandId ?? null }),
+    );
   } catch (error) {
     return errorResponse(error);
   }

@@ -1,0 +1,90 @@
+{
+  "id": "minimax-h3-ref2va",
+  "version": "1.0.0",
+  "status": "active",
+  "title": "MiniMax H3 reference-to-video (local Ref2VA int8, 20 steps): a multi-shot scene with dialogue from cast photos, a prop photo and a voice sample",
+  "description": "The local equivalent of Seedance 'Omni reference' scenes. Port of ComfyUI's own template video_minimax_h3_r2v: MiniMaxH3ReferenceToVideo with three reference pictures (<Picture 1> person master portrait, <Picture 2> person angle, <Picture 3> prop photo) and one standalone reference audio (<Audio 1> voice sample), CLIPLoader type minimax (Qwen3-VL 32B nvfp4), UNETLoader minimax_h3_ref2va int8 (turbo LoRA off), res_multistep + beta scheduler (template note: beta/normal beat simple for reference-heavy prompts), joint video+audio latent decoded by the H3 video and audio VAEs, CreateVideo 24 fps with audio. Length on the 17k+5 grid; 362 frames = 15.08 s (top of the trained range). Prompt: a header that binds the tags, then [Shot n] blocks with time ranges; spoken lines in double quotes. Experimental until the owner reviews a take. Licence: D-029.",
+  "fingerprint": "daf0b44dbe96032efec73ef5b928ff7393509b515d5a77fc260a8a408c55a88d",
+  "fingerprintVersion": 2,
+  "requiredNodes": [
+    "UNETLoader",
+    "CLIPLoader",
+    "VAELoader",
+    "LoadImage",
+    "LoadAudio",
+    "MiniMaxH3ReferenceToVideo",
+    "RandomNoise",
+    "KSamplerSelect",
+    "BasicScheduler",
+    "BasicGuider",
+    "SamplerCustomAdvanced",
+    "VAEDecode",
+    "VAEDecodeAudio",
+    "CreateVideo",
+    "SaveVideo"
+  ],
+  "requiredModels": [
+    "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+    "vae/minimax_h3_audio_vae_fp32.safetensors"
+  ],
+  "modelIds": [
+    "minimax-h3-ref2va"
+  ],
+  "outputNode": "18",
+  "targets": {
+    "image": {
+      "node": "5",
+      "input": "image"
+    },
+    "image2": {
+      "node": "6",
+      "input": "image"
+    },
+    "image3": {
+      "node": "7",
+      "input": "image"
+    },
+    "audio": {
+      "node": "8",
+      "input": "audio"
+    },
+    "prompt": {
+      "node": "9",
+      "input": "prompt"
+    },
+    "width": {
+      "node": "9",
+      "input": "width"
+    },
+    "height": {
+      "node": "9",
+      "input": "height"
+    },
+    "length": {
+      "node": "9",
+      "input": "length"
+    },
+    "seed": {
+      "node": "10",
+      "input": "noise_seed"
+    },
+    "filenamePrefix": {
+      "node": "18",
+      "input": "filename_prefix"
+    }
+  },
+  "source": {
+    "primary": [
+      "ComfyUI template comfyui_workflow_templates_json/templates/video_minimax_h3_r2v.json (installed with ComfyUI Desktop)",
+      "comfy_extras/nodes_minimax_h3.py MiniMaxH3ReferenceToVideo (autogrow inputs ref_images.ref_image_N, ref_audios.ref_audio_N, 0-based)"
+    ],
+    "localAdaptations": [
+      "ResolutionSelector and duration math replaced by fixed width/height/length targets",
+      "turbo-LoRA switch removed: 20 steps, no LoRA",
+      "scheduler simple -> beta (template note)",
+      "two images -> three images + one reference audio"
+    ]
+  }
+}

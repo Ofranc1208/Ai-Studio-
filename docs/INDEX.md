@@ -17,8 +17,8 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | File | What it is | Status |
 |---|---|---|
 | [CURRENT_STATE.md](CURRENT_STATE.md) | **Current state**. Workspace (2026-12-02, t74u): open C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio (a junction). The real files… | **live** |
-| [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | **Developer guide (for Cursor and other LLM agents)**. One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on 127.0.0.1. Dev: npm run dev → port 4000… | **live** |
-| [USER_GUIDE.md](USER_GUIDE.md) | **Using the Studio (for Oscar)**. Open AI Production Studio (desktop shortcut). It opens http://127.0.0.1:4000 (the dev server from npm run dev). If you use an… | **live** |
+| [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | **Developer guide (for Cursor and other LLM agents)**. One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on 127.0.0.1. Dev: npm run dev → port 5000… | **live** |
+| [USER_GUIDE.md](USER_GUIDE.md) | **Using the Studio (for Oscar)**. Open AI Production Studio (desktop shortcut). It opens http://127.0.0.1:5000 (the dev server from npm run dev). If you use an… | **live** |
 
 ### 01-foundation
 
@@ -163,10 +163,13 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | [reference/07-brand-and-claims.md](reference/07-brand-and-claims.md) | **07 Brand and claims**. Brand voice (Zynava, default): one intelligent friend, calm, curious, plain words, no hype. Educational first, price last. | reference |
 | [reference/08-checklists.md](reference/08-checklists.md) | **08 Checklists, scoring and red team**. Run in order: claims check, hook check, story check, edit check, visual check, then score. If the score is below 90 or any… | reference |
 | [reference/08-realistic-short-look.md](reference/08-realistic-short-look.md) | **08. Realistic short look (film, not stock photo)**. Why this exists: our v1–v3 shorts looked like stock photos because every image prompt ended "premium photorealistic...… | reference |
+| [reference/10-directing-craft.md](reference/10-directing-craft.md) | **10 Directing craft**. Scene cards, playable verbs for AI actors, shot choice, contrast/affinity, cutting order, multi-shot reference-video prompts (from the film books and shot-director/FXI/LTX repos). For us, not injected whole. | reference |
 | [reference/09-cinematic-backgrounds.md](reference/09-cinematic-backgrounds.md) | **Why the first plates (v1) looked bland**. ﻿# 09 Cinematic backgrounds (scene plates) | reference |
 | [reference/BACKGROUND_REFERENCES.md](reference/BACKGROUND_REFERENCES.md) | **Background and set-creation references**. > For the LLM writer: read 09-cinematic-backgrounds first (the practical rules). This file is the source list; sections A to C… | reference |
 | [reference/MODEL_CHOICE.md](reference/MODEL_CHOICE.md) | **Model choice for the writing jobs**. Researched 2026-12-02 from vendor pricing and model pages and the public EQ-Bench Creative Writing leaderboard (links in… | reference |
 | [reference/README.md](reference/README.md) | **Writing and production reference library**. Purpose: one small, organized set of rules for writing short, engaging vertical videos (YouTube Shorts first, Reels/TikTok… | reference |
 | [reference/REPOS.md](reference/REPOS.md) | **GitHub repositories worth adding to "Great Repos"**. Target folder: C:\Users\oscar\OneDrive\Desktop\Great Repos. Nothing here has been cloned. Each repository was confirmed to… | reference |
-| [reference/WRITER_PACK.md](reference/WRITER_PACK.md) | **WRITER PACK (inject into the Director / story LLM prompt)**. Version 2026-12-02. Distilled from docs/reference/. Follow every rule. If a rule conflicts with the brief, the HARD RULES win.… | reference |
+| [reference/WRITER_PACK.md](reference/WRITER_PACK.md) | **WRITER PACK** (runtime, injected into every Director prompt). Version 2026-12-06: universal, brand-neutral hard rules, terms (scene/shot/source clip/cut), short-form standard, directing, prompts, claims, score. | live |
+| [reference/PROFILES.md](reference/PROFILES.md) | **Production profiles** (runtime). One profile per project (educational, ugc-ad, business-commercial, cinematic-short, product-demo, story-ad) with MAX CUT; health-and-claims rules; per-brand extras. | live |
+| [reference/MODEL_EVIDENCE.md](reference/MODEL_EVIDENCE.md) | **Model evidence**. What our own graded footage proved: one entry per take, lessons table, next correction. | live |
 | [reference/sources.md](reference/sources.md) | **Sources**. Checked 2026-12-02. "Fetched" means the page loaded when checked; "from search" means the link came from a search result and… | reference |

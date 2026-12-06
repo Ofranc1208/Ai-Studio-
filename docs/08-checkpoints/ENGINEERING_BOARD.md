@@ -18,17 +18,16 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| 4000 | Claude Code | 2026-12-05 | After the vitamin-morning-story prompt fixes and storyboard v2 stills. |
+| 5000 | Claude Code | 2026-12-06 | After the H3 T2 test and the Zynava benchmark storyboard stills. |
 
 **Ports (both kept):**
 
 | Port | Typical use | Build cache |
 |---|---|---|
-| **3000** | Legacy or second dev session / `npm start` after build | `.next` |
+| **3000** | `npm start` after build (no second dev session) | `.next` |
 | **5000** | **`npm run dev`** and **desktop shortcut** (`launch-studio.ps1`) | `.next-5000` |
-| **4000** | Optional second dev session (e.g. another agent) | `.next-4000` |
 
-Second instance: **read-only** (browse UI, `npm test`, `typecheck`) unless it holds the writer row above.
+Run one dev server only. `npm test`, `typecheck` and `lint` need no server.
 
 ### Active path claims (optional; use when editing)
 
@@ -52,7 +51,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes | `store.ts`; single writer rule §A |
 | DEBT-002 | P1 | Mitigated (ops) | GPU / queue locks are in-process only | `gpu-lock.ts`, `storyboard.ts`, `clip-queue.ts`; single writer §A |
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
-| DEBT-004 | P2 | Mitigated (docs) | Dual-port dev (4000 dev, 3000 start) | Authoritative: AGENTS, README, USER_GUIDE, DEVELOPER_GUIDE, STARTUP, `01-foundation/ARCHITECTURE.md` (2026-12-03). Leftover `:3000` in **08-checkpoints/** and **archive/** is historical evidence only. |
+| DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 retired from live docs. Port mentions in **08-checkpoints/**, **archive/** and CLAUDE_CODE_HANDOFF are historical. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
 | DEBT-006 | P2 | Open | Legacy `productions/*`, `/lab`, `/productions` | Navigation vs projects Render |
 | DEBT-007 | P2 | Open | Large `director/parse.ts` | ~412 LOC; split only with test parity |
@@ -87,6 +86,16 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-06 — Claude Code
+
+- **Director intelligence:** `src/lib/director/profiles.ts` (new) + `llm.ts` `writerSystemPrompt`/`scoreSystem`: DIRECTOR_PROMPT + brand-neutral WRITER_PACK + one profile from `docs/reference/PROFILES.md` (new) + health/brand sections only where they apply. Brand-neutral scorer. `start.ts` idea suggestions use chosen sections (no 3,500-char cut). `POST /api/director/prompt` + "Copy full Director prompt for ChatGPT" button (`director-paste.tsx`). `/api/director/generate` accepts `projectId`/`profile`/`brandId`. Parser presenter check uses MAX CUT.
+- **MAX CUT per profile:** 3 s Shorts, 6 s cinematic-short (`PROFILE_MAX_CUT_S`); project start sets `format.maxCutS` from the brand's profile.
+- **Schema:** optional `take.grade` (backward compatible; `take-grade.test.ts`). Not approval.
+- **H3 ref2va:** recipe `recipes/minimax-h3-ref2va` (fingerprinted, not wired to a step); test T1 graded in `docs/reference/MODEL_EVIDENCE.md` (new); clip copied as a new file to `vitamin-morning-story/experiments/`. Registry entry updated.
+- **Docs:** CLAUDE.md (new pointer), `.cursor/rules/studio.mdc`, AGENTS.md (engineering vs runtime instructions), DEVELOPER_GUIDE §5/§7, CURRENT_STATE, INDEX, reference README, 06-cinematography §8 evidence classes, 10-directing-craft terms.
+- **Verified:** `npm test` 372/372, typecheck and lint clean. Fresh-agent navigation exercise: 10/10 answered from docs; stale README rule and recipe-list gap fixed.
+- **Writer:** Claude Code (storyboard v2 stills outstanding). Nothing committed. No approvals made.
 
 ### 2026-12-04 (evening) — Claude Code
 

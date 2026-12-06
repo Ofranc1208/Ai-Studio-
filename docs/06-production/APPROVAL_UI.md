@@ -1,6 +1,6 @@
 # Approval UI (how to review)
 
-Updated: 2026-12-03 · Status: IMPLEMENTED (dev: `http://127.0.0.1:4000`). The UI only calls the gate APIs in [APPROVAL_GATES.md](APPROVAL_GATES.md); every rule is enforced on the server, so a button can never approve something the API would refuse.
+Updated: 2026-12-03 · Status: IMPLEMENTED (dev: `http://127.0.0.1:5000`). The UI only calls the gate APIs in [APPROVAL_GATES.md](APPROVAL_GATES.md); every rule is enforced on the server, so a button can never approve something the API would refuse.
 
 Every decision asks for a **Reviewer** name (remembered in this browser) and records it with the time and notes.
 

@@ -1,12 +1,20 @@
 # Current state
 
-Updated: 2026-12-03 (governance board added). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
+Updated: 2026-12-06 (Director profiles, H3 reference-to-video graded). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
 ## Active development (agents)
 
 Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **3000** and **4000** may both run (different `.next` caches) — see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+
+## Director intelligence and first H3 reference-to-video take (2026-12-06)
+
+- **VERIFIED LOCALLY (tests):** the Director now gets DIRECTOR_PROMPT + the brand-neutral [WRITER_PACK](reference/WRITER_PACK.md) + one production profile from [PROFILES](reference/PROFILES.md) (educational, ugc-ad, business-commercial, cinematic-short, product-demo, story-ad) + health rules only for health brands/topics + brand rules only for that brand. No Zynava text reaches Biznuvita or cinematic prompts (`profiles.test.ts`). The scorer is brand-neutral. Idea suggestions use chosen sections instead of a 3,500-character cut. The manual ChatGPT workflow gets the identical prompt ("Copy full Director prompt for ChatGPT", `POST /api/director/prompt`). The Director LLM stays off by default.
+- **Cut limit per format:** MAX CUT 3 s for every Shorts profile; 6 s for cinematic-short. It applies to EDIT cuts, not to scenes, source clips or narration (terms in WRITER_PACK §1). Shorts default 30–45 s.
+- **Take grade:** optional `take.grade` (marks shots/lines/sync/same, defects, next). Learning evidence only; not approval.
+- **H3 ref2va T1 (VERIFIED LOCALLY, experimental, not approved):** 15 s, 4 timed shots of Hannah from two portraits, a tablet image and the Sulafat voice; cuts within 0.5 s of plan, full line heard, identity held; slow delivery and glasses-in-bed defects. 25.5 min at 20 steps. Clip: `vitamin-morning-story/experiments/h3ref_act1_t1.mp4`. Grade and next correction: [MODEL_EVIDENCE](reference/MODEL_EVIDENCE.md). Recipe `minimax-h3-ref2va` saved and fingerprinted (not yet wired to a UI step).
+- **Next:** owner watches T1; then the three benchmark productions (Zynava educational, Biznuvita commercial, cinematic short), comparing plans and stills before rendering video.
 
 ## Realistic look and H3 B-roll (2026-12-04, VERIFIED LOCALLY)
 
@@ -33,7 +41,7 @@ Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOAR
 
 ## Verified now (VERIFIED LOCALLY)
 
-- App dev: `http://127.0.0.1:4000` via `npm run dev` (package.json) and desktop shortcut; `http://127.0.0.1:3000` for `npm start` or a second dev session. ComfyUI Desktop 1.2.3, core 0.46.2. **214/214 tests passed, 4 skipped** (`npm test`, 2026-12-03); `tsc` clean (2026-12-03). **Lint:** clean (DEBT-005 closed 2026-12-04). Prior: 136/136 tests and `next build` clean (2026-12-02); **93/93 HTTP gate checks** (2026-12-02). **Docs:** agent quick nav and task→code map in [AGENTS.md](../AGENTS.md) / [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) (2026-12-03 governance pass).
+- App dev: `http://127.0.0.1:5000` via `npm run dev` (package.json) and desktop shortcut; `http://127.0.0.1:3000` for `npm start`; no other port (4000 retired 2026-12-06). ComfyUI Desktop 1.2.3, core 0.46.2. **372/372 tests passed** (`npm test`, 2026-12-06); `tsc` and lint clean (2026-12-06). Earlier: 214/214 (2026-12-03). **Lint:** clean (DEBT-005 closed 2026-12-04). Prior: 136/136 tests and `next build` clean (2026-12-02); **93/93 HTTP gate checks** (2026-12-02). **Docs:** agent quick nav and task→code map in [AGENTS.md](../AGENTS.md) / [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) (2026-12-03 governance pass).
 - Default lip-sync engine `ltx-2.5-a2v-two-stage`: 544×960 → ×2 → 1088×1920, 24 fps, frames = 1 + floor(24·d/8)·8.
 - `avery-quinn-talking-01` (CP3): **production_rejected** by the owner; technical validation passed (audio was preserved — the defect was generation quality, not muxing).
 - Male voice `avery-quinn-voice-02` (Qwen3-TTS Aiden, seed 1234): app takes are byte-identical to the standalone test WAVs.

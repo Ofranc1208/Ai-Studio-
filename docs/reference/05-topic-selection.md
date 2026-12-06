@@ -26,7 +26,7 @@ A creator transcript in Oscar's files argues that the platform matches videos to
 
 ## Oscar's existing topic bank
 
-`C:\Users\oscar\OneDrive\Desktop\100Topic.txt` has 100 supplement-education topics in 10 groups: myths and uncomfortable questions; labels and product quality; vitamins; minerals; timing and interactions; different people, different needs; food versus pills; trending supplements; marketing red flags; story and experiment hooks. Use it as the default topic pool for Zynava/Biznuvita education. Notes:
+`C:\Users\oscar\OneDrive\Desktop\100Topic.txt` has 100 supplement-education topics in 10 groups: myths and uncomfortable questions; labels and product quality; vitamins; minerals; timing and interactions; different people, different needs; food versus pills; trending supplements; marketing red flags; story and experiment hooks. Use it as the default topic pool for health-education brands (the ideas prompt includes it only when the health rules apply). Notes:
 
 - It fits the "what this does not tell you", label-reading and myth-versus-evidence patterns best. Those are low risk and easy to show.
 - Topics about people with conditions (pregnancy, medication interactions, bariatric surgery, heavy periods) are high risk. They need top-tier sources (NIH Office of Dietary Supplements, FDA, medical institutions) and a clinician-advice ending. Treat them as Phase 2.

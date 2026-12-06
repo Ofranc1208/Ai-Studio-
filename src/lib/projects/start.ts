@@ -2,7 +2,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
-import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { chatFor, directorLlm, writerPack, type Chat } from "@/lib/director/llm";
+import { directorContext, mdSection, PROFILE_MAX_CUT_S, resolveProfile } from "@/lib/director/profiles";
 import { brandSlug } from "@/lib/brands/brands";
 import { createProject, projectExists } from "./store";
 import type { Project } from "./schema";
@@ -60,35 +61,54 @@ export async function suggestTitle(idea: string, brandName: string, chat?: Chat)
   return { title: fallbackTitle(idea), source: "fallback" };
 }
 
-async function excerpt(rel: string, max: number): Promise<string> {
+async function referenceDoc(rel: string): Promise<string> {
   try {
-    return (await readFile(path.join(process.cwd(), "docs", "reference", rel), "utf8")).slice(0, max);
+    return await readFile(path.join(process.cwd(), "docs", "reference", rel), "utf8");
   } catch {
     return "";
   }
 }
 
+/**
+ * The reference text an idea suggester needs, chosen by section (not by a character
+ * cut): topic process, patterns and score; the pack's hard rules, short-form
+ * standard and hooks; this brand's profile and subject/brand rules. The supplement
+ * topic bank is included only when the health rules apply.
+ */
+export async function ideaReference(brandId?: string | null): Promise<{ text: string; profile: string }> {
+  const [topic, pack] = await Promise.all([referenceDoc("05-topic-selection.md"), writerPack().catch(() => "")]);
+  const ctx = await directorContext({ brandId });
+  const pick = (md: string, h: string, prefix = false) => mdSection(md, h, prefix) ?? "";
+  const topicText = [
+    pick(topic, "Process"),
+    `Patterns: ${pick(topic, "Candidate patterns")}`,
+    `Score: ${pick(topic, "The 10-point topic score", true)}`,
+    ctx.health ? pick(topic, "Oscar's existing topic bank") : "",
+  ].filter(Boolean).join("\n\n");
+  const parts: [string, string][] = [
+    ["TOPIC SELECTION", topicText],
+    ["HARD RULES", pick(pack, "0.", true)],
+    ["SHORT-FORM STANDARD", pick(pack, "2.", true)],
+    ["HOOKS", pick(pack, "4.", true)],
+    ["PROFILE AND BRAND RULES", ctx.text],
+  ];
+  return { text: parts.filter(([, t]) => t).map(([h, t]) => `${h}\n${t}`).join("\n\n"), profile: ctx.profile };
+}
+
 export type IdeasResult = { ideas: string[]; source: "luna" | "off" | "error"; note?: string };
 
-/** Three topic ideas for one brand, from the brand rules, the topic-selection notes and the writer pack. */
-export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat, brandProfileText = ""): Promise<IdeasResult> {
+/** Three topic ideas for one brand, from the brand profile, the topic-selection notes, the pack's key sections and the brand's production profile. */
+export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat, brandProfileText = "", brandId?: string | null): Promise<IdeasResult> {
   const llm = directorLlm("topics");
   const ask = chat ?? (llm ? chatFor(llm, "topics") : null);
   if (!ask) return { ideas: [], source: "off", note: "Ideas need the AI writer, which is switched off. Type your own idea instead." };
-  const [brandDoc, topicDoc, pack] = await Promise.all([excerpt("07-brand-and-claims.md", 3500), excerpt("05-topic-selection.md", 2500), excerpt("WRITER_PACK.md", 3500)]);
-  const system = `You suggest topics for 45-second vertical (9:16) videos for ONE brand. Follow the brand profile first, then the brand rules and writing reference below. Each idea: one plain sentence (max 18 words), one question or story for one audience, concrete and visual, no medical claims, no hype. Make the three ideas clearly different from each other and from the existing titles. Reply with JSON only: {"ideas":["...","...","..."]}
+  const ref = await ideaReference(brandId ?? brandSlug(brandName));
+  const system = `You suggest topics for short vertical (9:16) videos (production profile: ${ref.profile}) for ONE brand. Follow the brand profile first, then the rules and writing reference below. Each idea: one plain sentence (max 18 words), one question or story for one audience, concrete and visual, no unsupported claims, no hype. Make the three ideas clearly different from each other and from the existing titles. Reply with JSON only: {"ideas":["...","...","..."]}
 ${brandProfileText ? `
 BRAND PROFILE (highest priority)
 ${brandProfileText}
 ` : ""}
-BRAND RULES
-${brandDoc}
-
-TOPIC SELECTION
-${topicDoc}
-
-WRITER PACK (hard rules)
-${pack}`;
+${ref.text}`;
   try {
     const ideas = parseIdeas(await ask(system, `Brand: ${brandName}\nExisting project titles (do not repeat): ${existingTitles.slice(0, 12).join("; ") || "none"}`));
     if (!ideas.length) return { ideas: [], source: "error", note: "Could not get ideas just now. Type your own." };
@@ -113,7 +133,7 @@ export async function startProject(idea: string, brandId: string, brandName: str
     id,
     displayName: title,
     brandId,
-    format: { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: 3 },
+    format: { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: PROFILE_MAX_CUT_S[resolveProfile({ brandId })] },
     brief: { topic: text },
     script: { lines: [] },
     shots: [],

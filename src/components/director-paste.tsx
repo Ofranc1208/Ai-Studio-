@@ -23,11 +23,25 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
   const [facts, setFacts] = useState("");
   const [draft, setDraft] = useState<string | null>(null);
   const [tab, setTab] = useState<"brief" | "paste">("brief");
+  const [copied, setCopied] = useState<string | null>(null);
+  const projectId = endpoint.match(/^\/api\/projects\/([^/]+)\/director$/)?.[1];
+  async function copyPrompt() {
+    setCopied("Building the prompt…");
+    const r = await fetch("/api/director/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, subject, facts }) });
+    const j = (await r.json().catch(() => ({}))) as { text?: string; profile?: string; maxCutS?: number; error?: string };
+    if (!r.ok || !j.text) { setCopied(j.error ?? "Could not build the prompt."); return; }
+    try {
+      await navigator.clipboard.writeText(j.text);
+      setCopied(`Copied (${Math.round(j.text.length / 1000)}k characters, profile ${j.profile}, max cut ${j.maxCutS}s). Paste it into ChatGPT, then paste its STUDIO BLOCKS in the paste tab.`);
+    } catch {
+      setCopied("The browser blocked the clipboard. Allow clipboard access and try again.");
+    }
+  }
   useEffect(() => { fetch("/api/director/generate").then((r) => r.json()).then(setLlm).catch(() => setLlm(null)); }, []);
   async function generate() {
     setBusy(true);
     setDraft("Writing with the Director (a few minutes)…");
-    const r = await fetch("/api/director/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, facts }) });
+    const r = await fetch("/api/director/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject: subject.trim() || undefined, facts, projectId }) });
     const j = (await r.json().catch(() => ({ error: "Bad response." }))) as { text?: string; rounds?: { scores: { total: number; criticalFailures: string[] } | null }[]; error?: string };
     setBusy(false);
     if (!r.ok || !j.text) { setDraft(j.error ?? "Director failed."); return; }
@@ -60,16 +74,15 @@ export function DirectorPaste({ endpoint, mode }: { endpoint: string; mode: "cre
       {tab === "brief" ? (
         <div className="space-y-2">
           <p className="text-zinc-500">Director LLM: {llm?.enabled ? <span className="text-emerald-300">{llm.provider} · {llm.model}</span> : <span className="text-amber-300">off</span>}. It drafts the story and storyboard, scores it and revises anything under 90. The draft lands in the paste tab for Preview.</p>
-          {llm?.enabled ? (
-            <>
-              <input className="field" placeholder="Subject: product, category or topic (e.g. Vitamin D guessing game for a 45 s short)" value={subject} onChange={(e) => setSubject(e.target.value)} />
-              <textarea className="field h-24" placeholder="Approved facts and assets (optional): brand facts, actor id, existing images, restrictions" value={facts} onChange={(e) => setFacts(e.target.value)} />
-              <div className="flex items-center gap-3">
-                <button disabled={busy || subject.trim().length < 3} onClick={generate} className="btn-primary">{busy && draft?.startsWith("Writing") ? "Writing…" : "Generate draft"}</button>
-                {draft ? <p className="text-zinc-400">{draft}</p> : null}
-              </div>
-            </>
-          ) : <p className="rounded-lg border border-ink-700 bg-ink-950 p-3 text-zinc-400">Off. Set STUDIO_OPENAI_ENABLED=true with OPENAI_API_KEY, or STUDIO_GEMINI_ENABLED=true with GEMINI_API_KEY, in .env.local and restart. Or run docs/06-production/DIRECTOR_PROMPT.md in ChatGPT and use the paste tab.</p>}
+          <input className="field" placeholder={projectId ? "Subject (optional: the project's own description is used when empty)" : "Subject: product, category or topic (e.g. Vitamin D guessing game for a 45 s short)"} value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <textarea className="field h-24" placeholder="Approved facts and assets (optional): brand facts, actor id, existing images, restrictions" value={facts} onChange={(e) => setFacts(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-3">
+            {llm?.enabled ? <button disabled={busy || (!projectId && subject.trim().length < 3)} onClick={generate} className="btn-primary">{busy && draft?.startsWith("Writing") ? "Writing…" : "Generate draft"}</button> : null}
+            <button type="button" onClick={copyPrompt} className="btn-secondary">Copy full Director prompt for ChatGPT</button>
+            {draft ? <p className="text-zinc-400">{draft}</p> : null}
+          </div>
+          {copied ? <p className="text-zinc-400">{copied}</p> : null}
+          {llm?.enabled ? null : <p className="rounded-lg border border-ink-700 bg-ink-950 p-3 text-zinc-400">The API Director is off (it needs a paid key in .env.local). Use the copy button: it gives ChatGPT the same Director prompt, writer pack, production profile, brand rules and project facts the API would get.</p>}
         </div>
       ) : (
         <div className="space-y-2">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTitle, fallbackTitle, parseIdeas, suggestIdeas, suggestTitle } from "./start";
+import { cleanTitle, fallbackTitle, ideaReference, parseIdeas, suggestIdeas, suggestTitle } from "./start";
 
 describe("start-from-an-idea helpers", () => {
   it("falls back to a trimmed version of the idea", () => {
@@ -33,5 +33,18 @@ describe("start-from-an-idea helpers", () => {
     const err = await suggestIdeas("Zynava", [], async () => { throw new Error("down"); });
     expect(err.source).toBe("error");
     expect(err.ideas).toEqual([]);
+  });
+  it("builds idea references from chosen sections, per brand, without a character cut", async () => {
+    const z = await ideaReference("zynava");
+    const b = await ideaReference("biznuvita");
+    const c = await ideaReference("the-last-guardian");
+    expect(z.profile).toBe("educational");
+    expect(z.text).toContain("find the best price at Zynava");
+    expect(z.text).toContain("HARD RULES");
+    expect(z.text).toContain("Hook in the first 1-2 s");
+    expect(z.text).toMatch(/100Topic/);
+    expect(b.text).not.toMatch(/zynava/i);
+    expect(c.profile).toBe("cinematic-short");
+    expect(c.text).not.toMatch(/zynava|100Topic|medical advice/i);
   });
 });
