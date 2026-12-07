@@ -79,7 +79,7 @@ function updatedShot(cur: Shot, s: ParsedShot, at: string, frame: Frame): { shot
     shot: {
       ...shot,
       order: s.order,
-      refs: { characterId: s.refs.characterId ?? cur.refs.characterId, voiceId: s.refs.voiceId ?? cur.refs.voiceId, masterIds: s.refs.masterIds.length ? s.refs.masterIds : cur.refs.masterIds },
+      refs: { characterId: s.refs.characterId ?? cur.refs.characterId, voiceId: s.refs.voiceId ?? cur.refs.voiceId, masterIds: s.refs.masterIds.length ? s.refs.masterIds : cur.refs.masterIds, with: cur.refs.with },
       startImage: s.startImage ? { ...s.startImage, sha256: null, version: null, note: "from Director paste" } : cur.startImage,
       recipe: s.recipeId ? { id: s.recipeId, inputs: { ...(cur.recipe?.id === s.recipeId ? cur.recipe.inputs : {}), ...recipeInputs(s, frame) } } : cur.recipe,
       motionRecipeId: s.motionRecipeId ?? cur.motionRecipeId,

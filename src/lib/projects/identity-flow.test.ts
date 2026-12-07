@@ -30,9 +30,8 @@ describe("D4: the identity check reports; it never rejects, approves or remakes"
     const seen: Parameters<IdentityJudge>[2][] = [];
     const judge: IdentityJudge = async (_p, _s, expect) => { seen.push(expect); return { ok: false, why: "hair changed" }; };
     const { generateLockedKeyframe } = await import("./generate");
-    const { enginePrompts, loadProductionContext } = await import("./context");
     const p = await readProject("demo");
-    const r = await generateLockedKeyframe(p, p.shots[0]!, { step: "keyframe" }, enginePrompts(await loadProductionContext(p), p.shots[0]!), { identityJudge: judge });
+    const r = await generateLockedKeyframe(p, p.shots[0]!, { step: "keyframe" }, { identityJudge: judge });
     expect(runs).toBe(1);
     expect(r).toMatchObject({ identity: { ok: false, why: "hair changed" } });
     // judged against this shot: the shot says no glasses
@@ -48,7 +47,7 @@ describe("D4: the identity check reports; it never rejects, approves or remakes"
     await createProject(plan({ shots: [shot] }));
     const { generateLockedKeyframe } = await import("./generate");
     const p = await readProject("demo");
-    await generateLockedKeyframe(p, p.shots[0]!, { step: "keyframe" }, { image: "x", motion: "y" }, { identityJudge: async () => { throw new Error("OpenAI 500"); } });
+    await generateLockedKeyframe(p, p.shots[0]!, { step: "keyframe" }, { identityJudge: async () => { throw new Error("OpenAI 500"); } });
     expect((await readProject("demo")).shots[0]!.candidates.at(-1)!.identity).toMatchObject({ ok: false, error: true, why: "not checked: OpenAI 500" });
   });
 

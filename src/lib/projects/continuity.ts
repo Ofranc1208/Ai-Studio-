@@ -12,7 +12,8 @@
  *    negative and the checks; a contradiction with a lock blocks Regenerate.
  * Cast and sets reuse the project's `cast` (Actors library) and `locations`
  * (location library plates); wardrobe and props live in `project.continuity`.
- * Pure functions here; the loaders live in context.ts / generate.ts.
+ * Pure functions here. The prompts themselves are compiled by production/compiler.ts from the
+ * resolved contract (production/resolve.ts).
  */
 import { z } from "zod";
 import { StudioError } from "@/lib/comfy/errors";
@@ -54,11 +55,6 @@ export type ShotLocks = {
   mustNotAppear: string[];
 };
 
-/** Camera-style lines for the prompt. */
-export const CAMERA_STYLE_LINE: Record<string, string> = {
-  "handheld-selfie": "Handheld selfie from the phone's front camera at arm's length, eye level, natural slight handheld framing, the phone itself not visible.",
-  tripod: "Locked-off tripod shot: steady, level framing.",
-};
 export const CAMERA_STYLE_LABEL: Record<string, string> = { "": "not set", "handheld-selfie": "handheld selfie", tripod: "tripod (locked-off)" };
 
 /** The effective locks of a shot. Props are only the ones the shot names; the set only the one it names. */
@@ -168,24 +164,6 @@ export function keyframeRoute(p: LockProject, s: LockShot): KeyframeRoute {
   return { recipeId: PERSON_RECIPE, inputs, portraitActorId: L.actor.actorId, identityActorId: L.actor.actorId, rerouted: true };
 }
 
-export type LockActorInfo = { displayName: string; promptIdentity: string };
-export type LockSetInfo = { id: string; displayName: string; lighting: string };
-
-/** The first locked prop with a reference photo (sent as image 3 with the actor), or null. Only props the shot names are locked. */
-export function propSheet(L: Pick<ShotLocks, "props">): { name: string; file: string } | null {
-  const p = L.props.find((x) => x.sheetFile);
-  return p ? { name: p.name, file: p.sheetFile! } : null;
-}
-
-/** What the reference images fix: the person's permanent identity and the locked props. Clothing and accessories are per shot, not identity. */
-export function mustNotChange(L: Pick<ShotLocks, "actor" | "props">, hasActor: boolean): string {
-  const parts = [
-    L.actor.on && hasActor ? "the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build from image 1" : "",
-    ...L.props.map((x) => `the ${x.name}'s shape and colour`),
-  ].filter(Boolean);
-  return parts.length ? `Do not change: ${parts.join("; ")}.` : "";
-}
-
 /** Clothing and accessories in an identity phrase: they change per shot (wardrobe), so they are not identity. */
 const CHANGEABLE = /\b(wearing|dressed|outfit|shirt|sweater|jumper|jacket|coat|dress|hoodie|t-shirt|blouse|glasses|spectacles|sunglasses|earrings?|necklace|bracelet|watch|hat|cap|scarf|jewel\w*)\b/i;
 
@@ -196,34 +174,6 @@ export function identityOnly(promptIdentity: string): string {
     .map((x) => x.trim().replace(/\.$/, ""))
     .filter((x) => x && !CHANGEABLE.test(x))
     .join(", ");
-}
-
-/** The lock lines the image prompt is built from (short; the shot's own text comes first). */
-export function lockPromptLines(L: ShotLocks, actor: LockActorInfo | null, set: LockSetInfo | null): string {
-  const sheet = propSheet(L);
-  const identity = actor?.promptIdentity ? identityOnly(actor.promptIdentity) : "";
-  return [
-    L.actor.on && actor ? `Image 1 is the approved portrait of ${actor.displayName}: keep this exact person${identity ? ` (${identity})` : ""}; ${actor.displayName} appears once.` : "",
-    // every reference wears the portrait's clothes: the shot's wardrobe replaces them (wardrobe references are a later phase)
-    L.actor.on && actor && L.wardrobe ? `Wardrobe: ${L.wardrobe}; dress them in this, not in the clothing of the reference images.` : L.wardrobe ? `Wardrobe: ${L.wardrobe}.` : "",
-    set ? `Set: ${set.displayName}.` : "",
-    L.props.length ? `Props: ${L.props.map((x) => (x.note ? `${x.name} (${x.note})` : x.name)).join("; ")}.` : "",
-    // the prop's photo goes in as image 3 of the person recipe (generate.ts); its size comes from the words, not the photo (a macro photo made pills huge)
-    L.actor.on && actor && sheet ? `Image 3 shows the exact ${sheet.name} for its shape and colour only; its size in this shot follows the description, not the photo.` : "",
-    L.lighting ? `Lighting: ${L.lighting}.` : set?.lighting ? `Lighting: ${set.lighting}` : "",
-    L.camera.size || L.camera.angle ? `Camera: ${[L.camera.size, L.camera.angle].filter(Boolean).join(", ")}.` : "",
-    L.cameraStyle ? CAMERA_STYLE_LINE[L.cameraStyle]! : "",
-    L.pose ? `Pose: ${L.pose}.` : "",
-    mustNotChange(L, Boolean(actor)),
-  ].filter(Boolean).join(" ").replace(/\.\./g, ".").replace(/\s+/g, " ").trim();
-}
-
-/** The Director's MUST KEEP / MUST NOT APPEAR as prompt lines. The image model follows instructions; the video model cannot negate, so motion gets only MUST KEEP (MUST NOT APPEAR goes to the negative). */
-export function directorLines(L: Pick<ShotLocks, "mustKeep" | "mustNotAppear">, target: "image" | "motion"): string {
-  return [
-    L.mustKeep.length ? `Must keep: ${L.mustKeep.join("; ")}.` : "",
-    target === "image" && L.mustNotAppear.length ? `Must not appear: ${L.mustNotAppear.join("; ")}.` : "",
-  ].filter(Boolean).join(" ").replace(/\.\./g, ".");
 }
 
 /** Tag strip of a shot card (short labels; the UI renders them as chips). */

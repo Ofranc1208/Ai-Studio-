@@ -1,24 +1,25 @@
 /**
- * Shot generation through recipes (the Production Engine's project entry
- * point). Sequences existing services only:
- *  - keyframe: any image recipe (face-locked inpaint, plain text-to-image) ->
- *    registered as a versioned scene record (scenes keep their own approval);
+ * Shot generation through recipes (the Production Engine's project entry point). Every step reads
+ * its plan from production/plan.ts (the one path from the contract to the submitted graph), so a
+ * dry run, the real run, the freshness check and the Generation Inspector all see the same thing:
+ *  - keyframe: references assigned to the recipe's real slots, compiled prompt, negative where the
+ *    recipe applies it -> a versioned scene record (scenes keep their own approval);
  *  - clip, talking: the existing talking-clip orchestrator (UGC record);
- *  - clip, broll-i2v: the LTX two-stage graph with a silent track (as the
- *    promo's I2V B-roll was made), saved as a project take.
- * Every step can dry-run: the gate result and the exact graph, with no
- * uploads and no ComfyUI calls. One GPU job at a time (assertQueueIdle).
+ *  - clip, broll-i2v: the b-roll recipe with a silent track, saved as a project take.
+ * Each run writes a generation record (production/record.ts). One GPU job at a time (assertQueueIdle).
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { MULTIREF_RECIPE, approvedReferenceAngles, readAngleBytes, type ReferenceAngle } from "@/lib/actors/reference-angles";
-import type { Actor } from "@/lib/actors/schema";
-import { actorDir, readActor } from "@/lib/actors/store";
+import { readActor } from "@/lib/actors/store";
+import { actorDir } from "@/lib/actors/store";
 import { StudioError } from "@/lib/comfy/errors";
 import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
 import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
+import { planClip, planKeyframe, loadFacts, type KeyframePlan } from "@/lib/production/plan";
+import { buildRecord, writeRecord } from "@/lib/production/record";
+import type { ResolveFacts } from "@/lib/production/resolve";
 import { enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
@@ -32,13 +33,11 @@ import { ugcDir } from "@/lib/ugc/store";
 import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
-import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
-import { assertLocks, keyframeRoute, lockedActorId, propSheet, shotLocks } from "./continuity";
+import { assertLocks, lockedActorId, shotLocks } from "./continuity";
 import { actorFacts } from "./continuity-store";
 import { defaultIdentityJudge, identityExpect, type IdentityJudge, type IdentityVerdict } from "./identity-check";
-import { planBroll, resolveBrollRecipe } from "./motion";
+import { planBroll, type BrollRecipeId } from "./motion";
 import { resolveRef } from "./refs";
-import { clipSourceOf, keyframeRefs, keyframeSourceOf } from "./sources";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
@@ -47,7 +46,6 @@ export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; exp
 
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
-/** Recipe inputs given as { "$file": "<project-relative path>" } are uploaded and replaced by the ComfyUI ref. */
 
 const aspectOf = (p: Project): "9:16" | "16:9" => (p.format.height >= p.format.width ? "9:16" : "16:9");
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
@@ -63,11 +61,10 @@ function loadActiveRecipe(id: string): { manifest: RecipeManifest; workflow: Com
 export async function generateShot(projectId: string, shotId: string, req: GenerateRequest) {
   const p = await readProject(projectId);
   const shot = findShot(p, shotId);
-  // Brand look, cast identity and the chosen set go into the engine prompt automatically (context.ts); the shot's own text is stored unchanged.
-  const prompts = enginePrompts(await loadProductionContext(p), shot);
-  if (req.step === "keyframe") return generateLockedKeyframe(p, shot, req, prompts);
-  if (shot.technique === "talking") return generateTalking(p, shot, req, prompts);
-  if (shot.technique === "broll-i2v") return generateBroll(p, shot, req, prompts);
+  const facts = await loadFacts(p);
+  if (req.step === "keyframe") return generateLockedKeyframe(p, shot, req, {}, facts);
+  if (shot.technique === "talking") return generateTalking(p, shot, req, facts);
+  if (shot.technique === "broll-i2v") return generateBroll(p, shot, req, facts);
   throw new StudioError("validation", `Shot ${shot.id} (${shot.technique}) has no clip step; the editor animates it.`);
 }
 
@@ -76,35 +73,34 @@ export async function generateShot(projectId: string, shotId: string, req: Gener
 export type LockedKeyframeDeps = { identityJudge?: IdentityJudge | null };
 
 /**
- * Continuity-locked keyframe: validate the shot's locks (missing or
- * contradictory ones block), route a shot with the actor lock through
- * Qwen-Image-Edit-2511 with the actor's portrait as image 1, render, then run
- * the advisory identity check against the portrait and this shot's own locks.
- * The report is saved on the candidate for the owner; nothing is rejected,
- * approved or remade automatically.
+ * Continuity-locked keyframe: validate the shot's locks (missing or contradictory ones block),
+ * build the plan (routing, references, compiled prompts), render, then run the advisory identity
+ * check against the portrait and this shot's own locks. The report is saved on the candidate for
+ * the owner; nothing is rejected, approved or remade automatically.
  */
-export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts, deps: LockedKeyframeDeps = {}) {
+export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, deps: LockedKeyframeDeps = {}, facts?: ResolveFacts) {
   const actorId = lockedActorId(p, shot);
   assertLocks(p, shot, await actorFacts([actorId]));
-  const route = keyframeRoute(p, shot);
-  let routed: Shot = { ...shot, recipe: { id: route.recipeId, inputs: route.inputs }, refs: { ...shot.refs, characterId: route.portraitActorId ?? (route.identityActorId ? null : shot.refs.characterId) } };
+  const f = facts ?? (await loadFacts(p));
+  let plan = await planKeyframe(p, shot, f);
   let base = p;
-  if (route.rerouted && !req.dryRun) {
-    // the person rule moved this shot off text-to-image: save that on the shot so the card, the stale check and the next run agree
+  if (!req.dryRun && plan.routed.recipe!.id !== shot.recipe?.id) {
+    // the run moves this shot to another recipe: save that on the shot so the card, the stale check and the next run agree
     const at = new Date().toISOString();
-    base = await writeProject(replaceShot(p, routed, at, `recipe_routed ${shot.id} ${shot.recipe?.id ?? "none"} -> ${route.recipeId} (actor lock ${route.portraitActorId})`));
-    routed = findShot(base, shot.id);
+    base = await writeProject(replaceShot(p, { ...shot, recipe: plan.routed.recipe }, at, `recipe_routed ${shot.id} ${shot.recipe?.id ?? "none"} -> ${plan.routed.recipe!.id} (${plan.route.why})`));
+    plan = await planKeyframe(base, findShot(base, shot.id), f);
   }
-  const made = await generateKeyframe(base, routed, req, prompts);
-  if (made.dryRun) return { ...made, route };
+  const made = await generateKeyframe(base, findShot(base, shot.id), req, plan);
+  if (made.dryRun) return made;
   const judge = deps.identityJudge === undefined ? defaultIdentityJudge() : deps.identityJudge;
-  if (!route.identityActorId || !judge) return { ...made, route, identity: null };
-  const a = await readActor(route.identityActorId);
+  const identityActorId = plan.route.identityActorId;
+  if (!identityActorId || !judge) return { ...made, identity: null };
+  const a = await readActor(identityActorId);
   const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
   const expect = identityExpect(a.casting.promptIdentity, shotLocks(p, shot));
   const verdict = await judge(portrait, sceneFile(made.scene.id, made.scene.image.file), expect, p.id).catch((e: unknown): IdentityVerdict => ({ ok: false, error: true, why: `not checked: ${e instanceof Error ? e.message : String(e)}` }));
-  await recordIdentity(p.id, shot.id, route.identityActorId, verdict);
-  return { ...made, project: await readProject(p.id), route, identity: verdict };
+  await recordIdentity(p.id, shot.id, identityActorId, verdict);
+  return { ...made, project: await readProject(p.id), identity: verdict };
 }
 
 /** Save the advisory identity report on the newest candidate (no approval or rejection is written). */
@@ -116,75 +112,48 @@ async function recordIdentity(projectId: string, shotId: string, actorId: string
   await writeProject(replaceShot(latest, { ...cur, candidates }, at, `identity_check ${shotId} ${v.error ? "not checked" : v.ok ? "ok" : "flagged"}${v.why ? `: ${v.why}` : ""}`));
 }
 
-/**
- * The negative as the recipe really took it. A recipe without a negative input (the Qwen edit
- * recipes) never records one as applied; the text it could not take is kept as negativeNotApplied
- * so the owner sees it was dropped (D10). The Director's MUST NOT APPEAR still reaches those
- * images through the prompt's "Must not appear" line.
- */
-export function negativeRecord(manifest: Pick<RecipeManifest, "targets">, negative: string | undefined): { negative: string; negativeNotApplied?: string } {
-  const text = negative?.trim() ?? "";
-  return manifest.targets.negative ? { negative: text } : { negative: "", ...(text ? { negativeNotApplied: text } : {}) };
-}
+/** The negative a recipe really receives: empty when it has no negative input (D10). */
+export const sentNegative = (plan: Pick<KeyframePlan, "values">): string => (typeof plan.values.negative === "string" ? plan.values.negative : "");
 
-async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
-  if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
-  // References (actor master, approved angles for the shot's camera, a prop the shot locks): sources.ts, shared with the freshness check.
-  const refs = await keyframeRefs(p, shot);
-  const { files, master, angleRefs, prop, recipeId } = refs;
-  const { manifest, workflow } = loadActiveRecipe(recipeId);
-  const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
+async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, plan: KeyframePlan) {
+  const { manifest, workflow } = loadActiveRecipe(plan.recipe.id);
+  const seed = req.seed ?? (typeof shot.recipe?.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
-  const values: Record<string, unknown> = { ...shot.recipe.inputs, prompt: prompts.image, seed, filenamePrefix };
-  const refKeys = ["image2", "image3"] as const;
-  for (const [key, f] of files) values[key] = key === "image" && master ? `dry-run/actor:${shot.refs.characterId}/${master.file}` : `dry-run/${f.$file}`;
-  angleRefs.forEach((r, i) => { values[refKeys[i]!] = `dry-run/actor:${shot.refs.characterId}/${r.file}`; });
-  // One approved angle: it fills both extra slots (the graph always has three images).
-  if (angleRefs.length === 1 && !prop) values.image3 = values.image2;
-  if (prop) {
-    values.image3 = `dry-run/${prop.file}`;
-    if (!angleRefs.length) values.image2 = values.image;
-  }
-  const referenceAngles = [...angleRefs.map((r) => `${r.angle} v${r.version}`), ...(prop ? [`prop ${prop.name} (${prop.file})`] : [])];
+  const values: Record<string, unknown> = { ...plan.values, seed, filenamePrefix };
+  for (const s of plan.references.slots) values[s.key] = s.source === "repeat" ? values[s.id] : `dry-run/${s.source}:${s.id}/${path.basename(s.path)}`;
+  for (const [k, f] of plan.files) values[k] = `dry-run/${f}`;
   const sceneId = `${p.id}-${shot.id}`;
+  const summary = { sceneId, recipe: plan.recipe, route: plan.route, references: plan.references.slots.map((s) => ({ key: s.key, source: s.source, id: s.id, label: s.label, role: s.role, why: s.why })), dropped: plan.references.dropped, seed, negative: sentNegative(plan), negativeUse: plan.compiled.negativeUse.image, notes: plan.compiled.notes };
   if (req.dryRun) {
-    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, referenceAngles, seed, ...negativeRecord(manifest, prompts.negative ?? shot.negativePrompt), graph: patchWorkflow(workflow, manifest, values) };
+    const graph = patchWorkflow(workflow, manifest, values);
+    const record = buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: null, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed, run: null, sourceHash: plan.sourceHash });
+    return { dryRun: true as const, ...summary, graph, record };
   }
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
-  for (const [key, f] of files) {
-    const fromActor = key === "image" ? master : null;
-    const bytes = fromActor ? fromActor.bytes : await readFile(projectFile(p.id, f.$file));
-    const name = fromActor ? fromActor.file : f.$file;
-    values[key] = (await uploadUnique(bytes, uniqueUploadName(tag, key, path.extname(name)), UPLOAD_SUBFOLDER, mimeOf(name))).ref;
+  for (const s of plan.references.slots) {
+    if (s.source === "repeat") continue;
+    values[s.key] = (await uploadUnique(await readFile(s.path), uniqueUploadName(tag, s.key, path.extname(s.path)), UPLOAD_SUBFOLDER, mimeOf(s.path))).ref;
   }
-  for (const [i, r] of angleRefs.entries()) {
-    const key = refKeys[i]!;
-    values[key] = (await uploadUnique(await readAngleBytes(master!.actor, r), uniqueUploadName(tag, key, path.extname(r.file)), UPLOAD_SUBFOLDER, mimeOf(r.file))).ref;
-  }
-  if (angleRefs.length === 1 && !prop) values.image3 = values.image2;
-  if (prop) {
-    const bytes = await readFile(projectFile(p.id, prop.file)).catch(() => {
-      throw new StudioError("validation", `The ${prop.name} reference photo ${prop.file} is missing from project ${p.id}.`);
-    });
-    values.image3 = (await uploadUnique(bytes, uniqueUploadName(tag, "image3", path.extname(prop.file)), UPLOAD_SUBFOLDER, mimeOf(prop.file))).ref;
-    if (!angleRefs.length) values.image2 = values.image;
+  for (const s of plan.references.slots) if (s.source === "repeat") values[s.key] = values[s.id];
+  for (const [k, f] of plan.files) {
+    const bytes = await readFile(projectFile(p.id, f)).catch(() => { throw new StudioError("validation", `The file ${f} for input ${k} is missing from project ${p.id}.`); });
+    values[k] = (await uploadUnique(bytes, uniqueUploadName(tag, k, path.extname(f)), UPLOAD_SUBFOLDER, mimeOf(f))).ref;
   }
   const patched = patchWorkflow(workflow, manifest, values);
   const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest } });
-  const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));
-  const { negative, negativeNotApplied } = negativeRecord(manifest, prompts.negative ?? shot.negativePrompt);
+  const negative = sentNegative(plan);
   const generation = {
     modelId: manifest.modelIds[0] ?? "unknown",
     recipeId: manifest.id,
     recipeVersion: manifest.version,
     recipeFingerprint: manifest.fingerprint,
     workflowFile: null,
-    prompt: prompts.image,
+    prompt: plan.compiled.image,
     negative,
     seed,
-    settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}), ...(negativeNotApplied ? { negativeNotApplied } : {}) },
+    settings: { promptId: run.promptId, references: summary.references.map((r) => `${r.key}: ${r.label}`), negativeUse: plan.compiled.negativeUse.image, ...(!negative && plan.compiled.negative ? { negativeNotApplied: plan.compiled.negative } : {}) },
     identityMethod: manifest.identityMethod ?? "",
   };
   const upload = { bytes: run.bytes, name: run.output.filename, workflow: patched };
@@ -192,11 +161,13 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   const scene = (await sceneExists(sceneId))
     ? await replaceSceneImage(sceneId, upload, generation, { experimental })
     : await createScene(
-        { id: sceneId, kind: shot.refs.characterId ? "talking" : "broll", displayName: `${p.displayName} · ${shot.id}`, description: shot.beat, actorId: shot.refs.characterId, projectId: p.id, generation, dialogue: null, experimental },
+        { id: sceneId, kind: plan.routed.refs.characterId ? "talking" : "broll", displayName: `${p.displayName} · ${shot.id}`, description: shot.beat, actorId: plan.routed.refs.characterId, projectId: p.id, generation, dialogue: null, experimental },
         upload,
       );
   const at = new Date().toISOString();
-  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: await keyframeSourceOf(p, shot, refs, prompts), at };
+  const takeId = nextTakeId(shot, "cand");
+  const recordFile = await writeRecord(buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: takeId, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph: patched, seed, run: { promptId: run.promptId, elapsedMs: run.elapsedMs, output: run.output }, sourceHash: plan.sourceHash, at }));
+  const candidate: Take = { takeId, kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: plan.sourceHash, references: plan.references.slots.map((s) => ({ key: s.key, source: s.source, id: s.id, sha256: s.sha256 })), recordFile, at };
   // Re-read: a run takes minutes and other shots may have been edited meanwhile; only this shot changes.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
@@ -206,9 +177,12 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
 
 // ---------------------------------------------------------------- clips
 
-async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
+async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, facts: ResolveFacts) {
   if (!shot.refs.characterId) throw new StudioError("validation", `Talking shot ${shot.id} needs refs.characterId.`);
   if (shot.audio?.kind !== "voiceTake") throw new StudioError("validation", `Talking shot ${shot.id} needs an approved voice take as its audio.`);
+  const startSha = shot.startImage ? (await resolveRef(p.id, shot.startImage).catch(() => null))?.sha256 ?? null : null;
+  const audioSha = (await resolveRef(p.id, shot.audio).catch(() => null))?.sha256 ?? null;
+  const plan = planClip(p, shot, facts, startSha, audioSha);
   const input: CreateUgcClip = {
     id: `${p.id}-${shot.id}-${shot.takes.length + 1}`,
     displayName: `${p.displayName} · ${shot.id}`,
@@ -218,15 +192,13 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, pro
     takeFile: shot.audio.file ?? undefined,
     experimental: Boolean(req.experimental),
     benchmarkId: req.benchmarkId,
-    prompt: prompts.motion || undefined,
+    prompt: plan.compiled.motion || undefined,
     movement: shot.movement,
-    negative: prompts.negative || shot.negativePrompt || undefined,
+    negative: plan.compiled.negative || undefined,
     seed: req.seed,
     aspect: aspectOf(p),
   };
-  if (req.dryRun) return { dryRun: true as const, ...(await dryRunTalkingClip(input)) };
-  const startSha = shot.startImage ? (await resolveRef(p.id, shot.startImage)).sha256 : null;
-  const audioSha = (await resolveRef(p.id, shot.audio)).sha256;
+  if (req.dryRun) return { dryRun: true as const, compiled: plan.compiled, ...(await dryRunTalkingClip(input)) };
   const runOne = async (inp: CreateUgcClip) => {
     const clip = await generateTalkingClip(inp);
     const mouth = await checkMouth(path.join(ugcDir(clip.id), clip.videoFile), path.join(ugcDir(clip.id), "mouth_check.json"));
@@ -240,54 +212,61 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, pro
     runs.push({ ...second, retry: true });
   }
   const at = new Date().toISOString();
-  // Re-read: the GPU run takes minutes and other shots or the edit may have changed meanwhile.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
   let takes = cur.takes;
   const made: Take[] = [];
+  const { manifest } = loadRecipe(plan.recipe.id);
   for (const r of runs) {
-    const take: Take = { takeId: nextTakeId({ ...cur, takes }, "take"), kind: "ugc", id: r.clip.id, file: null, sha256: r.clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: `${mouthNote(r.mouth)}${r.retry ? " · automatic retry after a flagged take" : ""}`, recipeId: r.clip.recipeId, recipeFingerprint: r.clip.recipeFingerprint, promptId: r.clip.promptId, seed: r.clip.seed, experimental: r.clip.experimental, source: null, sourceHash: clipSourceOf(shot, prompts, startSha, audioSha), at };
+    const takeId = nextTakeId({ ...cur, takes }, "take");
+    const graph = JSON.parse(await readFile(path.join(ugcDir(r.clip.id), "workflow.api.json"), "utf8").catch(() => "{}")) as ComfyApiWorkflow;
+    const recordFile = await writeRecord(buildRecord({ kind: "clip", projectId: p.id, shot, versionId: takeId, contract: plan.contract, resolved: plan.resolved, route: null, references: null, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed: r.clip.seed, run: { promptId: r.clip.promptId ?? "", elapsedMs: null, output: { clipId: r.clip.id } }, sourceHash: plan.sourceHash, at }));
+    const take: Take = { takeId, kind: "ugc", id: r.clip.id, file: null, sha256: r.clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: `${mouthNote(r.mouth)}${r.retry ? " · automatic retry after a flagged take" : ""}`, recipeId: r.clip.recipeId, recipeFingerprint: r.clip.recipeFingerprint, promptId: r.clip.promptId, seed: r.clip.seed, experimental: r.clip.experimental, source: null, sourceHash: plan.sourceHash, recordFile, at };
     takes = [...takes, take];
     made.push(take);
   }
-  // Prefer a take that passed the mouth check when the shot has no selection yet.
   const pick = made.find((t) => t.note.startsWith("mouth check: ok")) ?? made[0]!;
   const next = { ...cur, takes, selectedTakeId: cur.selectedTakeId ?? pick.takeId };
   const last = runs[runs.length - 1]!;
   return { dryRun: false as const, clip: last.clip, mouth: runs.map((r) => ({ clipId: r.clip.id, check: r.mouth })), project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${runs.map((r) => r.clip.id).join(", ")}`)) };
 }
 
-async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
+async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, facts: ResolveFacts) {
   if (!shot.startImage) throw new StudioError("validation", `B-roll shot ${shot.id} needs a start image.`);
   const start = await resolveRef(p.id, shot.startImage);
   if (!start.isImage) throw new StudioError("validation", `B-roll shot ${shot.id}: start image is not an image.`);
   const gate = enforceGate(`B-roll clip for shot ${shot.id}`, start.checks, { experimental: req.experimental });
-  const recipeId = resolveBrollRecipe(req.recipeId, shot.motionRecipeId);
+  const plan = planClip(p, shot, facts, start.sha256, null, req.recipeId);
+  const recipeId = plan.recipe.id as BrollRecipeId;
   const { manifest, workflow } = loadActiveRecipe(recipeId);
   const takeId = nextTakeId(shot, "take");
   const tag = `${p.id}-${shot.id}-${takeId}-${Date.now().toString(36)}`;
   const filenamePrefix = `${UPLOAD_SUBFOLDER}/${p.id}/${shot.id}/${tag}`;
   const seed = req.seed ?? randomSeed();
-  const plan = (refs: { imageRef: string; audioRef: string }) =>
-    planBroll(recipeId, { jobTag: tag, ...refs, durationS: shot.durationS, prompt: prompts.motion, negative: prompts.negative ?? shot.negativePrompt, seed, aspect: aspectOf(p), filenamePrefix });
+  // the source clip may be longer than its cut (clipS); the edit trims it
+  const pl = (refs: { imageRef: string; audioRef: string }) =>
+    planBroll(recipeId, { jobTag: tag, ...refs, durationS: plan.resolved.clipS, prompt: plan.compiled.motion, negative: plan.compiled.negative, seed, aspect: aspectOf(p), filenamePrefix });
   if (req.dryRun) {
-    const pl = plan({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
-    return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, seed, expected: pl.expected, graph: patchWorkflow(workflow, manifest, pl.values) };
+    const dry = pl({ imageRef: `dry-run/${path.basename(start.path)}`, audioRef: "dry-run/silence.wav" });
+    const graph = patchWorkflow(workflow, manifest, dry.values);
+    const record = buildRecord({ kind: "clip", projectId: p.id, shot, versionId: null, contract: plan.contract, resolved: plan.resolved, route: null, references: null, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed, run: null, sourceHash: plan.sourceHash });
+    return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: plan.recipe, seed, expected: dry.expected, negativeUse: plan.compiled.negativeUse.motion, graph, record };
   }
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
   const image = await uploadUnique(await readFile(start.path), uniqueUploadName(tag, "start", path.extname(start.path)), UPLOAD_SUBFOLDER, mimeOf(start.path));
-  const silent = plan({ imageRef: "", audioRef: "" }).needsSilentAudio;
-  const wav = silent ? await uploadUnique(silentWav(shot.durationS), uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav") : null;
-  const pl = plan({ imageRef: image.ref, audioRef: wav?.ref ?? "" });
-  const patched = patchWorkflow(workflow, manifest, pl.values);
+  const silent = pl({ imageRef: "", audioRef: "" }).needsSilentAudio;
+  const wav = silent ? await uploadUnique(silentWav(plan.resolved.clipS), uniqueUploadName(tag, "silence", "wav"), UPLOAD_SUBFOLDER, "audio/wav") : null;
+  const run1 = pl({ imageRef: image.ref, audioRef: wav?.ref ?? "" });
+  const patched = patchWorkflow(workflow, manifest, run1.values);
   const run = await runWorkflow(patched, { label: `b-roll ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "broll-clip", label: `B-roll clip: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}`, detail: takeId }, manifest } });
   const file = `shots/${shot.id}/${takeId}.mp4`;
   await writeBufferExclusive(projectFile(p.id, file), run.bytes);
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);
-  await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
+  await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: run1.expected, repro: run1.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
   const at = new Date().toISOString();
-  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, source: null, sourceHash: clipSourceOf(shot, prompts, start.sha256, null), at };
+  const recordFile = await writeRecord(buildRecord({ kind: "clip", projectId: p.id, shot, versionId: takeId, contract: plan.contract, resolved: plan.resolved, route: null, references: null, compiled: plan.compiled, manifest, capabilities: plan.caps, graph: patched, seed, run: { promptId: run.promptId, elapsedMs: run.elapsedMs, output: run.output }, sourceHash: plan.sourceHash, at }));
+  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, source: null, sourceHash: plan.sourceHash, recordFile, at };
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
   const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? takeId };

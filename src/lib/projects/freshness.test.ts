@@ -4,11 +4,10 @@ import { describe, expect, it } from "vitest";
 import { actorDir, readActor, writeActor } from "@/lib/actors/store";
 import { png, seedActor, seedScene, useTempLibrary } from "@/lib/testing/library-fixture";
 import { plan } from "@/lib/testing/project-fixture";
-import { enginePrompts, loadProductionContext } from "./context";
+import { loadFacts, planClip, planKeyframe } from "@/lib/production/plan";
 import { freshnessChecks, shotFreshness } from "./freshness";
 import { shotStatus } from "./progress";
 import type { Project, ProjectInput, Shot } from "./schema";
-import { clipSourceOf, keyframeSourceNow } from "./sources";
 import { createProject, projectFile, readProject, writeProject } from "./store";
 
 const base: NonNullable<ProjectInput["shots"]>[number] = {
@@ -29,7 +28,7 @@ async function made(): Promise<Project> {
   });
   const p = await readProject("demo");
   const s = p.shots[0]!;
-  const now = await keyframeSourceNow(p, s, enginePrompts(await loadProductionContext(p), s));
+  const now = (await planKeyframe(p, s, await loadFacts(p))).sourceHash;
   expect(now).toMatch(/^v2:/);
   const cand = { takeId: "cand1", kind: "scene" as const, id: "demo-s1", file: "a.png", sha256: "h", version: 1, note: s.imagePrompt, recipeId: "qwen-image-edit-2511-multiref", recipeFingerprint: "f", promptId: "p", seed: 7, experimental: false, source: null, sourceHash: now, at: "t" };
   return writeProject({ ...p, shots: [{ ...s, candidates: [cand], startImage: { kind: "scene", id: "demo-s1", file: null, sha256: null, version: null, note: "" } }] });
@@ -71,8 +70,7 @@ describe("D13: a keyframe goes stale when anything it was made from changes", ()
   it("a clip goes stale when its start image, audio or final motion prompt changes", async () => {
     const p = await made();
     const s = p.shots[0]!;
-    const prompts = enginePrompts(await loadProductionContext(p), s);
-    const t = { takeId: "take1", kind: "file" as const, id: null, file: "clips/a.mp4", sha256: "v", version: null, note: "", recipeId: "ltx-2.5-i2v", recipeFingerprint: "f", promptId: "p", seed: 1, experimental: false, source: null, sourceHash: clipSourceOf(s, prompts, null, null), at: "t" };
+    const t = { takeId: "take1", kind: "file" as const, id: null, file: "clips/a.mp4", sha256: "v", version: null, note: "", recipeId: "ltx-2.5-i2v", recipeFingerprint: "f", promptId: "p", seed: 1, experimental: false, source: null, sourceHash: planClip(p, s, await loadFacts(p), null, null).sourceHash, at: "t" };
     const withTake = edit(p, (x) => ({ ...x, startImage: null, takes: [t], selectedTakeId: "take1" }));
     expect((await shotFreshness(withTake, withTake.shots[0]!)).takes.take1).toBe("fresh");
     const moved = edit(withTake, (x) => ({ ...x, motionPrompt: "she closes the book" }));

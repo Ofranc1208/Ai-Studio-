@@ -1,10 +1,10 @@
 {
   "id": "qwen-image-edit-2511-multiref",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "title": "Qwen-Image-Edit-2511 reference still with approved reference angles (master + up to 2 angles)",
   "description": "Same validated graph as qwen-image-edit-2511-reference (30 steps, cfg 4.0, euler/simple, AuraFlow shift 3.1, CFGNorm 1, index_timestep_zero), plus image2 and image3 on TextEncodeQwenImageEditPlus: two of the actor's APPROVED reference angles, chosen for the shot framing. Image 1 is still the actor master and still sets the output canvas (VAEEncode of image 1, about 1 MP). Outputs are never fed back in. No new models or nodes.",
-  "fingerprint": "4ea08c3e6056736e53a0b6010a4e970f5fb6b76154762b51b5231ebb86d5e836",
+  "fingerprint": "9fce1bb67eb444c6805024a517a03cfc19e033c1360ebb60e2dd2442ae066d0b",
   "requiredNodes": [
     "CFGNorm",
     "CLIPLoader",
@@ -39,6 +39,10 @@
       "node": "8",
       "input": "prompt"
     },
+    "negative": {
+      "node": "9",
+      "input": "prompt"
+    },
     "seed": {
       "node": "13",
       "input": "seed"
@@ -63,7 +67,7 @@
     ],
     "localAdaptations": [
       "Lightning LoRA off",
-      "negative prompt empty (template default)",
+      "negative prompt: patched into node 9 (the existing negative TextEncodeQwenImageEditPlus, same images as the positive); no node or link added (v1.1.0)",
       "prompt enhancer not used",
       "image2/image3: approved actor reference angles (TextEncodeQwenImageEditPlus supports up to 3 images)"
     ]

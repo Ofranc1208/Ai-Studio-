@@ -22,7 +22,8 @@ export function selectedTake(shot: Shot): Take | null {
 /** The edit: explicit cuts, or one full-length cut per shot in order. */
 export function effectiveCuts(p: Pick<Project, "shots" | "edit">): Cut[] {
   if (p.edit.cuts.length) return p.edit.cuts;
-  return orderedShots(p).map((s) => ({ shotId: s.id, inS: 0, durationS: s.durationS, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: s.onScreenText }));
+  // scene masters establish a scene for later shots; they are not played unless the owner cuts them in
+  return orderedShots(p).filter((s) => s.role !== "scene-master").map((s) => ({ shotId: s.id, inS: 0, durationS: s.durationS, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: s.onScreenText }));
 }
 
 const dupes = (xs: Array<string | number>) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];

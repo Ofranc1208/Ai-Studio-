@@ -1,10 +1,10 @@
 {
   "id": "qwen-image-edit-2511-reference",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "title": "Qwen-Image-Edit-2511 reference still (actor master as the only identity input)",
   "description": "API-format port of ComfyUI's bundled template image_qwen_image_edit_2511 with Lightning off, as validated in the 2026-12-02 identity test (_experiments/qwen-edit-2511-identity, 9/9 identity pass): 30 steps, cfg 4.0, euler/simple, AuraFlow shift 3.1, CFGNorm 1, reference method index_timestep_zero. Image 1 is the actor master only; outputs are never fed back in. No face compositing. Output about 1 MP (FluxKontextImageScale, 752x1392 for a 9:16 master).",
-  "fingerprint": "42459955d0760e1d598614ae4183779f8673127aae06bb72443240e513a5f474",
+  "fingerprint": "4b112f16824941d51ba1ef80699aab196964c6542863daa07b8a808fd939eeb7",
   "requiredNodes": [
     "CFGNorm",
     "CLIPLoader",
@@ -39,6 +39,10 @@
       "node": "8",
       "input": "prompt"
     },
+    "negative": {
+      "node": "9",
+      "input": "prompt"
+    },
     "seed": {
       "node": "13",
       "input": "seed"
@@ -55,7 +59,7 @@
     ],
     "localAdaptations": [
       "Lightning LoRA off",
-      "negative prompt empty (template default)",
+      "negative prompt: patched into node 9 (the existing negative TextEncodeQwenImageEditPlus, same images as the positive); no node or link added (v1.1.0)",
       "prompt enhancer not used"
     ]
   },

@@ -6,6 +6,7 @@
  * draft (narration, voiceDirection, onScreenText, motionPrompt, characterId).
  */
 import { z } from "zod";
+import { PlannedReferenceSchema, SHOT_LINKS, SHOT_ROLES, ShotStateSchema, StorySceneSchema, WardrobeItemSchema } from "@/lib/production/contract";
 import { ApprovalRecordSchema, pendingApproval } from "@/lib/quality/approval";
 
 const ID = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -71,6 +72,10 @@ export const TakeSchema = AssetRefSchema.extend({
   stillCheck: AutoCheckSchema.optional(),
   /** Advisory painted-text check (OCR over the clip's frames). Clip takes only. */
   textCheck: AutoCheckSchema.optional(),
+  /** The references this version was made from, slot by slot, as assigned at generation (production/references.ts). Absent on older records. */
+  references: z.array(z.object({ key: z.string(), source: z.string(), id: z.string(), sha256: z.string() })).optional(),
+  /** Generation record file (project-relative) with the full plan, prompts and submitted graph (Generation Inspector). */
+  recordFile: z.string().optional(),
   /** Optional quality grade (not approval). Absent on older records. */
   grade: TakeGradeSchema.optional(),
   at: z.string(),
@@ -101,6 +106,8 @@ export const ShotSchema = z.object({
       voiceId: z.string().nullable().default(null),
       /** Ids of master entries (locations, props) this shot must match. */
       masterIds: z.array(z.string()).default([]),
+      /** Other cast members in frame besides characterId (identity from their master when a reference slot is free). */
+      with: z.array(ID).max(3).default([]),
     })
     .default({}),
   imagePrompt: z.string().default(""),
@@ -147,6 +154,20 @@ export const ShotSchema = z.object({
       cameraStyle: z.enum(["", "handheld-selfie", "tripod"]).default(""),
     })
     .default({}),
+  /** The story scene (project.storyScenes) this shot belongs to; null = the project's implicit single scene. */
+  sceneId: z.string().nullable().default(null),
+  /** "scene-master": establishes its scene for later shots and is left out of the default edit. */
+  role: z.enum(SHOT_ROLES).default("shot"),
+  /** How this shot relates to the previous one (contract.ts); connected links start from its end state. */
+  link: z.enum(SHOT_LINKS).default("same-scene"),
+  /** Physical state at the first and last frame (actions, blocking, expression, props). */
+  state: z.object({ start: ShotStateSchema.default({}), end: ShotStateSchema.default({}) }).default({}),
+  /** Acting direction: the emotional change across the shot and how it is played. */
+  performance: z.string().max(400).default(""),
+  /** Length of the source clip to generate (trimmed to its cut in the edit); null = durationS. */
+  clipS: z.number().positive().nullable().default(null),
+  /** References the production layer planned for this shot; null = the engine's default selection (production/references.ts). */
+  references: z.array(PlannedReferenceSchema).max(6).nullable().default(null),
   /** The Director import's values for DIRECTOR_FIELDS (null = hand-made shot). Edited = current value differs. */
   director: z.object({ at: z.string(), fields: z.record(z.unknown()) }).nullable().default(null),
 });
@@ -211,6 +232,8 @@ export const ProjectSchema = z.object({
   cast: z.array(z.object({ actorId: ID, voiceId: z.string().nullable().default(null), role: z.string().default("") })).default([]),
   /** The locations chosen for this project (Scenes step), 1 to 3; the first is the main set. Their briefs go into every prompt. */
   locations: z.array(z.object({ locationId: ID, why: z.string().max(400).default("") })).max(3).default([]),
+  /** Narrative story scenes (production/contract.ts): place, time, light, cast wardrobe, props and blocking their shots share. Empty = one implicit scene. */
+  storyScenes: z.array(StorySceneSchema).default([]),
   /** Locked references: characters (actor ids), voices, locations/props (scene ids or files). */
   masters: z
     .array(z.object({ id: z.string().min(1), kind: z.enum(["character", "voice", "location", "prop", "style"]), ref: AssetRefSchema, note: z.string().default("") }))
@@ -219,6 +242,8 @@ export const ProjectSchema = z.object({
   continuity: z
     .object({
       wardrobe: z.string().max(400).default(""),
+      /** Wardrobe items a story scene dresses its cast in, each with an optional clothing reference photo. */
+      wardrobes: z.array(WardrobeItemSchema).default([]),
       /** Prop lock: name, how it looks, and an optional product sheet (project-relative image: the same product from all angles, several panels). */
       props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), sheetFile: z.string().nullable().default(null) })).default([]),
       /**

@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import type { Actor } from "@/lib/actors/schema";
+import type { Location } from "@/lib/locations/store";
+import { LocationProfileSchema } from "@/lib/locations/schema";
+import { ProjectSchema, ShotSchema, type Project, type Shot } from "@/lib/projects/schema";
+import { compileFor } from "@/lib/testing/compile-fixture";
+import { motionWithoutText, negativeTerms } from "./compiler";
+import type { Candidate } from "./references";
+
+const maya = { id: "maya", displayName: "Maya", angles: {}, casting: { promptIdentity: "woman, 30s, curly hair, denim shirt", avoid: "fast cuts on her face", howToUse: "", bestSettings: [] } } as unknown as Actor;
+const cafe: Location = {
+  profile: LocationProfileSchema.parse({ id: "cafe", displayName: "Cafe", layoutNote: "Counter left, window right.", lighting: "Soft window light.", palette: "warm wood", angleGuide: { front: "talking head", wide: "establish" }, watchOut: "Keep the menu board blank." }),
+  plates: [{ angle: "front", file: "cafe_front_v1.png", version: 1, status: "approved" }, { angle: "master_wide", file: "cafe_master_wide_v1.png", version: 1, status: "approved" }],
+  superseded: false,
+};
+const shot = (o: Record<string, unknown>): Shot => ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", ...o });
+const project = (shots: Shot[], o: Record<string, unknown> = {}): Project =>
+  ProjectSchema.parse({ schema: "studio.project.v1", id: "demo", displayName: "Demo", createdAt: "t", updatedAt: "t", format: { durationS: 8, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, locations: [{ locationId: "cafe" }], shots, ...o });
+
+describe("one prompt compiler (image and motion from the same resolved shot)", () => {
+  it("D9: with nothing to add, the shot's own words go in unchanged; nothing is guessed by keyword", () => {
+    const s = shot({ technique: "still-motion", imagePrompt: "She holds two plain bottles." });
+    expect(compileFor(project([s]), s, [], { image: "z-image-turbo-portrait" }).image).toBe("She holds two plain bottles.");
+    const t = shot({ technique: "still-motion", imagePrompt: "A blender on the counter." });
+    expect(compileFor(project([t]), t, [], { image: "z-image-turbo-portrait" }).image).not.toMatch(/dials|tidy|packaging/);
+  });
+
+  it("D8 and sets: only the set the shot names; the plate's camera guide comes from the camera fields, never the prose", () => {
+    const named = shot({ technique: "talking", imagePrompt: "Maya at the cafe counter, front view", refs: { characterId: "maya" } });
+    const c = compileFor(project([named]), named, [maya], { locations: [cafe] });
+    expect(c.image).not.toContain("Setting:");
+    expect(c.image).not.toContain("Brand look");
+    const set = { ...named, lock: { ...named.lock, setId: "cafe" } };
+    expect(compileFor(project([set]), set, [maya], { locations: [cafe] }).image).not.toContain("talking head");
+    const framed = { ...set, camera: { size: "medium", angle: "front", move: "" } };
+    const f = compileFor(project([framed]), framed, [maya], { locations: [cafe] });
+    expect(f.image).toContain("Setting: Cafe. Counter left, window right.");
+    expect(f.image).toContain("talking head");
+    expect(f.image).toContain("Lighting: Soft window light.");
+    expect(f.image).toContain("Avoid in this set: Keep the menu board blank.");
+  });
+
+  it("the image starts with the shot's words; the casting note never reaches an engine; the clothing-text rule is for stills only", () => {
+    const s = shot({ imagePrompt: "A desk", motionPrompt: "slow push", refs: { characterId: "maya" } });
+    const c = compileFor(project([s]), s, [maya]);
+    expect(c.image.startsWith("A desk\n\n")).toBe(true);
+    expect(c.image).not.toContain("fast cuts");
+    expect(c.motion).not.toContain("fast cuts");
+    expect(c.image).toContain("No printed text, letters or logos on clothing.");
+    expect(c.motion).not.toContain("clothing");
+    expect(c.imageSections.map((x) => x.label)).toEqual(["Shot", "References", "Hold", "Model rule"]);
+  });
+
+  it("talking motion keeps the camera words and the speaker in frame; text bans only in the negative; removals are listed", () => {
+    const s = shot({ technique: "talking", imagePrompt: "x", motionPrompt: "Maya talks. The camera pushes in. Add the exact text as an overlay.", refs: { characterId: "maya" } });
+    const c = compileFor(project([s]), s, [maya]);
+    expect(c.motion).toMatch(/pushes in/);
+    expect(c.motion).toContain("The speaker's head and shoulders stay fully in frame the whole time.");
+    expect(c.motion).not.toMatch(/subtitle|caption|overlay|\b(her|she|his|he)\b/i);
+    expect(c.negative).toMatch(/subtitles/);
+    expect(c.notes.join(" ")).toMatch(/Removed from the motion prompt.*overlay/);
+  });
+
+  it("motion: action from start to end, emotional change, camera move and ending; not every visual detail again", () => {
+    const s = shot({
+      imagePrompt: "She stands at the left car.", motionPrompt: "She tugs the handle twice.", camera: { size: "medium", angle: "three-quarter left", move: "slow push in" }, performance: "a beat of disbelief, then embarrassment",
+      refs: { characterId: "maya" }, lock: { wardrobe: "navy raincoat" },
+      state: { start: { action: "hand on the door handle", expression: "confident" }, end: { action: "looking at the car beside it", expression: "embarrassed smile" } },
+    });
+    const c = compileFor(project([s]), s, [maya]);
+    expect(c.motion).toContain("She tugs the handle twice.");
+    expect(c.motion).toContain("From hand on the door handle to looking at the car beside it.");
+    expect(c.motion).toContain("Expression changes from confident to embarrassed smile.");
+    expect(c.motion).toContain("Camera: slow push in.");
+    expect(c.motion).toContain("Performance: a beat of disbelief, then embarrassment.");
+    expect(c.motion).not.toContain("navy raincoat");
+    expect(c.image).toContain("At the first frame: hand on the door handle.");
+    expect(c.image).toContain("Expression: confident.");
+    expect(c.image).not.toContain("embarrassed");
+  });
+
+  it("scene master and other references are described by their real slot", () => {
+    const s = shot({ imagePrompt: "Close on her face.", refs: { characterId: "maya" }, sceneId: null });
+    const master: Candidate = { source: "scene-master", id: "s0", label: "scene master (s0)", path: "/fake/s0.png", sha256: "h0", why: "approved master", canvasOk: true };
+    const c = compileFor(project([s]), s, [maya], { extra: [master] });
+    expect(c.refs.slots.map((x) => `${x.key}:${x.source}`)).toEqual(["image:actor-master", "image2:scene-master", "image3:repeat"]);
+    expect(c.image).toContain("Image 1 is the approved portrait of Maya");
+    expect(c.image).toContain("Image 2 is this scene's established frame: keep its set, light, wardrobe and props; use the camera position described here, not image 2's.");
+  });
+
+  it("dialogue in quotes and asks for written words never reach the video model", () => {
+    expect(motionWithoutText("Diego speaks to camera. Matching his mouth to the words in LINE L1. The camera pushes in.").text).toBe("Diego speaks to camera. The camera pushes in.");
+    expect(motionWithoutText("Her mouth moves only while speaking: “Is it cheap? Not really.” Keep her identity.").text).toBe("Her mouth moves only while speaking. Keep her identity.");
+  });
+
+  it("negative terms: each once, in order, first spelling kept", () => {
+    expect(negativeTerms(["blurry, Logos", "text", "logos, captions", ""])).toBe("blurry, Logos, text, captions");
+  });
+});

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/actors/schema";
-import { DEFAULT_PROFILES } from "@/lib/brands/brands";
-import { enginePrompts, type ProductionContext } from "./context";
-import { actorLockOn, continuityConflicts, identityOnly, keyframeRoute, lockIssues, lockPlanIssues, lockPromptLines, lockTags, lockedActorId, PERSON_RECIPE, propSheet, shotLocks, type LockFacts } from "./continuity";
+import { compileFor } from "@/lib/testing/compile-fixture";
+import { actorLockOn, continuityConflicts, identityOnly, keyframeRoute, lockIssues, lockPlanIssues, lockTags, lockedActorId, PERSON_RECIPE, shotLocks, type LockFacts } from "./continuity";
 import { ProjectSchema, ShotSchema, type Project, type Shot } from "./schema";
 
 const ok: LockFacts = { actor: () => ({ exists: true, portrait: true, approved: true }) };
@@ -10,6 +9,7 @@ const shot = (o: Record<string, unknown> = {}): Shot => ShotSchema.parse({ id: "
 const cast = (o: Record<string, unknown> = {}) => shot({ refs: { characterId: "cast-hannah" }, ...o });
 const project = (o: Record<string, unknown> = {}, shots: Shot[] = [shot()]): Project =>
   ProjectSchema.parse({ schema: "studio.project.v1", id: "demo", displayName: "Demo", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, cast: [{ actorId: "cast-hannah", voiceId: null }], shots, createdAt: "t", updatedAt: "t", ...o });
+const hannah = (promptIdentity = "") => ({ id: "cast-hannah", displayName: "Hannah", angles: {}, casting: { promptIdentity, avoid: "", howToUse: "", bestSettings: [] } }) as unknown as Actor;
 const props = [
   { id: "bottle", name: "Multivitamin bottle", note: "small amber glass bottle" },
   { id: "pill", name: "Multivitamin pill", note: "white oblong tablet, a fifth of the height of a mug", sheetFile: "refs/prop-multivitamin-pill.png" },
@@ -37,16 +37,17 @@ describe("D2/D3: props are only the ones the shot names", () => {
   it("a shot that names no props gets none: no prop text and no prop photo (s05 got the bottle, mug and pill)", () => {
     const L = shotLocks(p, cast({ imagePrompt: "Hannah at her office desk, typing." }));
     expect(L.props).toEqual([]);
-    expect(propSheet(L)).toBeNull();
-    expect(lockPromptLines(L, { displayName: "Hannah", promptIdentity: "" }, null)).not.toMatch(/Props:|Image 3|pill|bottle|mug/);
+    const c = compileFor(p, cast({ imagePrompt: "Hannah at her office desk, typing." }), [hannah()]);
+    expect(c.refs.slots.filter((x) => x.source === "prop")).toEqual([]);
+    expect(c.image).not.toMatch(/Props:|Image 3|pill|bottle|mug/);
   });
   it("named props come in with their photo, which fixes shape and colour, never size", () => {
     const L = shotLocks(p, cast({ lock: { props: ["pill"] } }));
     expect(L.props.map((x) => x.id)).toEqual(["pill"]);
-    expect(propSheet(L)).toEqual({ name: "Multivitamin pill", file: "refs/prop-multivitamin-pill.png" });
-    const line = lockPromptLines(L, { displayName: "Hannah", promptIdentity: "" }, null);
-    expect(line).toContain("Image 3 shows the exact Multivitamin pill for its shape and colour only; its size in this shot follows the description");
-    expect(line).not.toMatch(/proportions|cap and plain label/);
+    const c = compileFor(p, cast({ lock: { props: ["pill"] } }), [hannah()]);
+    expect(c.refs.slots.find((x) => x.source === "prop")).toMatchObject({ key: "image2", id: "pill" });
+    expect(c.image).toContain("Image 2 shows the exact Multivitamin pill for its shape and colour only; its size in this shot follows the description");
+    expect(c.image).not.toMatch(/proportions|cap and plain label/);
   });
 });
 
@@ -56,30 +57,36 @@ describe("D5/D12: identity is permanent; clothing and accessories are per shot",
     expect(identityOnly(identity)).toBe("woman in her late 20s, very short dark-brown pixie cut, natural skin");
   });
   it("no prompt line forces glasses (s02: asleep without glasses)", () => {
-    const L = shotLocks(project(), cast({ continuity: { mustNotAppear: ["glasses"] } }));
-    const line = lockPromptLines(L, { displayName: "Hannah", promptIdentity: identity }, null);
-    expect(line).not.toMatch(/glasses/);
-    expect(line).toContain("keep this exact person (woman in her late 20s, very short dark-brown pixie cut, natural skin); Hannah appears once.");
+    const c = compileFor(project(), cast({ continuity: { mustNotAppear: ["glasses"] } }), [hannah(identity)]);
+    // the Qwen recipe applies the negative, so "glasses" is only in the negative, never in the positive prompt
+    expect(c.image).not.toMatch(/glasses/);
+    expect(c.negative).toMatch(/^glasses,/);
+    expect(c.image).toContain("keep this exact person (woman in her late 20s, very short dark-brown pixie cut, natural skin); Hannah appears once.");
   });
   it("a shot's wardrobe replaces the reference clothing, and the night shot keeps its own (s07)", () => {
     const p = project({ continuity: { wardrobe: "dusty-blue shirt" } });
-    const day = lockPromptLines(shotLocks(p, cast()), { displayName: "Hannah", promptIdentity: identity }, null);
-    expect(day).toContain("Wardrobe: dusty-blue shirt; dress them in this, not in the clothing of the reference images.");
-    const night = lockPromptLines(shotLocks(p, cast({ lock: { wardrobe: "grey pyjamas under a blanket" } })), { displayName: "Hannah", promptIdentity: identity }, null);
+    const day = compileFor(p, cast(), [hannah(identity)]).image;
+    expect(day).toContain("Wardrobe: dusty-blue shirt; dress Hannah in this, not in the clothing of the reference images.");
+    const night = compileFor(p, cast({ lock: { wardrobe: "grey pyjamas under a blanket" } }), [hannah(identity)]).image;
     expect(night).toContain("Wardrobe: grey pyjamas under a blanket;");
     expect(night).not.toContain("dusty-blue");
   });
 });
 
 describe("D1: the Director's MUST KEEP / MUST NOT APPEAR reach the prompts and the negative", () => {
-  const actor = { id: "cast-hannah", displayName: "Hannah", angles: {}, casting: { promptIdentity: "woman, pixie cut, black glasses", avoid: "", howToUse: "", bestSettings: [] } } as unknown as Actor;
-  const ctx: ProductionContext = { brand: DEFAULT_PROFILES.zynava!, actors: [actor], locations: [], lockProject: project() };
-  it("s02: 'no glasses (she is asleep)' and 'clocks with numbers' are in the image prompt and the negative", () => {
+  const actor = hannah("woman, pixie cut, black glasses");
+  it("s02: 'no glasses (she is asleep)' and 'clocks with numbers' reach the negative; the positive says them only where the recipe has no working negative", () => {
     const s = cast({ technique: "broll-i2v", imagePrompt: "Hannah asleep in bed at dawn.", motionPrompt: "She breathes slowly.", continuity: { mustKeep: ["eyes closed"], mustNotAppear: ["glasses", "clocks with numbers"] } });
-    const e = enginePrompts(ctx, s);
+    const e = compileFor(project(), s, [actor]);
     expect(e.image).toContain("Must keep: eyes closed.");
-    expect(e.image).toContain("Must not appear: glasses; clocks with numbers.");
+    expect(e.image).not.toContain("Must not appear");
     expect(e.negative).toMatch(/glasses, clocks with numbers/);
+    expect(e.negativeUse.image).toBe("applied");
+    expect(e.notes.join(" ")).toMatch(/MUST NOT APPEAR goes to the image negative/);
+    // a recipe whose negative cannot act (Z-Image zeroes it) keeps the instruction in the positive prompt
+    const z = compileFor(project(), shot({ imagePrompt: "An empty bedroom at dawn.", continuity: { mustNotAppear: ["clocks with numbers"] } }), [], { image: "z-image-turbo-portrait" });
+    expect(z.image).toContain("Must not appear: clocks with numbers.");
+    expect(z.negativeUse.image).toBe("zeroed");
     // the video model cannot negate: MUST NOT APPEAR stays out of the motion prompt
     expect(e.motion).toContain("Must keep: eyes closed.");
     expect(e.motion).not.toMatch(/clocks|glasses/);
@@ -133,15 +140,14 @@ describe("person-routing rule", () => {
 describe("locks in the prompt and the tag strip", () => {
   const actor = { id: "cast-hannah", displayName: "Hannah", angles: {}, casting: { promptIdentity: "woman in her late 20s, very short dark-brown pixie cut, black glasses, wearing a plain mustard-yellow crew-neck sweater, natural skin.", avoid: "", howToUse: "", bestSettings: [] } } as unknown as Actor;
   const p = project({ continuity: { wardrobe: "plain mustard-yellow crew-neck sweater", props: [{ id: "bottle", name: "Magnesium bottle", note: "small amber glass bottle, black cap, blank cream label" }] } });
-  const ctx: ProductionContext = { brand: DEFAULT_PROFILES.zynava!, actors: [actor], locations: [], topic: "magnesium supplements", lockProject: p };
   it("every prompt is built from the locks: actor, wardrobe, named props, camera and pose", () => {
     const s = cast({ camera: { size: "medium close-up", angle: "three-quarter left" }, lock: { props: ["bottle"], pose: "holding the bottle at chest height", lighting: "warm window light" } });
-    const img = enginePrompts(ctx, s).image;
+    const img = compileFor(p, s, [actor]).image;
     for (const t of ["Image 1 is the approved portrait of Hannah", "pixie cut", "Wardrobe: plain mustard-yellow", "Props: Magnesium bottle (small amber glass bottle, black cap, blank cream label)", "Camera: medium close-up, three-quarter left", "Pose: holding the bottle", "Lighting: warm window light", "Do not change: the person's face", "the Magnesium bottle's shape and colour"]) expect(img).toContain(t);
   });
   it("an actor-free shot has no actor lines; the tag strip shows every lock", () => {
     const s = shot();
-    expect(enginePrompts(ctx, s).image).not.toContain("Image 1 is");
+    expect(compileFor(p, s, [actor]).image).not.toContain("Image 1 is");
     const tags = lockTags(shotLocks(p, cast({ camera: { size: "close-up", angle: "" } })), { actor: "Hannah" });
     expect(tags.map((t) => t.label)).toEqual(["Actor", "Wardrobe", "Set", "Props", "Light", "Camera", "Pose"]);
     expect(tags.find((t) => t.key === "actor")!.value).toBe("Hannah");
@@ -150,9 +156,9 @@ describe("locks in the prompt and the tag strip", () => {
   });
   it("the camera style is saved per shot and written into the prompt lines and the tag", () => {
     const L = shotLocks(p, cast({ camera: { size: "close-up", angle: "front" }, lock: { cameraStyle: "handheld-selfie" } }));
-    expect(lockPromptLines(L, { displayName: "Hannah", promptIdentity: "" }, null)).toContain("Handheld selfie from the phone's front camera");
+    expect(compileFor(p, cast({ camera: { size: "close-up", angle: "front" }, lock: { cameraStyle: "handheld-selfie" } }), [actor]).image).toContain("Handheld selfie from the phone's front camera");
     expect(lockTags(L, {}).find((t) => t.key === "camera")!.value).toBe("close-up, front, handheld selfie");
-    expect(lockPromptLines(shotLocks(p, shot({ lock: { cameraStyle: "tripod" } })), null, null)).toContain("Locked-off tripod");
-    expect(lockPromptLines(shotLocks(p, shot()), null, null)).not.toContain("Do not change");
+    expect(compileFor(p, shot({ lock: { cameraStyle: "tripod" } }), [actor]).image).toContain("Locked-off tripod");
+    expect(compileFor(p, shot(), [actor]).image).not.toContain("Do not change");
   });
 });

@@ -51,38 +51,45 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.route).toMatchObject({ rerouted: true, portraitActorId: "a1" });
     expect(r.seed).toBe(1101);
     expect(r.sceneId).toBe("demo-s1");
-    expect(String(r.graph["1"]!.inputs.image)).toMatch(/^dry-run\/actor:a1\//);
+    expect(String(r.graph["1"]!.inputs.image)).toMatch(/^dry-run\/actor-master:a1\//);
     expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/^medium shot at a table\n\nImage 1 is the approved portrait/);
     expect(JSON.stringify(r.graph)).not.toContain("refs/mask.png");
   });
 
-  it("D10: a Qwen keyframe never records a negative as applied; the dropped text stays visible and MUST NOT APPEAR reaches the prompt", async () => {
+  it("PH1-003: the Qwen keyframe negative goes through the graph's own negative encoder (node 9); MUST NOT APPEAR is in the negative, not the positive", async () => {
     await seedActor("a1", { approve: true });
     await createProject(plan({
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "she sleeps", negativePrompt: "blurry", continuity: { mustNotAppear: ["glasses"] },
         recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
     }));
-    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; negative: string; negativeNotApplied?: string };
-    expect(r.negative).toBe("");
-    expect(r.negativeNotApplied).toMatch(/^blurry, glasses, /);
-    expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/Must not appear: glasses/);
-    expect(r.graph["9"]!.inputs.prompt).toBe("");
-    const { negativeRecord } = await import("./generate");
-    expect(negativeRecord({ targets: { negative: { node: "10", input: "text" } } }, " pc game ")).toEqual({ negative: "pc game" });
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; negative: string; negativeUse: string; record: { capabilities: { negative: string; cfg: number } } };
+    expect(r.negative).toMatch(/^blurry, glasses, /);
+    expect(r.graph["9"]!.inputs.prompt).toBe(r.negative);
+    expect(r.negativeUse).toBe("applied");
+    expect(r.record.capabilities).toMatchObject({ negative: "applied", cfg: 4 });
+    expect(String(r.graph["8"]!.inputs.prompt)).not.toMatch(/Must not appear/);
+    // the graph is otherwise the approved one: the same node classes and links
+    const { loadRecipe } = await import("@/lib/recipes/load");
+    const base = loadRecipe("qwen-image-edit-2511-reference").workflow;
+    expect(Object.keys(r.graph).sort()).toEqual(Object.keys(base).sort());
+    for (const [id, n] of Object.entries(base)) expect(r.graph[id]!.class_type).toBe(n.class_type);
   });
 
-  it("keyframe: a prop the shot names, with a reference photo, goes in as image 3 of the person recipe, and the prompt says so", async () => {
+  it("keyframe: a prop the shot names, with a reference photo, goes in as image 2 of the person recipe (image 3 repeats the master), and the prompt says so", async () => {
     await seedActor("a1", { approve: true });
     await createProject(plan({
       continuity: { wardrobe: "", props: [{ id: "pill", name: "Multivitamin pill", note: "white oblong tablet", sheetFile: "refs/pill.png" }], castSheets: {} },
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "she holds the tablet", lock: { props: ["pill"] },
         recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
     }));
-    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; referenceAngles: string[] };
+    await mkdir(path.join(projectDir("demo"), "refs"), { recursive: true });
+    await writeFile(path.join(projectDir("demo"), "refs", "pill.png"), png(64, 64, "pill"));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; references: Array<{ key: string; source: string; id: string }> };
     expect(r.recipe.id).toBe("qwen-image-edit-2511-multiref");
-    expect(r.graph["18"]!.inputs.image).toBe("dry-run/refs/pill.png");
-    expect(r.referenceAngles.at(-1)).toMatch(/^prop Multivitamin pill/);
-    expect(String(r.graph["8"]!.inputs.prompt)).toContain("Image 3 shows the exact Multivitamin pill for its shape and colour only");
+    expect(r.graph["16"]!.inputs.image).toBe("dry-run/prop:pill/pill.png");
+    expect(r.references.map((x) => `${x.key} ${x.source}`)).toEqual(["image actor-master", "image2 prop", "image3 repeat"]);
+    expect(r.graph["18"]!.inputs.image).toBe(r.graph["1"]!.inputs.image);
+    expect(String(r.graph["8"]!.inputs.prompt)).toContain("Image 2 shows the exact Multivitamin pill for its shape and colour only");
   });
 
   it("D2/D3 keyframe: a cast shot that names no props gets no prop photo and no prop text (s05 got the pill macro photo as image 3)", async () => {
@@ -92,9 +99,9 @@ describe("shot generation (dry run, no GPU)", () => {
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "Hannah at her office desk, typing",
         recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
     }));
-    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; referenceAngles: string[] };
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; references: Array<{ source: string }> };
     expect(r.recipe.id).toBe("qwen-image-edit-2511-reference");
-    expect(r.referenceAngles).toEqual([]);
+    expect(r.references.map((x) => x.source)).toEqual(["actor-master"]);
     expect(JSON.stringify(r.graph)).not.toMatch(/pill/i);
   });
 
@@ -117,7 +124,7 @@ describe("shot generation (dry run, no GPU)", () => {
     }));
     const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; seed: number };
     expect(r.graph["3"]!.inputs).toMatchObject({ seed: 1101, denoise: 0.8, steps: 8 });
-    expect(r.graph["1"]!.inputs.image).toBe("dry-run/refs/comp.png");
+    expect(r.graph["1"]!.inputs.image).toBe("dry-run/recipe-input:image/comp.png");
     expect(r.graph["2"]!.inputs.image).toBe("dry-run/refs/mask.png");
   });
 
