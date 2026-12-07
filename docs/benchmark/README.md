@@ -1,6 +1,6 @@
 # Benchmark: The Wrong Car and Before the Doors Open
 
-Status (2026-12-07): **ready, not run.** Nothing here has made a picture or called a paid API. Running it needs the owner's separate authorisation for paid OpenAI calls and for GPU time.
+Status (2026-12-07): **The Wrong Car run once** (arms A1 and B, 33 keyframes, nothing approved): [runs/wrong-car-2026-12-07.md](runs/wrong-car-2026-12-07.md). Before the Doors Open is not run. Each run needs the owner's separate authorisation for paid OpenAI calls and for GPU time.
 
 ## What is fixed
 
