@@ -110,30 +110,22 @@ describe("Director import into project.json", () => {
 describe("stale media", () => {
   useTempLibrary();
 
-  it("a keyframe goes stale when its prompt or recipe changes, not when only the seed changes", async () => {
-    await importDirector(null, PASTE);
-    let s = findShot(await readProject("vd-test"), "s02-window");
-    s = { ...s, recipe: { id: "z-image-turbo-portrait", inputs: { seed: 1 } } };
-    const c = take({ sourceHash: keyframeSource(s) });
-    expect(candidateFreshness(s, c)).toBe("fresh");
-    expect(candidateFreshness({ ...s, recipe: { id: "z-image-turbo-portrait", inputs: { seed: 99 } } }, c)).toBe("fresh");
-    expect(candidateFreshness({ ...s, imagePrompt: "changed" }, c)).toBe("stale");
-    expect(candidateFreshness({ ...s, recipe: { id: "qwen-image-edit-2511-reference", inputs: {} } }, c)).toBe("stale");
-    // Older candidates without a hash fall back to the prompt text they stored.
-    expect(candidateFreshness(s, take({ note: s.imagePrompt }))).toBe("fresh");
-    expect(candidateFreshness(s, take({ note: "old prompt" }))).toBe("stale");
-    expect(candidateFreshness(s, take({ recipeId: null, note: "" }))).toBe("unknown");
-  });
-
-  it("a clip goes stale when its motion prompt, start image or audio changes", async () => {
-    await importDirector(null, PASTE);
-    const s = findShot(await readProject("vd-test"), "s01-hook");
-    const t = take({ kind: "ugc", sourceHash: clipSource(s, "img1", "aud1") });
-    expect(takeFreshness(s, t, "img1", "aud1")).toBe("fresh");
-    expect(takeFreshness(s, t, "img2", "aud1")).toBe("stale");
-    expect(takeFreshness(s, t, "img1", "aud2")).toBe("stale");
-    expect(takeFreshness({ ...s, motionPrompt: "different" }, t, "img1", "aud1")).toBe("stale");
-    expect(takeFreshness(s, take({ sourceHash: null }), "img1", "aud1")).toBe("unknown");
+  it("compares a candidate or take with what the shot would make now; older hashes never count as fresh (D13)", () => {
+    const s = { imagePrompt: "she sleeps" };
+    const current = keyframeSource({ prompt: "p", negative: "", recipe: "r", fingerprint: "f", inputs: {}, refs: [] });
+    expect(candidateFreshness(s, take({ sourceHash: current }), current)).toBe("fresh");
+    expect(candidateFreshness(s, take({ sourceHash: current }), keyframeSource({ prompt: "p2", negative: "", recipe: "r", fingerprint: "f", inputs: {}, refs: [] }))).toBe("stale");
+    expect(candidateFreshness(s, take({ sourceHash: current }), null)).toBe("unknown");
+    // a hash from before full source tracking: stale when its prompt text differs, else unknown (it cannot vouch for locks or references)
+    expect(candidateFreshness(s, take({ sourceHash: "0123abcd", note: "old prompt" }), current)).toBe("stale");
+    expect(candidateFreshness(s, take({ sourceHash: "0123abcd", note: "she sleeps" }), current)).toBe("unknown");
+    // attached or owner-supplied images and text cards carry no hash
+    expect(candidateFreshness(s, take({ recipeId: "text-card", note: "text card" }), current)).toBe("unknown");
+    const clip = clipSource({ motion: "m", negative: "", technique: "talking", durationS: 3, movement: "natural", motionRecipe: null, start: "img1", audio: "aud1" });
+    expect(takeFreshness(take({ sourceHash: clip }), clip)).toBe("fresh");
+    expect(takeFreshness(take({ sourceHash: clip }), clipSource({ motion: "m", negative: "", technique: "talking", durationS: 3, movement: "natural", motionRecipe: null, start: "img2", audio: "aud1" }))).toBe("stale");
+    expect(takeFreshness(take({ sourceHash: "legacy" }), clip)).toBe("unknown");
+    expect(takeFreshness(take({ sourceHash: null }), clip)).toBe("unknown");
   });
 
   it("D1: the Director's cast, wardrobe, props, camera style and MUST lists reach the shot; a contradiction is reported at import", async () => {

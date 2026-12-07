@@ -7,6 +7,7 @@ import { StoryboardGenerate } from "@/components/storyboard-generate";
 import { GateStatus } from "@/components/review/gate-status";
 import { listActors } from "@/lib/actors/store";
 import { resolveFfmpeg, resolveFfprobe } from "@/lib/editor/media";
+import { loadProductionContext } from "@/lib/projects/context";
 import { shotFreshness } from "@/lib/projects/freshness";
 import { storyboardPlan } from "@/lib/projects/storyboard";
 import { BROLL_RECIPES, resolveBrollRecipe } from "@/lib/projects/motion";
@@ -70,7 +71,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   }
   const shots = orderedShots(p);
   const gates = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotGate(p, s)] as const)));
-  const fresh = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotFreshness(p, s)] as const)));
+  const ctx = await loadProductionContext(p);
+  const fresh = new Map(await Promise.all(shots.map(async (s) => [s.id, await shotFreshness(p, s, ctx)] as const)));
   const approvedImage = new Set((await storyboardPlan(p, shots.map((s) => s.id))).skipped.filter((x) => x.why.startsWith("approved")).map((x) => x.shotId));
   const issues = projectIssues(p);
   const cuts = effectiveCuts(p);
@@ -143,7 +145,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <p className="text-zinc-500">{[s.camera.size, s.camera.move].filter(Boolean).join(" · ")}{s.candidates.length > 1 ? ` · ${s.candidates.length} versions` : ""}</p>
                 <p className="text-zinc-400">{s.lineIds.map((l) => lines.get(l)?.narration ?? l).join(" ") || s.beat || "—"}</p>
                 {s.onScreenText ? <p className="text-zinc-500">On screen: {s.onScreenText}</p> : null}
-                {f.edited.length || f.staleInUse ? <p>{f.edited.length ? <span className="text-sky-300">edited: {f.edited.join(", ")} </span> : null}{f.staleInUse ? <span className="text-red-400">stale: made from an older prompt or input</span> : null}</p> : null}
+                {f.edited.length || f.staleInUse ? <p>{f.edited.length ? <span className="text-sky-300">edited: {f.edited.join(", ")} </span> : null}{f.staleInUse ? <span className="text-red-400">stale: made from older inputs (prompt, locks, references or recipe)</span> : null}</p> : null}
                 <p className={ok ? "text-emerald-400" : "text-amber-400"}>{ok ? "ready for edit" : "not ready"}</p>
               </article>
             );

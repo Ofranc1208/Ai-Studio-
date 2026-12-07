@@ -100,7 +100,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
           <h2 className="truncate text-xl font-semibold text-zinc-50"><span className="mr-2 tabular-nums text-brass-400">{String(s.order).padStart(2, "0")}</span>{s.id}</h2>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <Chip tone="brass">{TECHNIQUE_LABEL[s.technique]}</Chip><Chip>{s.durationS}s</Chip>{imageChip(st.image)}{audioChip(st.audio)}{clipChip(st.clip)}
-            {fresh.staleInUse ? <Chip tone="bad">stale: older prompt</Chip> : null}{fresh.edited.length ? <Chip tone="info">edited: {fresh.edited.join(", ")}</Chip> : null}
+            {fresh.staleInUse ? <Chip tone="bad">stale: older inputs</Chip> : null}{fresh.edited.length ? <Chip tone="info">edited: {fresh.edited.join(", ")}</Chip> : null}
           </div>
         </div>
         <div className="flex gap-2">

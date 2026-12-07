@@ -17,7 +17,6 @@ import { normalizeImage, type Normalized } from "@/lib/media/normalize";
 import { createScene, replaceSceneImage } from "@/lib/scenes/register";
 import { listScenes, readScene, sceneExists, sceneFile } from "@/lib/scenes/store";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
-import { keyframeSource } from "./baseline";
 import { shotFreshness } from "./freshness";
 import { resolveRef } from "./refs";
 import type { AssetRef, Project, Shot, Take } from "./schema";
@@ -93,7 +92,7 @@ export async function replaceShotImage(projectId: string, shotId: string, src: I
       ? await replaceSceneImage(sceneId, upload, generation, { experimental: false }, at)
       : await createScene({ id: sceneId, kind: shot0.refs.characterId ? "talking" : "broll", displayName: `${p0.displayName} · ${shot0.id}`, description: shot0.beat, actorId: shot0.refs.characterId, projectId: p0.id, generation, dialogue: null, experimental: false }, upload, at);
     ref = { kind: "scene", id: scene.id, file: null, sha256: null, version: null, note: "" };
-    cand = { kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note, recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, source, sourceHash: keyframeSource(shot0), at };
+    cand = { kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note, recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, source, sourceHash: null, at };
   } else {
     const stamp = at.replace(/[^0-9]/g, "").slice(0, 14);
     const file = `stills/uploads/${shot0.id}-${stamp}-${sha256(norm.png).slice(0, 6)}.png`;

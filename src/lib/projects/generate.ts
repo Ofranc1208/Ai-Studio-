@@ -32,13 +32,13 @@ import { ugcDir } from "@/lib/ugc/store";
 import { CLIP_VIDEO_PIN } from "@/lib/ugc/gate";
 import { dryRunTalkingClip } from "@/lib/ugc/plan";
 import type { CreateUgcClip } from "@/lib/ugc/schema";
-import { clipSource, keyframeSource } from "./baseline";
 import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
 import { assertLocks, keyframeRoute, lockedActorId, propSheet, shotLocks } from "./continuity";
 import { actorFacts } from "./continuity-store";
 import { defaultIdentityJudge, identityExpect, type IdentityJudge, type IdentityVerdict } from "./identity-check";
 import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
+import { clipSourceOf, keyframeRefs, keyframeSourceOf } from "./sources";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
@@ -48,8 +48,6 @@ export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; exp
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
 /** Recipe inputs given as { "$file": "<project-relative path>" } are uploaded and replaced by the ComfyUI ref. */
-type FileInput = { $file: string };
-const isFileInput = (v: unknown): v is FileInput => typeof v === "object" && v !== null && typeof (v as FileInput).$file === "string";
 
 const aspectOf = (p: Project): "9:16" | "16:9" => (p.format.height >= p.format.width ? "9:16" : "16:9");
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
@@ -118,19 +116,6 @@ async function recordIdentity(projectId: string, shotId: string, actorId: string
   await writeProject(replaceShot(latest, { ...cur, candidates }, at, `identity_check ${shotId} ${v.error ? "not checked" : v.ok ? "ok" : "flagged"}${v.why ? `: ${v.why}` : ""}`));
 }
 
-/** The shot's actor's master portrait (library), or null when the shot has no actor or the actor has none. */
-async function actorMasterFor(shot: Shot): Promise<{ actor: Actor; file: string; bytes: Buffer } | null> {
-  const id = shot.refs.characterId;
-  if (!id) return null;
-  try {
-    const a = await readActor(id);
-    const file = a.references.masterPortrait;
-    return file ? { actor: a, file, bytes: await readFile(path.join(actorDir(id), file)) } : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The negative as the recipe really took it. A recipe without a negative input (the Qwen edit
  * recipes) never records one as applied; the text it could not take is kept as negativeNotApplied
@@ -144,14 +129,9 @@ export function negativeRecord(manifest: Pick<RecipeManifest, "targets">, negati
 
 async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
   if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
-  const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
-  // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
-  const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
-  // Actor reference pack: when the actor has APPROVED reference angles, the best match for the shot's explicit camera size and angle and the front face go in as image2/image3 of the multi-reference variant of the same graph (the master portrait stays image 1).
-  // A prop the shot itself locks, with a reference photo, takes image 3 (the prompt says so, continuity.ts); the best angle keeps image 2. No prop is sent by default.
-  const prop = master ? propSheet(shotLocks(p, shot)) : null;
-  const angleRefs: ReferenceAngle[] = master ? (await approvedReferenceAngles(master.actor, shot.camera)).slice(0, prop ? 1 : 2) : [];
-  const recipeId = angleRefs.length || prop ? MULTIREF_RECIPE : shot.recipe.id;
+  // References (actor master, approved angles for the shot's camera, a prop the shot locks): sources.ts, shared with the freshness check.
+  const refs = await keyframeRefs(p, shot);
+  const { files, master, angleRefs, prop, recipeId } = refs;
   const { manifest, workflow } = loadActiveRecipe(recipeId);
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
@@ -216,7 +196,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
         upload,
       );
   const at = new Date().toISOString();
-  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: keyframeSource(shot), at };
+  const candidate: Take = { takeId: nextTakeId(shot, "cand"), kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: await keyframeSourceOf(p, shot, refs, prompts), at };
   // Re-read: a run takes minutes and other shots may have been edited meanwhile; only this shot changes.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
@@ -266,7 +246,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, pro
   let takes = cur.takes;
   const made: Take[] = [];
   for (const r of runs) {
-    const take: Take = { takeId: nextTakeId({ ...cur, takes }, "take"), kind: "ugc", id: r.clip.id, file: null, sha256: r.clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: `${mouthNote(r.mouth)}${r.retry ? " · automatic retry after a flagged take" : ""}`, recipeId: r.clip.recipeId, recipeFingerprint: r.clip.recipeFingerprint, promptId: r.clip.promptId, seed: r.clip.seed, experimental: r.clip.experimental, source: null, sourceHash: clipSource(shot, startSha, audioSha), at };
+    const take: Take = { takeId: nextTakeId({ ...cur, takes }, "take"), kind: "ugc", id: r.clip.id, file: null, sha256: r.clip.pins[CLIP_VIDEO_PIN] ?? null, version: null, note: `${mouthNote(r.mouth)}${r.retry ? " · automatic retry after a flagged take" : ""}`, recipeId: r.clip.recipeId, recipeFingerprint: r.clip.recipeFingerprint, promptId: r.clip.promptId, seed: r.clip.seed, experimental: r.clip.experimental, source: null, sourceHash: clipSourceOf(shot, prompts, startSha, audioSha), at };
     takes = [...takes, take];
     made.push(take);
   }
@@ -307,7 +287,7 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, promp
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.workflow.api.json`), patched);
   await writeJsonAtomic(projectFile(p.id, `shots/${shot.id}/${takeId}.json`), { expected: pl.expected, repro: pl.repro, start: { path: start.path, sha256: start.sha256 }, unapprovedInputs: gate.unapproved, comfyOutput: run.output, elapsedMs: run.elapsedMs });
   const at = new Date().toISOString();
-  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, source: null, sourceHash: clipSource(shot, start.sha256, null), at };
+  const take: Take = { takeId, kind: "file", id: null, file, sha256: sha256(run.bytes), version: null, note: "", recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental: gate.experimental, source: null, sourceHash: clipSourceOf(shot, prompts, start.sha256, null), at };
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);
   const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? takeId };

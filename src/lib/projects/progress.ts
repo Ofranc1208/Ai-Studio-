@@ -5,6 +5,7 @@
  * existing approval gates.
  */
 import { readScene } from "@/lib/scenes/store";
+import { loadProductionContext, type ProductionContext } from "./context";
 import { shotFreshness } from "./freshness";
 import { resolveRef, resolveShotMedia, startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
@@ -66,11 +67,13 @@ async function gateOk(p: Project, ref: NonNullable<Shot["startImage"]>): Promise
   }
 }
 
-export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
+export async function shotStatus(p: Project, s: Shot, ctx?: ProductionContext): Promise<ShotStatus> {
   const blockers: string[] = [];
+  const f = await shotFreshness(p, s, ctx).catch(() => null);
   let image: ImageState = "missing";
-  if (s.startImage) image = (await startImageApproved(p, s)) ? "approved" : "draft";
+  if (s.startImage) image = (await startImageApproved(p, s)) && !f?.imageStale ? "approved" : "draft";
   if (image === "missing") blockers.push("no image");
+  else if (f?.imageStale) blockers.push("image made from older inputs");
   else if (image === "draft") blockers.push("image not approved");
 
   let audio: AudioState = "n/a";
@@ -91,16 +94,16 @@ export async function shotStatus(p: Project, s: Shot): Promise<ShotStatus> {
   let ready = false;
   try {
     const r = await resolveShotMedia(p, s);
-    ready = r.checks.every((c) => c.ok);
+    ready = r.checks.every((c) => c.ok) && !f?.staleInUse;
   } catch {
     ready = false;
   }
+  if (f?.takeStale) blockers.push("clip made from older inputs");
   if (clip === "draft" && ready) clip = "approved";
   if (clip === "missing") blockers.push(s.technique === "talking" ? "no talking clip" : "no motion clip");
   else if (clip === "experimental") blockers.push("experimental clip (preview only)");
   else if (clip === "draft") blockers.push("clip not approved");
 
-  const f = await shotFreshness(p, s).catch(() => null);
   return {
     id: s.id,
     order: s.order,
@@ -195,7 +198,8 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
 }
 
 export async function projectProgress(p: Project): Promise<ProjectProgress> {
-  const shots = await Promise.all(orderedShots(p).map((s) => shotStatus(p, s)));
+  const ctx = await loadProductionContext(p);
+  const shots = await Promise.all(orderedShots(p).map((s) => shotStatus(p, s, ctx)));
   const steps = stepsFrom(p, shots);
   const next = steps.find((s) => s.state !== "done")?.id ?? "render";
   const thumb = shots.find((s) => s.technique === "talking" && s.thumb)?.thumb ?? shots.find((s) => s.thumb)?.thumb ?? null;

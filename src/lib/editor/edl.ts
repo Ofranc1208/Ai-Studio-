@@ -4,6 +4,8 @@
  * the promo's edl.py/build.py timing rules (cuts reference windows of longer
  * clips; talking cuts keep their offset so lip sync holds).
  */
+import { loadProductionContext } from "@/lib/projects/context";
+import { freshnessChecks, shotFreshness } from "@/lib/projects/freshness";
 import { resolveRef, resolveShotMedia } from "@/lib/projects/refs";
 import type { Project } from "@/lib/projects/schema";
 import { effectiveCuts, findShot } from "@/lib/projects/shots";
@@ -45,10 +47,16 @@ export async function buildEdl(p: Project): Promise<Edl> {
   const checks: GateCheck[] = [];
   const firstCutAt = new Map<string, { t: number; inS: number }>();
   let t = 0;
+  const ctx = await loadProductionContext(p);
+  const checked = new Set<string>();
   for (const [index, c] of effectiveCuts(p).entries()) {
     const shot = findShot(p, c.shotId);
     const media = await resolveShotMedia(p, shot);
     checks.push(...media.checks);
+    if (!checked.has(shot.id)) {
+      checked.add(shot.id);
+      checks.push(...freshnessChecks(shot.id, await shotFreshness(p, shot, ctx)));
+    }
     const startFrame = Math.round(t * fps);
     const frames = Math.round((t + c.durationS) * fps) - startFrame;
     if (!firstCutAt.has(shot.id)) firstCutAt.set(shot.id, { t: startFrame / fps, inS: c.inS });

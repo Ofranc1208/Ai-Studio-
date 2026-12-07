@@ -7,8 +7,12 @@
  *   refreshes the rest (pattern from MarketMonth's generatedBaseline +
  *   durableEdits, re-implemented here).
  * - Every keyframe candidate and clip take records `sourceHash`, the hash of
- *   the shot inputs it was made from. When those inputs change (prompt,
- *   recipe, start image), the media is stale (pattern from MarketMonth's
+ *   everything it was made from (sources.ts computes it, at generation and
+ *   now, with the same code): the final engine prompt (which carries the
+ *   locks, wardrobe, props, set, camera and MUST lists), the negative, the
+ *   recipe and its fingerprint, the inputs, and the identity of each reference
+ *   (master portrait, angle versions, prop sheet, start image, audio). When any
+ *   of those change, the media is stale (pattern from MarketMonth's
  *   scene-source-revision / asset-stale-rules).
  */
 import { sha256 } from "@/lib/media/hash";
@@ -61,27 +65,31 @@ export function mergeDirector(current: Shot, incoming: Record<DirectorField, unk
 
 // ------------------------------------------------------------------ staleness
 
-/** What a keyframe is made from. The seed is excluded: a new seed is a new version, not a stale one. */
-export function keyframeSource(shot: Shot): string {
-  const inputs = Object.fromEntries(Object.entries(shot.recipe?.inputs ?? {}).filter(([k]) => k !== "seed"));
-  return sha256(stableJson({ prompt: shot.imagePrompt, negative: shot.negativePrompt, recipe: shot.recipe?.id ?? null, inputs }));
-}
+/** Source hashes carry this prefix; a hash without it was made before full source tracking (D13). */
+const SOURCE_V = "v2:";
 
-/** What a clip is made from: motion prompt, negative, technique, duration, and the exact start image and audio. */
-export function clipSource(shot: Shot, startSha: string | null, audioSha: string | null): string {
-  return sha256(stableJson({ motion: shot.motionPrompt, negative: shot.negativePrompt, technique: shot.technique, durationS: shot.durationS, start: startSha, audio: audioSha }));
-}
+/** What a keyframe is made from. The seed is excluded: a new seed is a new version, not a stale one. */
+export type KeyframeSourceInput = { prompt: string; negative: string; recipe: string; fingerprint: string; inputs: Record<string, unknown>; refs: string[] };
+export const keyframeSource = (i: KeyframeSourceInput): string => SOURCE_V + sha256(stableJson(i));
+
+/** What a clip is made from: final motion prompt, negative, technique, duration, movement, motion recipe, and the exact start image and audio. */
+export type ClipSourceInput = { motion: string; negative: string; technique: string; durationS: number; movement: string; motionRecipe: string | null; start: string | null; audio: string | null };
+export const clipSource = (i: ClipSourceInput): string => SOURCE_V + sha256(stableJson(i));
 
 export type Freshness = "fresh" | "stale" | "unknown";
 
-/** Candidates without a hash (made before this existed) fall back to their stored prompt text. */
-export function candidateFreshness(shot: Shot, c: Take): Freshness {
-  if (c.recipeId === null && c.sourceHash === null) return "unknown"; // an attached file, not generated here
-  if (c.sourceHash) return c.sourceHash === keyframeSource(shot) ? "fresh" : "stale";
-  return c.note ? (c.note === shot.imagePrompt ? "fresh" : "stale") : "unknown";
+/**
+ * A candidate against what the shot would make now (`current`: null when that cannot be worked
+ * out, e.g. a missing actor). A hash made before full source tracking cannot vouch for the locks
+ * or references: it is "unknown", or "stale" when its stored prompt text already differs.
+ */
+export function candidateFreshness(shot: Pick<Shot, "imagePrompt">, c: Take, current: string | null): Freshness {
+  if (!c.sourceHash) return "unknown"; // an attached or owner-supplied file, a text card, or a very old record
+  if (c.sourceHash.startsWith(SOURCE_V)) return current === null ? "unknown" : c.sourceHash === current ? "fresh" : "stale";
+  return c.note && c.note !== shot.imagePrompt ? "stale" : "unknown";
 }
 
-export function takeFreshness(shot: Shot, t: Take, startSha: string | null, audioSha: string | null): Freshness {
-  if (!t.sourceHash) return "unknown";
-  return t.sourceHash === clipSource(shot, startSha, audioSha) ? "fresh" : "stale";
+export function takeFreshness(t: Take, current: string | null): Freshness {
+  if (!t.sourceHash?.startsWith(SOURCE_V) || current === null) return "unknown";
+  return t.sourceHash === current ? "fresh" : "stale";
 }
