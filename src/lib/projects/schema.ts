@@ -47,6 +47,13 @@ export const TakeGradeSchema = z.object({
 });
 export type TakeGrade = z.infer<typeof TakeGradeSchema>;
 
+/**
+ * An automated check's report (Luna vision judge, OCR): evidence for the owner, never an
+ * approval or a rejection, and no gate reads it. error = the check could not run (not a pass).
+ */
+export const AutoCheckSchema = z.object({ ok: z.boolean(), why: z.string().default(""), error: z.boolean().default(false), at: z.string().optional() });
+export type AutoCheck = z.infer<typeof AutoCheckSchema>;
+
 export const TakeSchema = AssetRefSchema.extend({
   takeId: z.string().min(1),
   recipeId: z.string().nullable().default(null),
@@ -58,8 +65,12 @@ export const TakeSchema = AssetRefSchema.extend({
   source: z.enum(["upload", "library"]).nullable().optional(),
   /** Hash of the shot inputs this was made from (prompt, recipe, start image...); see baseline.ts. Null on older records. */
   sourceHash: z.string().nullable().default(null),
-  /** Identity check against the locked actor's portrait (keyframes with the actor lock on). */
-  identity: z.object({ ok: z.boolean(), why: z.string().default(""), actorId: z.string() }).optional(),
+  /** Advisory identity check against the locked actor's portrait (keyframes with the actor lock on). */
+  identity: AutoCheckSchema.extend({ actorId: z.string() }).optional(),
+  /** Advisory still check (OCR and the vision judge against this shot's own description and locks). */
+  stillCheck: AutoCheckSchema.optional(),
+  /** Advisory painted-text check (OCR over the clip's frames). Clip takes only. */
+  textCheck: AutoCheckSchema.optional(),
   /** Optional quality grade (not approval). Absent on older records. */
   grade: TakeGradeSchema.optional(),
   at: z.string(),

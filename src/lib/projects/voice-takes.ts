@@ -3,15 +3,18 @@
  * lines, spoken in one breath so the clip stays continuous). Voice choice:
  * the actor's project voice, else their primary voice; a Gemini primary is
  * used when the app has Gemini configured, otherwise the actor's free local
- * Qwen3 designed voice on the RTX is used automatically. A take is approved
- * automatically only when every measured check passes (length, pace,
- * clipping, pitch range; WER when a local ASR result exists). At most two
- * attempts per shot; a failed take stays attached as pending for the owner.
+ * Qwen3 designed voice on the RTX is used automatically. Delivery comes from
+ * the lines' own VOICE DIRECTION (Gemini takes it as the style; the local
+ * designed voice keeps its own instruct, which is its identity). Measured
+ * checks (length, pace, clipping, pitch range; WER when a local ASR result
+ * exists) are a report: every take waits for the owner's listen. At most two
+ * attempts per shot when a measured check fails.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Actor } from "@/lib/actors/schema";
 import { readActor } from "@/lib/actors/store";
+import type { BrandProfile } from "@/lib/brands/brands";
 import { IMPORT_ENGINE_ID } from "@/lib/voices/engine";
 import { geminiSpeak, geminiTtsEnabled, geminiTtsModel } from "@/lib/voices/gemini-tts";
 import { generateSpeech } from "@/lib/voices/generate";
@@ -19,38 +22,37 @@ import { ASR_MODEL, asrAvailable, transcribe } from "@/lib/voices/asr";
 import { readBrandProfile } from "@/lib/brands/store";
 import { importTake } from "@/lib/voices/import";
 import { measureTake, takeChecks, wordErrorRate, type Presentation, type TakeCheck } from "@/lib/voices/measure";
-import { reviewTake } from "@/lib/voices/approval";
 import type { VoiceProfile } from "@/lib/voices/schema";
-import { readVoice, voiceDir, writeVoice } from "@/lib/voices/store";
+import { readVoice, voiceDir } from "@/lib/voices/store";
 import { castOf } from "./cast";
 import { claimGpu, releaseGpu } from "./gpu-lock";
 import { orderedShots } from "./shots";
 import { readProject, writeProject } from "./store";
-import type { Shot } from "./schema";
+import type { Project, Shot } from "./schema";
 
-export const AUTO_REVIEWER = "Studio auto-check";
+/** The brand name as it is said, for TTS only (the take keeps the real spelling). From the brand profile, never hardcoded. */
+export const sayable = (text: string, brand: Pick<BrandProfile, "name" | "pronunciation"> | null) =>
+  brand?.pronunciation ? text.split(new RegExp(`\\b${escapeRegExp(brand.name)}\\b`, "i")).join(brand.pronunciation) : text;
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** How brand names should be said (TTS only; the take keeps the real spelling). */
-export const PRONOUNCE: Record<string, string> = { Zynava: "Zy-NAH-va" };
-export const sayable = (text: string) => Object.entries(PRONOUNCE).reduce((t, [w, say]) => t.replace(new RegExp(`\\b${w}\\b`, "gi"), say), text);
-/** Delivery direction for the paid voice: warmer and unhurried, every word clear. */
-export const DELIVERY = "warm, friendly and unhurried; relaxed natural pace with small pauses between sentences; every word clearly pronounced";
+/** The Gemini style: the voice's own instruct (its identity), then this shot's line directions. */
+export const geminiStyle = (voice: VoiceProfile, direction: string) => [voice.characteristics.instruct ?? "", direction].map((x) => x.trim()).filter(Boolean).join("; ");
 
 export type VoiceRoute = { voice: VoiceProfile; via: "gemini" | "local" };
-export type VoiceTakeResult = { shotId: string; voiceId: string | null; via: VoiceRoute["via"] | null; file: string | null; approved: boolean; attempts: number; checks: TakeCheck[]; error?: string };
+export type VoiceTakeResult = { shotId: string; voiceId: string | null; via: VoiceRoute["via"] | null; file: string | null; checksPassed: boolean; attempts: number; checks: TakeCheck[]; direction: string; directionApplied: boolean; error?: string };
 
 export type VoiceDeps = {
   speakLocal: (voice: VoiceProfile, text: string, seed: number) => Promise<VoiceProfile>;
-  speakGemini: (voice: VoiceProfile, text: string, projectId: string) => Promise<VoiceProfile>;
+  speakGemini: (voice: VoiceProfile, text: string, style: string, projectId: string) => Promise<VoiceProfile>;
   geminiOn: () => boolean;
   /** Local speech recognizer for the WER check; null = not installed (the check is skipped and said so). */
   transcribe?: ((file: string, hint: string) => Promise<string>) | null;
 };
 
 const DEFAULT_DEPS: VoiceDeps = {
-  speakLocal: (voice, text, seed) => generateSpeech(voice, { text: sayable(text), seed }),
-  speakGemini: async (voice, text, projectId) =>
-    importTake(voice, { bytes: await geminiSpeak(sayable(text), voice.characteristics.speaker, `${voice.characteristics.instruct ?? ""}${voice.characteristics.instruct ? "; " : ""}${DELIVERY}`, { projectId }), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
+  speakLocal: (voice, text, seed) => generateSpeech(voice, { text, seed }),
+  speakGemini: async (voice, text, style, projectId) =>
+    importTake(voice, { bytes: await geminiSpeak(text, voice.characteristics.speaker, style, { projectId }), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
   geminiOn: geminiTtsEnabled,
   transcribe: (file, hint) => (asrAvailable() ? transcribe(file, hint) : Promise.reject(new Error("not installed"))),
 };
@@ -79,25 +81,37 @@ export async function pickVoice(actor: Actor, projectVoiceId: string | null, gem
 
 const shotText = (lines: Map<string, string>, s: Shot) => s.lineIds.map((id) => lines.get(id) ?? "").filter(Boolean).join(" ");
 
-/** Talking shots that need a take: no audio, or audio whose take is not approved. */
-async function needsTake(s: Shot): Promise<boolean> {
+/** The VOICE DIRECTION of a shot's lines, in order, without repeats ("" when the lines give none). */
+export function shotDirection(p: { script: Pick<Project["script"], "lines"> }, s: Pick<Shot, "lineIds">): string {
+  const byId = new Map(p.script.lines.map((l) => [l.id, l.voiceDirection.trim()]));
+  return [...new Set(s.lineIds.map((id) => byId.get(id) ?? "").filter(Boolean))].join("; ");
+}
+
+/**
+ * Talking shots that need a take: no take attached, a take the owner rejected, or a take of
+ * other words than the shot's lines now (compared as spoken, with the brand's pronunciation).
+ * A take waiting for the owner's listen is kept (it is never re-bought just because nobody has
+ * approved it yet).
+ */
+async function needsTake(s: Shot, spoken: string): Promise<boolean> {
   if (s.technique !== "talking") return false;
   if (!s.audio || s.audio.kind !== "voiceTake" || !s.audio.id || !s.audio.file) return true;
   const v = await readVoice(s.audio.id).catch(() => null);
   const t = v?.samples.find((x) => x.file === s.audio!.file);
-  return !(t?.approval?.status === "approved");
+  if (!t) return true;
+  return t.approval?.status === "rejected" || t.text.trim() !== spoken.trim();
 }
 
 export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () => boolean; onProgress?: (done: number, total: number) => void } = {}, deps: VoiceDeps = DEFAULT_DEPS): Promise<VoiceTakeResult[]> {
   const p0 = await readProject(projectId);
   const lines = new Map(p0.script.lines.map((l) => [l.id, l.narration]));
+  const brand = p0.brandId ? await readBrandProfile(p0.brandId).catch(() => null) : null;
   const todo: Shot[] = [];
-  for (const s of orderedShots(p0)) if (await needsTake(s) && shotText(lines, s)) todo.push(s);
+  for (const s of orderedShots(p0)) if (shotText(lines, s) && (await needsTake(s, sayable(shotText(lines, s), brand)))) todo.push(s);
   const results: VoiceTakeResult[] = [];
   if (!todo.length) return results;
   const owner = `voices ${projectId}`;
   let asr = deps.transcribe ?? null;
-  const brand = p0.brandId ? await readBrandProfile(p0.brandId).catch(() => null) : null;
   const names = [brand?.name, ...p0.cast.map((c) => c.actorId.split("-").slice(-2).join(" "))].filter((x): x is string => Boolean(x));
   claimGpu(owner);
   try {
@@ -105,7 +119,8 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
       if (opts.cancelled?.()) break;
       opts.onProgress?.(results.length, todo.length);
       const text = shotText(lines, s);
-      const res: VoiceTakeResult = { shotId: s.id, voiceId: null, via: null, file: null, approved: false, attempts: 0, checks: [] };
+      const direction = shotDirection(p0, s);
+      const res: VoiceTakeResult = { shotId: s.id, voiceId: null, via: null, file: null, checksPassed: false, attempts: 0, checks: [], direction, directionApplied: false };
       results.push(res);
       try {
         const actorId = s.refs.characterId ?? castOf(p0)[0]?.actorId;
@@ -116,12 +131,14 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
         if (!route) throw new Error(`no usable voice: ${why}`);
         res.voiceId = route.voice.id;
         res.via = route.via;
+        res.directionApplied = route.via === "gemini" && Boolean(direction);
         let best: { file: string; checks: TakeCheck[]; durationS: number; score: number } | null = null;
         for (let attempt = 1; attempt <= 2 && !best?.checks.every((c) => c.ok); attempt++) {
           res.attempts = attempt;
           const before = new Set(route.voice.samples.map((x) => x.file));
           const seed = (route.voice.characteristics.seed ?? 1234) + (attempt - 1) * 7919;
-          const after = route.via === "gemini" ? await deps.speakGemini(route.voice, text, projectId) : await deps.speakLocal(route.voice, text, seed);
+          const spoken = sayable(text, brand);
+          const after = route.via === "gemini" ? await deps.speakGemini(route.voice, spoken, geminiStyle(route.voice, direction), projectId) : await deps.speakLocal(route.voice, spoken, seed);
           route.voice = after;
           const take = after.samples.find((x) => !before.has(x.file))!;
           const takePath = path.join(voiceDir(after.id), take.file);
@@ -137,16 +154,13 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
         }
         res.file = best!.file;
         res.checks = best!.checks;
-        res.approved = best!.checks.every((c) => c.ok);
-        if (res.approved) {
-          const werDone = best!.checks.some((c) => c.label.startsWith("words match"));
-          const notes = `Automatic: every measured check passed (${best!.checks.map((c) => `${c.label}: ${c.detail}`).join("; ")}).${werDone ? ` Words checked by the local recognizer (${ASR_MODEL}).` : " WER not measured: the local speech recognizer is not installed."}`;
-          await writeVoice(await reviewTake(await readVoice(route.voice.id), best!.file, { decision: "approve", by: AUTO_REVIEWER, notes }));
-        }
+        res.checksPassed = best!.checks.every((c) => c.ok);
+        const werDone = best!.checks.some((c) => c.label.startsWith("words match"));
+        const report = `${res.checksPassed ? "measured checks passed" : `measured checks failed: ${best!.checks.filter((c) => !c.ok).map((c) => c.label).join(", ")}`}${werDone ? ` (words checked by ${ASR_MODEL})` : "; words not checked"}; needs your listen`;
         const cur = await readProject(projectId);
         const at = new Date().toISOString();
-        const shots = cur.shots.map((x) => (x.id === s.id ? { ...x, refs: { ...x.refs, characterId: actorId, voiceId: route.voice.id }, audio: { kind: "voiceTake" as const, id: route.voice.id, file: best!.file, sha256: null, version: null, note: res.approved ? "auto-approved on measured checks" : "needs your listen" }, durationS: Math.round(best!.durationS * 100) / 100 } : x));
-        await writeProject({ ...cur, shots, history: [...cur.history, { at, event: "voice_take", detail: `${s.id} ${route.via} ${best!.file} ${res.approved ? "auto-approved" : "pending"}` }], updatedAt: at });
+        const shots = cur.shots.map((x) => (x.id === s.id ? { ...x, refs: { ...x.refs, characterId: actorId, voiceId: route.voice.id }, audio: { kind: "voiceTake" as const, id: route.voice.id, file: best!.file, sha256: null, version: null, note: report }, durationS: Math.round(best!.durationS * 100) / 100 } : x));
+        await writeProject({ ...cur, shots, history: [...cur.history, { at, event: "voice_take", detail: `${s.id} ${route.via} ${best!.file} pending review; ${report}${direction ? `; direction ${res.directionApplied ? "applied" : "not applied (local voice)"}: ${direction}` : ""}` }], updatedAt: at });
       } catch (e) {
         res.error = e instanceof Error ? e.message : String(e);
       }

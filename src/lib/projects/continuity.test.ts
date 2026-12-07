@@ -3,7 +3,6 @@ import type { Actor } from "@/lib/actors/schema";
 import { DEFAULT_PROFILES } from "@/lib/brands/brands";
 import { enginePrompts, type ProductionContext } from "./context";
 import { actorLockOn, continuityConflicts, identityOnly, keyframeRoute, lockIssues, lockPlanIssues, lockPromptLines, lockTags, lockedActorId, PERSON_RECIPE, propSheet, shotLocks, type LockFacts } from "./continuity";
-import { parseIdentity } from "./identity-check";
 import { ProjectSchema, ShotSchema, type Project, type Shot } from "./schema";
 
 const ok: LockFacts = { actor: () => ({ exists: true, portrait: true, approved: true }) };
@@ -155,16 +154,5 @@ describe("locks in the prompt and the tag strip", () => {
     expect(lockTags(L, {}).find((t) => t.key === "camera")!.value).toBe("close-up, front, handheld selfie");
     expect(lockPromptLines(shotLocks(p, shot({ lock: { cameraStyle: "tripod" } })), null, null)).toContain("Locked-off tripod");
     expect(lockPromptLines(shotLocks(p, shot()), null, null)).not.toContain("Do not change");
-  });
-});
-
-describe("identity check verdict", () => {
-  it("passes the same person and rejects drift (new person, hair, glasses, extra people)", () => {
-    expect(parseIdentity('{"samePerson": true, "hairMatches": true, "glassesMatch": true, "people": 1}').ok).toBe(true);
-    const bad = parseIdentity('{"samePerson": false, "hairMatches": false, "glassesMatch": true, "people": 1, "note": "long wavy hair"}');
-    expect(bad.ok).toBe(false);
-    expect(bad.why).toMatch(/different person, hair changed: long wavy hair/);
-    expect(parseIdentity('{"samePerson": true, "hairMatches": true, "glassesMatch": true, "people": 2}').ok).toBe(false);
-    expect(parseIdentity("no json").ok).toBe(false);
   });
 });

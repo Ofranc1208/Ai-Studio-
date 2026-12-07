@@ -33,6 +33,14 @@ export type ApprovalRecord = z.infer<typeof ApprovalRecordSchema>;
 
 export const pendingApproval = (): ApprovalRecord => ({ status: "pending_review", by: null, at: null });
 
+/**
+ * The reviewer name automated checks used to write into approvals. Checks report; only a person
+ * approves or rejects. decide() refuses this name, and an existing decision by it counts as
+ * awaiting the owner's review (the records on disk are left as they are).
+ */
+export const AUTOMATED_REVIEWER = "Studio auto-check";
+const byAutomation = (by: string | null | undefined) => by?.trim().toLowerCase() === AUTOMATED_REVIEWER.toLowerCase();
+
 /** Keys whose current value differs from (or is missing versus) the pinned value. */
 export function changedPins(pinned: Pins | undefined, current: Pins): string[] {
   if (!pinned) return Object.keys(current);
@@ -47,7 +55,8 @@ export type EffectiveApproval = { status: ApprovalStatus; reason?: string };
  * its pins match the current inputs. Approvals recorded before pinning existed
  * carry no pins and must be re-approved.
  */
-export function effectiveApproval(approval: Pick<ApprovalRecord, "status" | "pins">, current: Pins): EffectiveApproval {
+export function effectiveApproval(approval: Pick<ApprovalRecord, "status" | "pins"> & { by?: string | null }, current: Pins): EffectiveApproval {
+  if ((approval.status === "approved" || approval.status === "rejected") && byAutomation(approval.by)) return { status: "pending_review", reason: "decided by an automated check, not by a person; review it" };
   if (approval.status !== "approved") return { status: approval.status };
   if (!approval.pins) return { status: "invalidated", reason: "approved before input pinning; re-approve" };
   const changed = changedPins(approval.pins, current);
@@ -56,7 +65,7 @@ export function effectiveApproval(approval: Pick<ApprovalRecord, "status" | "pin
 
 export type GateCheck = { label: string; ok: boolean; reason?: string };
 
-export function approvalCheck(label: string, approval: Pick<ApprovalRecord, "status" | "pins">, current: Pins): GateCheck {
+export function approvalCheck(label: string, approval: Pick<ApprovalRecord, "status" | "pins"> & { by?: string | null }, current: Pins): GateCheck {
   const eff = effectiveApproval(approval, current);
   return eff.status === "approved" ? { label, ok: true } : { label, ok: false, reason: eff.reason ?? eff.status };
 }
@@ -82,6 +91,7 @@ export function enforceGate(stage: string, checks: GateCheck[], opts: { experime
 /** Owner decision on a stage output. Approval pins the inputs it was judged on. */
 export function decide(input: { decision: "approve" | "reject"; by: string; notes?: string; pins: Pins; at: string }): ApprovalRecord {
   if (!input.by.trim()) throw new StudioError("validation", "Reviewer name is required.");
+  if (byAutomation(input.by)) throw new StudioError("validation", "Automated checks report; they never approve or reject. A person decides.");
   return input.decision === "approve"
     ? { status: "approved", by: input.by, at: input.at, notes: input.notes, pins: input.pins }
     : { status: "rejected", by: input.by, at: input.at, notes: input.notes };

@@ -149,12 +149,6 @@ export function stillContext(context: string): string {
     .trim();
 }
 
-/** The supplement a topic is about, as printed on its label ("MAGNESIUM"), or null. Used only by the still check until it judges against the shot's own props (Phase 1 D). */
-export function productName(topic: string | undefined): string | null {
-  const m = (topic ?? "").match(/\b(magnesium|vitamin\s+(?:b12|b6|[a-e]\d?)|omega[\s-]?3|probiotics?|collagen|melatonin|creatine|zinc|iron|ashwagandha)\b/i);
-  return m ? m[1]!.replace(/\s+/g, " ").toUpperCase() : null;
-}
-
 /** Talking clips pushed in until the face left the frame: keep the speaker framed (the Director's own camera words stay as written). */
 export function talkingFrame(prompt: string): string {
   return `${prompt} The speaker's head and shoulders stay fully in frame the whole time.`.trim();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalCheck, changedPins, decide, effectiveApproval, enforceGate } from "./approval";
+import { AUTOMATED_REVIEWER, approvalCheck, changedPins, decide, effectiveApproval, enforceGate } from "./approval";
 
 describe("approval pins and invalidation", () => {
   const approved = { status: "approved" as const, pins: { a: "1", b: "2" } };
@@ -38,5 +38,20 @@ describe("decide", () => {
     expect(decide({ decision: "approve", by: "Owner", pins: { a: "1" }, at: "t" })).toMatchObject({ status: "approved", pins: { a: "1" } });
     expect(decide({ decision: "reject", by: "Owner", pins: { a: "1" }, at: "t" }).pins).toBeUndefined();
     expect(() => decide({ decision: "approve", by: " ", pins: {}, at: "t" })).toThrow(/Reviewer/);
+  });
+});
+
+describe("D16: an automated check is never an approval", () => {
+  it("decide() refuses the automated reviewer, for approvals and rejections", () => {
+    expect(() => decide({ decision: "approve", by: AUTOMATED_REVIEWER, pins: { a: "1" }, at: "t" })).toThrow(/never approve/);
+    expect(() => decide({ decision: "reject", by: " studio AUTO-CHECK ", pins: {}, at: "t" })).toThrow(/never approve/);
+  });
+  it("existing decisions by the automated reviewer count as awaiting the owner's review, at every gate", () => {
+    const legacy = { status: "approved" as const, by: AUTOMATED_REVIEWER, at: "t", pins: { a: "1" } };
+    expect(effectiveApproval(legacy, { a: "1" })).toMatchObject({ status: "pending_review", reason: expect.stringMatching(/automated check/) });
+    expect(approvalCheck("shot s1", legacy, { a: "1" })).toMatchObject({ ok: false });
+    expect(effectiveApproval({ status: "rejected", by: AUTOMATED_REVIEWER }, {})).toMatchObject({ status: "pending_review" });
+    // the owner's own decision is untouched
+    expect(effectiveApproval({ ...legacy, by: "Owner" }, { a: "1" })).toEqual({ status: "approved" });
   });
 });

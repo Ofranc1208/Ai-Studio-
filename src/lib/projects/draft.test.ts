@@ -48,12 +48,12 @@ describe("Draft my video", () => {
     expect(p.history.at(-1)!.event).toBe("draft_run");
   });
 
-  it("runs the still check after the stills and reports failures", async () => {
+  it("runs the advisory still check after the stills and reports flags and unchecked stills, remaking nothing", async () => {
     await seedActor("ann", { approve: true });
     await createProject({ id: "d3", displayName: "D3", brandId: "zynava", format: fmt, brief: { topic: "compare blender prices" }, cast: [{ actorId: "ann", voiceId: null, role: "" }], locations: [{ locationId: "cafe", why: "" }] });
-    await startDraft("d3", deps({ checkStills: async () => ({ passed: ["s1"], failed: [{ shotId: "s2", why: "wine bottles" }], remade: ["s2", "s2"] }) }));
+    await startDraft("d3", deps({ checkStills: async () => ({ passed: ["s1"], flagged: [{ shotId: "s2", why: "wrongObject: wine bottles" }], notChecked: [{ shotId: "s3", why: "not checked: OpenAI 500" }] }) }));
     await draftSettled();
-    expect(draftJob("d3")!.steps.find((s) => s.id === "stills")!.detail).toMatch(/1 passed, 2 remakes; 1 still failing \(s2: wine bottles\)/);
+    expect(draftJob("d3")!.steps.find((s) => s.id === "stills")!.detail).toMatch(/advisory, for your review\): 1 passed; 1 flagged \(s2: wrongObject: wine bottles\); 1 not checked \(s3: not checked: OpenAI 500\)/);
   });
 
   it("stops at a failed step and can be cancelled while stills run", async () => {

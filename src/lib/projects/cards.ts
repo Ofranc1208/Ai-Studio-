@@ -2,8 +2,8 @@
  * Graphic shots get a clean text card automatically: the shot's on-screen
  * text, centred, on the brand's colors (or the studio's ink and brass when
  * the brand has none), rendered by the existing FFmpeg. Saved as a versioned
- * project file and approved by the studio's own check (text and size are
- * deterministic). Replace image still works for a designed card.
+ * project file; the new card waits for the owner's review like any other shot
+ * (a render is never its own approval). Replace image still works for a designed card.
  */
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -12,9 +12,8 @@ import { readBrandProfile } from "@/lib/brands/store";
 import { escapeFilterPath, escapeFilterText } from "@/lib/editor/ffmpeg";
 import { resolveFfmpeg, runProcess } from "@/lib/editor/media";
 import { sha256 } from "@/lib/media/hash";
-import { decide } from "@/lib/quality/approval";
+import { pendingApproval } from "@/lib/quality/approval";
 import { cardKind, cardProps, remotionCli, remotionColors, renderCard, type CardKind } from "@/lib/remotion/render";
-import { IMAGE_PIN, SHOT_TAKE_PIN } from "./refs";
 import type { Project, Shot } from "./schema";
 import { orderedShots } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
@@ -153,8 +152,7 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
         const videoHash = sha256(await readFile(projectFile(p.id, relMp4)));
         const poster = { kind: "file" as const, id: null, file: rel, sha256: posterHash, version: v, note: `animated ${kind} card poster` };
         const take = { kind: "file" as const, id: null, file: relMp4, sha256: videoHash, version: v, note: `animated ${kind} card`, takeId: `take${s.takes.length + 1}`, recipeId: "remotion-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at };
-        const ok = { decision: "approve" as const, by: "Studio auto-check", notes: `Animated ${kind} card: the shot's on-screen text on brand colors, rendered by Remotion at the project size.` };
-        const next: Shot = { ...s, startImage: poster, takes: [...s.takes, take], selectedTakeId: take.takeId, imageApproval: decide({ ...ok, pins: { [IMAGE_PIN]: posterHash }, at }), approval: decide({ ...ok, pins: { [SHOT_TAKE_PIN]: videoHash }, at }) };
+        const next: Shot = { ...s, startImage: poster, takes: [...s.takes, take], selectedTakeId: take.takeId, imageApproval: pendingApproval(), approval: pendingApproval() };
         p = { ...p, shots: p.shots.map((x) => (x.id === s.id ? next : x)), history: [...p.history, { at, event: "text_card", detail: `${s.id} ${relMp4} (remotion ${kind})` }], updatedAt: at };
         made.push(s.id);
         continue;
@@ -164,8 +162,7 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
     const hash = sha256(await readFile(out));
     const at = new Date().toISOString();
     const ref = { kind: "file" as const, id: null, file: rel, sha256: hash, version: v, note: "text card" };
-    const ok = { decision: "approve" as const, by: "Studio auto-check", notes: `Text card: the shot's on-screen text on brand colors${withLogo ? " with the brand logo" : ""}, rendered at the project size.` };
-    const next: Shot = { ...s, startImage: ref, candidates: [...s.candidates, { ...ref, takeId: `cand${v}`, recipeId: "text-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at }], imageApproval: decide({ ...ok, pins: { [IMAGE_PIN]: hash }, at }), approval: decide({ ...ok, pins: { [SHOT_TAKE_PIN]: hash }, at }) };
+    const next: Shot = { ...s, startImage: ref, candidates: [...s.candidates, { ...ref, takeId: `cand${v}`, recipeId: "text-card", recipeFingerprint: null, promptId: null, seed: null, experimental: false, source: null, sourceHash: null, at }], imageApproval: pendingApproval(), approval: pendingApproval() };
     p = { ...p, shots: p.shots.map((x) => (x.id === s.id ? next : x)), history: [...p.history, { at, event: "text_card", detail: `${s.id} ${rel}` }], updatedAt: at };
     made.push(s.id);
   }

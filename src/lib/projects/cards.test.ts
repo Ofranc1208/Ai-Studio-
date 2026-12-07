@@ -17,7 +17,7 @@ describe("text cards for graphic shots", () => {
     expect(a.join(" ")).toContain("color=c=0x111111:s=1080x1920");
     expect(a.join(" ")).toContain("Hi\\: there");
   });
-  it("makes an approved card for each graphic shot without an image", async () => {
+  it("makes a card for each graphic shot without an image; it waits for the owner's review (D16)", async () => {
     process.env.STUDIO_CARD_FONT = __filename;
     await createProject({ id: "c1", displayName: "C", brandId: "zynava", format: { durationS: 4, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, shots: [{ id: "g1", order: 1, durationS: 2, technique: "graphic", onScreenText: "Find the best price at Zynava" }, { id: "s2", order: 2, durationS: 2, technique: "still-motion" }] });
     const r = await makeTextCards("c1", { render: async (args) => { await writeFile(args.at(-1)!, png(108, 192, "card")); } });
@@ -25,7 +25,9 @@ describe("text cards for graphic shots", () => {
     const p = await readProject("c1");
     const g = p.shots.find((s) => s.id === "g1")!;
     expect(g.startImage?.file).toBe("cards/g1-v1.png");
-    expect(await startImageApproved(p, g)).toBe(true);
+    expect(await startImageApproved(p, g)).toBe(false);
+    expect(g.imageApproval.status).toBe("pending_review");
+    expect(g.approval.status).toBe("pending_review");
     expect((await makeTextCards("c1", { render: async () => { throw new Error("no"); } })).made).toEqual([]);
     delete process.env.STUDIO_CARD_FONT;
   });
@@ -77,7 +79,7 @@ describe("animated cards", () => {
     const g = p.shots.find((s) => s.id === "g1")!;
     expect(g.startImage?.file).toBe("cards/g1-v1.png");
     expect(g.takes.find((t) => t.takeId === g.selectedTakeId)?.file).toBe("cards/g1-v1.mp4");
-    expect(g.approval.status).toBe("approved");
+    expect(g.approval.status).toBe("pending_review");
     delete process.env.STUDIO_CARD_FONT;
   });
 });

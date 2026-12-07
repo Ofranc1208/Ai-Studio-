@@ -2,20 +2,19 @@
  * Clip QA for painted text: video models sometimes draw gibberish letters
  * (fake captions, shirt prints). Up to ten frames per clip (1.5 per second) go through RapidOCR
  * (Apache-2.0, ONNX, CPU) in the local recognizer venv; any confident run of
- * three or more letters fails the clip, which is marked rejected with the words
- * found so it is remade instead of approved.
+ * three or more letters is reported on the clip's take (Take.textCheck) for the
+ * owner's review. The check never rejects, approves or remakes a clip; a clip it
+ * could not read is recorded as not checked.
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { decide } from "@/lib/quality/approval";
 import { asrRoot } from "@/lib/voices/asr";
 import { resolveFfmpeg } from "@/lib/editor/media";
 import { buildEdl } from "@/lib/editor/edl";
-import { SHOT_TAKE_PIN } from "./refs";
-import type { Project, Shot } from "./schema";
+import type { AutoCheck, Project, Shot } from "./schema";
 import { readProject, writeProject } from "./store";
 
 const py = () => path.join(asrRoot(), "venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
@@ -69,21 +68,33 @@ export async function clipFiles(p: Project): Promise<Map<string, string>> {
   return out;
 }
 
-/** Check every talking/B-roll clip's current take; reject the ones with painted text. */
-export async function checkClipsForText(projectId: string, find: (file: string) => Promise<string[]> = textInVideo, files: (p: Project) => Promise<Map<string, string>> = clipFiles): Promise<{ clean: string[]; withText: { shotId: string; text: string[] }[] }> {
+export type ClipTextQa = { clean: string[]; withText: { shotId: string; text: string[] }[]; notChecked: { shotId: string; why: string }[] };
+
+/** Check every talking/B-roll clip's current take and save the result on that take. Report only. */
+export async function checkClipsForText(projectId: string, find: (file: string) => Promise<string[]> = textInVideo, files: (p: Project) => Promise<Map<string, string>> = clipFiles): Promise<ClipTextQa> {
   const p = await readProject(projectId);
-  const clean: string[] = [];
-  const withText: { shotId: string; text: string[] }[] = [];
-  let shots = p.shots;
+  const r: ClipTextQa = { clean: [], withText: [], notChecked: [] };
+  const found = new Map<string, AutoCheck>();
   for (const [shotId, file] of await files(p)) {
-    const s = p.shots.find((x) => x.id === shotId)!;
-    const take = currentTake(s);
-    const text = await find(file);
-    if (!text.length) { clean.push(shotId); continue; }
-    withText.push({ shotId, text });
     const at = new Date().toISOString();
-    shots = shots.map((x) => (x.id === shotId ? { ...x, approval: decide({ decision: "reject", by: "Studio auto-check", notes: `Painted text found in the clip by OCR: ${text.slice(0, 4).join(" / ")}. Remake it.`, pins: { [SHOT_TAKE_PIN]: take?.sha256 ?? "" }, at }) } : x));
+    try {
+      const text = await find(file);
+      if (text.length) r.withText.push({ shotId, text });
+      else r.clean.push(shotId);
+      found.set(shotId, { ok: !text.length, error: false, why: text.length ? `painted text: ${text.slice(0, 4).join(" / ")}` : "", at });
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      r.notChecked.push({ shotId, why });
+      found.set(shotId, { ok: false, error: true, why: `not checked: ${why}`, at });
+    }
   }
-  if (withText.length) await writeProject({ ...p, shots, history: [...p.history, { at: new Date().toISOString(), event: "clip_text_check", detail: withText.map((w) => `${w.shotId}: ${w.text.join(" / ")}`).join("; ") }] });
-  return { clean, withText };
+  if (!found.size) return r;
+  const shots = p.shots.map((s) => {
+    const check = found.get(s.id);
+    const take = currentTake(s);
+    return check && take ? { ...s, takes: s.takes.map((t) => (t.takeId === take.takeId ? { ...t, textCheck: check } : t)) } : s;
+  });
+  const detail = [...found].map(([id, c]) => `${id}: ${c.ok ? "clean" : c.why}`).join("; ");
+  await writeProject({ ...p, shots, history: [...p.history, { at: new Date().toISOString(), event: "clip_text_check", detail: `advisory, for your review: ${detail}` }], updatedAt: new Date().toISOString() });
+  return r;
 }

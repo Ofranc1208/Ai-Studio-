@@ -78,7 +78,7 @@ export function measureTake(bytes: Buffer, text: string, wer: number | null = nu
 
 const F0: Record<Presentation, [number, number]> = { male: [70, 190], female: [130, 320], any: [70, 320] };
 
-/** Pass/fail per measured check; a take is auto-approved only when every check passes. */
+/** Pass/fail per measured check: a report for the owner, never an approval. */
 export function takeChecks(m: TakeMeasure, text: string, who: Presentation): TakeCheck[] {
   const n = words(text);
   const [lo, hi] = F0[who];

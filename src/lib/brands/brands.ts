@@ -46,6 +46,8 @@ export type BrandProfile = {
   cta: string;
   colors: string;
   logoPath: string;
+  /** How the brand name is said, for text-to-speech only (the script keeps the real spelling); "" = as written. */
+  pronunciation?: string;
   /** "confirmed" = the owner checked it; "draft" = filled in by the studio or an AI, please confirm. */
   status: "confirmed" | "draft";
   updatedAt: string;
@@ -80,6 +82,7 @@ export const DEFAULT_PROFILES: Record<string, BrandProfile> = {
     cta: "Find the best price at Zynava",
     colors: "#121e31 ink navy, #65ad16 leaf green, #ff8700 orange, #fffcf7 warm off-white page",
     logoPath: "public/brands/zynava-logo.png",
+    pronunciation: "Zy-NAH-va",
     status: "confirmed",
   },
   biznuvita: { ...blank("biznuvita", "Biznuvita"), whatItIs: "Health and wellness education brand (draft, please confirm).", audience: "Adults who want simple, trustworthy health habits (draft, please confirm).", tone: "Warm, calm, evidence-first (draft, please confirm).", doRules: ["Explain one clear idea per video", "Cite only verified facts"], dontRules: ["No medical claims or promises of cures", "No hype"], cta: "" },

@@ -16,10 +16,9 @@ import { makeTextCards } from "./cards";
 import { makeCaptions, speechTiming } from "./captions";
 import { readBrandProfile } from "@/lib/brands/store";
 import { polishScript } from "./polish";
-import { checkClipsForText, ocrAvailable } from "./text-check";
+import { checkClipsForText, ocrAvailable, type ClipTextQa } from "./text-check";
 import { qaStills, type StillQa } from "./still-check";
 import { asrAvailable } from "@/lib/voices/asr";
-import { generateShot } from "./generate";
 import { fitCutsToClips, fitStillLengths, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
@@ -50,11 +49,11 @@ export type DraftDeps = {
   makeTextCards: typeof makeTextCards;
   renderPreview: (id: string) => Promise<unknown>;
   /** OCR clip check (null = not installed). */
-  checkText?: ((id: string) => Promise<{ clean: string[]; withText: { shotId: string; text: string[] }[] }>) | null;
-  /** Still QA (OCR + right-object check) with up to two remakes (null = off). */
-  checkStills?: ((id: string, o: { cancelled: () => boolean; onProgress: (m: string) => void }) => Promise<StillQa>) | null;
+  checkText?: ((id: string) => Promise<ClipTextQa>) | null;
+  /** Advisory still QA (OCR + the vision judge against each shot; null = off). Reports only: nothing is remade or rejected. */
+  checkStills?: ((id: string) => Promise<StillQa>) | null;
 };
-const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: (id) => renderDraftPreview(id), checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.resolve({ clean: [], withText: [] })), checkStills: (id, o) => qaStills(id, { ...o, remake: (shotId) => generateShot(id, shotId, { step: "keyframe", dryRun: false, experimental: false }) }) };
+const DEFAULT_DEPS: DraftDeps = { suggestCast, suggestLocations, writeStory, polishScript: (id) => polishScript(id), startStoryboard, startClips, makeVoiceTakes, makeTextCards, renderPreview: (id) => renderDraftPreview(id), checkText: (id) => (ocrAvailable() ? checkClipsForText(id) : Promise.reject(new Error("the local OCR is not installed"))), checkStills: (id) => qaStills(id) };
 
 /** The Draft preview on its own: cuts at speech pauses, fit to clips, captions, preview render. */
 export async function renderDraftPreview(id: string) {
@@ -141,9 +140,10 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
   const stillQa = async (): Promise<string> => {
     if (!deps.checkStills || job.cancel) return "";
     try {
-      const q = await deps.checkStills(projectId, { cancelled: () => job.cancel, onProgress: (m) => set("stills", "running", `Still check: ${m}`) });
-      if (!q.passed.length && !q.failed.length) return "";
-      return ` Still check (text + right object): ${q.passed.length} passed${q.remade.length ? `, ${plural(q.remade.length, "remake")}` : ""}${q.failed.length ? `; ${q.failed.length} still failing (${q.failed.map((f) => `${f.shotId}: ${f.why}`).join("; ")})` : ""}.`;
+      const q = await deps.checkStills(projectId);
+      if (!q.passed.length && !q.flagged.length && !q.notChecked.length) return "";
+      const list = (xs: { shotId: string; why: string }[]) => xs.map((f) => `${f.shotId}: ${f.why}`).join("; ");
+      return ` Still check (advisory, for your review): ${q.passed.length} passed${q.flagged.length ? `; ${q.flagged.length} flagged (${list(q.flagged)})` : ""}${q.notChecked.length ? `; ${q.notChecked.length} not checked (${list(q.notChecked)})` : ""}.`;
     } catch (e) {
       return ` Still check skipped: ${e instanceof Error ? e.message : String(e)}.`;
     }
@@ -212,12 +212,12 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
         } else if (id === "voices") {
           const r = await deps.makeVoiceTakes(projectId, { cancelled: () => job.cancel, onProgress: (d, t) => set(id, "running", `${d} of ${t} takes`) });
           await refitCuts(projectId);
-          if (!r.length) { set(id, "skipped", "Every talking shot already has an approved voice take."); continue; }
-          const ok = r.filter((x) => x.approved).length;
+          if (!r.length) { set(id, "skipped", "Every talking shot already has a voice take for its current lines."); continue; }
+          const passed = r.filter((x) => x.checksPassed).length;
           const errs = r.filter((x) => x.error);
           const via = [...new Set(r.map((x) => x.via).filter(Boolean))].join(" + ");
-          const status = errs.length === r.length ? "failed" : ok === r.length ? "done" : "waiting";
-          set(id, job.cancel ? "cancelled" : status, `${ok} of ${r.length} takes auto-approved${via ? ` (${via === "local" ? "free local voice on the RTX" : via})` : ""}.${ok < r.length - errs.length ? ` ${r.length - errs.length - ok} need your listen on the shot page.` : ""}${errs.length ? ` Errors: ${errs.map((x) => `${x.shotId}: ${x.error}`).join("; ")}` : ""}`);
+          const status = errs.length === r.length ? "failed" : "waiting";
+          set(id, job.cancel ? "cancelled" : status, `${r.length - errs.length} of ${r.length} takes made${via ? ` (${via === "local" ? "free local voice on the RTX" : via})` : ""}; ${passed} passed the measured checks. Listen to and approve each take on the shot page.${errs.length ? ` Errors: ${errs.map((x) => `${x.shotId}: ${x.error}`).join("; ")}` : ""}`);
           if (status === "failed") throw new StudioError("validation", `No voice takes: ${errs[0]!.error}`);
         } else if (id === "preview") {
           const clipsStep = step("clips");
@@ -248,17 +248,10 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           if (deps.checkText && ok && !job.cancel) {
             try {
               set(id, "running", "Checking the clips for painted text…");
-              let t = await deps.checkText(projectId);
-              if (t.withText.length) {
-                set(id, "running", `Remaking ${plural(t.withText.length, "clip")} with painted text…`);
-                const again = await deps.startClips(projectId, { selected: t.withText.map((w) => w.shotId) });
-                while (!again.finishedAt) await new Promise((r) => setTimeout(r, 1000));
-                await clipQueueSettled();
-                t = await deps.checkText(projectId);
-              }
-              qa = ` Text check (OCR): ${t.clean.length} clean${t.withText.length ? `, ${t.withText.length} still show text and are marked rejected (${t.withText.map((w) => w.shotId).join(", ")})` : ""}.`;
+              const t = await deps.checkText(projectId);
+              qa = ` Text check (OCR, advisory, for your review): ${t.clean.length} clean${t.withText.length ? `; ${t.withText.length} show text (${t.withText.map((w) => w.shotId).join(", ")})` : ""}${t.notChecked.length ? `; ${t.notChecked.length} not checked (${t.notChecked.map((w) => w.shotId).join(", ")})` : ""}.`;
             } catch (e) {
-              qa = ` Text check skipped: ${e instanceof Error ? e.message : String(e)}.`;
+              qa = ` Text check not run: ${e instanceof Error ? e.message : String(e)}.`;
             }
           }
           set(id, job.cancel ? "cancelled" : ok ? "done" : "failed", `${ok} of ${cj.items.length} talking clips made${failed.length ? `; ${failed.length} failed (${failed[0]!.error ?? "error"})` : ""}.${qa} Review them in Production.`);

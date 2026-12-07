@@ -19,7 +19,7 @@ import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import type { ComfyApiWorkflow, RecipeManifest } from "@/lib/comfy/types";
 import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
-import { decide, enforceGate } from "@/lib/quality/approval";
+import { enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
@@ -36,16 +36,14 @@ import { clipSource, keyframeSource } from "./baseline";
 import { enginePrompts, loadProductionContext, type EnginePrompts } from "./context";
 import { assertLocks, keyframeRoute, lockedActorId, propSheet, shotLocks } from "./continuity";
 import { actorFacts } from "./continuity-store";
-import { defaultIdentityJudge, type IdentityJudge } from "./identity-check";
-import { IMAGE_PIN } from "./refs";
-import { remakeAllowed } from "./still-check";
+import { defaultIdentityJudge, identityExpect, type IdentityJudge, type IdentityVerdict } from "./identity-check";
 import { planBroll, resolveBrollRecipe } from "./motion";
 import { resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
 
-export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string; /** Keyframes: skip the one automatic remake after a failed identity check. */ noRemake?: boolean };
+export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string };
 
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
@@ -80,12 +78,12 @@ export async function generateShot(projectId: string, shotId: string, req: Gener
 export type LockedKeyframeDeps = { identityJudge?: IdentityJudge | null };
 
 /**
- * Continuity-locked keyframe: validate the shot's locks (missing ones block),
- * route a shot with the actor lock through Qwen-Image-Edit-2511 with the
- * actor's portrait as image 1, render, then check the person against the
- * portrait. A drifted still is rejected and remade once (hard cap: the first
- * image plus one remake over all versions, as the still check); old versions
- * are kept.
+ * Continuity-locked keyframe: validate the shot's locks (missing or
+ * contradictory ones block), route a shot with the actor lock through
+ * Qwen-Image-Edit-2511 with the actor's portrait as image 1, render, then run
+ * the advisory identity check against the portrait and this shot's own locks.
+ * The report is saved on the candidate for the owner; nothing is rejected,
+ * approved or remade automatically.
  */
 export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts, deps: LockedKeyframeDeps = {}) {
   const actorId = lockedActorId(p, shot);
@@ -99,38 +97,25 @@ export async function generateLockedKeyframe(p: Project, shot: Shot, req: Genera
     base = await writeProject(replaceShot(p, routed, at, `recipe_routed ${shot.id} ${shot.recipe?.id ?? "none"} -> ${route.recipeId} (actor lock ${route.portraitActorId})`));
     routed = findShot(base, shot.id);
   }
-  const first = await generateKeyframe(base, routed, req, prompts);
-  if (first.dryRun) return { ...first, route };
+  const made = await generateKeyframe(base, routed, req, prompts);
+  if (made.dryRun) return { ...made, route };
   const judge = deps.identityJudge === undefined ? defaultIdentityJudge() : deps.identityJudge;
-  if (!route.identityActorId || !judge) return { ...first, route, identity: null };
-  type Made = Extract<Awaited<ReturnType<typeof generateKeyframe>>, { dryRun: false }>;
-  const check = async (r: Made) => {
-    const a = await readActor(route.identityActorId!);
-    const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
-    const verdict = await judge(portrait, sceneFile(r.scene.id, r.scene.image.file), a.casting.promptIdentity, p.id).catch((e: unknown) => ({ ok: true, why: `identity check skipped: ${e instanceof Error ? e.message : String(e)}` }));
-    return recordIdentity(p.id, shot.id, route.identityActorId!, verdict);
-  };
-  let result: Awaited<ReturnType<typeof generateKeyframe>> = first;
-  let verdict = await check(first);
-  let remade = false;
-  if (!verdict.ok && !req.noRemake && req.seed === undefined && remakeAllowed(first.scene.version, 0)) {
-    remade = true;
-    const latest = await readProject(p.id);
-    result = await generateKeyframe(latest, { ...findShot(latest, shot.id), recipe: routed.recipe, refs: { ...findShot(latest, shot.id).refs, characterId: routed.refs.characterId } }, req, prompts);
-    if (!result.dryRun) verdict = await check(result);
-  }
-  return { ...result, project: await readProject(p.id), route, identity: { ...verdict, remade } };
+  if (!route.identityActorId || !judge) return { ...made, route, identity: null };
+  const a = await readActor(route.identityActorId);
+  const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
+  const expect = identityExpect(a.casting.promptIdentity, shotLocks(p, shot));
+  const verdict = await judge(portrait, sceneFile(made.scene.id, made.scene.image.file), expect, p.id).catch((e: unknown): IdentityVerdict => ({ ok: false, error: true, why: `not checked: ${e instanceof Error ? e.message : String(e)}` }));
+  await recordIdentity(p.id, shot.id, route.identityActorId, verdict);
+  return { ...made, project: await readProject(p.id), route, identity: verdict };
 }
 
-/** Save the identity verdict on the newest candidate; a failed one also rejects the shot's image with the reason. */
-async function recordIdentity(projectId: string, shotId: string, actorId: string, v: { ok: boolean; why: string }) {
+/** Save the advisory identity report on the newest candidate (no approval or rejection is written). */
+async function recordIdentity(projectId: string, shotId: string, actorId: string, v: IdentityVerdict) {
   const latest = await readProject(projectId);
   const cur = findShot(latest, shotId);
   const at = new Date().toISOString();
-  const candidates = cur.candidates.map((c, i) => (i === cur.candidates.length - 1 ? { ...c, identity: { ok: v.ok, why: v.why, actorId } } : c));
-  const next: Shot = { ...cur, candidates, ...(v.ok ? {} : { imageApproval: decide({ decision: "reject", by: "Studio identity check", notes: `Identity check failed (not ${actorId}): ${v.why}. Remake it.`, pins: { [IMAGE_PIN]: cur.startImage?.sha256 ?? "" }, at }) }) };
-  await writeProject(replaceShot(latest, next, at, `identity_check ${shotId} ${v.ok ? "ok" : "failed"}${v.why ? `: ${v.why}` : ""}`));
-  return v;
+  const candidates = cur.candidates.map((c, i) => (i === cur.candidates.length - 1 ? { ...c, identity: { ok: v.ok, why: v.why, error: Boolean(v.error), at, actorId } } : c));
+  await writeProject(replaceShot(latest, { ...cur, candidates }, at, `identity_check ${shotId} ${v.error ? "not checked" : v.ok ? "ok" : "flagged"}${v.why ? `: ${v.why}` : ""}`));
 }
 
 /** The shot's actor's master portrait (library), or null when the shot has no actor or the actor has none. */
