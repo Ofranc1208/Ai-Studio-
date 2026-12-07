@@ -109,6 +109,13 @@ export function assignSlots(caps: Pick<RecipeCapabilities, "imageSlots">, select
   return { slots, dropped };
 }
 
+const SLOT_ROLE: Record<AssignedSlot["role"], string> = { canvas: "sets the canvas and composition", "first-frame": "first frame of the clip", reference: "conditioning only" };
+
+/** What each image slot carried and did, for the generation record ("How this was made" reads it back as recorded). */
+export function slotRoleLabels(slots: AssignedSlot[]): Record<string, string> {
+  return Object.fromEntries(slots.map((s, k) => [s.key, `Image ${k + 1} (${SLOT_ROLE[s.role]}): ${s.source === "repeat" ? `repeat of ${s.id}; the graph needs every slot filled` : `${s.label}: ${s.why}`}`]));
+}
+
 export type ReferenceDeps = { actors: Actor[]; locations: Location[] };
 
 async function fileCandidate(source: Candidate["source"], id: string, label: string, full: string, why: string, canvasOk: boolean): Promise<Candidate | null> {

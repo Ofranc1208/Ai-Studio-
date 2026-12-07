@@ -48,6 +48,8 @@ export type RecordMeta = {
   subject?: { type: string; id: string; detail?: string };
   manifest?: RecipeManifest | null;
   clientTag?: string;
+  /** The role each patch target played, from the plan that built the graph (patch key -> label). Recorded as is. */
+  roles?: Record<string, string>;
 };
 
 /** Copy a reference file out of ComfyUI's temporary input folder into the permanent store (deduplicated by hash). */
@@ -73,7 +75,7 @@ async function keepInput(ref: string): Promise<{ sha256: string; stored: string 
 export async function recordSubmission(promptId: string, graph: ApiGraph, meta: RecordMeta): Promise<void> {
   try {
     if (!PROMPT_ID_RE.test(promptId)) return;
-    const refs = referencesWithRoles(graph, meta.manifest ?? null, meta.kind);
+    const refs = referencesWithRoles(graph, meta.manifest ?? null, meta.kind, meta.roles);
     const inputs: RecordedInput[] = [];
     for (const r of refs) {
       const kept = await keepInput(r.ref);

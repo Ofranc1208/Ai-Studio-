@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recipeCapabilities } from "./capabilities";
-import { assignSlots, defaultSelection, type Candidate } from "./references";
+import { assignSlots, defaultSelection, slotRoleLabels, type Candidate } from "./references";
 import type { ResolvedShot } from "./resolve";
 
 const cand = (source: Candidate["source"], id: string, canvasOk = false): Candidate => ({ source, id, label: `${source} ${id}`, path: `/f/${id}.png`, sha256: `h-${id}`, why: `${source} ${id}`, canvasOk });
@@ -37,6 +37,16 @@ describe("dynamic reference selection: available, selected, assigned", () => {
     const sel = defaultSelection(r, available);
     expect(sel.map((x) => x.source)).toEqual(["location-plate", "prop"]);
     expect(assignSlots(multi, [...sel].reverse(), available).slots.map((s) => `${s.key}:${s.source}`)).toEqual(["image:location-plate", "image2:prop", "image3:repeat"]);
+  });
+
+  it("slot role labels say what each slot held and did (recorded with the submitted graph)", () => {
+    const available = [cand("actor-master", "ana", true), cand("scene-master", "s0", true)];
+    const { slots } = assignSlots(multi, defaultSelection(resolved(), available), available);
+    expect(slotRoleLabels(slots)).toEqual({
+      image: "Image 1 (sets the canvas and composition): actor-master ana: identity of the locked actor",
+      image2: "Image 2 (conditioning only): scene-master s0: the approved image that establishes this scene",
+      image3: "Image 3 (conditioning only): repeat of image; the graph needs every slot filled",
+    });
   });
 
   it("a recipe without image inputs takes none, and says so; a one-slot recipe keeps only the anchor", () => {

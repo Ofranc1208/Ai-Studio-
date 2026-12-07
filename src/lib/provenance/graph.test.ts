@@ -61,13 +61,19 @@ describe("summarizeGraph", () => {
 });
 
 describe("references and roles", () => {
-  it("names the job of each reference from the recipe's patch targets", () => {
+  it("multiref: without a recorded plan it says what each slot does, never a guess at what it held", () => {
     const { manifest, workflow } = recipe("qwen-image-edit-2511-multiref");
     const refs = referencesWithRoles(workflow, manifest, "keyframe");
     expect(refs.map((r) => r.nodeId)).toEqual(["1", "16", "18"]);
-    expect(refs[0]!.role).toBe("Identity master portrait");
-    expect(refs[1]!.role).toBe("Approved angle reference 1");
-    expect(refs[2]!.role).toMatch(/angle reference 2/);
+    expect(refs[0]!.role).toMatch(/^Image 1: sets the canvas and composition \(role not recorded\)$/);
+    expect(refs[1]!.role).toBe("Image 2: conditioning reference (what it held was not recorded)");
+    expect(refs.map((r) => r.role).join(" ")).not.toMatch(/angle/);
+  });
+  it("the role the reference plan recorded at submission wins over the slot description", () => {
+    const { manifest, workflow } = recipe("qwen-image-edit-2511-multiref");
+    const refs = referencesWithRoles(workflow, manifest, "keyframe", { image2: "Image 2 (conditioning only): scene master (s0): approved master of scene lot" });
+    expect(refs[1]!.role).toBe("Image 2 (conditioning only): scene master (s0): approved master of scene lot");
+    expect(refs[2]!.role).toMatch(/not recorded/);
   });
   it("labels the LTX start frame and dialogue audio", () => {
     const { manifest, workflow } = recipe("ltx-2.5-a2v-two-stage");

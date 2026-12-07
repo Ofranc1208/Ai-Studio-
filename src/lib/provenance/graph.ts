@@ -179,10 +179,11 @@ export function kindFromGraph(g: ApiGraph, prefix: string): Kind {
 /** Role of a reference, from the recipe's patch target key and what is being made. */
 export function roleLabel(recipeId: string | null, key: string | null, kind: Kind, fallback: string): string {
   const r = recipeId ?? "";
+  // Image 2 and 3 carry whatever the shot's reference plan chose (scene master, prop, wardrobe, angle...);
+  // the plan records that role at submission. Without a record, say what the slot does, not a guess at what it held.
   if (/^qwen-image-edit-2511-multiref/.test(r)) {
-    if (key === "image") return "Identity master portrait";
-    if (key === "image2") return "Approved angle reference 1";
-    if (key === "image3") return "Approved angle reference 2 (a copy of 1 when only one is approved)";
+    if (key === "image") return "Image 1: sets the canvas and composition (role not recorded)";
+    if (key === "image2" || key === "image3") return `Image ${key.slice(-1)}: conditioning reference (what it held was not recorded)`;
   }
   if (/^qwen-image-edit-2511/.test(r) && key === "image") {
     if (kind === "scene-plate") return "Master wide plate (the empty room this angle is built from)";
@@ -223,11 +224,11 @@ export function inferRecipe(g: ApiGraph, recipes: Array<{ manifest: RecipeManife
 export type Reference = GraphInput & { role: string };
 
 /** Each reference with the role it plays (recipe patch targets name the roles). */
-export function referencesWithRoles(g: ApiGraph, manifest: RecipeLite & { targets?: RecipeManifest["targets"] } | null, kind: Kind): Reference[] {
+export function referencesWithRoles(g: ApiGraph, manifest: RecipeLite & { targets?: RecipeManifest["targets"] } | null, kind: Kind, roles?: Record<string, string>): Reference[] {
   const targets = manifest?.targets ?? {};
   return findInputFiles(g).map((f) => {
     const key = Object.entries(targets).find(([, t]) => t.node === f.nodeId && t.input === f.input)?.[0] ?? null;
-    return { ...f, role: roleLabel(manifest?.id ?? null, key, kind, `${f.kind === "audio" ? "Audio" : f.kind === "mask" ? "Mask" : "Reference image"} (${f.title}, node ${f.nodeId})`) };
+    return { ...f, role: (key && roles?.[key]) || roleLabel(manifest?.id ?? null, key, kind, `${f.kind === "audio" ? "Audio" : f.kind === "mask" ? "Mask" : "Reference image"} (${f.title}, node ${f.nodeId})`) };
   });
 }
 

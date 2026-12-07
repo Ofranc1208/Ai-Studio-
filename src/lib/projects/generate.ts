@@ -19,6 +19,7 @@ import { sha256 } from "@/lib/media/hash";
 import { silentWav } from "@/lib/media/wav";
 import { planClip, planKeyframe, loadFacts, type KeyframePlan } from "@/lib/production/plan";
 import { buildRecord, writeRecord } from "@/lib/production/record";
+import { slotRoleLabels } from "@/lib/production/references";
 import type { ResolveFacts } from "@/lib/production/resolve";
 import { enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
@@ -142,7 +143,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
     values[k] = (await uploadUnique(bytes, uniqueUploadName(tag, k, path.extname(f)), UPLOAD_SUBFOLDER, mimeOf(f))).ref;
   }
   const patched = patchWorkflow(workflow, manifest, values);
-  const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest } });
+  const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest, roles: slotRoleLabels(plan.references.slots) } });
   const negative = sentNegative(plan);
   const generation = {
     modelId: manifest.modelIds[0] ?? "unknown",
