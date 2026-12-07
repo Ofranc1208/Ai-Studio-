@@ -24,7 +24,7 @@ import type { Project, Shot } from "./schema";
 export const PERSON_RECIPES = ["qwen-image-edit-2511-reference", "qwen-image-edit-2511-multiref"] as const;
 export const PERSON_RECIPE = "qwen-image-edit-2511-reference";
 
-type LockProject = Pick<Project, "cast" | "shots" | "continuity" | "locations">;
+type LockProject = Pick<Project, "cast" | "shots" | "continuity" | "locations"> & Partial<Pick<Project, "storyScenes">>;
 type LockShot = Pick<Shot, "id" | "technique" | "refs" | "lock" | "continuity" | "camera" | "recipe" | "imagePrompt">;
 
 /** Is the actor lock on for this shot? The owner's tick wins; otherwise on exactly when the shot names its CHARACTER. Graphics never have an actor. */
@@ -200,7 +200,19 @@ export function continuityWriterBlock(p: LockProject): string {
     props.length ? `- Props (a shot shows only the props named in its PROPS field, by id; none otherwise): ${props.map((x) => `${x.id} = ${x.name}${x.note ? ` (${x.note})` : ""}`).join("; ")}.` : "",
     "- For each shot give FRAMING and ANGLE, a CAMERA STYLE when it matters (handheld selfie or tripod), and for cast shots a POSE.",
     "- Put what must stay the same in MUST KEEP and what must not be in the frame in MUST NOT APPEAR; never contradict the shot's own CHARACTER or PROPS.",
+    ...storyWriterLines(p),
   ].filter(Boolean).join("\n");
+}
+
+/** Story scenes for the writer: the ones the plan has, and how shots join them and connect. */
+function storyWriterLines(p: LockProject): string[] {
+  const scenes = [...(p.storyScenes ?? [])].sort((a, b) => a.order - b.order);
+  return [
+    scenes.length
+      ? `- Story scenes in the plan (a shot names one with STORY SCENE: <id>): ${scenes.map((x) => `${x.id}${x.title ? ` = ${x.title}` : ""}${x.masterShotId ? ` (master ${x.masterShotId})` : ""}`).join("; ")}. A paste with STORY SCENE blocks replaces this list.`
+      : "- When the story moves between places or times, write a STORY SCENE block for each (place, time, light, cast with wardrobe, props, blocking) and name it in each shot's STORY SCENE; one shot per scene may be its MASTER (a wide establishing frame made first).",
+    "- For each shot give LINK (how it follows the shot before) and, when something moves or changes, START STATE and END STATE (action, positions, expression, where each prop is). On a same-scene or continuous link an empty start is taken from the previous shot's end, so write only what changes. PERFORMANCE is the emotional change for the video model.",
+  ];
 }
 
 /** Body for PATCH /api/projects/[id]/continuity. */

@@ -13,7 +13,7 @@ import { continuityWriterBlock } from "./continuity";
 import type { Project } from "./schema";
 
 /** `lockProject` (when loaded from a project) turns on the continuity locks in every prompt (continuity.ts). */
-export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[]; topic?: string; lockProject?: Pick<Project, "cast" | "shots" | "continuity" | "locations"> };
+export type ProductionContext = { brand: BrandProfile | null; actors: Actor[]; locations: Location[]; topic?: string; lockProject?: Pick<Project, "cast" | "shots" | "continuity" | "locations" | "storyScenes"> };
 
 /** Approved, current reference angles of an actor (labels). */
 export function approvedActorAngles(a: Actor): string[] {
@@ -49,9 +49,9 @@ export function writerContext(ctx: ProductionContext, roles: Record<string, stri
 }
 
 /** Load brand, cast (every actor a shot names) and locations for a project. Missing records are skipped, never fatal. */
-export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations"> & { brief?: { topic?: string }; continuity?: Project["continuity"] }): Promise<ProductionContext> {
+export async function loadProductionContext(p: Pick<Project, "brandId" | "cast" | "shots" | "locations"> & { brief?: { topic?: string }; continuity?: Project["continuity"]; storyScenes?: Project["storyScenes"] }): Promise<ProductionContext> {
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const { actors, locations } = await loadFacts({ cast: p.cast, shots: p.shots, locations: p.locations ?? [] });
-  const lockProject = p.continuity ? { cast: p.cast, shots: p.shots, continuity: p.continuity, locations: p.locations ?? [] } : undefined;
+  const lockProject = p.continuity ? { cast: p.cast, shots: p.shots, continuity: p.continuity, locations: p.locations ?? [], storyScenes: p.storyScenes ?? [] } : undefined;
   return { brand, actors, locations, topic: p.brief?.topic?.trim() || undefined, lockProject };
 }

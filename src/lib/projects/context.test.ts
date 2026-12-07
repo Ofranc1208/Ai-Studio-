@@ -39,3 +39,15 @@ describe("production context", () => {
     expect(t).toMatch(/3 seconds/);
   });
 });
+
+describe("writer context: story scenes", () => {
+  const lock = { cast: [], shots: [], locations: [], continuity: { wardrobe: "", wardrobes: [], props: [], castSheets: {} } };
+  it("lists the plan's scenes with their masters, and explains LINK and start/end states", () => {
+    const t = writerContext({ ...ctx, lockProject: { ...lock, storyScenes: [{ id: "lot", order: 1, title: "Parking lot", purpose: "", locationId: null, setting: "", timeOfDay: "", lighting: "", environment: "", cast: [], props: [], blocking: "", masterShotId: "s01" }] } });
+    expect(t).toContain("Story scenes in the plan (a shot names one with STORY SCENE: <id>): lot = Parking lot (master s01).");
+    expect(t).toMatch(/LINK .* START STATE and END STATE/);
+  });
+  it("without scenes it says when to write STORY SCENE blocks", () => {
+    expect(writerContext({ ...ctx, lockProject: { ...lock, storyScenes: [] } })).toMatch(/write a STORY SCENE block for each/);
+  });
+});
