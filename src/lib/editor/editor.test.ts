@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { reviewShot } from "@/lib/projects/review";
+import { reviewScript } from "@/lib/projects/script-review";
 import type { ProjectInput } from "@/lib/projects/schema";
 import { createProject, projectDir, projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
@@ -108,6 +109,9 @@ describe("editor: EDL and the single ffmpeg pass", () => {
     const media = { take: await readFile(path.join(tmp, "take.mp4")), plate: await readFile(path.join(tmp, "plate.png")), voice: await readFile(path.join(tmp, "voice.wav")) };
     await seedEditProject({ edit: { ...CUTS, cuts: CUTS.cuts.map((c) => ({ ...c, text: "" })) } }, media);
     await reviewShot("demo", "s1", { decision: "approve", by: "Owner" });
+    // D15: a final render needs the owner's approval of the script
+    await expect(renderProject("demo")).rejects.toThrow(/script \(pending_review\)/);
+    await writeProject(reviewScript(await readProject("demo"), { decision: "approve", by: "Owner" }));
     const r = await renderProject("demo");
     expect(r.dryRun).toBe(false);
     if (r.dryRun) return;

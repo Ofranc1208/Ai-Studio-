@@ -1,7 +1,8 @@
 import { DirectorPaste } from "@/components/director-paste";
-import { PlanEditor } from "@/components/project-actions";
+import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
 import { StoryEditor } from "@/components/story-editor";
 import { Chip, Empty, StepIntro } from "@/components/ui";
+import { scriptChecks } from "@/lib/projects/script-review";
 import { scriptText } from "@/lib/projects/story";
 import { loadProject } from "../data";
 
@@ -12,11 +13,19 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const p = await loadProject(id);
   const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
+  const scriptGate = scriptChecks(p)[0] ?? null;
   return (
     <div>
       <StepIntro step="Step 4 of 7 · Story" title="Describe your video">
         Say what you want to make and press <b className="text-zinc-200">Write the story</b>, or just type or paste your own script. You can change any line afterwards. Next you will turn the script into pictures.
       </StepIntro>
+      {scriptGate ? (
+        <section className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ink-700 bg-ink-950/60 px-3 py-2.5 text-sm">
+          <Chip tone={scriptGate.ok ? "ok" : p.script.approval.status === "rejected" ? "bad" : "warn"}>{scriptGate.ok ? `Script approved by ${p.script.approval.by}` : `Script ${scriptGate.reason?.replace(/_/g, " ")}`}</Chip>
+          <span className="text-zinc-500">The final render needs your approval of the script as it is now; changing any line resets it.</span>
+          {!scriptGate.ok ? <><ReviewerField /><ActionButton endpoint={`/api/projects/${p.id}/script/review`} body={{ decision: "approve" }} label="Approve script" needsReviewer /><ActionButton endpoint={`/api/projects/${p.id}/script/review`} body={{ decision: "reject" }} label="Reject" needsReviewer /></> : null}
+        </section>
+      ) : null}
       <StoryEditor projectId={p.id} hasShots={p.shots.length > 0} initial={{ topic: p.brief.topic, script: scriptText(p.script.lines), hook: p.brief.hook, notes: p.objective }}>
         <section>
           <h4 className="mb-2 text-sm font-semibold text-zinc-200">Paste from the Director (ChatGPT) or draft blocks</h4>

@@ -12,6 +12,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { sha256File } from "@/lib/media/hash";
 import { enforceGate, type GateCheck } from "@/lib/quality/approval";
 import type { Project } from "@/lib/projects/schema";
+import { claimChecks, scriptChecks } from "@/lib/projects/script-review";
 import { projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { buildEdl, type Edl } from "./edl";
@@ -76,7 +77,9 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   const edl = await buildEdl(p);
   if (!edl.cuts.length) throw new StudioError("validation", `Project ${id} has nothing to render.`);
   const font = textFont(p, edl);
-  const gate = enforceGate(`Render of ${id}`, [...edl.checks, ...font.checks], { experimental: opts.preview });
+  // D15: the owner's script approval and the claims the edit states gate the final render too.
+  const story = [...scriptChecks(p), ...claimChecks(p, edl.cuts.map((c) => c.shotId))];
+  const gate = enforceGate(`Render of ${id}`, [...edl.checks, ...font.checks, ...story], { experimental: opts.preview });
   const version = p.renders.length + 1;
   const file = `renders/render_v${version}${gate.experimental ? "_preview" : ""}.mp4`;
   const edlFile = file.replace(/\.mp4$/, ".edl.json");

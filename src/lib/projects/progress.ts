@@ -7,6 +7,7 @@
 import { readScene } from "@/lib/scenes/store";
 import { loadProductionContext, type ProductionContext } from "./context";
 import { shotFreshness } from "./freshness";
+import { claimChecks, scriptChecks } from "./script-review";
 import { resolveRef, resolveShotMedia, startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
 import { castOf } from "./cast";
@@ -126,14 +127,14 @@ export async function shotStatus(p: Project, s: Shot, ctx?: ProductionContext): 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Pure: step states from the project and its shot statuses. */
-export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Pick<Project, "brandId" | "locations">>, shots: ShotStatus[]): StepStatus[] {
+export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Pick<Project, "brandId" | "locations" | "brief">>, shots: ShotStatus[]): StepStatus[] {
   const n = shots.length;
   const lines = p.script.lines.filter((l) => l.narration.trim()).length;
   const story: StepStatus = {
     id: "story",
     label: STEP_LABELS.story,
     state: lines && n ? "done" : lines || n ? "progress" : "todo",
-    summary: `${plural(lines, "line")} · ${plural(n, "shot")} · script ${p.script.approval.status.replace(/_/g, " ")}`,
+    summary: `${plural(lines, "line")} · ${plural(n, "shot")} · script ${scriptChecks(p).every((c) => c.ok) ? (lines ? "approved" : "—") : (scriptChecks(p)[0]?.reason ?? "").replace(/_/g, " ")}`,
     blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"])],
   };
   const cast = castOf(p);
@@ -177,7 +178,11 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
     label: STEP_LABELS.render,
     state: finalOk ? "done" : last ? "progress" : "todo",
     summary: last ? `render v${last.version}${last.preview ? " (preview)" : ""}${last.validation ? (last.validation.ok ? " · checks pass" : " · checks fail") : ""}` : "no renders yet",
-    blockers: notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : [],
+    blockers: [
+      ...(notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : []),
+      ...(scriptChecks(p).some((c) => !c.ok) ? ["Approve the script (Story step)"] : []),
+      ...(p.brief ? claimChecks({ brief: p.brief, shots: p.shots }, shots.map((s) => s.id)).filter((c) => !c.ok).map((c) => `${c.label}: ${c.reason}`) : []),
+    ],
   };
   const brand: StepStatus = {
     id: "brand",
