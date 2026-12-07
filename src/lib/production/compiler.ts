@@ -60,6 +60,9 @@ export function motionWithoutText(prompt: string): { text: string; removed: stri
 const sentence = (x: string) => (x.trim() ? `${x.trim().replace(/[.;,\s]+$/, "")}.` : "");
 const join = (xs: string[]) => xs.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 const has = (text: string, part: string) => Boolean(part) && text.toLowerCase().includes(part.toLowerCase());
+const imageSlotNumber = (key: string): number => (key === "image" ? 1 : Number(/^image(\d+)$/.exec(key)?.[1] ?? 0));
+/** Scene opening pose/blocking only when this shot has no start action or positions of its own (or inherited). */
+const ownStartPose = (r: ResolvedShot): boolean => Boolean(r.start.action || r.start.positions);
 
 /** What one assigned reference image is for, in the words the edit model reads. */
 function referenceLine(slot: AssignedSlot, n: number, r: ResolvedShot): string {
@@ -90,7 +93,7 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
   const notes: string[] = [];
   const lead = r.cast.find((c) => c.lead) ?? null;
   const slots = refs?.slots.filter((s) => s.source !== "repeat") ?? [];
-  const refLines = slots.map((s) => referenceLine(s, caps(imageCaps).indexOf(s.key) + 1, r)).filter(Boolean);
+  const refLines = slots.map((s) => referenceLine(s, imageSlotNumber(s.key) || caps(imageCaps).indexOf(s.key) + 1, r)).filter(Boolean);
   const actorRefs = slots.some((s) => s.source === "actor-master" || s.source === "actor-angle");
   const negative = negativeTerms([r.text.negative, ...r.mustNotAppear, NO_TEXT_NEGATIVE]);
   const imageNegative = imageCaps?.negative ?? "n/a";
@@ -104,7 +107,7 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
     r.location?.palette ? `Palette: ${sentence(r.location.palette)}` : "",
     r.timeOfDay ? `Time: ${sentence(r.timeOfDay)}` : "",
     r.environment ? sentence(r.environment) : "",
-    r.blocking && !r.start.positions ? `Blocking: ${sentence(r.blocking)}` : "",
+    r.blocking && !ownStartPose(r) ? `Blocking: ${sentence(r.blocking)}` : "",
     r.location?.watchOut ? `Avoid in this set: ${sentence(r.location.watchOut)}` : "",
   ];
   const props = r.props.map((p) => `${p.name}${p.note ? ` (${p.note})` : ""}${p.start ? `, ${p.start}` : ""}`);
@@ -118,7 +121,7 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
     { label: "Must keep", text: r.mustKeep.length ? `Must keep: ${r.mustKeep.join("; ")}.` : "" },
     { label: "Must not appear", text: mustNotInImage ? `Must not appear: ${r.mustNotAppear.join("; ")}.` : "" },
     { label: "References", text: join(refLines) },
-    { label: "Cast", text: join([...wardrobe, ...others, ...r.cast.map((c) => (c.appearance ? `${c.name}: ${sentence(c.appearance)}` : "")), lead && !r.start.positions && lead.position ? `${lead.name}: ${sentence(lead.position)}` : ""]) },
+    { label: "Cast", text: join([...wardrobe, ...others, ...r.cast.map((c) => (c.appearance ? `${c.name}: ${sentence(c.appearance)}` : "")), lead && !ownStartPose(r) && lead.position ? `${lead.name}: ${sentence(lead.position)}` : ""]) },
     { label: "Props", text: props.length ? `Props: ${props.join("; ")}.` : "" },
     { label: "Set", text: join(setParts) },
     { label: "Light", text: r.lighting.value ? `Lighting: ${sentence(r.lighting.value)}` : "" },

@@ -130,7 +130,7 @@ describe("shot generation (dry run, no GPU)", () => {
 
   it("keyframe: refuses inputs the recipe does not allow-list", async () => {
     await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", recipe: { id: "z-image-turbo-portrait", inputs: { steps: 30 } } }] }));
-    await expect(generateShot("demo", "s1", { step: "keyframe", dryRun: true })).rejects.toThrow(/not allow-listed/);
+    await expect(generateShot("demo", "s1", { step: "keyframe", dryRun: true })).rejects.toThrow(/does not take steps/);
   });
 
   it("b-roll clip: refuses an unapproved start image unless experimental; plans the LTX graph with a silent track", async () => {

@@ -75,7 +75,17 @@ export async function geminiSpeak(text: string, voice: string, style: string, sc
     generation_config: { speech_config: [{ voice }] },
   };
   return guardedCall({ scope, task: "voice-take", provider: "gemini", model, inputTokens: estimateTokens(`${text} ${style}`), maxOutputTokens: ttsMaxOutputTokens(text) }, async () => {
-    const r = await doFetch("https://generativelanguage.googleapis.com/v1beta/interactions", { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 120_000);
+    let r: Response;
+    try {
+      r = await doFetch("https://generativelanguage.googleapis.com/v1beta/interactions", { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ac.signal });
+    } catch (e) {
+      if (ac.signal.aborted || (e instanceof Error && e.name === "AbortError")) throw new StudioError("timeout", "Gemini TTS timed out.");
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
     if (r.status >= 400 && r.status < 500) throw new ProviderRejected(`Gemini TTS failed (HTTP ${r.status}).`);
     if (!r.ok) throw new StudioError("unknown", `Gemini TTS failed (HTTP ${r.status}).`);
     const j = await r.json();

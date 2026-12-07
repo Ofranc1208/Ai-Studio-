@@ -89,7 +89,7 @@ Keyframe: `qwen-image-edit-2511-reference` (the actor lock is on: a person is ne
 ```text
 Close on her face as she realises her own car is the one beside it; she looks right, embarrassed.
 
-At the first frame: frozen, hand on the handle. Expression: puzzled. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: navy raincoat, white sneakers; dress Test Actor in this, not in the clothing of the reference images. Test Actor: walking in from the left. a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Blocking: The two cars face the camera; her car is the right one. She approaches the left one. Lighting: hard sun, short shadows. Camera: close-up, right profile. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build. No printed text, letters or logos on clothing.
+At the first frame: frozen, hand on the handle. Expression: puzzled. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: navy raincoat, white sneakers; dress Test Actor in this, not in the clothing of the reference images. a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Lighting: hard sun, short shadows. Camera: close-up, right profile. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build. No printed text, letters or logos on clothing.
 ```
 
 Clip: `ltx-2.5-i2v`, negative no-effect; refused now: B-roll shot s3-realise needs a start image.

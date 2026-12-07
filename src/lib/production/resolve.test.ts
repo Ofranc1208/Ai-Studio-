@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/actors/schema";
 import { ProjectSchema, type Project } from "@/lib/projects/schema";
-import { contractRevision } from "./contract";
+import { contractRevision, renderInputsHash } from "./contract";
 import { resolvePlan, resolveShot } from "./resolve";
 
 const actor = (id: string, name: string) => ({ id, displayName: name, angles: {}, casting: { promptIdentity: "woman in her 30s, curly hair, wearing a red coat", avoid: "", howToUse: "", bestSettings: [] } }) as unknown as Actor;
@@ -73,5 +73,20 @@ describe("one resolved shot specification from the contract", () => {
     expect(r).toMatch(/^c2:/);
     expect(contractRevision({ ...p, shots: p.shots.map((s) => ({ ...s, candidates: [], selectedTakeId: "x" })) })).toBe(r);
     expect(contractRevision({ ...p, shots: p.shots.map((s, i) => (i ? s : { ...s, imagePrompt: "changed" })) })).not.toBe(r);
+  });
+
+  it("the render inputs hash changes when selected media, voice, captions or cuts change, even if the plan hash does not", () => {
+    const p = project();
+    const plan = contractRevision(p);
+    const a = renderInputsHash(p);
+    const withTake = { ...p, shots: p.shots.map((s, i) => (i ? s : { ...s, selectedTakeId: "t1", takes: [{ takeId: "t1", sha256: "aaa", file: "a.mp4" }] })) };
+    expect(contractRevision(withTake)).toBe(plan);
+    expect(renderInputsHash(withTake)).not.toBe(a);
+    const otherTake = { ...withTake, shots: withTake.shots.map((s, i) => (i ? s : { ...s, selectedTakeId: "t2", takes: [{ takeId: "t1", sha256: "aaa", file: "a.mp4" }, { takeId: "t2", sha256: "bbb", file: "b.mp4" }] })) };
+    expect(renderInputsHash(otherTake)).not.toBe(renderInputsHash(withTake));
+    expect(renderInputsHash({ ...p, shots: p.shots.map((s, i) => (i ? s : { ...s, audio: { kind: "voiceTake", id: "v1", file: "l1.wav", sha256: "voice", version: null, note: "" } })) })).not.toBe(a);
+    expect(renderInputsHash({ ...p, edit: { ...p.edit, captionsFile: "captions.ass" } })).not.toBe(a);
+    expect(renderInputsHash({ ...p, edit: { ...p.edit, encode: { ...p.edit.encode, crf: 23 } } })).not.toBe(a);
+    expect(renderInputsHash({ ...p, edit: { ...p.edit, cuts: [{ shotId: p.shots[0]!.id, inS: 0, durationS: 1, zoom: [1, 1] as [number, number], focus: [0.5, 0.5] as [number, number], focusTo: null, text: "" }] } })).not.toBe(a);
   });
 });

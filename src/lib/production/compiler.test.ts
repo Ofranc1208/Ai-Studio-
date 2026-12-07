@@ -96,4 +96,24 @@ describe("one prompt compiler (image and motion from the same resolved shot)", (
   it("negative terms: each once, in order, first spelling kept", () => {
     expect(negativeTerms(["blurry, Logos", "text", "logos, captions", ""])).toBe("blurry, Logos, text, captions");
   });
+
+  it("a later connected shot with its own start action does not get the scene opening pose; a time jump with an empty start still may", () => {
+    const scenes = [{
+      id: "living-room", order: 0, title: "Living room", purpose: "", locationId: "cafe", setting: "", timeOfDay: "afternoon", lighting: "soft window light", environment: "",
+      cast: [{ actorId: "maya", wardrobeId: null, wardrobe: "", appearance: "", position: "sitting on the couch" }],
+      props: [], blocking: "Maya sits on the couch facing the window", masterShotId: null,
+    }];
+    const s1 = shot({ id: "s1", order: 1, sceneId: "living-room", link: "new-scene", refs: { characterId: "maya" }, imagePrompt: "Wide of the room.", state: { start: { action: "sitting on the couch", positions: "on the couch" }, end: { action: "standing", positions: "" } } });
+    const s2 = shot({ id: "s2", order: 2, sceneId: "living-room", link: "same-scene", refs: { characterId: "maya" }, imagePrompt: "She walks to the door.", state: { start: { action: "walking to the door", positions: "" }, end: { action: "hand on the handle", positions: "" } } });
+    const s3 = shot({ id: "s3", order: 3, sceneId: "living-room", link: "time-jump", refs: { characterId: "maya" }, imagePrompt: "Later that night.", state: { start: { action: "", positions: "" }, end: { action: "", positions: "" } } });
+    const p = project([s1, s2, s3], { storyScenes: scenes });
+    const c1 = compileFor(p, s1, [maya], { locations: [cafe] });
+    const c2 = compileFor(p, s2, [maya], { locations: [cafe] });
+    const c3 = compileFor(p, s3, [maya], { locations: [cafe] });
+    expect(c1.image).toContain("sitting on the couch");
+    expect(c2.image).toContain("walking to the door");
+    expect(c2.image).not.toMatch(/sits on the couch|sitting on the couch/);
+    expect(c3.image).toContain("Maya sits on the couch facing the window");
+    expect(c3.image).toContain("Maya: sitting on the couch.");
+  });
 });

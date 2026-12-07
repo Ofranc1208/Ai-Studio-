@@ -26,9 +26,8 @@ import { openAiStructured } from "@/lib/cost/providers";
 import { selectCards, type CardSelection } from "@/lib/knowledge/cards";
 import { emptyState } from "@/lib/production/contract";
 import { loadFacts } from "@/lib/production/plan";
-import { paceProject } from "@/lib/projects/pacing";
 import type { Project } from "@/lib/projects/schema";
-import { projectFile, readProject, writeProject } from "@/lib/projects/store";
+import { projectFile, readProject } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { LAYER_MODEL, modelForLayer } from "./models";
 import { dependentsOf, outputJsonSchema, TASKS, taskOrder, type Outputs, type PlanContext, type TaskId } from "./tasks";
@@ -311,11 +310,5 @@ export async function applyPlan(projectId: string, opts: { dryRun: boolean; at?:
   const notFresh = need.filter((id) => states.find((s) => s.id === id)!.state !== "fresh");
   if (notFresh.length) throw new StudioError("validation", `Run ${notFresh.join(", ")} first: the plan is built from fresh outputs only.`);
   const out = Object.fromEntries(need.map((id) => [id, states.find((s) => s.id === id)!.run!.output])) as Pick<Outputs, "concept" | "story" | "scenes" | "shots">;
-  const applied = await importDirectorDoc(projectId, assemblePlan(out), { dryRun: opts.dryRun, at: opts.at, event: "intelligence_applied" });
-  if (opts.dryRun || !applied.ok || !applied.project) return applied;
-  const paced = paceProject(applied.project);
-  if (!paced.changed.length) return applied;
-  const at = opts.at ?? new Date().toISOString();
-  const project = await writeProject({ ...paced.project, history: [...paced.project.history, { at, event: "paced", detail: paced.changed.join("; ") }], updatedAt: at });
-  return { ...applied, project };
+  return importDirectorDoc(projectId, assemblePlan(out), { dryRun: opts.dryRun, at: opts.at, event: "intelligence_applied" });
 }

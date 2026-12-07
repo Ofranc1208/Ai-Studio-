@@ -1,10 +1,9 @@
-/** The AI writer (Terra) drafts story and shots with the brand rules, cast notes and location briefs, then the pacing rule is applied. */
+/** The AI writer (Terra) drafts story and shots with the brand rules, cast notes and location briefs. Pacing runs inside the Director import. */
 import { StudioError } from "@/lib/comfy/errors";
 import { importDirector } from "@/lib/director/apply";
 import { directorLlm, generateDirector, type DirectorDraft } from "@/lib/director/llm";
 import { applyCast } from "./cast";
 import { loadProductionContext, writerContext } from "./context";
-import { paceProject } from "./pacing";
 import { scriptText } from "./story";
 import { readProject, writeProject } from "./store";
 
@@ -37,8 +36,9 @@ export async function writeStory(projectId: string, generate: typeof generateDir
   if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
   const latest = await readProject(projectId);
   // importDirector may carry the writer's own brand guess; the project's chosen brand, cast and locations win.
-  const kept = { ...applyCast({ ...latest, displayName: p.displayName, brandId: p.brandId ?? latest.brandId, locations: p.locations }).project };
-  const paced = paceProject(kept);
-  await writeProject(paced.project);
-  return { draft, summary: r.summary, paced: paced.changed };
+  // Pacing already ran inside importDirectorDoc.
+  const kept = applyCast({ ...latest, displayName: p.displayName, brandId: p.brandId ?? latest.brandId, locations: p.locations }).project;
+  await writeProject(kept);
+  const paced = latest.history.filter((h) => h.event === "paced").at(-1)?.detail?.split("; ").filter(Boolean) ?? [];
+  return { draft, summary: r.summary, paced };
 }

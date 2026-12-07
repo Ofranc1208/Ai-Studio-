@@ -28,6 +28,17 @@ describe("per-shot storyboard edits", () => {
     await expect(patchShot("demo", "s2", { recipe: { id: "no-such-recipe", inputs: {} } })).rejects.toThrow();
   });
 
+  it("switching Z-Image to Qwen keeps seed and drops size; an unrelated leftover is refused", async () => {
+    await createProject(plan());
+    const z = await patchShot("demo", "s2", { recipe: { id: "z-image-turbo-portrait", inputs: { seed: 7, width: 1088, height: 1920 } } });
+    expect(z.shots.find((s) => s.id === "s2")!.recipe?.inputs).toEqual({ seed: 7, width: 1088, height: 1920 });
+    const q = await patchShot("demo", "s2", { recipe: { id: "qwen-image-edit-2511-reference", inputs: { seed: 7, width: 1088, height: 1920 } } });
+    expect(q.shots.find((s) => s.id === "s2")!.recipe).toEqual({ id: "qwen-image-edit-2511-reference", inputs: { seed: 7 } });
+    const back = await patchShot("demo", "s2", { recipe: { id: "z-image-turbo-portrait", inputs: { seed: 7, image: { $file: "master.png" } } } });
+    expect(back.shots.find((s) => s.id === "s2")!.recipe?.inputs).toEqual({ seed: 7, width: 1088, height: 1920 });
+    await expect(patchShot("demo", "s2", { recipe: { id: "qwen-image-edit-2511-reference", inputs: { seed: 7, cfg: 4 } } })).rejects.toThrow(/does not take cfg/);
+  });
+
   it("'use this one' restores an older version as the next scene version (all versions kept, approval pending)", async () => {
     await createProject(plan());
     const a = png(64, 64, "v1"), b = png(64, 64, "v2");

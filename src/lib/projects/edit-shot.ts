@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256 } from "@/lib/media/hash";
+import { recipeInputsKept } from "@/lib/recipes/inputs";
 import { loadRecipe } from "@/lib/recipes/load";
 import { replaceSceneImage } from "@/lib/scenes/register";
 import { readScene, sceneFile } from "@/lib/scenes/store";
@@ -62,6 +63,10 @@ export async function patchShot(projectId: string, shotId: string, raw: unknown,
   if (patch.motionRecipeId) loadRecipe(patch.motionRecipeId);
   const { reset, with: withCast, state, ...fields } = patch;
   if (fields.sceneId && !p.storyScenes.some((x) => x.id === fields.sceneId)) throw new StudioError("validation", `Scene ${fields.sceneId} is not in the plan.`);
+  if (fields.recipe) {
+    const kept = recipeInputsKept(fields.recipe.id, fields.recipe.inputs, p.format);
+    fields.recipe = { id: fields.recipe.id, inputs: kept.inputs };
+  }
   let next: Shot = {
     ...shot,
     ...fields,

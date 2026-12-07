@@ -12,14 +12,14 @@ Updated: 2026-12-02 · Status: IMPLEMENTED, unit-tested and verified over HTTP o
 | 2 | Scene image | `_library/scenes/<id>/scene.json` | `POST /api/scenes/<id>/review` | not experimental; image unchanged; ≥1 comparison in `qc.evidence`; every scene check = pass; actor approved and the scene made against the **current** master | `scene.image`, `actor.masterPortrait` |
 | 3 | Dialogue audio | `_library/voices/<id>/voice.json` | profile: `POST /api/voices/<id>/approve`; line: `POST /api/voices/<id>/takes/<file>/review` | profile = voice identity; take = the line, listened to at normal speed, bytes unchanged | `voice.profile` (engine + characteristics), `voice.take` |
 | 4 | Animated clip | `_library/ugc/<id>/clip.json` | `POST /api/ugc/<id>/review` | not experimental; technical pass; every owner check pass; inputs unchanged since generation | all input pins + `clip.video` |
-| 5 | Final render | `projects/<id>/project.json` `renders[]` | `POST /api/projects/<id>/render` (final, not preview) | every shot in the edit approved and current; script approved; every stated claim verified; a usable font when a cut has on-screen text. A stored final stops counting as done if those gates would fail now | shot approvals, script lines, claim verification |
+| 5 | Final render | `projects/<id>/project.json` `renders[]` | `POST /api/projects/<id>/render` (final, not preview) | every shot in the edit approved and current; script approved; every stated claim verified; a usable font when a cut has on-screen text. A stored final stops counting as done if those gates would fail now, or if `renders[].inputs` no longer matches `renderInputsHash` (plan, selected image/clip versions, voice, captions, audio, encode, cuts) | shot approvals, script lines, claim verification, render inputs stamp |
 
 Scene checks: `identityVsMaster, proportionsAndAge, skinAndHair, handsAndBody, lightingAndPerspective, compositingArtifacts, photographicRealism` (B-roll without an actor skips the first three). Final checks: `identityInEditedFrames, audioAtNormalSpeed, lipSyncInEdit, pacingAndCuts, textAndCaptions, noAggressiveZoom, encodeQuality`. Clip checks are unchanged ([QUALITY_VALIDATION](../05-engineering/QUALITY_VALIDATION.md)). How to judge each: [QC_PROCEDURE.md](QC_PROCEDURE.md).
 
 ## 2. Enforcement points
 
 - **Talking clip** (`POST /api/ugc`): before any GPU preflight, `gateTalkingInputs` checks the master reference, the scene (if `sceneId`), the voice profile and the take. Any failure → HTTP 400 naming each input. `experimental: true` runs anyway, records `repro.unapprovedInputs`, and sets `clip.experimental`.
-- **Final render** (`POST /api/projects/<id>/render`): `buildEdl` then `enforceGate`. A preview is marked and never counts as the final. The Render step stays "done" only while the same gates still pass (`progress.ts`).
+- **Final render** (`POST /api/projects/<id>/render`): `buildEdl` then `enforceGate`. A preview is marked and never counts as the final. The Render step stays "done" only while the same gates still pass and the stored `inputs` stamp still matches the project (`progress.ts`, `renderInputsHash`).
 - **Invalidation** is computed at every gate from the pins (`src/lib/quality/approval.ts`), so an edited or replaced file is caught even if it changed outside the app. Stored statuses are not rewritten; scene and clip reads return the live gate state.
 - Approvals recorded before pinning (no `pins`) count as invalidated and need re-approval. Legacy clips made while the portrait or voice was pending are treated as experimental.
 
@@ -45,7 +45,7 @@ Providers are interchangeable. Local Qwen3-TTS generates in-app as before. Audio
 | `src/lib/scenes/{schema,store,register,approval}.ts` | Scene record, versioned storage, Gate 2 |
 | `src/lib/voices/{approval,import}.ts` | Gate 3, WAV import |
 | `src/lib/ugc/{gate,generate,review}.ts` | Gate 4 (inputs and clip approval) |
-| `src/lib/editor/render.ts`, `src/lib/projects/progress.ts` | Gate 5: the project Render step. A stored final stays "done" only while script, claims and shot readiness still pass |
+| `src/lib/editor/render.ts`, `src/lib/projects/progress.ts`, `src/lib/production/contract.ts` `renderInputsHash` | Gate 5: the project Render step. A stored final stays "done" only while script, claims, shot readiness and the render-input stamp still pass |
 
 ## Added at the UI checkpoint (2026-12-02)
 

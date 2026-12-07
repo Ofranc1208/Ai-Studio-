@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renderInputsHash } from "@/lib/production/contract";
 import { stepsFrom, type ShotStatus } from "./progress";
 
 const shot = (id: string, over: Partial<ShotStatus> = {}): ShotStatus => ({
@@ -46,18 +47,34 @@ describe("project steps", () => {
     expect(by.render!.blockers[0]).toMatch(/4 shots not ready/);
   });
 
-  it("a preview render is progress; only a validated final render completes the project", () => {
+  it("a preview render is progress; only a validated final whose inputs still match completes the project", () => {
     const shots = [shot("a")];
-    const r = (preview: boolean, ok: boolean) => ({ version: 1, file: "f", sha256: "x", at: "t", preview, edlFile: "e", validation: { ok, checks: [], probe: null, loudness: null } });
+    const r = (preview: boolean, ok: boolean, inputs?: string) => ({ version: 1, file: "f", sha256: "x", at: "t", preview, edlFile: "e", inputs, validation: { ok, checks: [], probe: null, loudness: null } });
     expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.state).toBe("progress");
-    // the file passed its checks, but the script is not approved now: the step is blocked, not done
     const staleFinal = stepsFrom(plan({ renders: [r(false, true)] }), shots)[6]!;
-    expect(staleFinal.state).toBe("blocked");
+    expect(staleFinal.state).toBe("progress");
     expect(staleFinal.blockers).toContain("Approve the script (Story step)");
-    const silent = plan({ script: { lines: [], approval: { status: "pending_review", by: null, at: null } }, renders: [r(false, true)] });
-    expect(stepsFrom(silent, shots)[6]!.state).toBe("done");
+    const silent = plan({ script: { lines: [], approval: { status: "pending_review", by: null, at: null } } });
+    const stamp = renderInputsHash({ format: null, brief: null, script: silent.script, cast: silent.cast, locations: [], storyScenes: [], continuity: {}, shots: silent.shots, edit: { cuts: [] } });
+    expect(stepsFrom(plan({ ...silent, renders: [r(false, true, stamp)] }), shots)[6]!.state).toBe("done");
+    expect(stepsFrom(plan({ ...silent, renders: [r(false, true)] }), shots)[6]!.state).toBe("ready");
     expect(stepsFrom(plan({ renders: [r(false, false)] }), shots)[6]!.state).toBe("progress");
     expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.summary).toBe("preview v1 only (not a final)");
+  });
+
+  it("an old final is not current after the selected take or captions change", () => {
+    const take = { takeId: "t1", sha256: "aaa", file: "a.mp4" };
+    const media = { id: "a", order: 1, durationS: 2, technique: "still-motion" as const, refs: { characterId: null }, selectedTakeId: "t1", takes: [take] };
+    const silent = { script: { lines: [], approval: { status: "pending_review" as const, by: null, at: null } }, shots: [media] };
+    const hashOf = (over: Record<string, unknown> = {}) => {
+      const x = plan({ ...silent, ...over });
+      return renderInputsHash({ format: null, brief: null, script: x.script, cast: x.cast, locations: [], storyScenes: [], continuity: {}, shots: x.shots, edit: (x as { edit?: { cuts: unknown } }).edit ?? { cuts: [] } });
+    };
+    const r = (inputs: string) => ({ version: 1, file: "f", sha256: "x", at: "t", preview: false, edlFile: "e", inputs, validation: { ok: true, checks: [], probe: null, loudness: null } });
+    const stamp = hashOf();
+    expect(stepsFrom(plan({ ...silent, renders: [r(stamp)] }), [shot("a")])[6]!.state).toBe("done");
+    expect(stepsFrom(plan({ ...silent, shots: [{ ...media, selectedTakeId: "t2", takes: [take, { takeId: "t2", sha256: "bbb", file: "b.mp4" }] }], renders: [r(stamp)] }), [shot("a")])[6]!.state).toBe("ready");
+    expect(stepsFrom(plan({ ...silent, edit: { cuts: [], captionsFile: "new.ass" }, renders: [r(stamp)] }), [shot("a")])[6]!.state).toBe("ready");
   });
 
   it("H: awaiting review, stale or blocked, and ready for final production are told apart", () => {

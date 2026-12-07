@@ -11,6 +11,7 @@ import { planIssues } from "@/lib/production/plan-edit";
 import { lockPlanIssues } from "@/lib/projects/continuity";
 import { emptyState } from "@/lib/production/contract";
 import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type ProjectInput, type Shot } from "@/lib/projects/schema";
+import { paceProject } from "@/lib/projects/pacing";
 import { projectIssues } from "@/lib/projects/shots";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
 import { pendingApproval } from "@/lib/quality/approval";
@@ -246,7 +247,17 @@ export async function importDirectorDoc(projectId: string | null, doc: DirectorD
   if (scenes.length) return fail(`Scene plan: ${scenes.join(" ")}`);
   // Director instructions that contradict a shot's locks are shown now, not discovered at Regenerate (where they block).
   for (const s of preview.shots) for (const x of lockPlanIssues(preview, s)) issues.warnings.push(`shot ${s.id}: ${x}`);
-  if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: preview, projectWarnings: issues.warnings };
-  const saved = current ? await writeProject(preview) : await createProject(parsed.data, at);
+  const paced = paceProject(preview);
+  const ready = paced.changed.length
+    ? { ...paced.project, history: [...preview.history, { at, event: "paced", detail: paced.changed.join("; ") }], updatedAt: at }
+    : preview;
+  if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: ready, projectWarnings: issues.warnings };
+  if (!current) {
+    const created = await createProject(parsed.data, at);
+    if (!paced.changed.length) return { ok: true, dryRun: false, doc, summary: built.summary, project: created, projectWarnings: issues.warnings };
+    const project = await writeProject({ ...created, shots: ready.shots, edit: ready.edit, history: [...created.history, { at, event: "paced", detail: paced.changed.join("; ") }], updatedAt: at });
+    return { ok: true, dryRun: false, doc, summary: built.summary, project, projectWarnings: issues.warnings };
+  }
+  const saved = await writeProject(ready);
   return { ok: true, dryRun: false, doc, summary: built.summary, project: saved, projectWarnings: issues.warnings };
 }

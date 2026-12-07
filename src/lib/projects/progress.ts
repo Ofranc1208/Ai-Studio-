@@ -4,6 +4,7 @@
  * Render with what blocks each. Read-only: it only reads records and their
  * existing approval gates.
  */
+import { finalMatchesInputs, renderInputsHash, type ContractFields } from "@/lib/production/contract";
 import { readScene } from "@/lib/scenes/store";
 import { loadProductionContext, type ProductionContext } from "./context";
 import { shotFreshness } from "./freshness";
@@ -122,8 +123,22 @@ export async function shotStatus(p: Project, s: Shot, ctx?: ProductionContext): 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+function contractOf(p: Pick<Project, "script" | "shots" | "cast"> & Partial<Project>): ContractFields {
+  return {
+    format: p.format ?? null,
+    brief: p.brief ?? null,
+    script: p.script,
+    cast: p.cast,
+    locations: p.locations ?? [],
+    storyScenes: p.storyScenes ?? [],
+    continuity: p.continuity ?? {},
+    shots: p.shots,
+    edit: p.edit ?? { cuts: [] },
+  };
+}
+
 /** Pure: step states from the project and its shot statuses. */
-export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Pick<Project, "brandId" | "locations" | "brief">>, shots: ShotStatus[]): StepStatus[] {
+export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Project>, shots: ShotStatus[]): StepStatus[] {
   const n = shots.length;
   const lines = p.script.lines.filter((l) => l.narration.trim()).length;
   const scriptOk = scriptChecks(p).every((c) => c.ok);
@@ -173,7 +188,8 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
     ],
   };
   const last = p.renders.at(-1);
-  const finalOk = p.renders.some((r) => !r.preview && r.validation?.ok);
+  const inputsNow = contractOf(p);
+  const finalOk = p.renders.some((r) => finalMatchesInputs(r, inputsNow));
   const notReady = shots.filter((s) => !s.ready).length;
   const renderBlockers = [
       ...(notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : []),

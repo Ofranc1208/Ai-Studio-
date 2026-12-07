@@ -25,4 +25,15 @@ describe("render registration", () => {
     expect(renderProgress("demo")).toBeNull();
     await expect(renderProject("demo", { dryRun: true })).rejects.toThrow(/no selected take/);
   });
+
+  it("a later selected take or captions file is not the same encode", async () => {
+    await createProject(plan());
+    const started = await readProject("demo");
+    const take = { takeId: "t1", kind: "ugc" as const, id: "c1", file: "a.mp4", sha256: "aaa", version: 1, note: "", recipeId: "x", recipeFingerprint: "f", promptId: "p", seed: 1, experimental: false, sourceHash: null, at: "t" };
+    const withTake = { ...started, shots: started.shots.map((s, i) => (i ? s : { ...s, selectedTakeId: "t1", takes: [take] })) };
+    const otherTake = { ...withTake, shots: withTake.shots.map((s, i) => (i ? s : { ...s, selectedTakeId: "t2", takes: [take, { ...take, takeId: "t2", sha256: "bbb", file: "b.mp4" }] })) };
+    expect(renderStillCurrent(withTake, otherTake, ["s1"], false)).toEqual({ ok: false, detail: expect.stringMatching(/project changed/) });
+    expect(renderStillCurrent(started, { ...started, edit: { ...started.edit, captionsFile: "captions.ass" } }, ["s1"], false)).toEqual({ ok: false, detail: expect.stringMatching(/project changed/) });
+    expect(renderStillCurrent(withTake, withTake, ["s1"], false).ok).toBe(true);
+  });
 });

@@ -54,7 +54,6 @@ export default async function UgcDetailPage({ params }: { params: Promise<{ id: 
       <ClipPanel clip={clip} />
       <section className="rounded-xl border border-ink-700 bg-ink-900 p-5 space-y-2 text-sm">
         <p><span className="text-zinc-500">Engine / recipe:</span> {clip.engineId} / {clip.recipeId}</p>
-        <p><Link className="text-brass-400" href={`/lab?a=${clip.id}`}>Open in Production Lab (report, A/B, review)</Link></p>
         <p><span className="text-zinc-500">Seed:</span> {clip.seed}</p>
         <p><span className="text-zinc-500">Prompt ID:</span> {clip.promptId ?? "—"}</p>
         <p><span className="text-zinc-500">Elapsed:</span> {clip.elapsedMs != null ? `${(clip.elapsedMs / 1000).toFixed(1)}s` : "—"}</p>

@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256File } from "@/lib/media/hash";
-import { contractRevision } from "@/lib/production/contract";
+import { renderInputsHash } from "@/lib/production/contract";
 import { enforceGate, type GateCheck } from "@/lib/quality/approval";
 import type { Project } from "@/lib/projects/schema";
 import { claimChecks, scriptChecks } from "@/lib/projects/script-review";
@@ -79,7 +79,7 @@ export function textFont(p: Pick<Project, "id" | "edit">, edl: Pick<Edl, "cuts">
  * is kept as a file and is not the current final.
  */
 export function renderStillCurrent(started: Project, fresh: Project, cuts: string[], final: boolean): { ok: boolean; detail: string | null } {
-  if (contractRevision(fresh) !== contractRevision(started)) return { ok: false, detail: "The project changed while this was rendering, so this file is not the current final." };
+  if (renderInputsHash(fresh) !== renderInputsHash(started)) return { ok: false, detail: "The project changed while this was rendering, so this file is not the current final." };
   if (!final) return { ok: true, detail: null };
   const refused = [...scriptChecks(fresh), ...claimChecks(fresh, cuts)].filter((c) => !c.ok);
   if (refused.length) return { ok: false, detail: `Approvals no longer pass, so this file is not the current final: ${refused.map((c) => c.label).join(", ")}.` };
@@ -133,7 +133,7 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
     const current = renderStillCurrent(p, fresh, edl.cuts.map((c) => c.shotId), !gate.experimental);
     if (!current.ok) checks.push({ label: "inputs unchanged", ok: false, detail: current.detail! });
     const at = new Date().toISOString();
-    const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental || !current.ok, edlFile, validation: { ok: checks.every((c) => c.ok), checks, probe: info, loudness } };
+    const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental || !current.ok, edlFile, inputs: renderInputsHash(p), validation: { ok: checks.every((c) => c.ok), checks, probe: info, loudness } };
     const project = await writeProject({ ...fresh, renders: [...fresh.renders, record], history: [...fresh.history, { at, event: "rendered", detail: `${file}${record.preview ? " (preview)" : ""}; validation ${record.validation.ok ? "passed" : "failed"}` }], updatedAt: at });
     Object.assign(state, { state: "done", outS: edl.totalS });
     return { dryRun: false as const, render: record, unapproved: gate.unapproved, project };

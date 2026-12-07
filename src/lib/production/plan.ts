@@ -16,6 +16,7 @@ import { clipSource, keyframeSource } from "@/lib/projects/baseline";
 import { castOf } from "@/lib/projects/cast";
 import { resolveBrollRecipe } from "@/lib/projects/motion";
 import type { Project, Shot } from "@/lib/projects/schema";
+import { recipeInputsKept } from "@/lib/recipes/inputs";
 import { loadRecipe } from "@/lib/recipes/load";
 import { recipeCapabilities, type RecipeCapabilities } from "./capabilities";
 import { compileShot, type Compiled } from "./compiler";
@@ -71,17 +72,16 @@ export async function planKeyframe(p: Project, shot: Shot, facts: ResolveFacts):
   }
   if (recipeId !== route.recipeId && QWEN.has(route.recipeId)) why = `${why}; ${recipeId === MULTIREF_RECIPE ? "two or more references go in" : "one reference goes in"}`;
   const caps = recipeCapabilities(recipeId);
-  routed = { ...routed, recipe: { id: recipeId, inputs: routed.recipe!.inputs } };
+  const kept = recipeInputsKept(recipeId, routed.recipe?.inputs ?? {}, p.format);
+  routed = { ...routed, recipe: { id: recipeId, inputs: kept.inputs } };
   const references = planReferences(resolved, shot.references, available, caps);
   const compiled = compileShot(resolved, references, caps, null);
   const { manifest } = loadRecipe(recipeId);
   const values: Record<string, unknown> = {};
   const files: Array<[string, string]> = [];
-  // On its own recipe every input is passed on (patchWorkflow refuses one the recipe does not allow);
-  // moved to another recipe, only the inputs that recipe takes carry over.
-  const own = recipeId === shot.recipe?.id;
+  // Seed and image slots are filled by this plan. Remaining keys must be on the recipe.
   for (const [k, v] of Object.entries(routed.recipe!.inputs)) {
-    if ((!own && !manifest.targets[k]) || k === "seed" || /^image\d*$/.test(k)) continue;
+    if (!manifest.targets[k] || k === "seed" || /^image\d*$/.test(k)) continue;
     if (isFile(v)) files.push([k, v.$file]);
     else values[k] = v;
   }

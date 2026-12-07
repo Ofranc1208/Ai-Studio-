@@ -143,11 +143,21 @@ export type ContractFields = {
   storyScenes: unknown;
   continuity: unknown;
   shots: Array<Record<string, unknown>>;
-  edit: { cuts: unknown };
+  edit: { cuts: unknown; audio?: unknown; captionsFile?: unknown; fontFile?: unknown; textStyle?: unknown; videoFilter?: unknown; encode?: unknown; maxZoom?: unknown };
 };
 
 /** Execution fields of a shot (versions, approvals, bookkeeping): not part of the plan. */
 const SHOT_EXECUTION = new Set(["candidates", "takes", "selectedTakeId", "approval", "imageApproval", "startImage", "endImage", "audio", "director"]);
+
+type ShotMedia = Record<string, unknown>;
+
+function takeSha(s: ShotMedia): unknown {
+  const selected = s.selectedTakeId;
+  const takes = s.takes;
+  if (typeof selected !== "string" || !Array.isArray(takes)) return null;
+  const take = takes.find((t) => t && typeof t === "object" && (t as { takeId?: string }).takeId === selected) as { sha256?: unknown; file?: unknown; id?: unknown } | undefined;
+  return take ? { takeId: selected, sha256: take.sha256 ?? null, file: take.file ?? null, id: take.id ?? null } : selected;
+}
 
 function stable(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
@@ -170,4 +180,40 @@ export function contractRevision(p: ContractFields): string {
     cuts: p.edit.cuts,
   };
   return `c${CONTRACT_VERSION}:${createHash("sha256").update(stable(plan)).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * Identity of every material input a final encode reads: the plan, selected
+ * image and clip versions, voice assets, captions, audio placements, grade,
+ * encode settings and editorial timing. Stored on each render. A stored final
+ * is current only while this hash still matches the project.
+ */
+export function renderInputsHash(p: ContractFields): string {
+  const media = p.shots.map((s) => ({
+    id: s.id,
+    startImage: s.startImage ?? null,
+    endImage: s.endImage ?? null,
+    audio: s.audio ?? null,
+    take: takeSha(s),
+  }));
+  const encode = {
+    plan: contractRevision(p),
+    media,
+    cuts: p.edit.cuts,
+    audio: p.edit.audio ?? null,
+    captionsFile: p.edit.captionsFile ?? null,
+    fontFile: p.edit.fontFile ?? null,
+    textStyle: p.edit.textStyle ?? null,
+    videoFilter: p.edit.videoFilter ?? null,
+    encode: p.edit.encode ?? null,
+    maxZoom: p.edit.maxZoom ?? null,
+  };
+  return `r${CONTRACT_VERSION}:${createHash("sha256").update(stable(encode)).digest("hex").slice(0, 16)}`;
+}
+
+export function finalMatchesInputs(
+  r: { preview?: boolean; validation?: { ok?: boolean }; inputs?: string },
+  p: Parameters<typeof renderInputsHash>[0],
+): boolean {
+  return !r.preview && Boolean(r.validation?.ok) && r.inputs === renderInputsHash(p);
 }

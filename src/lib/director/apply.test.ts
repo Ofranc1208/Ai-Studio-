@@ -253,4 +253,18 @@ STORY SCENE lot
     expect(bad4.ok).toBe(false);
     expect(bad4.doc.errors.join()).toMatch(/Shot s01-hook names scene lot, which is not in the plan/);
   });
+
+  it("a paste is paced to format.maxCutS on import, including a dry run", async () => {
+    const long = PASTE.replace("DURATION: 2", "DURATION: 8");
+    const dry = await importDirector(null, long, { dryRun: true, at: "2026-12-07T00:00:00Z" });
+    expect(dry.ok, dry.doc.errors.join(" ")).toBe(true);
+    expect(dry.project!.shots.find((s) => s.id === "s02-window")!.durationS).toBe(3);
+    expect(dry.project!.shots.find((s) => s.id === "s01-hook")!.durationS).toBe(3);
+    expect(dry.project!.history.some((h) => h.event === "paced")).toBe(true);
+    const r = await importDirector(null, long, { at: "2026-12-07T00:00:00Z" });
+    expect(r.ok, r.doc.errors.join(" ")).toBe(true);
+    const p = await readProject("vd-test");
+    expect(p.shots.find((s) => s.id === "s02-window")!.durationS).toBe(3);
+    expect(p.history.some((h) => h.event === "paced")).toBe(true);
+  });
 });
