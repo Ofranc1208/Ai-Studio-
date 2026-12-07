@@ -43,7 +43,15 @@ export async function patchPlan(projectId: string, raw: unknown, at = new Date()
   const next: Project = { ...p, storyScenes: patch.storyScenes ?? p.storyScenes, continuity: { ...p.continuity, wardrobes: patch.wardrobes ?? p.continuity.wardrobes } };
   // a designated master shot takes the scene-master role (it is left out of the default edit)
   const masters = new Set(next.storyScenes.map((x) => x.masterShotId).filter(Boolean));
-  next.shots = next.shots.map((s) => (masters.has(s.id) && s.role !== "scene-master" ? { ...s, role: "scene-master" as const } : s));
+  const prevLoc = new Map(p.storyScenes.map((s) => [s.id, s.locationId]));
+  next.shots = next.shots.map((s) => {
+    let shot = masters.has(s.id) && s.role !== "scene-master" ? { ...s, role: "scene-master" as const } : s;
+    const scene = shot.sceneId ? next.storyScenes.find((x) => x.id === shot.sceneId) : undefined;
+    const oldLoc = shot.sceneId ? prevLoc.get(shot.sceneId) : undefined;
+    // A shot that was following its scene's location follows the new one. A shot that named a different set keeps that choice.
+    if (scene?.locationId && scene.locationId !== oldLoc && (!shot.lock.setId || shot.lock.setId === oldLoc)) shot = { ...shot, lock: { ...shot.lock, setId: scene.locationId } };
+    return shot;
+  });
   const issues = planIssues(next);
   if (issues.length) throw new StudioError("validation", issues.join(" "));
   return writeProject({ ...next, history: [...p.history, { at, event: "plan_edited", detail: Object.keys(patch).join(",") }], updatedAt: at });

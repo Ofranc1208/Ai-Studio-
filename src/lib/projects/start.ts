@@ -5,7 +5,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { chatFor, directorLlm, writerPack, type Chat } from "@/lib/director/llm";
 import { directorContext, mdSection, PROFILE_MAX_CUT_S, resolveProfile } from "@/lib/director/profiles";
 import { brandSlug } from "@/lib/brands/brands";
-import { createProject, projectExists } from "./store";
+import { createProject, projectExists, readProject, writeProject } from "./store";
 import type { Project } from "./schema";
 
 const STOP_LEAD = /^(please\s+)?(make|create|write|do|give me|i want|i would like|i'd like|let's make|lets make)?\s*(me\s+)?(a|an|the)?\s*(short\s+|quick\s+|45[- ]second\s+)?(video|clip|reel|short)?\s*(about|on|for|that explains|explaining|showing)?\s*/i;
@@ -47,9 +47,10 @@ export function parseIdeas(raw: string): string[] {
 
 const TITLE_SYSTEM = "You name short vertical videos. Reply with ONLY a title: 2 to 6 words, a natural grammatical headline (for example: The Sunny Window Myth, or Is Fish Oil Worth It), no quotes, no trailing punctuation. Do not include the brand name unless it is the topic.";
 
-export async function suggestTitle(idea: string, brandName: string, chat?: Chat): Promise<{ title: string; source: "luna" | "fallback" }> {
+export async function suggestTitle(idea: string, brandName: string, chat?: Chat, projectId?: string): Promise<{ title: string; source: "luna" | "fallback" }> {
   const llm = directorLlm("topics");
-  const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
+  const scope = projectId ? { projectId } : { studio: "topics" as const };
+  const ask = chat ?? (llm ? chatFor(llm, "topics", scope) : null);
   if (ask) {
     try {
       const t = cleanTitle(await ask(TITLE_SYSTEM, `Brand: ${brandName}\nIdea: ${idea}`));
@@ -122,21 +123,24 @@ ${ref.text}`;
 export async function startProject(idea: string, brandId: string, brandName: string, chat?: Chat): Promise<{ project: Project; titleSource: "luna" | "fallback" }> {
   const text = idea.replace(/\s+/g, " ").trim().slice(0, 500);
   if (text.length < 3) throw new StudioError("validation", "Tell me what the video is about (a few words is enough).");
-  const { title, source } = await suggestTitle(text, brandName, chat);
-  const base = brandSlug(title).slice(0, 50) || "new-project";
+  // The project exists before the title call so that call is charged to this video, not to general brainstorming.
+  const base = brandSlug(fallbackTitle(text)).slice(0, 50) || "new-project";
   let id = base;
   for (let n = 2; await projectExists(id); n++) {
     if (n > 50) throw new StudioError("validation", "Too many projects with that name; try different words.");
     id = `${base}-${n}`;
   }
-  const project = await createProject({
+  const draft = await createProject({
     id,
-    displayName: title,
+    displayName: fallbackTitle(text),
     brandId,
     format: { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: PROFILE_MAX_CUT_S[resolveProfile({ brandId })] },
     brief: { topic: text },
     script: { lines: [] },
     shots: [],
   });
+  const { title, source } = await suggestTitle(text, brandName, chat, draft.id);
+  if (title === draft.displayName) return { project: draft, titleSource: source };
+  const project = await writeProject({ ...(await readProject(draft.id)), displayName: title, updatedAt: new Date().toISOString() });
   return { project, titleSource: source };
 }

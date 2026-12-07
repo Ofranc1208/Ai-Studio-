@@ -13,7 +13,7 @@
  * - Apply: the fresh outputs are assembled into one Director document and applied through the same
  *   path as a paste (merge, project checks, scene checks), as a preview first.
  */
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { StudioError } from "@/lib/comfy/errors";
@@ -26,8 +26,9 @@ import { openAiStructured } from "@/lib/cost/providers";
 import { selectCards, type CardSelection } from "@/lib/knowledge/cards";
 import { emptyState } from "@/lib/production/contract";
 import { loadFacts } from "@/lib/production/plan";
+import { paceProject } from "@/lib/projects/pacing";
 import type { Project } from "@/lib/projects/schema";
-import { projectFile, readProject } from "@/lib/projects/store";
+import { projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { LAYER_MODEL, modelForLayer } from "./models";
 import { dependentsOf, outputJsonSchema, TASKS, taskOrder, type Outputs, type PlanContext, type TaskId } from "./tasks";
@@ -60,6 +61,7 @@ export type TaskState = { id: TaskId; layer: string; model: string; state: "fres
 
 const sha = (v: unknown) => createHash("sha256").update(typeof v === "string" ? v : JSON.stringify(v)).digest("hex");
 const runFile = (projectId: string, id: TaskId) => projectFile(projectId, path.posix.join("intelligence", `${id}.json`));
+const failureFile = (projectId: string, id: TaskId) => projectFile(projectId, path.posix.join("intelligence", `${id}.last-failure.json`));
 const historyFile = (projectId: string) => projectFile(projectId, path.posix.join("intelligence", "history.jsonl"));
 
 export async function readRun(projectId: string, id: TaskId): Promise<TaskRun | null> {
@@ -72,10 +74,25 @@ export async function readRun(projectId: string, id: TaskId): Promise<TaskRun | 
 }
 
 async function saveRun(projectId: string, r: TaskRun): Promise<void> {
-  await writeJsonAtomic(runFile(projectId, r.taskId), r);
+  const prev = r.status === "failed" ? await readRun(projectId, r.taskId) : null;
+  const keep = prev?.status === "ok" ? prev : null;
+  // A failed rerun must not replace the last successful paid output. The failure is recorded beside it.
+  await writeJsonAtomic(runFile(projectId, r.taskId), keep ?? r);
+  if (keep) await writeJsonAtomic(failureFile(projectId, r.taskId), { at: r.at, problems: r.problems });
+  if (r.status === "ok") await rm(failureFile(projectId, r.taskId), { force: true });
   await mkdir(path.dirname(historyFile(projectId)), { recursive: true });
-  // history keeps every run (never reset); the latest file is what the state reads
-  await appendFile(historyFile(projectId), `${JSON.stringify({ ...r, output: undefined })}\n`, "utf8");
+  await appendFile(historyFile(projectId), `${JSON.stringify({ ...r, output: undefined, keptPrevious: Boolean(keep) })}\n`, "utf8");
+}
+
+async function laterFailure(projectId: string, id: TaskId, run: TaskRun): Promise<string> {
+  try {
+    const note = JSON.parse(await readFile(failureFile(projectId, id), "utf8")) as { at?: string; problems?: string[] };
+    if (!note.at || note.at <= run.at) return "";
+    const why = (note.problems ?? []).join(" ") || "the reply was not usable";
+    return ` A later rerun failed and this result was kept: ${why}`;
+  } catch {
+    return "";
+  }
 }
 
 /** What the tasks read from the project (cast, locations, props, brief, format, rules). */
@@ -132,7 +149,8 @@ export async function taskStates(projectId: string): Promise<TaskState[]> {
       continue;
     }
     fresh.add(id);
-    out.push({ ...base, state: "fresh", why: `Ran ${run.at.slice(0, 16).replace("T", " ")} on ${run.model}.` });
+    const kept = await laterFailure(projectId, id, run);
+    out.push({ ...base, state: "fresh", why: `Ran ${run.at.slice(0, 16).replace("T", " ")} on ${run.model}.${kept}` });
   }
   return out;
 }
@@ -196,7 +214,6 @@ export async function runTask(projectId: string, id: TaskId, deps: RunDeps = {})
     status: ok ? "ok" : "failed", output: ok ? output : null, outputHash: ok ? sha(output) : null, problems: ok ? [] : problems, attempts,
     costUsd: await runCost(scope, runId),
   };
-  // a failed repair keeps the last good output on record in history; the latest file shows the failure
   await saveRun(projectId, run);
   return run;
 }
@@ -294,5 +311,11 @@ export async function applyPlan(projectId: string, opts: { dryRun: boolean; at?:
   const notFresh = need.filter((id) => states.find((s) => s.id === id)!.state !== "fresh");
   if (notFresh.length) throw new StudioError("validation", `Run ${notFresh.join(", ")} first: the plan is built from fresh outputs only.`);
   const out = Object.fromEntries(need.map((id) => [id, states.find((s) => s.id === id)!.run!.output])) as Pick<Outputs, "concept" | "story" | "scenes" | "shots">;
-  return importDirectorDoc(projectId, assemblePlan(out), { dryRun: opts.dryRun, at: opts.at, event: "intelligence_applied" });
+  const applied = await importDirectorDoc(projectId, assemblePlan(out), { dryRun: opts.dryRun, at: opts.at, event: "intelligence_applied" });
+  if (opts.dryRun || !applied.ok || !applied.project) return applied;
+  const paced = paceProject(applied.project);
+  if (!paced.changed.length) return applied;
+  const at = opts.at ?? new Date().toISOString();
+  const project = await writeProject({ ...paced.project, history: [...paced.project.history, { at, event: "paced", detail: paced.changed.join("; ") }], updatedAt: at });
+  return { ...applied, project };
 }

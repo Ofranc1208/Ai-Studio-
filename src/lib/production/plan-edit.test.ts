@@ -15,6 +15,16 @@ const shots = [
 describe("editing the contract: scenes, wardrobe and scene masters", () => {
   useTempLibrary();
 
+  it("a scene location change follows shots that were using that location, and leaves a deliberate different set alone", async () => {
+    await createProject(plan({ shots, locations: [{ locationId: "bakery", why: "" }, { locationId: "street", why: "" }, { locationId: "alley", why: "" }] }));
+    await patchPlan("demo", { storyScenes: [{ id: "night", order: 1, locationId: "bakery" }] });
+    await patchShot("demo", "s1", { sceneId: "night", lock: { setId: "bakery" } });
+    await patchShot("demo", "m", { sceneId: "night", lock: { setId: "alley" } });
+    const p = await patchPlan("demo", { storyScenes: [{ id: "night", order: 1, locationId: "street" }] });
+    expect(p.shots.find((s) => s.id === "s1")!.lock.setId).toBe("street");
+    expect(p.shots.find((s) => s.id === "m")!.lock.setId).toBe("alley");
+  });
+
   it("refuses scenes that name things the project does not have", async () => {
     await createProject(plan({ shots }));
     await expect(patchPlan("demo", { storyScenes: [{ id: "night", order: 1, locationId: "moon", props: ["ghost"], cast: [{ actorId: "zed" }] }] })).rejects.toThrow(/location moon .*zed is not in this project's cast.*unknown prop ghost/);

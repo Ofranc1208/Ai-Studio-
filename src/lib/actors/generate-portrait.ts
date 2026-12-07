@@ -4,6 +4,7 @@ import { fetchSystemStats } from "@/lib/comfy/client";
 import { runWorkflow } from "@/lib/comfy/jobs";
 import { getModel } from "@/lib/models/registry";
 import { loadRecipe } from "@/lib/recipes/load";
+import { holdGpu } from "@/lib/projects/gpu-lock";
 import { assertLicensed, assertModelFiles, assertQueueIdle } from "@/lib/recipes/preflight";
 import { patchWorkflow } from "@/lib/recipes/validate";
 import { supersedeFile, writeBufferAtomic, writeJsonAtomic } from "@/lib/storage/atomic";
@@ -26,6 +27,8 @@ export async function generateActorPortrait(input: {
   await assertModelFiles(model.files.map((f) => f.relativePath));
   const actor = await readActor(input.actorId);
   const { manifest, workflow } = loadRecipe(RECIPE_ID);
+  const releaseGpuJob = holdGpu(`portrait ${actor.id}`);
+  try {
   await assertQueueIdle();
 
   const prompt = input.prompt?.trim() || actor.appearance.trim() || FALLBACK_PROMPT;
@@ -69,4 +72,5 @@ export async function generateActorPortrait(input: {
   actor.productionHistory.push({ at: now, event: "portrait_generated", detail: promptId });
   const saved = await writeActor(actor);
   return { actor: saved, promptId, file: filename };
+  } finally { releaseGpuJob(); }
 }

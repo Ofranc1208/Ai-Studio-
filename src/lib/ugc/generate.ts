@@ -11,6 +11,7 @@ import { writeActor } from "@/lib/actors/store";
 import type { LipSyncPlan } from "@/lib/lipsync/engine";
 import { sha256 } from "@/lib/media/hash";
 import { initialQuality } from "@/lib/quality/schema";
+import { holdGpu } from "@/lib/projects/gpu-lock";
 import { assertModelFiles, assertQueueIdle } from "@/lib/recipes/preflight";
 import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
 import { CLIP_VIDEO_PIN } from "./gate";
@@ -28,6 +29,8 @@ export async function generateTalkingClip(input: CreateUgcClip): Promise<UgcClip
   const prep = await prepareTalkingClip(input);
 
   await assertModelFiles(prep.manifest.requiredModels);
+  const releaseGpuJob = holdGpu(`ugc ${prep.id}`);
+  try {
   await assertQueueIdle();
 
   const image = await uploadUnique(prep.src.portrait, uniqueUploadName(prep.id, "portrait", path.extname(prep.src.portraitName)), "studio/ugc", "image/png");
@@ -57,6 +60,7 @@ export async function generateTalkingClip(input: CreateUgcClip): Promise<UgcClip
 
   // Technical validation is automatic; production approval never is.
   return runTechnicalValidationSafe(clip.id);
+  } finally { releaseGpuJob(); }
 }
 
 function buildClipRecord(prep: PreparedClip, plan: LipSyncPlan, run: WorkflowRun, uploads: { image: string; audio: string }, comfyui: string): UgcClip {

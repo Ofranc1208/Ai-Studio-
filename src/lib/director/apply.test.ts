@@ -201,6 +201,40 @@ STORY SCENE: lot`);
     expect(findShot(again, "s01-hook")).toMatchObject({ sceneId: "lot", link: "continuous", clipS: 5 });
   });
 
+  it("keeps a wardrobe photo when the clothing text is unchanged, and accepts a new scene list without deleting kept shots", async () => {
+    const scene = `${PASTE}
+STORY SCENE lot
+CAST
+- p4 | navy raincoat, white sneakers | walking in from frame left
+`.replace("CHARACTER: p4", "CHARACTER: p4\nSTORY SCENE: lot");
+    await importDirector(null, scene, { at: "2026-12-02T00:00:00Z" });
+    const p0 = await readProject("vd-test");
+    await writeProject({
+      ...p0,
+      continuity: { ...p0.continuity, wardrobes: [{ id: "coat", actorId: "p4", description: "navy raincoat, white sneakers", refFile: "wardrobe/coat.png" }] },
+      storyScenes: p0.storyScenes.map((s) => ({ ...s, cast: s.cast.map((c) => ({ ...c, wardrobeId: "coat" })) })),
+    });
+    const again = await importDirector("vd-test", scene, { at: "2026-12-03T00:00:00Z" });
+    expect(again.ok, again.doc.errors.join(" ")).toBe(true);
+    expect((await readProject("vd-test")).storyScenes[0]!.cast[0]).toMatchObject({ wardrobeId: "coat", wardrobe: "navy raincoat, white sneakers" });
+    const changed = scene.replace("navy raincoat, white sneakers", "red jacket");
+    const dropped = await importDirector("vd-test", changed, { at: "2026-12-04T00:00:00Z" });
+    expect(dropped.ok, dropped.doc.errors.join(" ")).toBe(true);
+    expect((await readProject("vd-test")).storyScenes[0]!.cast[0]!.wardrobeId).toBeNull();
+    const next = `${PASTE.replace(/SHOT 2[\s\S]*$/, "").replace("CHARACTER: p4", "CHARACTER: p4\nSTORY SCENE: kitchen")}
+STORY SCENE kitchen
+TITLE: Kitchen
+CAST
+- p4 | red jacket | at the counter
+`;
+    const replanned = await importDirector("vd-test", next, { at: "2026-12-05T00:00:00Z" });
+    expect(replanned.ok, replanned.doc.errors.join(" ")).toBe(true);
+    const p = await readProject("vd-test");
+    expect(p.storyScenes.map((s) => s.id)).toEqual(["kitchen"]);
+    expect(p.shots.map((s) => s.id)).toContain("s02-window");
+    expect(p.shots.find((s) => s.id === "s02-window")!.sceneId).toBeNull();
+  });
+
   it("scene errors fail closed: a MASTER outside its scene, a shot naming an unknown scene, an unknown LINK", async () => {
     const base = `${PASTE}
 STORY SCENE lot

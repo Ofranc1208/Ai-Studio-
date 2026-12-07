@@ -232,7 +232,30 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     expect(p.shots[1]!.sceneId).toBe("kitchen");
     expect(p.shots[1]!.clipS).toBe(4);
     expect(p.brief.hook).toBe("Coffee made. Mug gone.");
-    expect(p.history.at(-1)).toEqual({ at: "2026-12-07T12:00:00Z", event: "intelligence_applied" });
+    expect(p.history.some((h) => h.event === "intelligence_applied" && h.at === "2026-12-07T12:00:00Z")).toBe(true);
+    // The project's own shots are 4s. Mode B applies the format's cut length (3s here) after the plan lands.
+    expect(p.shots.find((s) => s.id === "s1")!.durationS).toBe(3);
+    expect(p.history.at(-1)!.event).toBe("paced");
+  });
+
+  it("a failed rerun keeps the last successful output and says the later attempt failed", async () => {
+    await setup();
+    const ok = fakeOpenAi();
+    await verifyModels(ok.doFetch);
+    await runTask("demo", "concept", { doFetch: ok.doFetch });
+    const good = (await readRun("demo", "concept"))!;
+    const bad = { ...CANNED.concept, chosenHook: 9 };
+    const fail = fakeOpenAi({ replies: { concept: [bad, bad] } });
+    const failed = await runTask("demo", "concept", { doFetch: fail.doFetch });
+    expect(failed.status).toBe("failed");
+    expect(failed.output).toBeNull();
+    const kept = (await readRun("demo", "concept"))!;
+    expect(kept.status).toBe("ok");
+    expect(kept.output).toEqual(good.output);
+    expect(kept.runId).toBe(good.runId);
+    const state = (await taskStates("demo")).find((s) => s.id === "concept")!;
+    expect(state.state).toBe("fresh");
+    expect(state.why).toMatch(/later rerun failed/);
   });
 
   it("assembly: one recipe rule for every shot, set lock from the scene location, contract fields carried", () => {

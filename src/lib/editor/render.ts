@@ -10,6 +10,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256File } from "@/lib/media/hash";
+import { contractRevision } from "@/lib/production/contract";
 import { enforceGate, type GateCheck } from "@/lib/quality/approval";
 import type { Project } from "@/lib/projects/schema";
 import { claimChecks, scriptChecks } from "@/lib/projects/script-review";
@@ -72,7 +73,24 @@ export function textFont(p: Pick<Project, "id" | "edit">, edl: Pick<Edl, "cuts">
   return { fontPath: ok ? fontPath : null, checks: [ok ? { label: "on-screen text font", ok } : { label: "on-screen text font", ok, reason: `${own ? `the project font ${p.edit.fontFile} is missing` : "no font is set and no system font was found"}; ${[...new Set(withText)].join(", ")} would render without their text` }] };
 }
 
+/**
+ * A finished encode stays a final only when the project is still the one that was
+ * encoded. `final` is false for a preview. A final whose approvals no longer pass
+ * is kept as a file and is not the current final.
+ */
+export function renderStillCurrent(started: Project, fresh: Project, cuts: string[], final: boolean): { ok: boolean; detail: string | null } {
+  if (contractRevision(fresh) !== contractRevision(started)) return { ok: false, detail: "The project changed while this was rendering, so this file is not the current final." };
+  if (!final) return { ok: true, detail: null };
+  const refused = [...scriptChecks(fresh), ...claimChecks(fresh, cuts)].filter((c) => !c.ok);
+  if (refused.length) return { ok: false, detail: `Approvals no longer pass, so this file is not the current final: ${refused.map((c) => c.label).join(", ")}.` };
+  return { ok: true, detail: null };
+}
+
 export async function renderProject(id: string, opts: { preview?: boolean; dryRun?: boolean } = {}) {
+  if (progress.get(id)?.state === "running") throw new StudioError("validation", `A render of ${id} is already running.`);
+  const state: RenderProgress = { file: "", outS: 0, totalS: 0, startedAt: new Date().toISOString(), state: "running" };
+  progress.set(id, state);
+  try {
   const p = await readProject(id);
   const edl = await buildEdl(p);
   if (!edl.cuts.length) throw new StudioError("validation", `Project ${id} has nothing to render.`);
@@ -91,7 +109,6 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   const args = buildFfmpegArgs(edl, p.edit, fontPath, tmp, captions && existsSync(captions) ? captions : null, fontsDir);
   const bin = opts.dryRun ? (() => { try { return resolveFfmpeg().path; } catch { return "ffmpeg (not found)"; } })() : resolveFfmpeg().path;
   if (opts.dryRun) return { dryRun: true as const, file, unapproved: gate.unapproved, edl, ffmpeg: [bin, ...args] };
-  if (progress.get(id)?.state === "running") throw new StudioError("validation", `A render of ${id} is already running.`);
   try {
     await access(out);
     throw new StudioError("validation", `${file} already exists; renders are never overwritten.`);
@@ -102,8 +119,7 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   const badPre = pre.filter((c) => !c.ok);
   if (badPre.length) throw new StudioError("validation", `Input check failed: ${badPre.map((c) => `${c.label}: ${c.detail}`).join("; ")}`);
   await writeJsonAtomic(projectFile(id, edlFile), { edl, preflight: pre, unapproved: gate.unapproved, ffmpeg: [bin, ...args] });
-  const state: RenderProgress = { file, outS: 0, totalS: edl.totalS, startedAt: new Date().toISOString(), state: "running" };
-  progress.set(id, state);
+  Object.assign(state, { file, totalS: edl.totalS });
   try {
     const r = await runProcess(bin, ["-progress", "pipe:1", "-nostats", ...args], TIMEOUT_MS, (chunk) => {
       const t = parseProgress(chunk);
@@ -113,13 +129,19 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
     await rename(tmp, out);
     const [info, decode, loudness] = [await probeMedia(out), await decodeCheck(out), await measureLoudness(out)];
     const checks = validateOutput(edl, info, decode, loudness, p.edit.encode.loudnessI);
+    const fresh = await readProject(id);
+    const current = renderStillCurrent(p, fresh, edl.cuts.map((c) => c.shotId), !gate.experimental);
+    if (!current.ok) checks.push({ label: "inputs unchanged", ok: false, detail: current.detail! });
     const at = new Date().toISOString();
-    const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental, edlFile, validation: { ok: checks.every((c) => c.ok), checks, probe: info, loudness } };
-    const project = await writeProject({ ...p, renders: [...p.renders, record], history: [...p.history, { at, event: "rendered", detail: `${file}${gate.experimental ? " (preview)" : ""}; validation ${record.validation.ok ? "passed" : "failed"}` }], updatedAt: at });
+    const record = { version, file, sha256: await sha256File(out), at, preview: gate.experimental || !current.ok, edlFile, validation: { ok: checks.every((c) => c.ok), checks, probe: info, loudness } };
+    const project = await writeProject({ ...fresh, renders: [...fresh.renders, record], history: [...fresh.history, { at, event: "rendered", detail: `${file}${record.preview ? " (preview)" : ""}; validation ${record.validation.ok ? "passed" : "failed"}` }], updatedAt: at });
     Object.assign(state, { state: "done", outS: edl.totalS });
     return { dryRun: false as const, render: record, unapproved: gate.unapproved, project };
   } catch (e) {
     Object.assign(state, { state: "failed", error: e instanceof Error ? e.message : String(e) });
     throw e;
+  }
+  } finally {
+    if (progress.get(id)?.state === "running") progress.delete(id);
   }
 }

@@ -93,19 +93,26 @@ export function assignSlots(caps: Pick<RecipeCapabilities, "imageSlots">, select
     for (const c of picked) dropped.push({ source: c.source, id: c.id, why: "the recipe takes no reference images" });
     return { slots: [], dropped };
   }
-  const canvasIdx = picked.findIndex((c) => c.canvasOk);
-  const ordered = canvasIdx > 0 ? [picked[canvasIdx]!, ...picked.filter((_, i) => i !== canvasIdx)] : picked;
+  // Walk the recipe's slots, not the candidate list. Using the candidate index as
+  // the slot index left image1 empty (and then filled it twice into image2) when
+  // an earlier candidate could not set the canvas.
+  const pool = [...picked];
   const slots: AssignedSlot[] = [];
-  ordered.forEach((c, i) => {
-    const slot = caps.imageSlots[i];
-    if (!slot) { dropped.push({ source: c.source, id: c.id, why: `no free slot (the recipe takes ${caps.imageSlots.length} image${caps.imageSlots.length > 1 ? "s" : ""})` }); return; }
-    if (slot.role === "canvas" && !c.canvasOk) { dropped.push({ source: c.source, id: c.id, why: "cannot set the canvas and nothing else can" }); return; }
+  const full = `no free slot (the recipe takes ${caps.imageSlots.length} image${caps.imageSlots.length > 1 ? "s" : ""})`;
+  for (const slot of caps.imageSlots) {
+    const preferCanvas = slot.role === "canvas" ? pool.findIndex((c) => c.canvasOk) : -1;
+    const idx = preferCanvas >= 0 ? preferCanvas : 0;
+    const c = pool[idx];
+    if (!c) {
+      if (!slots.length) break;
+      const anchor = slots[0]!;
+      slots.push({ ...slot, source: "repeat", id: anchor.key, label: `${anchor.label} (repeat)`, path: anchor.path, sha256: anchor.sha256, why: `the graph needs every image slot; repeats ${anchor.key}` });
+      continue;
+    }
+    pool.splice(idx, 1);
     slots.push({ ...slot, source: c.source, id: c.id, label: c.label, path: c.path, sha256: c.sha256, why: c.why });
-  });
-  if (slots.length) for (const slot of caps.imageSlots.slice(slots.length)) {
-    const anchor = slots[0]!;
-    slots.push({ ...slot, source: "repeat", id: anchor.key, label: `${anchor.label} (repeat)`, path: anchor.path, sha256: anchor.sha256, why: `the graph needs every image slot; repeats ${anchor.key}` });
   }
+  for (const c of pool) dropped.push({ source: c.source, id: c.id, why: full });
   return { slots, dropped };
 }
 

@@ -6,7 +6,7 @@
  *    recipe applies it -> a versioned scene record (scenes keep their own approval);
  *  - clip, talking: the existing talking-clip orchestrator (UGC record);
  *  - clip, broll-i2v: the b-roll recipe with a silent track, saved as a project take.
- * Each run writes a generation record (production/record.ts). One GPU job at a time (assertQueueIdle).
+ * Each run writes a generation record (production/record.ts). One GPU job at a time (holdGpu, the same lock as the queues).
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -24,6 +24,7 @@ import type { ResolveFacts } from "@/lib/production/resolve";
 import { enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
+import { holdGpu } from "@/lib/projects/gpu-lock";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
 import { patchWorkflow } from "@/lib/recipes/validate";
 import { createScene, replaceSceneImage } from "@/lib/scenes/register";
@@ -132,6 +133,8 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
     return { dryRun: true as const, ...summary, graph, record };
   }
   await assertModelFiles(manifest.requiredModels);
+  const releaseGpuJob = holdGpu(`generate ${p.id}/${shot.id}`);
+  try {
   await assertQueueIdle();
   for (const s of plan.references.slots) {
     if (s.source === "repeat") continue;
@@ -174,6 +177,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
   const cur = findShot(latest, shot.id);
   const next = { ...cur, candidates: [...cur.candidates, candidate], startImage: { kind: "scene" as const, id: scene.id, file: null, sha256: null, version: null, note: "" } };
   return { dryRun: false as const, scene, project: await writeProject(replaceShot(latest, next, at, `keyframe_generated ${shot.id} ${scene.id} v${scene.version}`)) };
+  } finally { releaseGpuJob(); }
 }
 
 // ---------------------------------------------------------------- clips
@@ -200,6 +204,8 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, fac
     aspect: aspectOf(p),
   };
   if (req.dryRun) return { dryRun: true as const, compiled: plan.compiled, ...(await dryRunTalkingClip(input)) };
+  const releaseGpuJob = holdGpu(`generate ${p.id}/${shot.id}`);
+  try {
   const runOne = async (inp: CreateUgcClip) => {
     const clip = await generateTalkingClip(inp);
     const mouth = await checkMouth(path.join(ugcDir(clip.id), clip.videoFile), path.join(ugcDir(clip.id), "mouth_check.json"));
@@ -230,6 +236,7 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, fac
   const next = { ...cur, takes, selectedTakeId: cur.selectedTakeId ?? pick.takeId };
   const last = runs[runs.length - 1]!;
   return { dryRun: false as const, clip: last.clip, mouth: runs.map((r) => ({ clipId: r.clip.id, check: r.mouth })), project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${runs.map((r) => r.clip.id).join(", ")}`)) };
+  } finally { releaseGpuJob(); }
 }
 
 async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, facts: ResolveFacts) {
@@ -254,6 +261,8 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, facts
     return { dryRun: true as const, experimental: gate.experimental, unapprovedInputs: gate.unapproved, recipe: plan.recipe, seed, expected: dry.expected, negativeUse: plan.compiled.negativeUse.motion, graph, record };
   }
   await assertModelFiles(manifest.requiredModels);
+  const releaseGpuJob = holdGpu(`generate ${p.id}/${shot.id}`);
+  try {
   await assertQueueIdle();
   const image = await uploadUnique(await readFile(start.path), uniqueUploadName(tag, "start", path.extname(start.path)), UPLOAD_SUBFOLDER, mimeOf(start.path));
   const silent = pl({ imageRef: "", audioRef: "" }).needsSilentAudio;
@@ -272,4 +281,5 @@ async function generateBroll(p: Project, shot: Shot, req: GenerateRequest, facts
   const cur = findShot(latest, shot.id);
   const next = { ...cur, takes: [...cur.takes, take], selectedTakeId: cur.selectedTakeId ?? takeId };
   return { dryRun: false as const, take, project: await writeProject(replaceShot(latest, next, at, `clip_generated ${shot.id} ${takeId}`)) };
+  } finally { releaseGpuJob(); }
 }

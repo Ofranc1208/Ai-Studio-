@@ -1,8 +1,10 @@
 /**
- * Pacing rule: no cut on screen longer than format.maxCutS (3 s). Still and
+ * Pacing rule: no cut on screen longer than this project's format.maxCutS
+ * (about 3 s for Shorts, about 6 s for a cinematic short). That is the editorial
+ * cut. clipS is the source generation length and may be longer. Still and
  * B-roll shots are clamped; a longer talking clip is kept whole (natural
- * dialogue) and cut into several <= 3 s windows with alternating push/pull, so
- * the picture keeps moving while the line plays on.
+ * dialogue) and cut into several windows of at most maxCutS with alternating
+ * push/pull, so the picture keeps moving while the line plays on.
  */
 import type { Cut, Project } from "./schema";
 import { effectiveCuts } from "./shots";

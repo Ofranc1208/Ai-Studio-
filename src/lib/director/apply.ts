@@ -142,7 +142,14 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
   const storyScenes = doc.storyScenes.length ? pastedScenes(doc, current) : current?.storyScenes ?? [];
   // a scene's MASTER shot takes the scene-master role (it establishes the set and is left out of the default edit)
   const masters = new Set(storyScenes.map((x) => x.masterShotId).filter(Boolean));
-  for (const [k, s] of shots.entries()) if (masters.has(s.id) && s.role !== "scene-master") shots[k] = { ...s, role: "scene-master" };
+  const sceneIds = new Set(storyScenes.map((s) => s.id));
+  for (const [k, s] of shots.entries()) {
+    let next = s;
+    if (masters.has(s.id) && s.role !== "scene-master") next = { ...next, role: "scene-master" };
+    // A shot the new plan does not mention, whose scene is gone, is unassigned. A shot the paste itself names still has to name a scene in that paste.
+    if (next.sceneId && !sceneIds.has(next.sceneId) && !pasted.has(next.id)) next = { ...next, sceneId: null };
+    if (next !== s) shots[k] = next;
+  }
   summary.storyScenes = doc.storyScenes.length || null;
 
   const input: ProjectInput = {
@@ -179,8 +186,8 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
 }
 
 /**
- * The paste's scenes replace the project's. A cast entry keeps the wardrobe item (photo) it had in
- * the same scene when the paste gives no wardrobe text, so a re-import does not drop the photo.
+ * The paste's scenes replace the project's. A cast entry keeps its wardrobe photo when the
+ * clothing text is unchanged or omitted. New clothing text drops the photo.
  */
 function pastedScenes(doc: DirectorDoc, current: Project | null): Project["storyScenes"] {
   const before = new Map((current?.storyScenes ?? []).map((x) => [x.id, x]));
@@ -188,7 +195,9 @@ function pastedScenes(doc: DirectorDoc, current: Project | null): Project["story
     ...sc,
     cast: sc.cast.map((c) => {
       const old = before.get(sc.id)?.cast.find((x) => x.actorId === c.actorId);
-      return old && !c.wardrobe ? { ...c, wardrobeId: old.wardrobeId, wardrobe: old.wardrobe, appearance: old.appearance } : { ...c, appearance: old?.appearance ?? "" };
+      // Same clothes, or a paste that names none: keep the photo. New clothing text drops it, because the photo may no longer match.
+      const sameClothes = Boolean(old) && (!c.wardrobe || c.wardrobe === old!.wardrobe);
+      return sameClothes ? { ...c, wardrobeId: old!.wardrobeId, wardrobe: c.wardrobe || old!.wardrobe, appearance: old!.appearance } : { ...c, appearance: old?.appearance ?? "" };
     }),
   }));
 }

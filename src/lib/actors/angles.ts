@@ -13,6 +13,7 @@ import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
 import { flipImage } from "@/lib/media/normalize";
 import { decide, effectiveApproval, pendingApproval } from "@/lib/quality/approval";
 import { loadRecipe } from "@/lib/recipes/load";
+import { holdGpu } from "@/lib/projects/gpu-lock";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
 import { patchWorkflow } from "@/lib/recipes/validate";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
@@ -108,6 +109,8 @@ export async function generateAngle(actorId: string, req: AngleRequest) {
     return { dryRun: true as const, actorId: actor.id, angle: req.angle, master: master.file, mirrored: Boolean(mirror), prompt, seed, recipe: { id: r.manifest.id, fingerprint: r.manifest.fingerprint }, graph };
   }
   await assertModelFiles(r.manifest.requiredModels);
+  const releaseGpuJob = holdGpu(`angle ${actor.id}/${req.angle}`);
+  try {
   await assertQueueIdle();
   const input = mirror ? await flipImage(master.bytes) : master.bytes;
   const up = await uploadUnique(input, uniqueUploadName(tag, "image", path.extname(master.file)), "studio/actors", "image/png");
@@ -115,6 +118,7 @@ export async function generateAngle(actorId: string, req: AngleRequest) {
   const bytes = mirror ? await flipImage(run.bytes) : run.bytes;
   const updated = await addAngleVersion(actor.id, req.angle, { bytes, ext: ".png" }, { recipeId: r.manifest.id, recipeFingerprint: r.manifest.fingerprint, seed, promptId: run.promptId, prompt: mirror ? `${MIRROR_NOTE}${prompt}` : prompt });
   return { dryRun: false as const, actor: updated, angle: req.angle };
+  } finally { releaseGpuJob(); }
 }
 
 /** Choose which stored version of an angle is current (older versions are never deleted); resets its approval. */

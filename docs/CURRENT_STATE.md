@@ -28,6 +28,7 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 - **Removed:** `/productions`, `/lab` and `lib/productions`. No data was affected: the folder on D: was empty.
 - **Data:** all 15 `project.json` files match the Phase 0 SHA256SUMS.
 - **Next:** the owner authorises the first real run (paid planning and GPU) with the benchmark protocol. Existing media reads as stale after the prompt changes (board ARCH-002).
+- **2026-12-07 reconciliation (code, VERIFIED LOCALLY by tests; no footage):** a render re-reads the project before it saves and will not register a changed encode as the current final. Direct image and video jobs use the same GPU lock as the queues. Reference slots are filled in slot order, so a non-canvas reference cannot leave image 1 empty or be written into image 2 twice. A failed intelligence rerun keeps the last successful output. Reapplying a plan keeps an unchanged wardrobe photo, a new scene list no longer rejects the project, and a scene's location follows shots that were using it. Mode B paces to the project's own `format.maxCutS` (about 3 s for Shorts, about 6 s for a cinematic short); that is the editorial cut, and `clipS` stays the source length. The title call that starts a project is charged to that project. Recipe graphs were not changed. The Wrong Car retry estimate moved by $0.0001 because the shots instruction is one sentence longer.
 
 ## Phase 0 and Phase 1 correction (2026-12-07, VERIFIED LOCALLY by tests and dry runs)
 
@@ -35,7 +36,7 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 - Automated checks report and never approve, reject or remake; older automated approvals count as awaiting review. Voice takes use the lines' direction and wait for the owner.
 - Freshness covers every input (locks, references, recipe); stale media blocks the final render. Final render also needs the owner's script approval, verified claims and a usable text font.
 - Dashboard: six statuses with a legend. AI usage ledger and budget guard ($0.50 target is a warning; $1.00 maximum refuses the next call).
-- Phases 2 to 7 are in the section above. Remaining debt is on the board (PH1-005, ARCH-001…004). PH1-004: a stored final no longer reads as done once script, claims or shot readiness would block a new final.
+- Phases 2 to 7 are in the section above. Remaining debt is on the board (PH1-005, ARCH-001…004). PH1-004: a stored final no longer reads as done once script, claims or shot readiness would block a new final, and the render itself is not registered as that final if the project changed while it was encoding.
 
 ## Director intelligence and first H3 reference-to-video take (2026-12-06)
 

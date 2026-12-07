@@ -39,6 +39,20 @@ describe("dynamic reference selection: available, selected, assigned", () => {
     expect(assignSlots(multi, [...sel].reverse(), available).slots.map((s) => `${s.key}:${s.source}`)).toEqual(["image:location-plate", "image2:prop", "image3:repeat"]);
   });
 
+  it("a non-canvas pick cannot leave image1 empty or assign image2 twice", () => {
+    const available = [cand("prop", "cup"), cand("actor-angle", "profile"), cand("wardrobe", "coat")];
+    const { slots } = assignSlots(multi, [
+      { source: "prop", id: "cup", why: "the cup" },
+      { source: "actor-angle", id: "profile", why: "the angle" },
+      { source: "wardrobe", id: "coat", why: "the coat" },
+    ], available);
+    expect(slots.map((s) => s.key)).toEqual(["image", "image2", "image3"]);
+    expect(new Set(slots.map((s) => s.key)).size).toBe(3);
+    expect(slots[0]).toMatchObject({ source: "prop", id: "cup", path: "/f/cup.png" });
+    expect(slots.filter((s) => s.key === "image2")).toHaveLength(1);
+    expect(slots.every((s) => s.path.startsWith("/f/") && s.sha256.startsWith("h-"))).toBe(true);
+  });
+
   it("slot role labels say what each slot held and did (recorded with the submitted graph)", () => {
     const available = [cand("actor-master", "ana", true), cand("scene-master", "s0", true)];
     const { slots } = assignSlots(multi, defaultSelection(resolved(), available), available);
