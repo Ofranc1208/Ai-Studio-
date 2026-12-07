@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ReviewerField } from "@/components/project-actions";
-import { MadeWithList, type MadeWithItem } from "@/components/made-with";
+import { MadeWithList } from "@/components/made-with";
+import { madeWithItems } from "./made-items";
 import { FinishButton, FinishedList } from "@/components/finish-button";
 import { ReplaceImage } from "@/components/replace-image";
 import { ShotStory } from "@/components/shot-story";
@@ -62,23 +63,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
   const nextToReview = g.shots.slice(i + 1).find((x) => x.image !== "approved") ?? g.shots.slice(0, i).find((x) => x.image !== "approved");
   const take = selectedTake(s);
   const reviewedCount = g.shots.filter((x) => x.image === "approved").length;
-  // How each version and clip was made: the keyframe versions, then the clip takes. The one in use is shown first.
-  const madeItems: MadeWithItem[] = [
-    ...s.candidates.map((c, k) => ({
-      id: c.takeId,
-      label: `Image ${versions[k]!.label.split(" · ")[0]}${versions[k]!.inUse ? " (in use)" : ""}`,
-      lookup: c.kind === "scene"
-        ? { promptId: c.promptId, root: "scenes" as const, rel: `${c.id}/${c.file}`, graphRel: c.version ? `${c.id}/scene_v${c.version}.workflow.api.json` : undefined, label: `Keyframe: ${s.id} ${c.takeId}` }
-        : { promptId: c.promptId, root: "projects" as const, rel: `${p.id}/${c.file}`, label: `Keyframe: ${s.id} ${c.takeId}` },
-    })),
-    ...s.takes.map((t) => ({
-      id: t.takeId,
-      label: `Clip ${t.takeId}${t.takeId === s.selectedTakeId ? " (in use)" : ""}`,
-      lookup: t.kind === "ugc" && t.id
-        ? { promptId: t.promptId, root: "ugc" as const, graphRel: `${t.id}/workflow.api.json`, label: `Clip: ${s.id} ${t.takeId}` }
-        : { promptId: t.promptId, root: "projects" as const, graphRel: `${p.id}/shots/${s.id}/${t.takeId}.workflow.api.json`, label: `Clip: ${s.id} ${t.takeId}` },
-    })),
-  ];
+  const madeItems = madeWithItems(p, s, versions);
   const madeFirst = s.candidates.find((c, k) => versions[k]!.inUse)?.takeId ?? take?.takeId;
 
   return (
@@ -163,7 +148,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
           </Panel>
 
           {madeItems.length ? (
-            <Panel title="How this was made" subtitle="The recipe, prompt, seed and the pictures that went in, and what each one did. Spot a flaw here, or open the exact graph in ComfyUI to fix it.">
+            <Panel title="How this was made" subtitle="The recipe, prompt, seed and the pictures that went in, and what each one did. Spot a flaw here, or open the exact graph in ComfyUI to fix it." actions={<Link className="text-xs text-brass-300 hover:underline" href={`/projects/${p.id}/shots/${s.id}/inspect`}>Inspect generation →</Link>}>
               <MadeWithList items={madeItems} initialId={madeFirst} />
             </Panel>
           ) : null}
@@ -175,6 +160,7 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
                 <>
                   <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe" }} label="↻ Regenerate this image (GPU)" />
                   <ActionButton endpoint={`${api}/shots/${s.id}/generate`} body={{ step: "keyframe", dryRun: true }} label="Dry run" />
+                  <Link className="btn-secondary px-3 py-1.5 text-xs" href={`/projects/${p.id}/shots/${s.id}/inspect`}>Inspect next run</Link>
                   <span className="text-xs text-zinc-500">Recipe {s.recipe.id}, saved prompt and seed. Adds a new version; nothing is replaced.</span>
                 </>
               ) : <p className="text-xs text-zinc-500">No model recipe: this shot&apos;s image is a designed file (graphic or existing still).</p>}
