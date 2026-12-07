@@ -7,8 +7,8 @@
  *   refreshes the rest (pattern from MarketMonth's generatedBaseline +
  *   durableEdits, re-implemented here).
  * - Every keyframe candidate and clip take records `sourceHash`, the hash of
- *   everything it was made from (sources.ts computes it, at generation and
- *   now, with the same code): the final engine prompt (which carries the
+ *   everything it was made from (production/plan.ts computes it, at generation
+ *   and later, with the same code): the final compiled prompt (which carries the
  *   locks, wardrobe, props, set, camera and MUST lists), the negative, the
  *   recipe and its fingerprint, the inputs, and the identity of each reference
  *   (master portrait, angle versions, prop sheet, start image, audio). When any

@@ -50,7 +50,12 @@ describe("project steps", () => {
     const shots = [shot("a")];
     const r = (preview: boolean, ok: boolean) => ({ version: 1, file: "f", sha256: "x", at: "t", preview, edlFile: "e", validation: { ok, checks: [], probe: null, loudness: null } });
     expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.state).toBe("progress");
-    expect(stepsFrom(plan({ renders: [r(false, true)] }), shots)[6]!.state).toBe("done");
+    // the file passed its checks, but the script is not approved now: the step is blocked, not done
+    const staleFinal = stepsFrom(plan({ renders: [r(false, true)] }), shots)[6]!;
+    expect(staleFinal.state).toBe("blocked");
+    expect(staleFinal.blockers).toContain("Approve the script (Story step)");
+    const silent = plan({ script: { lines: [], approval: { status: "pending_review", by: null, at: null } }, renders: [r(false, true)] });
+    expect(stepsFrom(silent, shots)[6]!.state).toBe("done");
     expect(stepsFrom(plan({ renders: [r(false, false)] }), shots)[6]!.state).toBe("progress");
     expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.summary).toBe("preview v1 only (not a final)");
   });

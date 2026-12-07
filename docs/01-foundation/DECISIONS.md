@@ -122,7 +122,7 @@ Status: APPROVED (t102u, t103u). MiniMax's written authorization to Smarter Payo
 
 ## D-028 — Studio is the one app; Director paste import (2026-12-02)
 
-Status: DONE (code + tests; no LLM, no GPU). Owner direction t64u: MarketMonth stays a read-only reference; the Studio is built forward ([decision](../10-recalibration/MARKETMONTH_DECISION.md)). Story comes in as a Director paste parsed locally into `project.json` ([prompt](../06-production/DIRECTOR_PROMPT.md)). Each shot keeps a Director baseline (edited fields kept on re-import, per-field reset); media carry a source hash and show stale when their prompt changes. An LLM "Generate storyboard" button is deferred until the owner approves it.
+Status: DONE (code + tests; no LLM, no GPU). Owner direction t64u: MarketMonth stays a read-only reference; the Studio is built forward. Story comes in as a Director paste parsed locally into `project.json` ([prompt](../06-production/DIRECTOR_PROMPT.md)). Each shot keeps a Director baseline (edited fields kept on re-import, per-field reset); media carry a source hash and show stale when their prompt changes. An LLM "Generate storyboard" button is deferred until the owner approves it.
 
 ## D-027 — One project record per production; editing in the app (2026-12-02)
 

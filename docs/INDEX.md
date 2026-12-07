@@ -1,14 +1,14 @@
 # Documentation catalog (every handbook file in one place)
 
-Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in one read instead of opening chapter indexes.
+Updated: 2026-12-07. One flat list so an agent or LLM can pick the right file in one read instead of opening chapter indexes.
 
 **Read order:** [AGENTS.md](../AGENTS.md) (rules) → [08-checkpoints/ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) (who is working on what) → [CURRENT_STATE.md](CURRENT_STATE.md) (where we are) → [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) (code) → only the file below that your task needs.
 
 **Status column:** **live** = current truth, keep updated · reference = how things work, trust unless a live file disagrees · research = findings and comparisons · history = point-in-time evidence; ports, paths and plans in it may be out of date. Decisions live only in [01-foundation/DECISIONS.md](01-foundation/DECISIONS.md).
 
-**Root files:** [AGENTS.md](../AGENTS.md) (live: standing rules, safety, ports) · [README.md](../README.md) (reference: setup) · [CLAUDE_CODE_HANDOFF.md](../CLAUDE_CODE_HANDOFF.md) (history: one-time handoff note from 2026-12-04; superseded by the board and CURRENT_STATE).
+**Root files:** [AGENTS.md](../AGENTS.md) (live: standing rules, safety, ports) · [README.md](../README.md) (reference: setup).
 
-**Not listed:** `docs/archive/` (original Checkpoint 1 docs, history only; start at [archive/2026-12-01-checkpoint-1/ARCHIVE.md](archive/2026-12-01-checkpoint-1/ARCHIVE.md)) and `remotion/**` (293 vendored Remotion library docs, not part of this handbook).
+**Not listed:** `remotion/**` (vendored Remotion library docs, not part of this handbook). Superseded copies (Checkpoint 1 archive, the 2026-12-02 recalibration folder, and the December 3 port audit) were removed on 2026-12-07. Git history still has them.
 
 **Rule for new docs:** add new findings to an existing file where one fits; if a new file is truly needed, add its row here in the same change.
 
@@ -27,7 +27,6 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | [01-foundation/ARCHITECTURE.md](01-foundation/ARCHITECTURE.md) | **Architecture**. Summary: ComfyUI is the only generation engine. People use it through ComfyUI's own interface and App Mode; agents use it… | reference |
 | [01-foundation/DECISIONS.md](01-foundation/DECISIONS.md) | **Decisions**. Summary: The owner has approved an independent, local-first studio on ComfyUI at… | **live** |
 | [01-foundation/INDEX.md](01-foundation/INDEX.md) | **01 — Foundation**. - Vision | reference |
-| [01-foundation/ROADMAP.md](01-foundation/ROADMAP.md) | **Roadmap**. Summary: Stop planning, start producing. Finish relocation and cleanup, let Cursor validate the docs, prove one existing… | reference |
 | [01-foundation/VISION.md](01-foundation/VISION.md) | **Vision**. Summary: One private, local studio that lets the owner act as creative director while agents and the RTX 5090 do the… | reference |
 
 ### 02-engines
@@ -84,9 +83,6 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | [06-production/PIPELINES.md](06-production/PIPELINES.md) | **Production Pipelines**. Summary: Build every ad in layers: approved stills → approved voice → talking clips cut at natural pauses → B-roll and product… | reference |
 | [06-production/PROMOTION_POLICY.md](06-production/PROMOTION_POLICY.md) | **Experimental → production promotion**. Experiments stay non-approvable through the normal review (unchanged). An experimental clip or scene reaches production only… | reference |
 | [06-production/QC_PROCEDURE.md](06-production/QC_PROCEDURE.md) | **QC procedure (identity and lip sync)**. The approved master portrait is the only identity reference. Never compare against, or condition on, another generated… | reference |
-| [06-production/STORYBOARD_PIPELINE_PLAN.md](06-production/STORYBOARD_PIPELINE_PLAN.md) | **Storyboard pipeline plan (55-second Zynava short)**. The files Oscar named sit on his OneDrive Desktop, next to Project SetUp: | reference |
-| [06-production/STORYBOARD_REDO_VITAMIN_D.md](06-production/STORYBOARD_REDO_VITAMIN_D.md) | **Vitamin D storyboard: critique and redo plan**. The actress, voice and lip sync were good. The story and the pictures let them down. | reference |
-
 ### 07-research
 
 | File | What it is | Status |
@@ -109,15 +105,13 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | [08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md](08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md) | **Architecture report: Phases 2 to 7**. What was built, what was verified, what is untested; next steps for the first real video | live |
 | [benchmark/README.md](benchmark/README.md) | **Benchmark**: The Wrong Car and Before the Doors Open; arms A0, A1 and B; frozen dry runs; protocol | live |
 | [knowledge/README.md](knowledge/README.md) | **Knowledge cards** for the planning layers | live |
-| [08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md) | **AI Production Studio — Independent Architecture Audit**. Date: 2026-12-03 (America/New_York) | history |
+| [08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md) | **Independent architecture audit, 2026-12-07**. What is committed, what is unfinished, and whether the studio can plan connected scenes | **live** |
 | [08-checkpoints/CHECKPOINT-1.md](08-checkpoints/CHECKPOINT-1.md) | **Checkpoint 1 report**. Date: 2026-12-01. Evidence: VERIFIED LOCALLY unless noted. | history |
 | [08-checkpoints/CHECKPOINT_E2E_PIPELINE.md](08-checkpoints/CHECKPOINT_E2E_PIPELINE.md) | **Checkpoint: first in-app production path (2026-12-02)**. Owner authorization t59u. All commands ran on the Windows PC (host Oscar2) through the running app (http://127.0.0.1:3000). | history |
 | [08-checkpoints/CHECKPOINT_UI_VERIFICATION.md](08-checkpoints/CHECKPOINT_UI_VERIFICATION.md) | **Checkpoint t53u: gates verified, audit, approval UI (2026-12-02)**. Verified on the Windows PC between 9:35 and 9:38 AM America/New_York against the running dev server http://127.0.0.1:3000. No… | history |
 | [08-checkpoints/CP3B_EXPERIMENTS.md](08-checkpoints/CP3B_EXPERIMENTS.md) | **Checkpoint 3b — experiments, failures and lessons**. Times America/New_York, 2026-12-01/02. All runs sequential on the RTX 5090, fixed portrait master_portrait_pending.png (sha… | history |
-| [08-checkpoints/CURSOR_HANDOVER.md](08-checkpoints/CURSOR_HANDOVER.md) | **Cursor handover — Checkpoint 3b**. > Status: Historical snapshot (2026-12-02). For current checkpoint, writer rules, ports, and debt use CURRENT_STATE.md and… | history |
 | [08-checkpoints/D3_FACE_DRIFT.md](08-checkpoints/D3_FACE_DRIFT.md) | **D3 promo face drift: root cause (2026-12-02)**. Corrected workflow: approved master → scene stills (no blend, face unchanged) compared at full resolution → owner approval →… | history |
-| [08-checkpoints/DEV_PORTS_AND_STABILITY_REPORT_2026-12-03.md](08-checkpoints/DEV_PORTS_AND_STABILITY_REPORT_2026-12-03.md) | **Dev ports (3000 / 4000) — diagnosis and fix report**. Date: 2026-12-03 (America/New_York) | history |
-| [08-checkpoints/ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) | **Engineering board (live)**. Snapshots (read-only): ARCHITECTURE_AUDIT_2026-12-03.md · PRODUCT_MATURITY_AUDIT.md | **live** |
+| [08-checkpoints/ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) | **Engineering board (live)**. Writer, debt, handovers | **live** |
 | [08-checkpoints/INDEX.md](08-checkpoints/INDEX.md) | **08 — Checkpoints**. Live coordination (not a snapshot): ENGINEERING_BOARD.md | history |
 | [08-checkpoints/PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md) | **AI Production Studio — Product Maturity, Functional Readiness and Production Quality Audit (Supplementary)**. Date: 2026-12-03 (America/New_York) | history |
 
@@ -129,22 +123,6 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 | [09-runbooks/RECOVERY.md](09-runbooks/RECOVERY.md) | **Recovery**. /history is in-memory. After a restart, recover jobs from D:\AI-Movie-Studio\03_Workflows\history_live\jobs\. If a job… | reference |
 | [09-runbooks/STARTUP.md](09-runbooks/STARTUP.md) | **Startup**. 1. Do not start or restart ComfyUI unless the owner asked. If it is already running, leave it running. | reference |
 | [09-runbooks/TROUBLESHOOTING.md](09-runbooks/TROUBLESHOOTING.md) | **Troubleshooting**.  | reference |
-
-### 10-recalibration
-
-| File | What it is | Status |
-|---|---|---|
-| [10-recalibration/APP_AUDIT.md](10-recalibration/APP_AUDIT.md) | **App audit: verified baseline, complexity, and what lives outside the app**. All facts were gathered read-only on 2026-12-02 between 11:05 AM and 11:40 AM ET. The box mirror /workspace/aps-gates/repo was… | history |
-| [10-recalibration/CONSISTENCY_AND_QC.md](10-recalibration/CONSISTENCY_AND_QC.md) | **Character consistency, visual continuity and QC**. The current scene-still method (rebuild\SCENE_IMAGE_PLAN.md, run_scene_v2.py): | history |
-| [10-recalibration/INDEX.md](10-recalibration/INDEX.md) | **10 — Recalibration (strategic pause, 2026-12-02)**. Not implementation truth — strategy, research, and deferred plans from the 2026-12-02 pause. Running system facts:… | history |
-| [10-recalibration/MARKETMONTH_DECISION.md](10-recalibration/MARKETMONTH_DECISION.md) | **MarketMonth vs AI Production Studio: decision memo**. Date: 2026-12-02 (America/New_York). Scope: read-only review of both repos on Oscar's PC, the live MarketMonth content page… | history |
-| [10-recalibration/METHODOLOGY.md](10-recalibration/METHODOLOGY.md) | **Production methodology**. Correction to my previous plan (STORYBOARD_PIPELINE_PLAN.md, t55u): I proposed turning scene.json into a shot (schema v2).… | history |
-| [10-recalibration/PLOTPARTY.md](10-recalibration/PLOTPARTY.md) | **PlotParty (plotparty.ai): what it shows, what we should take**. Sources, all read 2026-12-02: | history |
-| [10-recalibration/RECALIBRATION_REPORT.md](10-recalibration/RECALIBRATION_REPORT.md) | **Recalibration report: strategic pause (t56u)**. Date: 2026-12-02, 11:45 AM ET · Author: Grok Bot (research and red-team role) · Status: for owner review; nothing implemented | history |
-| [10-recalibration/REPOSITORIES.md](10-recalibration/REPOSITORIES.md) | **RepoBrain and Great Repos: what is reusable (checked against the source)**. Read-only. Nothing in RepoBrain, Great Repos or the snapshots was modified. One side effect is by RepoBrain's design: its… | history |
-| [10-recalibration/ROADMAP.md](10-recalibration/ROADMAP.md) | **Roadmap (RECOMMENDATION): smallest end-to-end storyboard-driven short first**. Principles: | history |
-| [10-recalibration/TOPVIEW.md](10-recalibration/TOPVIEW.md) | **Topview Film Studio: techniques, and whether our installed models can reproduce them**. Sources (read 2026-12-02): | history |
-| [10-recalibration/TOPVIEW_3D_BUILDER.md](10-recalibration/TOPVIEW_3D_BUILDER.md) | **topview-3d-builder: source inspection**. Inspected copies: | history |
 
 ### licences
 

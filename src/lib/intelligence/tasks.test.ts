@@ -44,4 +44,15 @@ describe("intelligence task definitions", () => {
     expect(TASKS.story.validate({ ...ok, beats: [] }, ctx, {})).toEqual(["There are no beats.", "Line L1 must be in exactly one beat.", "Line L2 must be in exactly one beat."]);
     expect(TASKS.story.validate({ ...ok, beats: [{ id: "B1", action: "x", lineIds: ["L1", "L9"] }, { id: "B2", action: "y", lineIds: ["L1", "L2"] }] }, ctx, {})).toEqual(["Beat B1 names unknown line L9.", "Line L1 must be in exactly one beat."]);
   });
+  it("scenes and shots refuse text the project would refuse on Apply, so the task retries instead of the import failing", () => {
+    const ctx = { cast: [{ id: "cast-a", name: "A", identity: "", role: "" }], props: [], locations: [], brief: { facts: [] } } as unknown as PlanContext;
+    const scene = { id: "lot", title: "Lot", purpose: "", locationId: null, setting: "A parking lot.", timeOfDay: "day", lighting: "", environment: "", cast: [{ actorId: "cast-a", wardrobe: "", position: "" }], props: [], blocking: "x".repeat(600), lineIds: [] };
+    expect(TASKS.scenes.validate({ scenes: [scene] }, ctx, {})).toEqual([]);
+    expect(TASKS.scenes.validate({ scenes: [{ ...scene, blocking: "x".repeat(601) }] }, ctx, {})).toEqual([expect.stringMatching(/^Scene lot: blocking: .*600/)]);
+    const state = { action: "", positions: "", expression: "", props: [] };
+    const shot = { id: "s01-a", sceneId: "lot", role: "shot" as const, link: "new-scene" as const, beat: "", technique: "still-motion" as const, durationS: 3, clipS: null, lineIds: [], claimIds: [], character: null, props: [], camera: { size: "", angle: "", move: "" }, imagePrompt: "A lot.", motionPrompt: "", onScreenText: "", start: state, end: state, performance: "", mustKeep: [], mustNotAppear: [] };
+    const up = { scenes: { scenes: [scene] } };
+    expect(TASKS.shots.validate({ shots: [shot] }, ctx, up)).toEqual([]);
+    expect(TASKS.shots.validate({ shots: [{ ...shot, end: { ...state, expression: "y".repeat(201) }, performance: "z".repeat(401) }] }, ctx, up)).toEqual([expect.stringMatching(/^Shot s01-a end: expression: .*200/), "Shot s01-a: performance must be at most 400 characters."]);
+  });
 });

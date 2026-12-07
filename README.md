@@ -35,7 +35,7 @@ Each project is one `project.json` on D: and follows five steps in the app:
 4. **Production** — approve voice takes, then queue talking clips and B-roll for approved shots only (experimental test clips are preview-only).
 5. **Render** — the cut list and timeline, preview or final render, player and output checks.
 
-Home (`/`) lists projects. Libraries (actors, voices, images, talking clips) sit in the top-bar menu. `/productions` and `/lab` still exist as legacy pages; their data is kept.
+Home (`/`) lists projects. Libraries (actors, voices, images, talking clips) sit in the top-bar menu.
 
 ## Where things live
 

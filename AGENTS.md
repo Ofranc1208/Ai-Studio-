@@ -30,8 +30,7 @@ One independent, local-first AI Production Studio for Zynava, Biznuvita and Smar
 | Gates, pipelines, QC | [06-production/](docs/06-production/INDEX.md) |
 | Story / hooks / cinematography for LLM prompts | [reference/](docs/reference/README.md) |
 | Architecture or maturity snapshot (read-only) | Board-linked [audits](docs/08-checkpoints/INDEX.md) |
-| Point-in-time evidence | [08-checkpoints/](docs/08-checkpoints/) — URLs/ports may be historical |
-| Strategy / old plans | [10-recalibration/](docs/10-recalibration/), [archive/](docs/archive/) — **not** implementation truth |
+| Point-in-time evidence | [08-checkpoints/](docs/08-checkpoints/) — URLs/ports may be historical. Trust the 2026-12-07 audit and architecture report over older checkpoints. |
 
 Decisions live only in [DECISIONS.md](docs/01-foundation/DECISIONS.md). Do not invent new standing rules elsewhere.
 
@@ -46,8 +45,7 @@ Decisions live only in [DECISIONS.md](docs/01-foundation/DECISIONS.md). Do not i
 | 3 | [CURRENT_STATE.md](docs/CURRENT_STATE.md) | Checkpoint, verified facts, next owner action |
 | 4 | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) | Code map, schemas, recipes, limitations |
 | 5 | [DECISIONS.md](docs/01-foundation/DECISIONS.md) | Policy IDs |
-| 6 | [08-checkpoints/](docs/08-checkpoints/) | Point-in-time evidence |
-| 7 | [10-recalibration/](docs/10-recalibration/), [archive/](docs/archive/) | History and strategy — not implementation truth |
+| 6 | [08-checkpoints/](docs/08-checkpoints/) | Point-in-time evidence. The 2026-12-07 audit and architecture report are the current ones. |
 
 Prefer **verified** claims (tests, checkpoints) over older narrative docs.
 

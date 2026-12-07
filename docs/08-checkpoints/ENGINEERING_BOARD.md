@@ -1,7 +1,7 @@
 # Engineering board (live)
 
 Updated: 2026-12-07 · **Authority:** active work, writer instance, debt status, recent handovers.  
-**Snapshots (read-only):** [ARCHITECTURE_AUDIT_2026-12-03.md](./ARCHITECTURE_AUDIT_2026-12-03.md) · [PRODUCT_MATURITY_AUDIT.md](./PRODUCT_MATURITY_AUDIT.md)
+**Current audit:** [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md) · [ARCHITECTURE_REPORT_2026-12-07.md](./ARCHITECTURE_REPORT_2026-12-07.md). Open quality debt from the 2026-12-03 maturity audit remains in §B (QA-001, QA-002).
 
 Edit this file when you start or finish work. **Claims are temporary** — they prevent overlap, not permanent ownership. Remove rows when done.
 
@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| 5000 | Claude Code | 2026-12-06 | Zynava benchmark vitamin-morning-story-v2: preview render_v2_preview.mp4 made from experimental clips; GPU idle; waiting for owner review and approval of scenes and voice takes. |
+| — | none | 2026-12-07 | Claude Code stopped when its allowance ran out. Claim this row before writing D: or starting a GPU job. |
 
 **Ports (both kept):**
 
@@ -50,7 +50,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes | `store.ts`; single writer rule §A |
 | DEBT-002 | P1 | Mitigated (ops) | GPU / queue locks are in-process only | `gpu-lock.ts`, `storyboard.ts`, `clip-queue.ts`; single writer §A |
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
-| DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 retired from live docs. Port mentions in **08-checkpoints/**, **archive/** and CLAUDE_CODE_HANDOFF are historical. |
+| DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 is retired. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
 | DEBT-006 | P2 | Closed | Legacy `productions/*`, `/lab`, `/productions` | 2026-12-07 `5fe5d9c`: deleted (the productions folder on D: was empty); projects render their own edits |
 | DEBT-007 | P2 | Open | Large `director/parse.ts` | ~568 LOC after the STORY SCENE blocks (2026-12-07); split only with test parity |
@@ -61,11 +61,11 @@ When **any** row is active in the path table, other agents must not edit overlap
 | UX-002 | P2 | Open | Storyboard/clip queue status lost on dev restart | DEVELOPER_GUIDE §12 |
 | QA-001 | P1 | Open | No owner-signed full UGC ad via projects UI | PRODUCT_MATURITY_AUDIT §13 |
 | QA-002 | P1 | Open | Full approved-only GPU clip path not re-proven HTTP since CP3b | CHECKPOINT_UI §2 |
-| LEG-001 | P2 | Closed | Gate 5 centered on `productions/` vs project Render | 2026-12-07 `5fe5d9c`: `productions/` removed; the final gate is the project render (APPROVAL_GATES.md still describes the old page; update when next edited) |
+| LEG-001 | P2 | Closed | Gate 5 centered on `productions/` vs project Render | 2026-12-07: code removed in `5fe5d9c`; APPROVAL_GATES.md and APPROVAL_UI.md now describe the project Render step |
 | PH1-001 | P1 | Closed (code; visual untested) | Wardrobe is text against reference images that wear other clothes (D12) | `eb4b876`, `49b8d92`: scene wardrobe items with an optional clothing photo go in a reference slot ("Image 2 shows the clothing"); `references-flow.test.ts`. Whether the model obeys is untested |
 | PH1-002 | P1 | Mitigated (code; visual untested) | Locations were text only (D7); a prop sheet is the owner's photo, size follows the text (D3) | `49b8d92`: an approved location plate reroutes the keyframe to the reference recipe and sets the canvas (`references-flow.test.ts`); prop size still follows the text |
 | PH1-003 | P2 | Closed | Negatives per recipe capability (D10) | `eb4b876`: the Qwen graph already had a negative encoder (node 9): the composed negative is sent there, no topology change (the Phase 1 report was wrong). Z-Image runs at cfg 1, so its negative is zeroed and the bans go into the prompt; recorded as `negativeUse`. No CFG, sampler or step changes |
-| PH1-004 | P2 | Open | A validated final render is not re-checked against later input changes (only the shots' media are) | `progress.ts` render step |
+| PH1-004 | P2 | Closed | A validated final render is not re-checked against later input changes | 2026-12-07: `stepsFrom` marks Render blocked when script, claims or shot readiness would refuse a new final (`progress.test.ts`) |
 | PH1-005 | P3 | Open | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | `story/page.tsx` |
 | ARCH-001 | P3 | Open | Brand defaults in code: `HEALTH_BRANDS` and `BRAND_DEFAULT_PROFILE` name brand ids in `director/profiles.ts` | Belongs in the brand profile (fields plus form); not moved, to avoid editing runtime instructions for a non-creative reason |
 | ARCH-002 | P2 | Open (expected) | Media made before 2026-12-07 reads as stale: the compiled prompts and fingerprints changed | Owner regenerates or accepts per shot; the Inspector shows what changed |
@@ -94,6 +94,14 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-07 — Cursor (stabilization after the independent audit)
+
+- **Writer:** none. Claude Code is not editing. Claim §A before D: or GPU.
+- **Fixed:** PH1-004. A stored final render no longer shows Render as done when the script, claims or shot readiness would block a new final.
+- **Kept:** uncommitted Mode B task version 3 (schema-fit checks) and the matching benchmark dry-run cost figures. The $0.0001 change is the estimate moving with the longer task text, and the harness compares the whole file.
+- **Removed:** Checkpoint 1 archive, the 2026-12-02 recalibration folder, the December 3 port and architecture audits, the Checkpoint 3b handover, the Claude handoff note, and two one-off storyboard plans. Git history still has them.
+- **Not done:** no paid model check, no GPU generation, no push. Picture quality is still untested.
 
 ### 2026-12-07 — Claude Code (Phases 2 to 7: architecture)
 

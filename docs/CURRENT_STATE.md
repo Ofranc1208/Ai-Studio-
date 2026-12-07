@@ -6,7 +6,7 @@ Updated: 2026-12-07 (Phases 2 to 7: architecture). Product snapshot still reflec
 
 ## Active development (agents)
 
-Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **5000** (dev) and **3000** (`npm start`) use different `.next` caches; see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **5000** (dev) and **3000** (`npm start`) use different `.next` caches; see board. Open debt: board **§B**. Current audit: [ARCHITECTURE_AUDIT_2026-12-07.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md). Sections below the 2026-12-07 architecture block are dated history.
 
 ## Architecture, Phases 2 to 7 (2026-12-07, VERIFIED LOCALLY by tests and dry runs; visual quality untested)
 
@@ -34,8 +34,8 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 - Director instructions (MUST KEEP, MUST NOT APPEAR, cast, wardrobe, props, set, camera) reach the prompts; each shot gets only its own references; no hardcoded product, gender, glasses or framing rewrites.
 - Automated checks report and never approve, reject or remake; older automated approvals count as awaiting review. Voice takes use the lines' direction and wait for the owner.
 - Freshness covers every input (locks, references, recipe); stale media blocks the final render. Final render also needs the owner's script approval, verified claims and a usable text font.
-- Dashboard: six statuses with a legend. AI usage ledger and budget guard ($0.50 target, $1.00 max per video).
-- **Next:** owner review of the Phase 1 report; Phase 2 (contract, wardrobe and location references) only after that review. Details and remaining debt: board §B (PH1-001…005) and §D.
+- Dashboard: six statuses with a legend. AI usage ledger and budget guard ($0.50 target is a warning; $1.00 maximum refuses the next call).
+- Phases 2 to 7 are in the section above. Remaining debt is on the board (PH1-005, ARCH-001…004). PH1-004: a stored final no longer reads as done once script, claims or shot readiness would block a new final.
 
 ## Director intelligence and first H3 reference-to-video take (2026-12-06)
 
@@ -63,9 +63,9 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 
 | | |
 |---|---|
-| Checkpoint | **Checkpoint 3b (corrective).** CP3 = engineering integration passed provisionally, production quality failed (owner). CP3b replaced the single-stage recipe with the official LTX-2.5 two-stage A2V recipe, a male voice profile (Aiden) and quality gates. Owner reviewed EXP-B1 and called the lip sync "very, very good". |
-| Production method | **Hybrid, scene by scene (D-025).** Five enforced approval gates: master reference → scene image → dialogue audio → clip → final ([APPROVAL_GATES](06-production/APPROVAL_GATES.md)). Unapproved inputs are refused; experiments are flagged and reach production only through [promotion](06-production/PROMOTION_POLICY.md). Review pages: [APPROVAL_UI](06-production/APPROVAL_UI.md) (`/actors`, `/scenes`, `/voices`, `/ugc`, `/productions`). Evidence: [CHECKPOINT_UI_VERIFICATION](08-checkpoints/CHECKPOINT_UI_VERIFICATION.md). |
-| Next action | Owner confirms the master portrait and reviews scene stills against it at full resolution ([QC_PROCEDURE](06-production/QC_PROCEDURE.md)); then one short talking clip from [benchmark B1](06-production/LTX_BENCHMARK.md). Existing clips 02/03-app were made from pending sources, so they are experimental: reviewable, not approvable. |
+| Checkpoint | **2026-12-07 architecture (Phases 0–7), then this stabilization.** Talking clips still use the LTX-2.5 two-stage recipe from Checkpoint 3b. Picture, motion and voice quality are untested since the prompt and reference changes. |
+| Production method | **Hybrid, scene by scene (D-025).** Five gates: master → scene image → dialogue audio → clip → project Render ([APPROVAL_GATES](06-production/APPROVAL_GATES.md)). Review pages: [APPROVAL_UI](06-production/APPROVAL_UI.md) (`/actors`, `/scenes`, `/voices`, `/ugc`, `/projects/<id>/render`). |
+| Next action | Owner presses Check models on the Story step, then authorises the benchmark protocol in [docs/benchmark](benchmark/README.md) (paid planning, then GPU one job at a time). Existing media reads as stale (board ARCH-002). |
 | Unrecoverable | ComfyUI /history before the 2026-12-01 6:22 PM ET restart (see `D:\AI-Movie-Studio\03_Workflows\history_live\LOST_HISTORY.json`). |
 
 ## Verified now (VERIFIED LOCALLY)
@@ -91,7 +91,7 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 
 ## Director import (D-028, 2026-12-02)
 
-- **Projects is the home.** Projects comes first in the nav and on the home page. /productions and /lab are marked legacy; /scenes and /ugc stay as libraries. Nothing was deleted.
+- **Projects is the home.** `/productions` and `/lab` were removed on 2026-12-07. `/scenes` and `/ugc` stay as libraries.
 - **Story tab paste.** Paste the `BEGIN/END STUDIO BLOCKS` output of [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md), Preview it, then Apply.
   - The paste fills brief, hook options, claims with ids and sources, script lines and shots with the full spec, plus the edit cuts.
   - The parser (`src/lib/director/`) is ported from MarketMonth's labelled-scene parser and makes no LLM call.

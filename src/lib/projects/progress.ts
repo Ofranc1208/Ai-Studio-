@@ -184,8 +184,8 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
   const render: StepStatus = {
     id: "render",
     label: STEP_LABELS.render,
-    // a preview never counts as the final: it is "in progress" at most
-    state: finalOk ? "done" : n && !renderBlockers.length ? "ready" : last ? "progress" : "todo",
+    // A stored final only counts while the same gates a new final would face still pass (PH1-004).
+    state: finalOk && !renderBlockers.length ? "done" : finalOk ? "blocked" : n && !renderBlockers.length ? "ready" : last ? "progress" : "todo",
     summary: finalLast ? `final v${finalLast.version}${finalLast.validation ? (finalLast.validation.ok ? " · checks pass" : " · checks fail") : ""}${last && last.preview && last.version > finalLast.version ? ` · newer preview v${last.version}` : ""}` : last ? `preview v${last.version} only (not a final)` : "no renders yet",
     blockers: renderBlockers,
   };

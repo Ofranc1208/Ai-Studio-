@@ -1,8 +1,9 @@
 # AI Production Studio — Product Maturity, Functional Readiness and Production Quality Audit (Supplementary)
 
+**Historical (2026-12-03).** QA-001 and QA-002 on the engineering board still come from this file. Claims that `/productions` and `/lab` still exist are out of date. Current architecture: [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md).
+
 **Date:** 2026-12-03 (America/New_York)  
 **Type:** Read-only product investigation (no GPU jobs, no D: mutations, no app changes)  
-**Companion:** [ARCHITECTURE_AUDIT_2026-12-03.md](./ARCHITECTURE_AUDIT_2026-12-03.md)  
 **Git baseline:** `master` @ `6ebf3f2bccbbcae0bfe8753a9309b89f3525707c` (plus ongoing Grok work on `locations/*`)
 
 ---
@@ -28,7 +29,7 @@ From [VISION.md](../01-foundation/VISION.md): local studio, UGC ads first, reusa
 
 ### 2.2 Roadmap vs reality (D-017 sequence)
 
-[ROADMAP.md](../01-foundation/ROADMAP.md) (2026-11-30) still shows steps 3–9 as **Pending**, but [CURRENT_STATE.md](../CURRENT_STATE.md) (2026-12-02) documents substantial completion. This table reconciles **intent** with **evidence as of audit**.
+The November 2026 roadmap (removed 2026-12-07; it still listed later steps as pending) is not current. This table is the 2026-12-03 evidence only.
 
 | Roadmap / recalibration item | Status | Evidence |
 |---|---|---|

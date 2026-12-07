@@ -1,6 +1,6 @@
 # Phase 0 and Phase 1 engineering report · 2026-12-07
 
-Scope: the owner's "Architectural Correction and Implementation Authorization" (§1–15), Phase 0 and Phase 1 only. Phase 2 has not been started.
+Scope: the owner's "Architectural Correction and Implementation Authorization" (§1–15), Phase 0 and Phase 1 only. **Historical.** Phases 2 to 7 are in [ARCHITECTURE_REPORT_2026-12-07.md](ARCHITECTURE_REPORT_2026-12-07.md). This file still names `sources.ts` and says the Qwen negative needed a graph change; both were superseded the same day (the negative already had node 9; freshness is `production/plan.ts`).
 
 Evidence labels used here:
 - **VERIFIED**: shown by a test run, a dry run or a file check in this session.
