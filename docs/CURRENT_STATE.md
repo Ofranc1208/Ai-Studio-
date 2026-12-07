@@ -1,12 +1,20 @@
 # Current state
 
-Updated: 2026-12-06 (Director profiles, H3 reference-to-video graded). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
+Updated: 2026-12-07 (Phase 0 and Phase 1 correction). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
 ## Active development (agents)
 
 Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **3000** and **4000** may both run (different `.next` caches) — see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+
+## Phase 0 and Phase 1 correction (2026-12-07, VERIFIED LOCALLY by tests and dry runs)
+
+- Director instructions (MUST KEEP, MUST NOT APPEAR, cast, wardrobe, props, set, camera) reach the prompts; each shot gets only its own references; no hardcoded product, gender, glasses or framing rewrites.
+- Automated checks report and never approve, reject or remake; older automated approvals count as awaiting review. Voice takes use the lines' direction and wait for the owner.
+- Freshness covers every input (locks, references, recipe); stale media blocks the final render. Final render also needs the owner's script approval, verified claims and a usable text font.
+- Dashboard: six statuses with a legend. AI usage ledger and budget guard ($0.50 target, $1.00 max per video).
+- **Next:** owner review of the Phase 1 report; Phase 2 (contract, wardrobe and location references) only after that review. Details and remaining debt: board §B (PH1-001…005) and §D.
 
 ## Director intelligence and first H3 reference-to-video take (2026-12-06)
 

@@ -33,7 +33,6 @@ Run one dev server only. `npm test`, `typecheck` and `lint` need no server.
 
 | Agent | Since | Task | Paths (globs) | Avoid touching |
 |---|---|---|---|---|
-| Claude Code | 2026-12-07 | Phase 0 (AI usage ledger, budget guard) and Phase 1 (deterministic correction D1–D18) per the owner-approved architecture report | `src/lib/director/**`, `src/lib/projects/**`, `src/lib/cost/**`, `src/lib/actors/reference-angles.ts`, `src/lib/editor/render.ts`, `src/lib/provenance/**`, `src/lib/quality/approval.ts`, `src/lib/openai.ts`, `src/app/api/projects/**`, `src/components/**` (dashboard), docs | `recipes/**` (no ComfyUI graph changes), `package.json`, D: production data |
 
 **Default avoid** (unless your row says otherwise): `src/lib/projects/schema.ts`, `store.ts`, `generate.ts`, `quality/approval.ts`, `gpu-lock.ts`, `package.json`, `docs/01-foundation/DECISIONS.md`.
 
@@ -63,6 +62,11 @@ When **any** row is active in the path table, other agents must not edit overlap
 | QA-001 | P1 | Open | No owner-signed full UGC ad via projects UI | PRODUCT_MATURITY_AUDIT §13 |
 | QA-002 | P1 | Open | Full approved-only GPU clip path not re-proven HTTP since CP3b | CHECKPOINT_UI §2 |
 | LEG-001 | P2 | Open | Gate 5 centered on `productions/` vs project Render | APPROVAL_GATES.md |
+| PH1-001 | P1 | Open (Phase 2) | Wardrobe is text against reference images that wear other clothes (D12): needs wardrobe references | `continuity.ts` lockPromptLines; Phase 2 contract |
+| PH1-002 | P1 | Open (Phase 2/3) | Locations are text only, no plate reference (D7); a prop sheet is still the owner's photo, size follows the text (D3) | `sources.ts` keyframeRefs |
+| PH1-003 | P2 | Open (needs approval) | Qwen and Z-Image graphs have no negative input (D10): now recorded honestly; wiring it changes ComfyUI topology | `recipes/qwen-*`, `generate.ts` negativeRecord |
+| PH1-004 | P2 | Open | A validated final render is not re-checked against later input changes (only the shots' media are) | `progress.ts` render step |
+| PH1-005 | P3 | Open | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | `story/page.tsx` |
 
 Update status only with evidence (commit, checkpoint, test run, owner sign-off).
 
@@ -86,6 +90,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-07 — Claude Code (Phase 0 and Phase 1)
+
+- **Commits (local, not pushed):** 87324f5 (Phase 0 ledger), 87f91cb (A/B), 765cd4c (C), 3aa1e3e (D/E), a19fb8a (F), 8fee850 (G freshness), dd469d8 (D14), c24153a (D15), b113300 (H dashboard), e068aa4 (negative dedupe), plus this docs commit.
+- **Fixed:** D1, D2, D4, D5, D6, D8, D9, D10 (honesty), D11, D13, D14, D15, D16, D17, D18; D3 and D12 partly (text); D7 open. Debt rows PH1-001…005 in §B.
+- **Behaviour the owner will see:** older "Studio auto-check" approvals count as awaiting review (32 in the library at baseline); scripts need the owner's approval for a final render; stale images/clips show as "Stale or blocked".
+- **Verified:** `npm test` 79 files 413/413, typecheck and lint clean. No paid calls, GPU runs, installs or D: writes. Path claim released.
 
 ### 2026-12-06 — Claude Code
 
