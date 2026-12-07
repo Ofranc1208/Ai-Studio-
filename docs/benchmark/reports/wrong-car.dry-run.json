@@ -1,0 +1,208 @@
+{
+  "id": "wrong-car",
+  "title": "The Wrong Car",
+  "genre": "mini-drama",
+  "contract": "c2:50cd88c410ea62c9",
+  "shots": [
+    {
+      "shotId": "s0-master",
+      "sceneId": "parking-lot",
+      "role": "scene-master",
+      "link": "new-scene",
+      "technique": "still-motion",
+      "durationS": 3,
+      "clipS": 3,
+      "keyframe": {
+        "recipe": "z-image-turbo-portrait",
+        "route": "the shot's own recipe",
+        "seed": 11,
+        "slots": [],
+        "image": "A sunny supermarket parking lot, two identical silver hatchbacks parked side by side facing the camera, empty bays around them.\n\nMust keep: two identical cars side by side. Must not appear: people; readable licence plates. Props: Silver hatchback (silver five-door hatchback, no visible plate text). a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Blocking: The two cars face the camera; her car is the right one. She approaches the left one. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the Silver hatchback's shape and colour.",
+        "negative": "people, readable licence plates, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
+        "negativeUse": "zeroed",
+        "sampler": "res_multistep",
+        "steps": 8,
+        "cfg": 1,
+        "notes": [
+          "MUST NOT APPEAR is written into the image prompt because this recipe's negative is \"zeroed\" (untested whether the model obeys it there)."
+        ]
+      },
+      "clip": null,
+      "seedCheck": {
+        "seeds": [
+          11,
+          23,
+          37
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    },
+    {
+      "shotId": "s1-wide",
+      "sceneId": "parking-lot",
+      "role": "shot",
+      "link": "same-scene",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 4,
+      "keyframe": {
+        "recipe": "qwen-image-edit-2511-reference",
+        "route": "the actor lock is on: a person is never made by text-to-image",
+        "seed": 11,
+        "slots": [
+          {
+            "key": "image",
+            "source": "actor-master",
+            "label": "Test Actor master portrait",
+            "why": "identity of the locked actor"
+          }
+        ],
+        "image": "She walks across the lot toward the two silver hatchbacks, keys in hand.\n\nAt the first frame: walking in from the left. ten metres from the cars. Must keep: two identical cars side by side. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: navy raincoat, white sneakers; dress Test Actor in this, not in the clothing of the reference images. Props: Silver hatchback (silver five-door hatchback, no visible plate text). a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build; the Silver hatchback's shape and colour. No printed text, letters or logos on clothing.",
+        "negative": "other people, readable licence plates, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
+        "negativeUse": "applied",
+        "sampler": "euler",
+        "steps": 30,
+        "cfg": 4,
+        "notes": [
+          "MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "She walks toward the left car, keys in her right hand.\n\nFrom walking in from the left to reaching the left car. Camera: slow push. Ending positions: at the driver's door of the left car. Must keep: two identical cars side by side.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot s1-wide needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          11,
+          23,
+          37
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    },
+    {
+      "shotId": "s2-handle",
+      "sceneId": "parking-lot",
+      "role": "shot",
+      "link": "continuous",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 3,
+      "keyframe": {
+        "recipe": "qwen-image-edit-2511-reference",
+        "route": "the actor lock is on: a person is never made by text-to-image",
+        "seed": 23,
+        "slots": [
+          {
+            "key": "image",
+            "source": "actor-master",
+            "label": "Test Actor master portrait",
+            "why": "identity of the locked actor"
+          }
+        ],
+        "image": "She pulls the driver's door handle of the left car; it does not open.\n\nAt the first frame: reaching the left car. at the driver's door of the left car. Must keep: her keys in her right hand. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: navy raincoat, white sneakers; dress Test Actor in this, not in the clothing of the reference images. Props: Silver hatchback (silver five-door hatchback, no visible plate text). a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Lighting: hard sun, short shadows. Camera: medium, three-quarter left. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build; the Silver hatchback's shape and colour. No printed text, letters or logos on clothing.",
+        "negative": "readable licence plates, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
+        "negativeUse": "applied",
+        "sampler": "euler",
+        "steps": 30,
+        "cfg": 4,
+        "notes": [
+          "MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it.",
+          "Start state action, positions carried over from the end of shot s1-wide."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "She tugs the handle twice; the door stays shut.\n\nFrom reaching the left car to frozen, hand on the handle. Performance: confident to puzzled. Camera: static. Must keep: her keys in her right hand.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot s2-handle needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          11,
+          23,
+          37
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    },
+    {
+      "shotId": "s3-realise",
+      "sceneId": "parking-lot",
+      "role": "shot",
+      "link": "continuous",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 3,
+      "keyframe": {
+        "recipe": "qwen-image-edit-2511-reference",
+        "route": "the actor lock is on: a person is never made by text-to-image",
+        "seed": 37,
+        "slots": [
+          {
+            "key": "image",
+            "source": "actor-master",
+            "label": "Test Actor master portrait",
+            "why": "identity of the locked actor"
+          }
+        ],
+        "image": "Close on her face as she realises her own car is the one beside it; she looks right, embarrassed.\n\nAt the first frame: frozen, hand on the handle. Expression: puzzled. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: navy raincoat, white sneakers; dress Test Actor in this, not in the clothing of the reference images. Test Actor: walking in from the left. a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Blocking: The two cars face the camera; her car is the right one. She approaches the left one. Lighting: hard sun, short shadows. Camera: close-up, right profile. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build. No printed text, letters or logos on clothing.",
+        "negative": "glasses, other people, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
+        "negativeUse": "applied",
+        "sampler": "euler",
+        "steps": 30,
+        "cfg": 4,
+        "notes": [
+          "MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it.",
+          "Start state action, expression carried over from the end of shot s2-handle."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "Her eyes move to the right car; a small embarrassed smile.\n\nPerformance: puzzled to embarrassed. Expression changes from puzzled to an embarrassed smile. Camera: static.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot s3-realise needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          11,
+          23,
+          37
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    }
+  ],
+  "cost": {
+    "A0": {
+      "note": "Not estimated: the baseline recorded no AI cost (no ledger existed at 1aaad50)."
+    },
+    "A1": {
+      "model": "gpt-6.1-terra (writer) + gpt-6-luna (scoring)",
+      "worstUsd": 0.3792,
+      "note": "Two writer calls (draft and one revision, the revision carrying the draft) and two scoring calls, every output at its cap."
+    },
+    "B": {
+      "model": "concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna",
+      "worstUsd": 0.3402,
+      "worstWithRetriesUsd": 0.6804,
+      "note": "Every task once, every output at its cap; the second figure if every task retries once."
+    },
+    "targetUsd": 0.5,
+    "maxUsd": 1
+  },
+  "acceptance": [
+    "The two cars read as identical silver hatchbacks in every shot; no readable licence plates.",
+    "The same woman in every shot (identity), in the navy raincoat and white sneakers.",
+    "s2 starts where s1 ended (she has reached the left car, keys in her right hand).",
+    "s3 shows the realisation in her face; no glasses; nobody else in frame.",
+    "Each cut is about 3 s; the voice-over lines land on the shots that carry them.",
+    "The narration is spoken as directed (dry, amused) and is captioned in sync."
+  ]
+}

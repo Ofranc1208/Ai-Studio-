@@ -1,0 +1,281 @@
+{
+  "benchmark": {
+    "id": "wrong-car",
+    "title": "The Wrong Car",
+    "genre": "mini-drama",
+    "standIns": {
+      "lead": "The woman: any approved actor cast by the owner. Tests use the library fixture's stand-in."
+    },
+    "seeds": [
+      11,
+      23,
+      37
+    ],
+    "acceptance": [
+      "The two cars read as identical silver hatchbacks in every shot; no readable licence plates.",
+      "The same woman in every shot (identity), in the navy raincoat and white sneakers.",
+      "s2 starts where s1 ended (she has reached the left car, keys in her right hand).",
+      "s3 shows the realisation in her face; no glasses; nobody else in frame.",
+      "Each cut is about 3 s; the voice-over lines land on the shots that carry them.",
+      "The narration is spoken as directed (dry, amused) and is captioned in sync."
+    ]
+  },
+  "project": {
+    "id": "wrong-car",
+    "displayName": "The Wrong Car",
+    "objective": "A 12-second mini-drama with one small, relatable twist.",
+    "format": {
+      "durationS": 12,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24,
+      "maxCutS": 3
+    },
+    "style": {
+      "profile": "cinematic-short"
+    },
+    "brief": {
+      "topic": "Walking confidently to the wrong car",
+      "audience": "adults who drive and shop",
+      "takeaway": "Everyone has done it.",
+      "claims": []
+    },
+    "cast": [
+      {
+        "actorId": "lead",
+        "voiceId": null,
+        "role": "the driver"
+      }
+    ],
+    "continuity": {
+      "props": [
+        {
+          "id": "car",
+          "name": "Silver hatchback",
+          "note": "silver five-door hatchback, no visible plate text",
+          "sheetFile": null
+        }
+      ]
+    },
+    "storyScenes": [
+      {
+        "id": "parking-lot",
+        "order": 1,
+        "title": "The parking lot",
+        "purpose": "She walks to the car she is sure is hers; it is not.",
+        "setting": "a supermarket parking lot, two identical silver hatchbacks parked side by side",
+        "timeOfDay": "midday",
+        "lighting": "hard sun, short shadows",
+        "environment": "dry, quiet, a few trolleys far away",
+        "cast": [
+          {
+            "actorId": "lead",
+            "wardrobe": "navy raincoat, white sneakers",
+            "position": "walking in from the left"
+          }
+        ],
+        "props": [
+          "car"
+        ],
+        "blocking": "The two cars face the camera; her car is the right one. She approaches the left one.",
+        "masterShotId": "s0-master"
+      }
+    ],
+    "script": {
+      "lines": [
+        {
+          "id": "L1",
+          "speaker": null,
+          "narration": "I always know exactly where I parked.",
+          "voiceDirection": "dry, confident"
+        },
+        {
+          "id": "L2",
+          "speaker": null,
+          "narration": "Almost always.",
+          "voiceDirection": "amused, a beat later"
+        }
+      ]
+    },
+    "shots": [
+      {
+        "id": "s0-master",
+        "order": 0,
+        "role": "scene-master",
+        "sceneId": "parking-lot",
+        "link": "new-scene",
+        "durationS": 3,
+        "technique": "still-motion",
+        "refs": {
+          "characterId": null
+        },
+        "lock": {
+          "actor": false,
+          "props": [
+            "car"
+          ]
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 11
+          }
+        },
+        "imagePrompt": "A sunny supermarket parking lot, two identical silver hatchbacks parked side by side facing the camera, empty bays around them.",
+        "camera": {
+          "size": "wide",
+          "angle": "frontal",
+          "move": "static"
+        },
+        "continuity": {
+          "mustKeep": [
+            "two identical cars side by side"
+          ],
+          "mustNotAppear": [
+            "people",
+            "readable licence plates"
+          ]
+        }
+      },
+      {
+        "id": "s1-wide",
+        "order": 1,
+        "sceneId": "parking-lot",
+        "link": "same-scene",
+        "durationS": 3,
+        "clipS": 4,
+        "technique": "broll-i2v",
+        "lineIds": [
+          "L1"
+        ],
+        "refs": {
+          "characterId": "lead"
+        },
+        "lock": {
+          "props": [
+            "car"
+          ]
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 11
+          }
+        },
+        "imagePrompt": "She walks across the lot toward the two silver hatchbacks, keys in hand.",
+        "motionPrompt": "She walks toward the left car, keys in her right hand.",
+        "camera": {
+          "size": "wide",
+          "angle": "frontal",
+          "move": "slow push"
+        },
+        "continuity": {
+          "mustKeep": [
+            "two identical cars side by side"
+          ],
+          "mustNotAppear": [
+            "other people",
+            "readable licence plates"
+          ]
+        },
+        "state": {
+          "start": {
+            "action": "walking in from the left",
+            "positions": "ten metres from the cars"
+          },
+          "end": {
+            "action": "reaching the left car",
+            "positions": "at the driver's door of the left car"
+          }
+        }
+      },
+      {
+        "id": "s2-handle",
+        "order": 2,
+        "sceneId": "parking-lot",
+        "link": "continuous",
+        "durationS": 3,
+        "technique": "broll-i2v",
+        "refs": {
+          "characterId": "lead"
+        },
+        "lock": {
+          "props": [
+            "car"
+          ]
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 23
+          }
+        },
+        "imagePrompt": "She pulls the driver's door handle of the left car; it does not open.",
+        "motionPrompt": "She tugs the handle twice; the door stays shut.",
+        "camera": {
+          "size": "medium",
+          "angle": "three-quarter left",
+          "move": "static"
+        },
+        "performance": "confident to puzzled",
+        "continuity": {
+          "mustKeep": [
+            "her keys in her right hand"
+          ],
+          "mustNotAppear": [
+            "readable licence plates"
+          ]
+        },
+        "state": {
+          "end": {
+            "action": "frozen, hand on the handle",
+            "expression": "puzzled"
+          }
+        }
+      },
+      {
+        "id": "s3-realise",
+        "order": 3,
+        "sceneId": "parking-lot",
+        "link": "continuous",
+        "durationS": 3,
+        "technique": "broll-i2v",
+        "lineIds": [
+          "L2"
+        ],
+        "refs": {
+          "characterId": "lead"
+        },
+        "lock": {
+          "props": []
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 37
+          }
+        },
+        "imagePrompt": "Close on her face as she realises her own car is the one beside it; she looks right, embarrassed.",
+        "motionPrompt": "Her eyes move to the right car; a small embarrassed smile.",
+        "camera": {
+          "size": "close-up",
+          "angle": "right profile",
+          "move": "static"
+        },
+        "performance": "puzzled to embarrassed",
+        "continuity": {
+          "mustKeep": [],
+          "mustNotAppear": [
+            "glasses",
+            "other people"
+          ]
+        },
+        "state": {
+          "end": {
+            "expression": "an embarrassed smile"
+          }
+        }
+      }
+    ]
+  }
+}

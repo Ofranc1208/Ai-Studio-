@@ -1,0 +1,166 @@
+{
+  "id": "doors-open",
+  "title": "Before the Doors Open",
+  "genre": "documentary",
+  "contract": "c2:2440828744370249",
+  "shots": [
+    {
+      "shotId": "d1-mix",
+      "sceneId": "bench-night",
+      "role": "shot",
+      "link": "new-scene",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 3,
+      "keyframe": {
+        "recipe": "qwen-image-edit-2511-reference",
+        "route": "the actor lock is on: a person is never made by text-to-image",
+        "seed": 5,
+        "slots": [
+          {
+            "key": "image",
+            "source": "actor-master",
+            "label": "Test Actor master portrait",
+            "why": "identity of the locked actor"
+          }
+        ],
+        "image": "Seen from behind, the baker kneads a large batch of dough on the floured wooden bench.\n\nMust keep: dough is raw and shaggy. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: white apron, sleeves rolled, flour on forearms; dress Test Actor in this, not in the clothing of the reference images. Test Actor: at the bench, back to the camera. Props: Dough (one batch of pale wheat dough). a small bakery back room, a floured wooden bench, a dark window. Time: night. flour in the air, quiet. Blocking: The bench runs across the frame; the baker faces the wall, the camera behind. Lighting: warm tungsten work light. Camera: medium, from behind. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build; the Dough's shape and colour. No printed text, letters or logos on clothing.",
+        "negative": "face toward camera, text, logos, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, printed shirt",
+        "negativeUse": "applied",
+        "sampler": "euler",
+        "steps": 30,
+        "cfg": 4,
+        "notes": [
+          "MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "Hands fold and press the dough.\n\nCamera: static. It ends: dough gathered into a rough ball. Must keep: dough is raw and shaggy.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot d1-mix needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          5,
+          19,
+          41
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    },
+    {
+      "shotId": "d2-shape",
+      "sceneId": "bench-night",
+      "role": "shot",
+      "link": "same-scene",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 3,
+      "keyframe": {
+        "recipe": "qwen-image-edit-2511-reference",
+        "route": "the actor lock is on: a person is never made by text-to-image",
+        "seed": 19,
+        "slots": [
+          {
+            "key": "image",
+            "source": "actor-master",
+            "label": "Test Actor master portrait",
+            "why": "identity of the locked actor"
+          }
+        ],
+        "image": "Close on floured hands shaping the dough into round loaves on the bench.\n\nAt the first frame: dough gathered into a rough ball. Must keep: floured bench. Image 1 is the approved portrait of Test Actor: keep this exact person; Test Actor appears once. Wardrobe: white apron, sleeves rolled, flour on forearms; dress Test Actor in this, not in the clothing of the reference images. Test Actor: at the bench, back to the camera. Props: Dough (one batch of pale wheat dough). a small bakery back room, a floured wooden bench, a dark window. Time: night. flour in the air, quiet. Blocking: The bench runs across the frame; the baker faces the wall, the camera behind. Lighting: warm tungsten work light. Camera: close-up, high. Do not change: the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build; the Dough's shape and colour. No printed text, letters or logos on clothing.",
+        "negative": "face toward camera, text, logos, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, printed shirt",
+        "negativeUse": "applied",
+        "sampler": "euler",
+        "steps": 30,
+        "cfg": 4,
+        "notes": [
+          "MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it.",
+          "Start state action carried over from the end of shot d1-mix."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "The hands turn and tighten a loaf.\n\nCamera: slow push. Must keep: floured bench.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot d2-shape needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          5,
+          19,
+          41
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    },
+    {
+      "shotId": "d3-shop",
+      "sceneId": "shop-dawn",
+      "role": "shot",
+      "link": "time-jump",
+      "technique": "broll-i2v",
+      "durationS": 3,
+      "clipS": 4,
+      "keyframe": {
+        "recipe": "z-image-turbo-portrait",
+        "route": "the shot's own recipe",
+        "seed": 41,
+        "slots": [],
+        "image": "The bakery shop front from the street, shelves of fresh loaves behind the glass, lights on, nobody inside yet.\n\nMust not appear: people; readable signs. the bakery shop front seen from the street. Time: dawn. empty street, shelves full of fresh loaves. Lighting: blue dawn outside, warm light inside. Camera: wide, frontal.",
+        "negative": "people, readable signs, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
+        "negativeUse": "zeroed",
+        "sampler": "res_multistep",
+        "steps": 8,
+        "cfg": 1,
+        "notes": [
+          "MUST NOT APPEAR is written into the image prompt because this recipe's negative is \"zeroed\" (untested whether the model obeys it there)."
+        ]
+      },
+      "clip": {
+        "recipe": "ltx-2.5-i2v",
+        "motion": "Light slowly brightens.\n\nCamera: slow push.",
+        "negativeUse": "no-effect",
+        "blocked": "B-roll shot d3-shop needs a start image."
+      },
+      "seedCheck": {
+        "seeds": [
+          5,
+          19,
+          41
+        ],
+        "onlySeedDiffers": true,
+        "differing": []
+      }
+    }
+  ],
+  "cost": {
+    "A0": {
+      "note": "Not estimated: the baseline recorded no AI cost (no ledger existed at 1aaad50)."
+    },
+    "A1": {
+      "model": "gpt-6.1-terra (writer) + gpt-6-luna (scoring)",
+      "worstUsd": 0.3792,
+      "note": "Two writer calls (draft and one revision, the revision carrying the draft) and two scoring calls, every output at its cap."
+    },
+    "B": {
+      "model": "concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna",
+      "worstUsd": 0.3403,
+      "worstWithRetriesUsd": 0.6806,
+      "note": "Every task once, every output at its cap; the second figure if every task retries once."
+    },
+    "targetUsd": 0.5,
+    "maxUsd": 1
+  },
+  "acceptance": [
+    "Night bench shots are warm tungsten; the shop front is blue dawn: the time jump reads.",
+    "The baker is seen from behind or in hands-only framing; the face never turns to camera.",
+    "The dough is raw and shaggy while mixing and shaped by d2; the bench stays floured.",
+    "No text, logos or readable signs anywhere.",
+    "Every fact spoken is the verified claim with its source; nothing beyond it is implied.",
+    "Each cut is about 3 s; the narration is calm and documentary, captioned in sync."
+  ]
+}

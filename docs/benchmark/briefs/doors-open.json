@@ -1,0 +1,247 @@
+{
+  "benchmark": {
+    "id": "doors-open",
+    "title": "Before the Doors Open",
+    "genre": "documentary",
+    "standIns": {
+      "baker": "The baker: any approved actor cast by the owner, seen from behind. Tests use the library fixture's stand-in."
+    },
+    "seeds": [
+      5,
+      19,
+      41
+    ],
+    "acceptance": [
+      "Night bench shots are warm tungsten; the shop front is blue dawn: the time jump reads.",
+      "The baker is seen from behind or in hands-only framing; the face never turns to camera.",
+      "The dough is raw and shaggy while mixing and shaped by d2; the bench stays floured.",
+      "No text, logos or readable signs anywhere.",
+      "Every fact spoken is the verified claim with its source; nothing beyond it is implied.",
+      "Each cut is about 3 s; the narration is calm and documentary, captioned in sync."
+    ]
+  },
+  "project": {
+    "id": "doors-open",
+    "displayName": "Before the Doors Open",
+    "objective": "A 9-second documentary short about the hours a bakery works before it opens.",
+    "format": {
+      "durationS": 9,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24,
+      "maxCutS": 3
+    },
+    "style": {
+      "profile": "educational"
+    },
+    "brief": {
+      "topic": "What happens in a bakery before the doors open",
+      "audience": "people who buy bread in the morning",
+      "takeaway": "Morning bread starts the night before.",
+      "claims": [
+        {
+          "id": "C1",
+          "text": "Many bakers start work in the early hours, long before the shop opens.",
+          "source": "Owner-supplied brief (benchmark fixture)",
+          "verified": true
+        }
+      ]
+    },
+    "cast": [
+      {
+        "actorId": "baker",
+        "voiceId": null,
+        "role": "the baker"
+      }
+    ],
+    "continuity": {
+      "props": [
+        {
+          "id": "dough",
+          "name": "Dough",
+          "note": "one batch of pale wheat dough",
+          "sheetFile": null
+        }
+      ]
+    },
+    "storyScenes": [
+      {
+        "id": "bench-night",
+        "order": 1,
+        "title": "The bench at night",
+        "purpose": "The work begins while the street sleeps.",
+        "setting": "a small bakery back room, a floured wooden bench, a dark window",
+        "timeOfDay": "night",
+        "lighting": "warm tungsten work light",
+        "environment": "flour in the air, quiet",
+        "cast": [
+          {
+            "actorId": "baker",
+            "wardrobe": "white apron, sleeves rolled, flour on forearms",
+            "position": "at the bench, back to the camera"
+          }
+        ],
+        "props": [
+          "dough"
+        ],
+        "blocking": "The bench runs across the frame; the baker faces the wall, the camera behind."
+      },
+      {
+        "id": "shop-dawn",
+        "order": 2,
+        "title": "The shop at dawn",
+        "purpose": "The result waits for the first customers.",
+        "setting": "the bakery shop front seen from the street",
+        "timeOfDay": "dawn",
+        "lighting": "blue dawn outside, warm light inside",
+        "environment": "empty street, shelves full of fresh loaves"
+      }
+    ],
+    "script": {
+      "lines": [
+        {
+          "id": "L1",
+          "speaker": null,
+          "narration": "Long before the doors open, the work has already begun.",
+          "voiceDirection": "calm, documentary, low"
+        },
+        {
+          "id": "L2",
+          "speaker": null,
+          "narration": "By dawn, the night is on the shelves.",
+          "voiceDirection": "warm, unhurried"
+        }
+      ]
+    },
+    "shots": [
+      {
+        "id": "d1-mix",
+        "order": 1,
+        "sceneId": "bench-night",
+        "link": "new-scene",
+        "durationS": 3,
+        "technique": "broll-i2v",
+        "lineIds": [
+          "L1"
+        ],
+        "claimIds": [
+          "C1"
+        ],
+        "refs": {
+          "characterId": "baker"
+        },
+        "lock": {
+          "props": [
+            "dough"
+          ]
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 5
+          }
+        },
+        "imagePrompt": "Seen from behind, the baker kneads a large batch of dough on the floured wooden bench.",
+        "motionPrompt": "Hands fold and press the dough.",
+        "camera": {
+          "size": "medium",
+          "angle": "from behind",
+          "move": "static"
+        },
+        "continuity": {
+          "mustKeep": [
+            "dough is raw and shaggy"
+          ],
+          "mustNotAppear": [
+            "face toward camera",
+            "text",
+            "logos"
+          ]
+        },
+        "state": {
+          "end": {
+            "action": "dough gathered into a rough ball"
+          }
+        }
+      },
+      {
+        "id": "d2-shape",
+        "order": 2,
+        "sceneId": "bench-night",
+        "link": "same-scene",
+        "durationS": 3,
+        "technique": "broll-i2v",
+        "refs": {
+          "characterId": "baker"
+        },
+        "lock": {
+          "props": [
+            "dough"
+          ]
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 19
+          }
+        },
+        "imagePrompt": "Close on floured hands shaping the dough into round loaves on the bench.",
+        "motionPrompt": "The hands turn and tighten a loaf.",
+        "camera": {
+          "size": "close-up",
+          "angle": "high",
+          "move": "slow push"
+        },
+        "continuity": {
+          "mustKeep": [
+            "floured bench"
+          ],
+          "mustNotAppear": [
+            "face toward camera",
+            "text",
+            "logos"
+          ]
+        }
+      },
+      {
+        "id": "d3-shop",
+        "order": 3,
+        "sceneId": "shop-dawn",
+        "link": "time-jump",
+        "durationS": 3,
+        "clipS": 4,
+        "technique": "broll-i2v",
+        "lineIds": [
+          "L2"
+        ],
+        "refs": {
+          "characterId": null
+        },
+        "lock": {
+          "actor": false,
+          "props": []
+        },
+        "recipe": {
+          "id": "z-image-turbo-portrait",
+          "inputs": {
+            "seed": 41
+          }
+        },
+        "imagePrompt": "The bakery shop front from the street, shelves of fresh loaves behind the glass, lights on, nobody inside yet.",
+        "motionPrompt": "Light slowly brightens.",
+        "camera": {
+          "size": "wide",
+          "angle": "frontal",
+          "move": "slow push"
+        },
+        "continuity": {
+          "mustKeep": [],
+          "mustNotAppear": [
+            "people",
+            "readable signs"
+          ]
+        }
+      }
+    ]
+  }
+}
