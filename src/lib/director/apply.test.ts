@@ -135,4 +135,30 @@ describe("stale media", () => {
     expect(takeFreshness({ ...s, motionPrompt: "different" }, t, "img1", "aud1")).toBe("stale");
     expect(takeFreshness(s, take({ sourceHash: null }), "img1", "aud1")).toBe("unknown");
   });
+
+  it("D1: the Director's cast, wardrobe, props, camera style and MUST lists reach the shot; a contradiction is reported at import", async () => {
+    const paste = `${PASTE.replace("FRAMING: medium close-up", "FRAMING: medium close-up\nANGLE: frontal, from below\nWARDROBE: grey pyjamas\nPROPS: pill, mug\nCAMERA STYLE: tripod\nPOSE: lying on her side\nMUST NOT APPEAR: glasses; people")}`;
+    const r = await importDirector(null, paste, { at: "2026-12-02T00:00:00Z" });
+    expect(r.ok).toBe(true);
+    const s1 = findShot(await readProject("vd-test"), "s01-hook");
+    expect(s1.lock).toMatchObject({ wardrobe: "grey pyjamas", props: ["pill", "mug"], cameraStyle: "tripod", pose: "lying on her side", actor: null });
+    expect(s1.camera).toMatchObject({ size: "medium close-up", angle: "frontal, from below" });
+    expect(s1.continuity.mustNotAppear).toEqual(["glasses", "people"]);
+    // CHARACTER p4 plus MUST NOT APPEAR people, and props the project does not have: shown now, never silently dropped
+    expect(r.projectWarnings.join("\n")).toMatch(/s01-hook: MUST NOT APPEAR excludes people, but the actor lock is on \(p4\)/);
+    expect(r.projectWarnings.join("\n")).toMatch(/s01-hook: Unknown props: pill, mug/);
+    // a shot without CHARACTER has no actor and no props
+    expect(findShot(await readProject("vd-test"), "s02-window").lock).toMatchObject({ actor: null, props: null });
+  });
+
+  it("a re-import replaces only the lock fields the paste names; CAMERA STYLE must be a known style", async () => {
+    await importDirector(null, PASTE.replace("FRAMING: medium close-up", "FRAMING: medium close-up\nWARDROBE: denim shirt"), { at: "2026-12-02T00:00:00Z" });
+    const p = await readProject("vd-test");
+    await writeProject({ ...p, shots: p.shots.map((s) => (s.id === "s01-hook" ? { ...s, lock: { ...s.lock, lighting: "owner's warm lamp" } } : s)) });
+    await importDirector("vd-test", PASTE.replace("FRAMING: medium close-up", "FRAMING: medium close-up\nPROPS: none"), { at: "2026-12-03T00:00:00Z" });
+    expect(findShot(await readProject("vd-test"), "s01-hook").lock).toMatchObject({ wardrobe: "denim shirt", props: [], lighting: "owner's warm lamp" });
+    const bad = await importDirector("vd-test", PASTE.replace("FRAMING: medium close-up", "FRAMING: medium close-up\nCAMERA STYLE: drone"), { dryRun: true });
+    expect(bad.ok).toBe(false);
+    expect(bad.doc.errors.join()).toMatch(/CAMERA STYLE must be/);
+  });
 });

@@ -1,12 +1,15 @@
 /**
  * Continuity bible: what every shot is locked to before it is made, the way a
  * film production keeps a cast, wardrobe, props and sets list.
- *  - Actor: the one HARD lock. A shot with the actor lock on always renders
- *    through Qwen-Image-Edit-2511 with the actor's approved master portrait as
- *    image 1 (never text-to-image), and its still is checked against that
- *    portrait afterwards (identity-check.ts).
- *  - Wardrobe, set, props, lighting, camera and pose: easy per-shot swaps; the
- *    shot's tag strip shows them and the prompt builder writes them in.
+ *  - Actor: the one HARD lock. A shot's cast is its own CHARACTER (Director
+ *    field, refs.characterId) or an explicit owner tick; a shot without one has
+ *    no cast member. A locked shot renders through Qwen-Image-Edit-2511 with the
+ *    actor's approved master portrait as image 1 (never text-to-image).
+ *  - Wardrobe, set, props, lighting, camera and pose: per-shot values from the
+ *    Director paste or the shot's lock form. Props and sets are only what the
+ *    shot names; nothing is added by default.
+ *  - MUST KEEP / MUST NOT APPEAR (shot.continuity) reach the prompt, the
+ *    negative and the checks; a contradiction with a lock blocks Regenerate.
  * Cast and sets reuse the project's `cast` (Actors library) and `locations`
  * (location library plates); wardrobe and props live in `project.continuity`.
  * Pure functions here; the loaders live in context.ts / generate.ts.
@@ -23,38 +26,32 @@ export const PERSON_RECIPE = "qwen-image-edit-2511-reference";
 type LockProject = Pick<Project, "cast" | "shots" | "continuity" | "locations">;
 type LockShot = Pick<Shot, "id" | "technique" | "refs" | "lock" | "continuity" | "camera" | "recipe" | "imagePrompt">;
 
-/** Shots the Director marked people-free ("people" in mustNotAppear) start with the actor lock off. */
-const peopleFree = (s: Pick<Shot, "continuity">) => s.continuity.mustNotAppear.some((x) => /^(people|person|any people|no people)$/i.test(x.trim()));
-
-/** Project default for the actor lock: on when the project has a cast, unless set. */
-export function projectActorLock(p: Pick<Project, "cast" | "shots" | "continuity">): boolean {
-  return p.continuity.actorLock ?? castOf(p).length > 0;
-}
-
-/** Is the actor lock on for this shot? Graphics never have an actor. */
-export function actorLockOn(p: Pick<Project, "cast" | "shots" | "continuity">, s: Pick<Shot, "technique" | "lock" | "continuity">): boolean {
+/** Is the actor lock on for this shot? The owner's tick wins; otherwise on exactly when the shot names its CHARACTER. Graphics never have an actor. */
+export function actorLockOn(s: Pick<Shot, "technique" | "lock" | "refs">): boolean {
   if (s.technique === "graphic") return false;
   if (s.lock.actor !== null) return s.lock.actor;
-  return projectActorLock(p) && !peopleFree(s);
+  return Boolean(s.refs.characterId);
 }
 
-/** The actor a locked shot shows: its own characterId, else the cast lead. */
-export function lockedActorId(p: Pick<Project, "cast" | "shots" | "continuity">, s: Pick<Shot, "technique" | "lock" | "continuity" | "refs">): string | null {
-  if (!actorLockOn(p, s)) return null;
+/** The actor a locked shot shows: its own characterId; with an explicit owner tick and no CHARACTER, the cast lead. */
+export function lockedActorId(p: Pick<Project, "cast" | "shots">, s: Pick<Shot, "technique" | "lock" | "refs">): string | null {
+  if (!actorLockOn(s)) return null;
   return s.refs.characterId ?? castOf(p)[0]?.actorId ?? null;
 }
 
 export type ShotLocks = {
   actor: { on: boolean; actorId: string | null };
   wardrobe: string;
-  /** Location id, or null for "own scene / automatic". */
+  /** Location id, or null when the shot names no project set. */
   setId: string | null;
-  setAuto: boolean;
   props: { id: string; name: string; note: string; sheetFile?: string | null }[];
   lighting: string;
   camera: { size: string; angle: string; move: string };
   cameraStyle: "" | "handheld-selfie" | "tripod";
   pose: string;
+  /** The Director's MUST KEEP and MUST NOT APPEAR for this shot. */
+  mustKeep: string[];
+  mustNotAppear: string[];
 };
 
 /** Camera-style lines for the prompt. */
@@ -64,32 +61,42 @@ export const CAMERA_STYLE_LINE: Record<string, string> = {
 };
 export const CAMERA_STYLE_LABEL: Record<string, string> = { "": "not set", "handheld-selfie": "handheld selfie", tripod: "tripod (locked-off)" };
 
-/** The effective locks of a shot (project defaults filled in). */
+/** The effective locks of a shot. Props are only the ones the shot names; the set only the one it names. */
 export function shotLocks(p: LockProject, s: LockShot): ShotLocks {
-  const on = actorLockOn(p, s);
+  const on = actorLockOn(s);
   const actorId = on ? lockedActorId(p, s) : null;
-  const all = p.continuity.props;
-  const props = s.lock.props === null ? all : all.filter((x) => s.lock.props!.includes(x.id));
-  const setAuto = s.lock.setId === null;
+  const named = s.lock.props ?? [];
   return {
     actor: { on, actorId },
     wardrobe: on ? (s.lock.wardrobe ?? p.continuity.wardrobe) : "",
-    setId: setAuto ? null : s.lock.setId || null,
-    setAuto,
-    props,
+    setId: s.lock.setId || null,
+    props: p.continuity.props.filter((x) => named.includes(x.id)),
     lighting: s.lock.lighting,
     camera: s.camera,
     cameraStyle: s.lock.cameraStyle,
     pose: on ? s.lock.pose : "",
+    mustKeep: s.continuity.mustKeep,
+    mustNotAppear: s.continuity.mustNotAppear,
   };
 }
 
-/** Words that mean the picture has a person in it. */
-const PERSON_WORDS = /\b(woman|women|man|men|person|people|actress|actor|presenter|girl|boy|lady|guy|she|her|he|his|him)\b/i;
-/** A prompt that asks for a person (ignores "no people" / "without people"). */
-export function describesPerson(prompt: string): boolean {
-  const cleaned = prompt.replace(/\b(no|without|not any|zero|never)\s+(people|person|hands?|faces?|one)\b[^.]*/gi, "");
-  return PERSON_WORDS.test(cleaned);
+const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const singular = (x: string) => x.replace(/s$/, "");
+const NO_PEOPLE = /^(no )?(people|persons?|anyone|any people|humans?|faces?)$/;
+
+/** Director instructions that contradict the shot's own locks (each one blocks Regenerate until the owner settles it). */
+export function continuityConflicts(L: ShotLocks): string[] {
+  const out: string[] = [];
+  const never = L.mustNotAppear.map(norm).filter(Boolean);
+  if (L.actor.on && never.some((x) => NO_PEOPLE.test(x))) out.push(`MUST NOT APPEAR excludes people, but the actor lock is on (${L.actor.actorId ?? "no actor"}): remove one of them.`);
+  for (const prop of L.props) {
+    const names = [norm(prop.name), norm(prop.id.replace(/-/g, " "))];
+    const hit = never.find((x) => names.some((n) => n === x || singular(n) === singular(x) || n.endsWith(` ${singular(x)}`) || n.endsWith(` ${x}`)));
+    if (hit) out.push(`MUST NOT APPEAR lists "${hit}", but the shot locks the prop ${prop.name}: remove one of them.`);
+  }
+  const keep = new Set(L.mustKeep.map(norm));
+  for (const x of never) if (keep.has(x)) out.push(`"${x}" is in both MUST KEEP and MUST NOT APPEAR.`);
+  return out;
 }
 
 export type LockFacts = {
@@ -97,28 +104,30 @@ export type LockFacts = {
   actor: (id: string) => { exists: boolean; portrait: boolean; approved: boolean };
 };
 
-/** Problems that block Regenerate. Empty = every lock this shot needs is saved and valid. */
-export function lockIssues(p: LockProject, s: LockShot, facts: LockFacts): string[] {
-  if (s.technique === "graphic" || !s.recipe) return [];
+/** Plan problems of a shot's locks, without the Actors library: no actor, unknown set or props, contradictions. Shown at Director import and on the card. */
+export function lockPlanIssues(p: LockProject, s: LockShot): string[] {
+  if (s.technique === "graphic") return [];
   const out: string[] = [];
   const L = shotLocks(p, s);
-  if (L.actor.on) {
-    if (!L.actor.actorId) out.push("Actor lock is on but the project has no cast: pick the actor on the Cast step, or untick the actor lock for this shot.");
-    else {
-      const a = facts.actor(L.actor.actorId);
-      if (!a.exists) out.push(`Actor lock: ${L.actor.actorId} is not in the Actors library.`);
-      else if (!a.portrait) out.push(`Actor lock: ${L.actor.actorId} has no master portrait; add one on the Actors page.`);
-      else if (!a.approved) out.push(`Actor lock: ${L.actor.actorId}'s master portrait is not approved yet; approve it on the Actors page first.`);
-    }
-  } else if (s.technique === "talking") {
-    out.push("A talking shot needs its actor: tick the actor lock.");
-  } else if (describesPerson(s.imagePrompt) && !(s.recipe && (PERSON_RECIPES as readonly string[]).includes(s.recipe.id) && !s.refs.characterId)) {
-    out.push("The prompt describes a person but the actor lock is off. Tick the actor lock so she is made from her approved portrait, or take the person out of the prompt.");
-  }
+  if (L.actor.on && !L.actor.actorId) out.push("Actor lock is on but the project has no cast: pick the actor on the Cast step, or untick the actor lock for this shot.");
+  if (!L.actor.on && s.technique === "talking") out.push("A talking shot needs its actor: set its CHARACTER or tick the actor lock.");
   if (L.setId && !p.locations.some((l) => l.locationId === L.setId)) out.push(`Set "${L.setId}" is not one of this project's locations (Scenes step).`);
-  if (s.lock.props) {
-    const unknown = s.lock.props.filter((id) => !p.continuity.props.some((x) => x.id === id));
-    if (unknown.length) out.push(`Unknown prop${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}.`);
+  const unknown = (s.lock.props ?? []).filter((id) => !p.continuity.props.some((x) => x.id === id));
+  if (unknown.length) out.push(`Unknown prop${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}.`);
+  out.push(...continuityConflicts(L));
+  return out;
+}
+
+/** Problems that block Regenerate. Empty = every lock this shot needs is saved, valid and consistent. */
+export function lockIssues(p: LockProject, s: LockShot, facts: LockFacts): string[] {
+  if (s.technique === "graphic" || !s.recipe) return [];
+  const out = lockPlanIssues(p, s);
+  const actorId = lockedActorId(p, s);
+  if (actorId) {
+    const a = facts.actor(actorId);
+    if (!a.exists) out.unshift(`Actor lock: ${actorId} is not in the Actors library.`);
+    else if (!a.portrait) out.unshift(`Actor lock: ${actorId} has no master portrait; add one on the Actors page.`);
+    else if (!a.approved) out.unshift(`Actor lock: ${actorId}'s master portrait is not approved yet; approve it on the Actors page first.`);
   }
   return out;
 }
@@ -162,40 +171,45 @@ export function keyframeRoute(p: LockProject, s: LockShot): KeyframeRoute {
 export type LockActorInfo = { displayName: string; promptIdentity: string };
 export type LockSetInfo = { id: string; displayName: string; lighting: string };
 
-/** The shot prompt restates in words which reference parts must not change. */
-/** Props that are packaging (have a cap and a label). */
-const PACKAGING = /\b(bottles?|jars?|tubs?|tubes?|box(es)?|packs?|packets?|packag\w*|sachets?|cartons?|cans?)\b/i;
-
-/** The first locked prop with a reference photo (sent as image 3 with the actor), or null. */
+/** The first locked prop with a reference photo (sent as image 3 with the actor), or null. Only props the shot names are locked. */
 export function propSheet(L: Pick<ShotLocks, "props">): { name: string; file: string } | null {
   const p = L.props.find((x) => x.sheetFile);
   return p ? { name: p.name, file: p.sheetFile! } : null;
 }
 
-export function mustNotChange(L: Pick<ShotLocks, "actor" | "props" | "wardrobe">, hasActor: boolean): string {
+/** What the reference images fix: the person's permanent identity and the locked props. Clothing and accessories are per shot, not identity. */
+export function mustNotChange(L: Pick<ShotLocks, "actor" | "props">, hasActor: boolean): string {
   const parts = [
-    L.actor.on && hasActor ? "the person's face, facial features, skin texture and marks such as moles, hairstyle and hair length, glasses and body build from image 1" : "",
-    L.actor.on && L.wardrobe ? "the wardrobe as described" : "",
-    // a cap and a label only for packaging: "do not change the pill's cap and label" told the model a pill was a bottle
-    ...L.props.map((x) => `the ${x.name}: shape, size${PACKAGING.test(`${x.name} ${x.note}`) ? ", colour, cap and plain label" : " and colour"}`),
+    L.actor.on && hasActor ? "the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build from image 1" : "",
+    ...L.props.map((x) => `the ${x.name}'s shape and colour`),
   ].filter(Boolean);
   return parts.length ? `Do not change: ${parts.join("; ")}.` : "";
 }
 
-/** The identity phrase without its clothing (wardrobe is its own, swappable lock). */
+/** Clothing and accessories in an identity phrase: they change per shot (wardrobe), so they are not identity. */
+const CHANGEABLE = /\b(wearing|dressed|outfit|shirt|sweater|jumper|jacket|coat|dress|hoodie|t-shirt|blouse|glasses|spectacles|sunglasses|earrings?|necklace|bracelet|watch|hat|cap|scarf|jewel\w*)\b/i;
+
+/** The identity phrase without clothing or accessories (wardrobe is its own, per-shot lock). */
 export function identityOnly(promptIdentity: string): string {
-  return promptIdentity.replace(/,?\s*(wearing|dressed in|in a)\b[^,.]*/gi, "").replace(/\s*[.,]\s*$/, "").trim();
+  return promptIdentity
+    .split(/[,;]/)
+    .map((x) => x.trim().replace(/\.$/, ""))
+    .filter((x) => x && !CHANGEABLE.test(x))
+    .join(", ");
 }
 
 /** The lock lines the image prompt is built from (short; the shot's own text comes first). */
 export function lockPromptLines(L: ShotLocks, actor: LockActorInfo | null, set: LockSetInfo | null): string {
+  const sheet = propSheet(L);
+  const identity = actor?.promptIdentity ? identityOnly(actor.promptIdentity) : "";
   return [
-    L.actor.on && actor ? `Image 1 is the approved portrait of ${actor.displayName}: keep this exact person, face, hair, glasses and build${actor.promptIdentity ? ` (${identityOnly(actor.promptIdentity)})` : ""}; this is the only person in the frame.` : "",
-    L.wardrobe ? `Wardrobe: ${L.wardrobe}.` : "",
+    L.actor.on && actor ? `Image 1 is the approved portrait of ${actor.displayName}: keep this exact person${identity ? ` (${identity})` : ""}; ${actor.displayName} appears once.` : "",
+    // every reference wears the portrait's clothes: the shot's wardrobe replaces them (wardrobe references are a later phase)
+    L.actor.on && actor && L.wardrobe ? `Wardrobe: ${L.wardrobe}; dress them in this, not in the clothing of the reference images.` : L.wardrobe ? `Wardrobe: ${L.wardrobe}.` : "",
     set ? `Set: ${set.displayName}.` : "",
     L.props.length ? `Props: ${L.props.map((x) => (x.note ? `${x.name} (${x.note})` : x.name)).join("; ")}.` : "",
-    // the prop's photo goes in as image 3 of the person recipe (generate.ts) so its shape is shown, not described
-    L.actor.on && actor && propSheet(L) ? `Image 3 is a photo of the exact ${propSheet(L)!.name}: copy its shape, colour and proportions.` : "",
+    // the prop's photo goes in as image 3 of the person recipe (generate.ts); its size comes from the words, not the photo (a macro photo made pills huge)
+    L.actor.on && actor && sheet ? `Image 3 shows the exact ${sheet.name} for its shape and colour only; its size in this shot follows the description, not the photo.` : "",
     L.lighting ? `Lighting: ${L.lighting}.` : set?.lighting ? `Lighting: ${set.lighting}` : "",
     L.camera.size || L.camera.angle ? `Camera: ${[L.camera.size, L.camera.angle].filter(Boolean).join(", ")}.` : "",
     L.cameraStyle ? CAMERA_STYLE_LINE[L.cameraStyle]! : "",
@@ -204,13 +218,21 @@ export function lockPromptLines(L: ShotLocks, actor: LockActorInfo | null, set: 
   ].filter(Boolean).join(" ").replace(/\.\./g, ".").replace(/\s+/g, " ").trim();
 }
 
+/** The Director's MUST KEEP / MUST NOT APPEAR as prompt lines. The image model follows instructions; the video model cannot negate, so motion gets only MUST KEEP (MUST NOT APPEAR goes to the negative). */
+export function directorLines(L: Pick<ShotLocks, "mustKeep" | "mustNotAppear">, target: "image" | "motion"): string {
+  return [
+    L.mustKeep.length ? `Must keep: ${L.mustKeep.join("; ")}.` : "",
+    target === "image" && L.mustNotAppear.length ? `Must not appear: ${L.mustNotAppear.join("; ")}.` : "",
+  ].filter(Boolean).join(" ").replace(/\.\./g, ".");
+}
+
 /** Tag strip of a shot card (short labels; the UI renders them as chips). */
 export type LockTag = { key: "actor" | "wardrobe" | "set" | "props" | "lighting" | "camera" | "pose"; label: string; value: string; missing: boolean };
 export function lockTags(L: ShotLocks, names: { actor?: string | null; set?: string | null }): LockTag[] {
   return [
     { key: "actor", label: "Actor", value: L.actor.on ? (names.actor ?? L.actor.actorId ?? "none") : "off", missing: L.actor.on && !L.actor.actorId },
     { key: "wardrobe", label: "Wardrobe", value: L.actor.on ? L.wardrobe || "as portrait" : "—", missing: false },
-    { key: "set", label: "Set", value: names.set ?? (L.setAuto ? "auto" : "own scene"), missing: false },
+    { key: "set", label: "Set", value: names.set ?? "none", missing: false },
     { key: "props", label: "Props", value: L.props.length ? L.props.map((x) => x.name).join(", ") : "none", missing: false },
     { key: "lighting", label: "Light", value: L.lighting || "set default", missing: false },
     { key: "camera", label: "Camera", value: [L.camera.size, L.camera.angle, L.cameraStyle ? CAMERA_STYLE_LABEL[L.cameraStyle] : ""].filter(Boolean).join(", ") || "not set", missing: !L.camera.size && !L.camera.angle },
@@ -218,24 +240,22 @@ export function lockTags(L: ShotLocks, names: { actor?: string | null; set?: str
   ];
 }
 
-/** The continuity block for LLM writers: the cast is locked, everything else is per-shot. */
+/** The continuity block for LLM writers: each shot names its own cast, props, wardrobe and set. */
 export function continuityWriterBlock(p: LockProject): string {
-  const lock = projectActorLock(p);
   const props = p.continuity.props;
   return [
     "CONTINUITY LOCKS (saved on the project; every prompt is built from them)",
-    lock ? "- Actor: the cast actor is locked; the studio renders them from their approved portrait. Describe pose and action, never their face, hair or body." : "- Actor lock off by default: shots have no person unless a shot turns the lock on.",
-    p.continuity.wardrobe ? `- Wardrobe (default): ${p.continuity.wardrobe}.` : "",
-    props.length ? `- Props: ${props.map((x) => `${x.name}${x.note ? ` (${x.note})` : ""}`).join("; ")}.` : "",
-    "- For each shot give a CAMERA size and angle, a camera style (handheld selfie from the front camera, or locked-off tripod), and for shots with the actor a POSE (how they stand and face camera); keep them the same when a shot is remade.",
-    "- In each image prompt, say in words which reference parts must not change (face, moles, hair, glasses; the product's shape, cap and label).",
+    "- Cast: a shot's CHARACTER is the only cast member in it; the studio renders them from their approved portrait. A shot without CHARACTER has no cast member. Describe pose and action, never their face, hair or body.",
+    p.continuity.wardrobe ? `- Wardrobe (default for cast shots): ${p.continuity.wardrobe}. Give a shot its own WARDROBE when it differs (night, outdoors, another day).` : "- Give each cast shot a WARDROBE (clothing and accessories such as glasses); the identity references do not decide clothing.",
+    props.length ? `- Props (a shot shows only the props named in its PROPS field, by id; none otherwise): ${props.map((x) => `${x.id} = ${x.name}${x.note ? ` (${x.note})` : ""}`).join("; ")}.` : "",
+    "- For each shot give FRAMING and ANGLE, a CAMERA STYLE when it matters (handheld selfie or tripod), and for cast shots a POSE.",
+    "- Put what must stay the same in MUST KEEP and what must not be in the frame in MUST NOT APPEAR; never contradict the shot's own CHARACTER or PROPS.",
   ].filter(Boolean).join("\n");
 }
 
 /** Body for PATCH /api/projects/[id]/continuity. */
 export const ContinuityPatchSchema = z
   .object({
-    actorLock: z.boolean().nullable(),
     wardrobe: z.string().max(400),
     props: z.array(z.object({ id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), name: z.string().min(1).max(80), note: z.string().max(400).default(""), sheetFile: z.string().max(300).nullable().default(null) })).max(20),
     castSheets: z.record(z.object({ file: z.string().max(300).nullable().default(null), note: z.string().max(400).default("") })),

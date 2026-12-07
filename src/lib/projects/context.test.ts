@@ -40,56 +40,51 @@ describe("production context", () => {
     expect(t).toMatch(/3 seconds/);
   });
 
-  it("shot context: the named set or the main set, the actor's identity, the brand look", () => {
-    const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "talking", imagePrompt: "Maya at the cafe counter, front view", refs: { characterId: "maya" } });
+  it("shot context: only the set the shot names, camera guide from the camera fields, the actor's identity, no brand look", () => {
+    const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "talking", imagePrompt: "Maya at the cafe counter, front view", camera: { size: "medium", angle: "front" }, refs: { characterId: "maya" }, lock: { setId: "cafe" } });
     expect(locationForShot(ctx, shot)!.profile.id).toBe("cafe");
     const c = shotContext(ctx, shot);
     expect(c).toContain("Setting: Cafe");
     expect(c).toContain("Camera: talking head");
     expect(c).toContain("Person: woman, 30s");
-    // brand mood and colours only where packaging is on screen, and never as hex codes
+    // D8: the brand's mood and colours never ride on a shot prompt (a night scene was pulled toward the brand palette)
     expect(c).not.toContain("Brand look");
-    const pack = shotContext(ctx, { ...shot, imagePrompt: "Maya holds a supplement bottle at the cafe" });
-    expect(pack).toContain("Brand look (Zynava)");
-    expect(pack).not.toMatch(/#[0-9a-f]{6}/i);
-    const other = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "still-motion", imagePrompt: "Hands typing" });
-    // a product shot that names no set stages its own scene
-    expect(shotContext(ctx, other)).not.toContain("Setting:");
-    expect(shotContext(ctx, { ...other, imagePrompt: "Hands typing in the home office" })).toContain("Setting: Home office");
+    expect(enginePrompts(ctx, { ...shot, imagePrompt: "Maya holds a supplement bottle at the cafe" }).image).not.toContain("Brand look");
   });
 
-  it("still context drops brand names, haze and cups; products get their real category", async () => {
-    const { stillContext, productLine } = await import("./context");
+  it("no set or plate angle is guessed from the prose (keyword scene and angle guessing removed)", () => {
+    const named = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "talking", imagePrompt: "Maya at the cafe counter, front view", refs: { characterId: "maya" } });
+    // the prompt names the cafe, but the shot has no SET: no set is assumed, and the main set is not forced on a cast shot
+    expect(locationForShot(ctx, named)).toBeNull();
+    expect(shotContext(ctx, named)).not.toContain("Setting:");
+    // "front view" in the prompt does not pick the plate angle; only the camera fields do
+    expect(shotContext(ctx, { ...named, lock: { ...named.lock, setId: "cafe" } })).not.toContain("Camera: talking head");
+  });
+
+  it("still context drops haze and cups from the automatic set text only", async () => {
+    const { stillContext } = await import("./context");
     const c = stillContext("Midground: a table, a small plant and a ceramic cup. Lighting: warm key. A faint studio haze. Brand look (Zynava): calm.");
     expect(c).toBe("Midground: a table, a small plant. Lighting: warm key. Brand look: calm.");
-    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "Two plain bottles on oak" })).toMatch(/cheap magnesium, in clean real packaging/);
-    expect(productLine({ ...ctx, topic: "Cheap magnesium" }, { imagePrompt: "An empty table" })).toBe("");
   });
 
-  it("product stills mention screens only when the shot names one", async () => {
-    const shot = ShotSchema.parse({ id: "p", order: 1, durationS: 2, technique: "still-motion", imagePrompt: "A bottle on marble." });
-    expect(enginePrompts(ctx, shot).image).not.toMatch(/laptop/i);
-    expect(enginePrompts(ctx, { ...shot, imagePrompt: "A phone beside a bottle." }).image).toMatch(/plain dark glass/);
-    // A pill called a "tablet" is not a screen: adding the rule there put a phone in the actor's hand.
-    expect(enginePrompts(ctx, { ...shot, imagePrompt: "She holds one oval tablet beside her mug." }).image).not.toMatch(/plain dark glass/);
-    expect(enginePrompts(ctx, { ...shot, imagePrompt: "An iPad on the table." }).image).toMatch(/plain dark glass/);
+  it("D9: product words are never rewritten or extended by keyword", () => {
+    const shot = ShotSchema.parse({ id: "p", order: 1, durationS: 2, technique: "still-motion", imagePrompt: "She holds two plain bottles." });
+    const c = { ...ctx, topic: "cheap magnesium" };
+    const img = enginePrompts(c, shot).image;
+    expect(img).toBe("She holds two plain bottles.");
+    expect(enginePrompts(c, { ...shot, imagePrompt: "Three tablets beside a jar." }).image).not.toMatch(/real, recognisable product|clean real packaging|MAGNESIUM/);
+    expect(enginePrompts(c, { ...shot, imagePrompt: "A phone beside a bottle." }).image).not.toMatch(/plain dark glass/);
+    expect(enginePrompts(c, { ...shot, imagePrompt: "A blender on the counter." }).image).not.toMatch(/no extra dials|tidy table/);
   });
 
-  it("names supplement bottles for a supplement topic", async () => {
-    const { nameProducts } = await import("./context");
-    expect(nameProducts("She holds two plain bottles.", { brand: null, topic: "cheap magnesium" })).toBe("She holds two amber glass supplement bottles with black screw caps and a clean cream label printed with the single word MAGNESIUM in bold black capital letters and nothing else printed on it.");
-    expect(nameProducts("A bottle.", { brand: null, topic: "supplement prices" })).toBe("An amber glass supplement bottle with a black screw cap and a clean plain cream label.");
-    expect(nameProducts("A plain bottle.", { brand: null, topic: "air fryers" })).toBe("A plain bottle.");
-    expect(nameProducts("A plain supplement bottle.", { brand: null, topic: "magnesium" })).toBe("A plain supplement bottle.");
-  });
-
-  it("talking motion: no camera moves, steady frame, text bans only in the negative", async () => {
-    const { steadyTalking } = await import("./context");
-    expect(steadyTalking("Hannah nods. The camera slowly pushes in; the studio is quiet. Keep her identity.")).toBe("Hannah nods. Keep her identity. Steady locked-off camera; her head and shoulders stay fully in frame the whole time.");
+  it("talking motion keeps the Director's camera words and the speaker in frame, with no gendered text; text bans only in the negative", async () => {
+    const { talkingFrame } = await import("./context");
+    expect(talkingFrame("Hannah nods. The camera slowly pushes in.")).toBe("Hannah nods. The camera slowly pushes in. The speaker's head and shoulders stay fully in frame the whole time.");
     const shot = ShotSchema.parse({ id: "t", order: 1, durationS: 2, technique: "talking", imagePrompt: "x", motionPrompt: "Maya talks. The camera pushes in.", refs: { characterId: "maya" } });
     const e = enginePrompts(ctx, shot);
     expect(e.motion).not.toMatch(/subtitle|caption/i);
-    expect(e.motion).not.toMatch(/pushes in/);
+    expect(e.motion).toMatch(/pushes in/);
+    expect(e.motion).not.toMatch(/\b(her|she|his|he)\b/i);
     expect(e.negative).toMatch(/subtitles/);
   });
 
@@ -104,22 +99,19 @@ describe("production context", () => {
     expect(withShotContext(e.image, e.image.split("\n\n")[1]!)).toBe(e.image);
     expect(withShotContext("old\n[Context] x", "more")).toBe("old\n[Context] x");
     expect(enginePrompts({ brand: null, actors: [], locations: [] }, shot).image).toBe("A desk");
-    // the clothing-text rule is for stills only
-    expect(e.motion).not.toContain("Wardrobe");
+    // the clothing-text rule is a still-model capability rule, not for motion
+    expect(e.image).toContain("No printed text, letters or logos on clothing.");
+    expect(e.motion).not.toContain("clothing");
   });
 
-  it("locked props reach the prompt as written; a pill is not packaging; gadget rules only for devices", () => {
+  it("locked props reach the prompt as written", () => {
     const pill = { id: "pill", name: "Multivitamin pill", note: "white oblong tablet, about a fifth of the height of a coffee mug", sheetFile: "refs/pill.png" };
-    const lockProject = { cast: [{ actorId: "maya", voiceId: null, role: "lead" }], shots: [], locations: [], continuity: { actorLock: true, wardrobe: "", props: [pill], castSheets: {} } } as unknown as NonNullable<ProductionContext["lockProject"]>;
+    const lockProject = { cast: [{ actorId: "maya", voiceId: null, role: "lead" }], shots: [], locations: [], continuity: { wardrobe: "", props: [pill], castSheets: {} } } as unknown as NonNullable<ProductionContext["lockProject"]>;
     const shot = ShotSchema.parse({ id: "s1", order: 1, durationS: 2, technique: "broll-i2v", imagePrompt: "She holds the tablet.", refs: { characterId: "maya" }, lock: { props: ["pill"] } });
     const e = enginePrompts({ ...ctx, lockProject }, shot);
     expect(e.image).toContain("about a fifth of the height of a coffee mug");
-    expect(e.image).toContain("the Multivitamin pill: shape, size and colour");
-    expect(e.image).not.toContain("cap and plain label");
-    expect(e.image).toContain("Image 3 is a photo of the exact Multivitamin pill");
-    const macro = ShotSchema.parse({ id: "s2", order: 2, durationS: 2, technique: "broll-i2v", imagePrompt: "A tablet beside a mug of coffee." });
-    expect(enginePrompts(ctx, macro).image).not.toMatch(/buttons|tidy table/);
-    expect(enginePrompts(ctx, { ...macro, imagePrompt: "A blender on the counter." }).image).toMatch(/no extra dials/);
+    expect(e.image).toContain("the Multivitamin pill's shape and colour");
+    expect(e.image).toContain("Image 3 shows the exact Multivitamin pill");
   });
 });
 

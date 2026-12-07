@@ -16,7 +16,7 @@ export function ShotLockStrip({ api, lock, options }: { api: string; lock: ShotL
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState(() => ({ ...lock.raw, actorOn: lock.actorOn, size: lock.camera.size, angle: lock.camera.angle }));
-  const propSel = f.props ?? options.props.map((p) => p.id);
+  const propSel = f.props ?? [];
 
   async function save() {
     setBusy(true);
@@ -48,7 +48,7 @@ export function ShotLockStrip({ api, lock, options }: { api: string; lock: ShotL
         <div className="space-y-2 rounded-lg border border-ink-700 bg-ink-950 p-2 text-[11px] text-zinc-400">
           <label className="flex items-center gap-2 text-zinc-200">
             <input type="checkbox" checked={f.actorOn} onChange={(e) => setF({ ...f, actor: e.target.checked, actorOn: e.target.checked })} />
-            Actor lock{lock.actorName ? ` (${lock.actorName})` : ""}: made from the approved portrait, face checked after
+            Actor lock{lock.actorName ? ` (${lock.actorName})` : ""}: made from the approved portrait (on by default only when the shot names its CHARACTER)
           </label>
           {f.actorOn ? (
             <>
@@ -68,9 +68,8 @@ export function ShotLockStrip({ api, lock, options }: { api: string; lock: ShotL
             </select>
           </label>
           <label className="block">Set
-            <select value={f.setId === null ? "__auto" : f.setId === "" ? "__own" : f.setId} onChange={(e) => setF({ ...f, setId: e.target.value === "__auto" ? null : e.target.value === "__own" ? "" : e.target.value })} className="field mt-0.5 text-[11px]">
-              <option value="__auto">Automatic (named in the prompt, else the main set)</option>
-              <option value="__own">Own scene (no project set)</option>
+            <select value={f.setId || "__none"} onChange={(e) => setF({ ...f, setId: e.target.value === "__none" ? null : e.target.value })} className="field mt-0.5 text-[11px]">
+              <option value="__none">No project set (the shot&apos;s own scene)</option>
               {options.sets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
@@ -99,9 +98,9 @@ export function ShotLockStrip({ api, lock, options }: { api: string; lock: ShotL
 /** Project defaults for the continuity bible (top of the storyboard). */
 type PropLock = { id: string; name: string; note: string; sheetFile: string | null };
 type CastSheet = { file: string | null; note: string };
-export function ContinuityPanel({ projectId, actorLock, actorLockAuto, castNames, castIds, castSheets, wardrobe, props, sets }: { projectId: string; actorLock: boolean; actorLockAuto: boolean; castNames: string[]; castIds: string[]; castSheets: Record<string, CastSheet>; wardrobe: string; props: PropLock[]; sets: string[] }) {
+export function ContinuityPanel({ projectId, castNames, castIds, castSheets, wardrobe, props, sets }: { projectId: string; castNames: string[]; castIds: string[]; castSheets: Record<string, CastSheet>; wardrobe: string; props: PropLock[]; sets: string[] }) {
   const router = useRouter();
-  const [f, setF] = useState({ actorLock, wardrobe, props, castSheets });
+  const [f, setF] = useState({ wardrobe, props, castSheets });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -110,7 +109,6 @@ export function ContinuityPanel({ projectId, actorLock, actorLockAuto, castNames
   async function save() {
     setBusy(true);
     const body = {
-      actorLock: f.actorLock,
       wardrobe: f.wardrobe.trim(),
       props: f.props.filter((p) => p.name.trim()).map((p) => ({ id: p.id || slug(p.name), name: p.name.trim(), note: p.note.trim(), sheetFile: p.sheetFile?.trim() || null })),
       castSheets: Object.fromEntries(Object.entries(f.castSheets).map(([k, v]) => [k, { file: v.file?.trim() || null, note: v.note.trim() }])),
@@ -131,13 +129,11 @@ export function ContinuityPanel({ projectId, actorLock, actorLockAuto, castNames
         <span>· Character sheet: {castIds.some((id) => castSheets[id]?.file) ? "saved" : "not made yet"}</span>
         <span>· Props: {props.length ? props.map((p) => `${p.name}${p.sheetFile ? " (sheet)" : ""}`).join(", ") : "none"}</span>
         <span>· Sets: {sets.length ? sets.join(", ") : "none"}</span>
-        <span>· Actor lock by default: {actorLock ? "on" : "off"}{actorLockAuto ? " (automatic)" : ""}</span>
         <button type="button" onClick={() => setOpen((x) => !x)} className="text-brass-300 hover:underline">{open ? "Close" : "Edit"}</button>
       </div>
       {open ? (
         <div className="mt-2 space-y-2">
-          <label className="flex items-center gap-2 text-zinc-200"><input type="checkbox" checked={f.actorLock} onChange={(e) => setF({ ...f, actorLock: e.target.checked })} />New and unset shots use the actor lock (each shot can still turn it off)</label>
-          <label className="block">Wardrobe (default for every actor shot)<input value={f.wardrobe} onChange={(e) => setF({ ...f, wardrobe: e.target.value })} placeholder="plain mustard-yellow crew-neck sweater" className="field mt-0.5 text-xs" /></label>
+          <label className="block">Wardrobe (default for cast shots; a shot&apos;s own WARDROBE replaces it)<input value={f.wardrobe} onChange={(e) => setF({ ...f, wardrobe: e.target.value })} placeholder="plain mustard-yellow crew-neck sweater" className="field mt-0.5 text-xs" /></label>
           <div className="space-y-1">Props
             {f.props.map((p, i) => (
               <div key={i} className="flex gap-1">
@@ -158,7 +154,7 @@ export function ContinuityPanel({ projectId, actorLock, actorLockAuto, castNames
             ))}
             <p className="text-zinc-500">Sheets are not rendered automatically; how to make them: docs/06-production/CONTINUITY_BIBLE.md.</p>
           </div>
-          <p>The actor and sets come from the Cast and Scenes steps (Actors and Locations library). Each shot card shows its locks; missing ones block Regenerate.</p>
+          <p>The actor and sets come from the Cast and Scenes steps (Actors and Locations library). Each shot shows only the cast, set and props it names (Director CHARACTER, SET and PROPS, or the shot&apos;s lock form). Each shot card shows its locks; missing or contradictory ones block Regenerate.</p>
           <div className="flex items-center gap-2"><button type="button" disabled={busy} onClick={save} className="btn-secondary px-2 py-1 text-xs">{busy ? "Saving…" : "Save"}</button>{msg ? <span className={msg.ok ? "text-emerald-300" : "text-red-300"}>{msg.text}</span> : null}</div>
         </div>
       ) : null}

@@ -116,18 +116,18 @@ export const ShotSchema = z.object({
     .default({}),
   notes: z.string().default(""),
   /**
-   * Continuity locks for this shot (continuity.ts). The actor is the one hard lock; set, props,
-   * wardrobe and lighting are easy per-shot swaps. null = follow the project default.
+   * Continuity locks for this shot (continuity.ts), from the Director paste (CHARACTER, WARDROBE,
+   * PROPS, SET, LIGHTING, POSE, CAMERA STYLE) or the shot's lock form. Nothing is added by default.
    */
   lock: z
     .object({
-      /** Actor lock on/off; null = project default (on when the project has a cast, off for shots marked people-free). */
+      /** Actor lock on/off; null = on exactly when the shot names its CHARACTER (refs.characterId). */
       actor: z.boolean().nullable().default(null),
       /** Wardrobe for this shot; null = the project's wardrobe. */
       wardrobe: z.string().max(400).nullable().default(null),
-      /** One of the project's chosen locations; null = automatic (named in the prompt, else the main set); "" = no set (own scene). */
+      /** One of the project's chosen locations; null or "" = no project set. */
       setId: z.string().nullable().default(null),
-      /** Prop ids from project.continuity.props; null = all project props. */
+      /** Prop ids from project.continuity.props that this shot shows; null or [] = none. */
       props: z.array(z.string()).nullable().default(null),
       lighting: z.string().max(300).default(""),
       /** Actor pose / facing (e.g. "three-quarter left, holding the bottle at chest height"). */
@@ -204,11 +204,9 @@ export const ProjectSchema = z.object({
   masters: z
     .array(z.object({ id: z.string().min(1), kind: z.enum(["character", "voice", "location", "prop", "style"]), ref: AssetRefSchema, note: z.string().default("") }))
     .default([]),
-  /** Continuity bible (continuity.ts): project defaults for the actor lock, wardrobe and props. Cast and sets come from `cast` and `locations`. */
+  /** Continuity bible (continuity.ts): the default wardrobe for cast shots and the props a shot may name. Cast and sets come from `cast` and `locations`; each shot names its own. */
   continuity: z
     .object({
-      /** Actor lock default for shots; null = on when the project has a cast. */
-      actorLock: z.boolean().nullable().default(null),
       wardrobe: z.string().max(400).default(""),
       /** Prop lock: name, how it looks, and an optional product sheet (project-relative image: the same product from all angles, several panels). */
       props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), sheetFile: z.string().nullable().default(null) })).default([]),

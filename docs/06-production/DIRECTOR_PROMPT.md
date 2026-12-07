@@ -97,8 +97,14 @@ MOVE: slow push 1.00 to 1.06
 RECIPE: qwen-image-edit-2511-reference   (presenter) | z-image-turbo-portrait (no people); omit for graphics
 REFERENCE: file refs/cast-actor-id.png   (presenter edit recipe: placeholder the studio replaces with the approved master)
 START IMAGE: file refs/x.png | scene <scene-id>   (optional: an existing approved image)
+WARDROBE: grey cotton pyjamas, no glasses   (cast shots: clothing and accessories for this shot; omit to use the project wardrobe)
+PROPS: pill, mug | none   (prop ids from the project's continuity list; a shot shows only the props it names)
+SET: location-id | none   (one of the project's locations; a shot without SET has no project set)
+LIGHTING: low warm bedside lamp
+POSE: lying on her side, eyes closed   (cast shots)
+CAMERA STYLE: handheld selfie | tripod | none
 MUST KEEP: the scene wardrobe and hair, exactly as on the reference
-MUST NOT APPEAR: text in the image; extra people; hands near the face
+MUST NOT APPEAR: text in the image; extra people; hands near the face   (never a person in a shot with CHARACTER, or a prop the shot names in PROPS)
 TRANSITION: hard cut on the word "glass"
 IMAGE PROMPT
 Full image specification.
@@ -123,6 +129,6 @@ END STUDIO BLOCKS
 
 ## What the app checks on Preview
 
-Errors (nothing is written): unknown line or claim ids, missing DURATION or TECHNIQUE, a talking or broll-i2v shot without MOTION PROMPT, a still/graphic shot without IMAGE PROMPT or START IMAGE, duplicate ids, unreadable EDIT lines. Warnings: fewer than 3 hooks, claims not VERIFIED or without SOURCE, a cut over MAX CUT, the presenter on screen over MAX CUT, a presenter in-point that would drift her lips, adjacent cuts with the same setup, edit length vs DURATION. Unknown sections (for example OVERLAY DESIGN NOTES, CHARACTER) are listed and dropped. Text outside the markers is ignored. MarketMonth `SCENE N` paste blocks (VISUAL PROMPT / NARRATION / ON-SCREEN TEXT / ASSET TYPE) are also accepted.
+Errors (nothing is written): unknown line or claim ids, missing DURATION or TECHNIQUE, a talking or broll-i2v shot without MOTION PROMPT, a still/graphic shot without IMAGE PROMPT or START IMAGE, duplicate ids, unreadable EDIT lines, an unknown CAMERA STYLE. Warnings (they block that shot's Regenerate until settled): MUST NOT APPEAR that contradicts the shot's CHARACTER or PROPS, a word in both MUST KEEP and MUST NOT APPEAR, unknown PROPS or SET ids. Other warnings: fewer than 3 hooks, claims not VERIFIED or without SOURCE, a cut over MAX CUT, the presenter on screen over MAX CUT, a presenter in-point that would drift her lips, adjacent cuts with the same setup, edit length vs DURATION. Unknown sections (for example OVERLAY DESIGN NOTES, CHARACTER) are listed and dropped. Text outside the markers is ignored. MarketMonth `SCENE N` paste blocks (VISUAL PROMPT / NARRATION / ON-SCREEN TEXT / ASSET TYPE) are also accepted.
 
 Re-pasting into an existing project updates matching shot ids, keeps every image, clip and approval, keeps fields you edited by hand (shown as "edited · reset to Director" on the shot page) and moves shots the paste no longer mentions to the end instead of deleting them. Changing a shot's prompt marks the images and clips made from the old prompt as stale.

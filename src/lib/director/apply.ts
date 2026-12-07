@@ -7,6 +7,7 @@
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { directorFieldsOf, mergeDirector } from "@/lib/projects/baseline";
+import { lockPlanIssues } from "@/lib/projects/continuity";
 import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type ProjectInput, type Shot } from "@/lib/projects/schema";
 import { projectIssues } from "@/lib/projects/shots";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
@@ -65,11 +66,12 @@ function newShot(s: ParsedShot, at: string, frame: Frame): Shot {
     recipe: s.recipeId ? { id: s.recipeId, inputs: recipeInputs(s, frame) } : null,
     motionRecipeId: s.motionRecipeId,
     continuity: { mustKeep: s.mustKeep, mustNotAppear: s.mustNotAppear },
+    lock: s.lock,
     director: { at, fields: directorFieldsOf(plan) },
   });
 }
 
-/** Existing shot: merge plan fields (edits kept); refs/recipe/start image only when the paste names them. */
+/** Existing shot: merge plan fields (edits kept); refs/recipe/start image/locks only when the paste names them. */
 function updatedShot(cur: Shot, s: ParsedShot, at: string, frame: Frame): { shot: Shot; kept: DirectorField[] } {
   const { shot, kept } = mergeDirector(cur, directorFieldsOf(shotPlan(s)), at);
   return {
@@ -82,6 +84,8 @@ function updatedShot(cur: Shot, s: ParsedShot, at: string, frame: Frame): { shot
       recipe: s.recipeId ? { id: s.recipeId, inputs: { ...(cur.recipe?.id === s.recipeId ? cur.recipe.inputs : {}), ...recipeInputs(s, frame) } } : cur.recipe,
       motionRecipeId: s.motionRecipeId ?? cur.motionRecipeId,
       continuity: { ...cur.continuity, mustKeep: s.mustKeep.length ? s.mustKeep : cur.continuity.mustKeep, mustNotAppear: s.mustNotAppear.length ? s.mustNotAppear : cur.continuity.mustNotAppear },
+      // lock fields the paste names replace the shot's; the rest (owner edits in the lock form) stay
+      lock: { ...cur.lock, ...s.lock },
     },
   };
 }
@@ -180,6 +184,8 @@ export async function importDirector(projectId: string | null, text: string, opt
     : { ...parsed.data, schema: "studio.project.v1", renders: [], history: [{ at, event: "created from Director paste" }], createdAt: at, updatedAt: at };
   const issues = projectIssues(preview);
   if (issues.errors.length) return fail(`Project check: ${issues.errors.join("; ")}`);
+  // Director instructions that contradict a shot's locks are shown now, not discovered at Regenerate (where they block).
+  for (const s of preview.shots) for (const x of lockPlanIssues(preview, s)) issues.warnings.push(`shot ${s.id}: ${x}`);
   if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: preview, projectWarnings: issues.warnings };
   const saved = current ? await writeProject(preview) : await createProject(parsed.data, at);
   return { ok: true, dryRun: false, doc, summary: built.summary, project: saved, projectWarnings: issues.warnings };

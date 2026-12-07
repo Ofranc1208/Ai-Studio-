@@ -56,10 +56,10 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(JSON.stringify(r.graph)).not.toContain("refs/mask.png");
   });
 
-  it("keyframe: a locked prop with a reference photo goes in as image 3 of the person recipe, and the prompt says so", async () => {
+  it("keyframe: a prop the shot names, with a reference photo, goes in as image 3 of the person recipe, and the prompt says so", async () => {
     await seedActor("a1", { approve: true });
     await createProject(plan({
-      continuity: { actorLock: true, wardrobe: "", props: [{ id: "pill", name: "Multivitamin pill", note: "white oblong tablet", sheetFile: "refs/pill.png" }], castSheets: {} },
+      continuity: { wardrobe: "", props: [{ id: "pill", name: "Multivitamin pill", note: "white oblong tablet", sheetFile: "refs/pill.png" }], castSheets: {} },
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "she holds the tablet", lock: { props: ["pill"] },
         recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
     }));
@@ -67,7 +67,32 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.recipe.id).toBe("qwen-image-edit-2511-multiref");
     expect(r.graph["18"]!.inputs.image).toBe("dry-run/refs/pill.png");
     expect(r.referenceAngles.at(-1)).toMatch(/^prop Multivitamin pill/);
-    expect(String(r.graph["8"]!.inputs.prompt)).toContain("Image 3 is a photo of the exact Multivitamin pill");
+    expect(String(r.graph["8"]!.inputs.prompt)).toContain("Image 3 shows the exact Multivitamin pill for its shape and colour only");
+  });
+
+  it("D2/D3 keyframe: a cast shot that names no props gets no prop photo and no prop text (s05 got the pill macro photo as image 3)", async () => {
+    await seedActor("a1", { approve: true });
+    await createProject(plan({
+      continuity: { wardrobe: "", props: [{ id: "pill", name: "Multivitamin pill", note: "white oblong tablet", sheetFile: "refs/pill.png" }], castSheets: {} },
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "Hannah at her office desk, typing",
+        recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; referenceAngles: string[] };
+    expect(r.recipe.id).toBe("qwen-image-edit-2511-reference");
+    expect(r.referenceAngles).toEqual([]);
+    expect(JSON.stringify(r.graph)).not.toMatch(/pill/i);
+  });
+
+  it("D6 keyframe: a product insert without CHARACTER stays on its own recipe in a project with a cast (no portrait, no reroute)", async () => {
+    await seedActor("a1", { approve: true });
+    await createProject(plan({
+      cast: [{ actorId: "a1", voiceId: null }],
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", imagePrompt: "macro of one tablet on oak", recipe: { id: "z-image-turbo-portrait", inputs: { width: 1088, height: 1920 } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; recipe: { id: string }; route: { rerouted: boolean; identityActorId: string | null } };
+    expect(r.recipe.id).toBe("z-image-turbo-portrait");
+    expect(r.route).toMatchObject({ rerouted: false, identityActorId: null });
+    expect(JSON.stringify(r.graph)).not.toContain("actor:a1");
   });
 
   it("keyframe: an actor-free shot keeps its own recipe and project files become upload placeholders", async () => {

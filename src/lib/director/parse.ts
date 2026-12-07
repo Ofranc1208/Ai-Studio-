@@ -44,7 +44,10 @@ export type ParsedShot = {
   motionRecipeId: string | null;
   mustKeep: string[];
   mustNotAppear: string[];
+  /** Continuity locks the paste names (WARDROBE, PROPS, SET, LIGHTING, POSE, CAMERA STYLE); a key is present only when the paste gives it. */
+  lock: ParsedLock;
 };
+export type ParsedLock = Partial<{ wardrobe: string; props: string[]; setId: string | null; lighting: string; pose: string; cameraStyle: "" | "handheld-selfie" | "tripod" }>;
 export type ParsedCut = { shotId: string; inS: number; durationS: number; zoom: [number, number]; focus: [number, number]; focusTo: [number, number] | null; text: string };
 export type DirectorProject = Partial<{ id: string; displayName: string; brandId: string; objective: string; durationS: number; width: number; height: number; fps: number; maxCutS: number; topic: string; audience: string; hook: string; takeaway: string; cta: string; disclaimer: string }>;
 
@@ -116,7 +119,7 @@ const INLINE: Partial<Record<BlockKind, string[]>> = {
   PROJECT: ["ID", "TITLE", "BRAND", "OBJECTIVE", "DURATION", "SIZE", "FPS", "MAX CUT", "TOPIC", "AUDIENCE", "HOOK", "TAKEAWAY", "CTA", "DISCLAIMER"],
   CLAIM: ["STATUS", "SOURCE", "TEXT"],
   LINE: ["SPEAKER", "NARRATION", "VOICE DIRECTION"],
-  SHOT: ["ID", "BEAT", "PURPOSE", "STORY PURPOSE", "EMOTIONAL BEAT", "TRANSITION", "TEXT-SAFE AREA", "TECHNIQUE", "ASSET TYPE", "DURATION", "LINES", "CLAIMS", "CHARACTER", "VOICE", "MASTERS", "FRAMING", "SHOT SIZE", "ANGLE", "MOVE", "CAMERA MOVE", "START IMAGE", "RECIPE", "REFERENCE", "SEED", "MOTION RECIPE", "MUST KEEP", "MUST NOT APPEAR"],
+  SHOT: ["ID", "BEAT", "PURPOSE", "STORY PURPOSE", "EMOTIONAL BEAT", "TRANSITION", "TEXT-SAFE AREA", "TECHNIQUE", "ASSET TYPE", "DURATION", "LINES", "CLAIMS", "CHARACTER", "VOICE", "MASTERS", "FRAMING", "SHOT SIZE", "ANGLE", "MOVE", "CAMERA MOVE", "START IMAGE", "RECIPE", "REFERENCE", "SEED", "MOTION RECIPE", "MUST KEEP", "MUST NOT APPEAR", "WARDROBE", "PROPS", "SET", "LIGHTING", "POSE", "CAMERA STYLE"],
 };
 INLINE.SCENE = INLINE.SHOT;
 
@@ -372,7 +375,28 @@ function shotBlock(b: Block, doc: DirectorDoc) {
     motionRecipeId: i["MOTION RECIPE"] ? slug(i["MOTION RECIPE"]) : null,
     mustKeep: list(i["MUST KEEP"]),
     mustNotAppear: list(i["MUST NOT APPEAR"]),
+    lock: shotLock(i, where, doc),
   });
+}
+
+const NONE = /^(none|no|n\/a|na|-)$/i;
+
+/** The continuity lock fields a SHOT names (absent keys keep the shot's current value on a re-import). */
+function shotLock(i: Record<string, string>, where: string, doc: DirectorDoc): ParsedLock {
+  const out: ParsedLock = {};
+  if (i.WARDROBE !== undefined) out.wardrobe = i.WARDROBE.trim();
+  if (i.PROPS !== undefined) out.props = NONE.test(i.PROPS.trim()) ? [] : list(i.PROPS).map(slug).filter(Boolean);
+  if (i.SET !== undefined) out.setId = NONE.test(i.SET.trim()) || !i.SET.trim() ? null : slug(i.SET);
+  if (i.LIGHTING !== undefined) out.lighting = i.LIGHTING.trim();
+  if (i.POSE !== undefined) out.pose = i.POSE.trim();
+  if (i["CAMERA STYLE"] !== undefined) {
+    const v = i["CAMERA STYLE"].trim().toLowerCase();
+    if (!v || NONE.test(v)) out.cameraStyle = "";
+    else if (/selfie|handheld/.test(v)) out.cameraStyle = "handheld-selfie";
+    else if (/tripod|locked/.test(v)) out.cameraStyle = "tripod";
+    else doc.errors.push(`${where}: CAMERA STYLE must be "handheld selfie", "tripod" or "none" (got "${i["CAMERA STYLE"]}").`);
+  }
+  return out;
 }
 
 // ----------------------------------------------------------------- validate

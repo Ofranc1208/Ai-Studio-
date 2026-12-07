@@ -151,11 +151,10 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
   // The project's cast is the source of truth for identity: a shot with an actor uses that actor's current master as the reference image of the Qwen-Image-Edit reference recipe (other recipes' file inputs, e.g. inpaint composites, stay as written).
   const master = shot.recipe.id === "qwen-image-edit-2511-reference" && files.some(([k]) => k === "image") ? await actorMasterFor(shot) : null;
-  // Actor reference pack: when the actor has APPROVED reference angles, the best match for the shot's camera angle/pose and the front face go in as image2/image3 of the multi-reference variant of the same graph (the master portrait stays image 1).
-  // A locked prop with a reference photo takes image 3 (the prompt says so, continuity.ts); the best angle keeps image 2.
-  // Words alone drew the pill as a disc in her hand four times.
+  // Actor reference pack: when the actor has APPROVED reference angles, the best match for the shot's explicit camera size and angle and the front face go in as image2/image3 of the multi-reference variant of the same graph (the master portrait stays image 1).
+  // A prop the shot itself locks, with a reference photo, takes image 3 (the prompt says so, continuity.ts); the best angle keeps image 2. No prop is sent by default.
   const prop = master ? propSheet(shotLocks(p, shot)) : null;
-  const angleRefs: ReferenceAngle[] = master ? (await approvedReferenceAngles(master.actor, `${shot.camera.size} ${shot.camera.angle} ${shot.lock.pose} ${shot.imagePrompt} ${shot.beat}`)).slice(0, prop ? 1 : 2) : [];
+  const angleRefs: ReferenceAngle[] = master ? (await approvedReferenceAngles(master.actor, shot.camera)).slice(0, prop ? 1 : 2) : [];
   const recipeId = angleRefs.length || prop ? MULTIREF_RECIPE : shot.recipe.id;
   const { manifest, workflow } = loadActiveRecipe(recipeId);
   const seed = req.seed ?? (typeof shot.recipe.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());

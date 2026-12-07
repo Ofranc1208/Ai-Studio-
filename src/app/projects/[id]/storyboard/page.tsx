@@ -6,7 +6,7 @@ import { readActor } from "@/lib/actors/store";
 import { readLocation } from "@/lib/locations/store";
 import { castOf } from "@/lib/projects/cast";
 import { approvedActorAngles } from "@/lib/projects/context";
-import { lockIssues, lockTags, projectActorLock, shotLocks } from "@/lib/projects/continuity";
+import { lockIssues, lockTags, shotLocks } from "@/lib/projects/continuity";
 import { actorFacts } from "@/lib/projects/continuity-store";
 import { StepIntro } from "@/components/ui";
 import { candidateInUse } from "@/lib/projects/edit-shot";
@@ -69,7 +69,7 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
       >
         Press <b className="text-zinc-200">Create storyboard</b> and each line of your story becomes a shot with a picture. On every card you can change the prompt and press <b className="text-zinc-200">Regenerate</b> for a new version, flip between versions with the arrows, or <b className="text-zinc-200">Replace image</b> with your own. Approve the pictures you like ({approved} of {n} so far); only approved pictures move on to Production.
       </StepIntro>
-      <ContinuityPanel projectId={p.id} actorLock={projectActorLock(p)} actorLockAuto={p.continuity.actorLock === null} castNames={castPacks} castIds={castActors.map((a) => a.id)} castSheets={p.continuity.castSheets} wardrobe={p.continuity.wardrobe} props={p.continuity.props} sets={sets.map((x) => x.name)} />
+      <ContinuityPanel projectId={p.id} castNames={castPacks} castIds={castActors.map((a) => a.id)} castSheets={p.continuity.castSheets} wardrobe={p.continuity.wardrobe} props={p.continuity.props} sets={sets.map((x) => x.name)} />
       <StoryboardBoard projectId={p.id} shots={shots} hasScript={p.script.lines.length > 0} lockOptions={{ sets, props: p.continuity.props.map((x) => ({ id: x.id, name: x.name })), wardrobe: p.continuity.wardrobe }} />
     </div>
   );

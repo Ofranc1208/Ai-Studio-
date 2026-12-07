@@ -13,15 +13,22 @@ import { actorDir } from "./store";
 export const MULTIREF_RECIPE = "qwen-image-edit-2511-multiref";
 export const MAX_EXTRA_REFERENCES = 2;
 
-/** Best-matching angle order by framing (camera angle, pose, prompt and beat text). */
-function framingOrder(t: string): Angle[] {
-  // "standing" in a medium or close shot is not a full-body framing
-  const fullBody = /full[- ]?body|head to toe|whole body/.test(t) || (!/\b(close[- ]?up|close detail|medium)\b/.test(t) && /wide shot|walking|walks|standing|stands/.test(t));
-  if (fullBody) return /\bleft\b/.test(t) ? ["fullBodyLeft", "fullBody", "fullBodyRight", "threeQuarterLeft", "threeQuarterRight", "front"] : /\bright\b/.test(t) ? ["fullBodyRight", "fullBody", "fullBodyLeft", "threeQuarterRight", "threeQuarterLeft", "front"] : ["fullBody", "fullBodyRight", "fullBodyLeft", "threeQuarterLeft", "threeQuarterRight", "front"];
-  if (/profile|side view|from the side|looks away|turns/.test(t)) return ["profile", "threeQuarterLeft", "threeQuarterRight", "front", "fullBody"];
-  if (/from behind|back view|over the shoulder/.test(t)) return ["back", "threeQuarterLeft", "profile", "fullBody"];
-  if (/(three[- ]quarter|3\/4|45\s*°?)\s*right|right\s*(45|three[- ]quarter)/.test(t)) return ["threeQuarterRight", "threeQuarterLeft", "front", "profile", "fullBody"];
-  if (/front|straight on|to camera|into (the )?(lens|camera)/.test(t)) return ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "fullBody"];
+/** The shot's explicit camera fields: the only input that chooses reference angles (never the prompt, beat or pose prose). */
+export type CameraFields = { size: string; angle: string };
+
+/** Best-matching angle order for the camera size and angle. */
+function framingOrder(camera: CameraFields): Angle[] {
+  const size = camera.size.toLowerCase();
+  const angle = camera.angle.toLowerCase();
+  const fullBody = /full[- ]?(body|shot|length)|head to toe|whole body|long shot|\bwide\b/.test(size) && !/\b(close|medium)\b/.test(size);
+  const left = /\bleft\b/.test(angle);
+  const right = /\bright\b/.test(angle);
+  if (fullBody) return left ? ["fullBodyLeft", "fullBody", "fullBodyRight", "threeQuarterLeft", "threeQuarterRight", "front"] : right ? ["fullBodyRight", "fullBody", "fullBodyLeft", "threeQuarterRight", "threeQuarterLeft", "front"] : ["fullBody", "fullBodyRight", "fullBodyLeft", "threeQuarterLeft", "threeQuarterRight", "front"];
+  if (/profile|side/.test(angle)) return ["profile", "threeQuarterLeft", "threeQuarterRight", "front", "fullBody"];
+  if (/behind|back view|from the back|over the shoulder/.test(angle)) return ["back", "threeQuarterLeft", "profile", "fullBody"];
+  if (/three[- ]quarter|3\/4|45/.test(angle) && right) return ["threeQuarterRight", "threeQuarterLeft", "front", "profile", "fullBody"];
+  if (/three[- ]quarter|3\/4|45/.test(angle)) return ["threeQuarterLeft", "threeQuarterRight", "front", "profile", "fullBody"];
+  if (/front|straight on|to camera|into (the )?(lens|camera)/.test(angle)) return ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "fullBody"];
   return ["threeQuarterLeft", "threeQuarterRight", "front", "profile", "fullBody"];
 }
 
@@ -29,17 +36,16 @@ function framingOrder(t: string): Angle[] {
  * Preference order for the two extra references: the best-matching angle
  * first, then the front face (the master stays image 1), then the rest.
  */
-export function anglePreference(text: string): Angle[] {
-  const order = framingOrder(text.toLowerCase());
-  const [best, ...rest] = order;
+export function anglePreference(camera: CameraFields): Angle[] {
+  const [best, ...rest] = framingOrder(camera);
   return [...new Set<Angle>([best!, ...(best === "front" ? [] : (["front"] as Angle[])), ...rest])];
 }
 
 export type ReferenceAngle = { angle: Angle; version: number; file: string };
 
-export async function approvedReferenceAngles(actor: Actor, shotText: string, max = MAX_EXTRA_REFERENCES): Promise<ReferenceAngle[]> {
+export async function approvedReferenceAngles(actor: Actor, camera: CameraFields, max = MAX_EXTRA_REFERENCES): Promise<ReferenceAngle[]> {
   const out: ReferenceAngle[] = [];
-  for (const angle of anglePreference(shotText)) {
+  for (const angle of anglePreference(camera)) {
     if (out.length >= max) break;
     const st = await angleStatus(actor, angle);
     const cur = currentVersion(actor.angles[angle]);
