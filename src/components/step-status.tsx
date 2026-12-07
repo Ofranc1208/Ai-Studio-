@@ -1,4 +1,4 @@
-import { STEP_STATE_LABEL, type StepState } from "@/lib/projects/progress";
+import { STEP_STATE_LABEL, type StepState } from "@/lib/projects/steps";
 
 /** One colour per step status, used by the home rows, the project stepper and the legend. */
 export const STEP_DOT: Record<StepState, string> = {

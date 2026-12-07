@@ -8,7 +8,7 @@ export function GateStatus({ checks, label = "Usable downstream" }: { checks: Ga
       <p>{label}: {ok ? "yes" : "no"}</p>
       {!ok ? (
         <ul className="mt-1 list-disc pl-5 text-xs text-zinc-400">
-          {checks.filter((c) => !c.ok).map((c) => <li key={c.label}>{c.label}{c.reason ? ` — ${c.reason}` : ""}</li>)}
+          {checks.filter((c) => !c.ok).map((c, k) => <li key={`${k}-${c.label}`}>{c.label}{c.reason ? ` — ${c.reason}` : ""}</li>)}
         </ul>
       ) : null}
     </div>

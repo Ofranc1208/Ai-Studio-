@@ -153,4 +153,70 @@ describe("stale media", () => {
     expect(bad.ok).toBe(false);
     expect(bad.doc.errors.join()).toMatch(/CAMERA STYLE must be/);
   });
+
+  it("STORY SCENE blocks and the shot contract fields reach project.json; the scene's MASTER becomes the scene-master shot", async () => {
+    const paste = `${PASTE}
+STORY SCENE lot
+TITLE: Parking lot
+LOCATION: none
+TIME: midday
+LIGHTING: hard sun
+PROPS: keys
+CAST
+- p4 | navy raincoat, white sneakers | walking in from frame left
+BLOCKING
+Two identical silver cars side by side.
+MASTER: s02-window
+`.replace("CHARACTER: p4", `CHARACTER: p4
+STORY SCENE: lot
+LINK: continuous
+CLIP LENGTH: 5
+START STATE
+Action: hand on the door handle
+Prop keys: in her right hand
+END STATE
+Expression: embarrassed smile
+PERFORMANCE
+A beat of disbelief.`).replace("TECHNIQUE: still-motion", `TECHNIQUE: still-motion
+STORY SCENE: lot`);
+    const r0 = await importDirector(null, PASTE, { at: "2026-12-02T00:00:00Z" });
+    expect(r0.ok).toBe(true);
+    const p0 = await readProject("vd-test");
+    await writeProject({ ...p0, cast: [{ actorId: "p4", voiceId: null, role: "lead" }], continuity: { ...p0.continuity, props: [{ id: "keys", name: "Car keys", note: "", sheetFile: null }] } });
+    const r = await importDirector("vd-test", paste, { at: "2026-12-03T00:00:00Z" });
+    expect(r.doc.errors).toEqual([]);
+    expect(r.ok).toBe(true);
+    const p = await readProject("vd-test");
+    expect(p.cast.map((c) => c.actorId)).toEqual(["p4"]);
+    expect(p.continuity.props.map((x) => x.id)).toEqual(["keys"]);
+    expect(p.storyScenes).toEqual([expect.objectContaining({ id: "lot", order: 1, title: "Parking lot", locationId: null, timeOfDay: "midday", lighting: "hard sun", props: ["keys"], blocking: "Two identical silver cars side by side.", masterShotId: "s02-window", cast: [expect.objectContaining({ actorId: "p4", wardrobe: "navy raincoat, white sneakers", position: "walking in from frame left" })] })]);
+    const s1 = findShot(p, "s01-hook");
+    expect(s1).toMatchObject({ sceneId: "lot", link: "continuous", clipS: 5, performance: "A beat of disbelief.", state: { start: { action: "hand on the door handle", props: [{ id: "keys", where: "in her right hand" }] }, end: { expression: "embarrassed smile" } } });
+    expect(findShot(p, "s02-window").role).toBe("scene-master");
+    expect(r.summary!.storyScenes).toBe(1);
+    // a re-import without STORY SCENE blocks or contract keys keeps them
+    await importDirector("vd-test", PASTE, { at: "2026-12-04T00:00:00Z" });
+    const again = await readProject("vd-test");
+    expect(again.storyScenes.map((x) => x.id)).toEqual(["lot"]);
+    expect(findShot(again, "s01-hook")).toMatchObject({ sceneId: "lot", link: "continuous", clipS: 5 });
+  });
+
+  it("scene errors fail closed: a MASTER outside its scene, a shot naming an unknown scene, an unknown LINK", async () => {
+    const base = `${PASTE}
+STORY SCENE lot
+MASTER: s02-window
+`;
+    const bad1 = await importDirector(null, base, { dryRun: true });
+    expect(bad1.doc.errors.join()).toMatch(/MASTER s02-window must name STORY SCENE: lot/);
+    const bad2 = await importDirector(null, `${PASTE}
+STORY SCENE lot
+`.replace("CHARACTER: p4", "CHARACTER: p4\nSTORY SCENE: home"), { dryRun: true });
+    expect(bad2.doc.errors.join()).toMatch(/STORY SCENE home is not one of the paste's STORY SCENE blocks/);
+    const bad3 = await importDirector(null, PASTE.replace("CHARACTER: p4", "CHARACTER: p4\nLINK: jump cut"), { dryRun: true });
+    expect(bad3.doc.errors.join()).toMatch(/LINK must be one of/);
+    // a shot naming a scene the project does not have (no STORY SCENE blocks in the paste) is refused at the plan check
+    const bad4 = await importDirector(null, PASTE.replace("CHARACTER: p4", "CHARACTER: p4\nSTORY SCENE: lot"), { dryRun: true });
+    expect(bad4.ok).toBe(false);
+    expect(bad4.doc.errors.join()).toMatch(/Shot s01-hook names scene lot, which is not in the plan/);
+  });
 });

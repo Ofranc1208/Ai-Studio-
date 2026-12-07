@@ -4,6 +4,10 @@ import { ActionButton, ReviewerField } from "@/components/project-actions";
 import { MadeWithList, type MadeWithItem } from "@/components/made-with";
 import { FinishButton, FinishedList } from "@/components/finish-button";
 import { ReplaceImage } from "@/components/replace-image";
+import { ShotStory } from "@/components/shot-story";
+import { LINK_LABEL, SHOT_LINKS } from "@/lib/production/contract";
+import { loadFacts } from "@/lib/production/plan";
+import { resolveShot } from "@/lib/production/resolve";
 import { finishedItems } from "@/lib/scenes/finish";
 import { GateStatus } from "@/components/review/gate-status";
 import { ReviewPanel } from "@/components/review/review-panel";
@@ -49,7 +53,9 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
   const cuts = effectiveCuts(p).map((c, n) => ({ ...c, n: n + 1 })).filter((c) => c.shotId === s.id);
   const lines = p.script.lines.filter((l) => s.lineIds.includes(l.id));
   const checks = await gate(p, s);
-  const fresh = await shotFreshness(p, s);
+  const facts = await loadFacts(p);
+  const fresh = await shotFreshness(p, s, facts);
+  const resolved = resolveShot(p, s, facts);
   const claims = p.brief.claims.filter((c) => c.id && s.claimIds.includes(c.id));
   const prev = shots[i - 1];
   const next = shots[i + 1];
@@ -173,6 +179,15 @@ export default async function ShotPage({ params }: { params: Promise<{ id: strin
                 </>
               ) : <p className="text-xs text-zinc-500">No model recipe: this shot&apos;s image is a designed file (graphic or existing still).</p>}
             </div>
+          </Panel>
+
+          <Panel title="Scene & continuity" subtitle="Which story scene this shot is in, how it follows the shot before, and where everything is at its first and last frame. These feed the image and motion prompts and the reference images.">
+            <ShotStory
+              key={p.updatedAt}
+              endpoint={`${api}/shots/${s.id}`}
+              view={{ sceneId: s.sceneId, link: s.link, role: s.role, performance: s.performance, clipS: s.clipS, start: s.state.start, end: s.state.end, resolvedStart: resolved.start, inherited: resolved.inherited, previous: resolved.previous ? { shotId: resolved.previous.shotId, end: resolved.previous.end } : null, issues: resolved.issues }}
+              options={{ scenes: p.storyScenes.map((x) => ({ id: x.id, title: x.title, masterShotId: x.masterShotId })), links: SHOT_LINKS.map((l) => ({ id: l, label: LINK_LABEL[l] })), props: p.continuity.props.map((x) => ({ id: x.id, name: x.name })), durationS: s.durationS }}
+            />
           </Panel>
 
           {scene ? (

@@ -7,12 +7,14 @@
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { directorFieldsOf, mergeDirector } from "@/lib/projects/baseline";
+import { planIssues } from "@/lib/production/plan-edit";
 import { lockPlanIssues } from "@/lib/projects/continuity";
+import { emptyState } from "@/lib/production/contract";
 import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type ProjectInput, type Shot } from "@/lib/projects/schema";
 import { projectIssues } from "@/lib/projects/shots";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
 import { pendingApproval } from "@/lib/quality/approval";
-import { parseDirector, type DirectorDoc, type ParsedShot } from "./parse";
+import { parseDirector, type DirectorDoc, type ParsedShot, type ParsedShotContract } from "./parse";
 
 export type DirectorSummary = {
   projectId: string;
@@ -22,6 +24,8 @@ export type DirectorSummary = {
   claims: number;
   hookOptions: number;
   cuts: number | null;
+  /** Story scenes the paste set (null = the paste has no STORY SCENE blocks; the project's stay). */
+  storyScenes: number | null;
   scriptApprovalReset: boolean;
 };
 export type DirectorResult = { ok: boolean; dryRun: boolean; doc: DirectorDoc; summary: DirectorSummary | null; project: Project | null; projectWarnings: string[] };
@@ -55,6 +59,17 @@ function recipeInputs(s: ParsedShot, frame?: Frame): Record<string, unknown> {
   return { ...size, ...(s.referenceFile ? { image: { $file: s.referenceFile } } : {}), ...(s.seed !== null ? { seed: s.seed } : {}) };
 }
 
+/** Contract fields in shot shape: only the keys the paste names (a START STATE replaces the whole start state). */
+function contractFields(c: ParsedShotContract, cur?: Shot): Partial<Shot> {
+  const out: Partial<Shot> = {};
+  if (c.sceneId !== undefined) out.sceneId = c.sceneId;
+  if (c.link !== undefined) out.link = c.link;
+  if (c.performance !== undefined) out.performance = c.performance;
+  if (c.clipS !== undefined) out.clipS = c.clipS;
+  if (c.start || c.end) out.state = { start: c.start ?? cur?.state.start ?? emptyState(), end: c.end ?? cur?.state.end ?? emptyState() };
+  return out;
+}
+
 function newShot(s: ParsedShot, at: string, frame: Frame): Shot {
   const plan = shotPlan(s);
   return ShotSchema.parse({
@@ -67,6 +82,7 @@ function newShot(s: ParsedShot, at: string, frame: Frame): Shot {
     motionRecipeId: s.motionRecipeId,
     continuity: { mustKeep: s.mustKeep, mustNotAppear: s.mustNotAppear },
     lock: s.lock,
+    ...contractFields(s.contract),
     director: { at, fields: directorFieldsOf(plan) },
   });
 }
@@ -86,6 +102,7 @@ function updatedShot(cur: Shot, s: ParsedShot, at: string, frame: Frame): { shot
       continuity: { ...cur.continuity, mustKeep: s.mustKeep.length ? s.mustKeep : cur.continuity.mustKeep, mustNotAppear: s.mustNotAppear.length ? s.mustNotAppear : cur.continuity.mustNotAppear },
       // lock fields the paste names replace the shot's; the rest (owner edits in the lock form) stay
       lock: { ...cur.lock, ...s.lock },
+      ...contractFields(s.contract, cur),
     },
   };
 }
@@ -106,7 +123,7 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
   const frame: Frame = { width: d.width ?? current?.format.width ?? DEFAULT_FORMAT.width, height: d.height ?? current?.format.height ?? DEFAULT_FORMAT.height };
   const existing = new Map((current?.shots ?? []).map((s) => [s.id, s]));
   const pasted = new Set(doc.shots.map((s) => s.id));
-  const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, scriptApprovalReset: Boolean(current) && scriptChanged };
+  const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, storyScenes: null, scriptApprovalReset: Boolean(current) && scriptChanged };
   const shots: Shot[] = [...doc.shots].sort((a, b) => a.order - b.order).map((s) => {
     const cur = existing.get(s.id);
     if (!cur) { summary.shots.added.push(s.id); return newShot(s, at, frame); }
@@ -122,6 +139,11 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     summary.shots.keptNotInPaste.push(s.id);
     shots.push({ ...s, order: ++next });
   }
+  const storyScenes = doc.storyScenes.length ? pastedScenes(doc, current) : current?.storyScenes ?? [];
+  // a scene's MASTER shot takes the scene-master role (it establishes the set and is left out of the default edit)
+  const masters = new Set(storyScenes.map((x) => x.masterShotId).filter(Boolean));
+  for (const [k, s] of shots.entries()) if (masters.has(s.id) && s.role !== "scene-master") shots[k] = { ...s, role: "scene-master" };
+  summary.storyScenes = doc.storyScenes.length || null;
 
   const input: ProjectInput = {
     id,
@@ -145,10 +167,30 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     },
     script,
     masters: current?.masters ?? [],
+    // the paste does not carry the cast, locations or continuity bible: a re-import keeps the project's
+    cast: current?.cast ?? [],
+    locations: current?.locations ?? [],
+    storyScenes,
+    continuity: current?.continuity ?? ProjectInputSchema.shape.continuity.parse(undefined),
     shots,
     edit: { ...(current?.edit ?? ProjectInputSchema.shape.edit.parse(undefined)), ...(doc.cuts ? { cuts: doc.cuts } : {}) },
   };
   return { input, summary };
+}
+
+/**
+ * The paste's scenes replace the project's. A cast entry keeps the wardrobe item (photo) it had in
+ * the same scene when the paste gives no wardrobe text, so a re-import does not drop the photo.
+ */
+function pastedScenes(doc: DirectorDoc, current: Project | null): Project["storyScenes"] {
+  const before = new Map((current?.storyScenes ?? []).map((x) => [x.id, x]));
+  return doc.storyScenes.map((sc) => ({
+    ...sc,
+    cast: sc.cast.map((c) => {
+      const old = before.get(sc.id)?.cast.find((x) => x.actorId === c.actorId);
+      return old && !c.wardrobe ? { ...c, wardrobeId: old.wardrobeId, wardrobe: old.wardrobe, appearance: old.appearance } : { ...c, appearance: old?.appearance ?? "" };
+    }),
+  }));
 }
 
 /** HOOK: 2 picks option 2; any other text is the hook itself. */
@@ -184,6 +226,8 @@ export async function importDirector(projectId: string | null, text: string, opt
     : { ...parsed.data, schema: "studio.project.v1", renders: [], history: [{ at, event: "created from Director paste" }], createdAt: at, updatedAt: at };
   const issues = projectIssues(preview);
   if (issues.errors.length) return fail(`Project check: ${issues.errors.join("; ")}`);
+  const scenes = planIssues(preview);
+  if (scenes.length) return fail(`Scene plan: ${scenes.join(" ")}`);
   // Director instructions that contradict a shot's locks are shown now, not discovered at Regenerate (where they block).
   for (const s of preview.shots) for (const x of lockPlanIssues(preview, s)) issues.warnings.push(`shot ${s.id}: ${x}`);
   if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: preview, projectWarnings: issues.warnings };

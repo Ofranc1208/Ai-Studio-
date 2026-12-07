@@ -13,7 +13,9 @@ import type { ShotStatus } from "@/lib/projects/progress";
 
 export type CardVersion = { takeId: string; label: string; src: string; inUse: boolean; source: string | null };
 export type CardApprove = { kind: "none" } | { kind: "file" } | { kind: "scene"; sceneId: string; ownerChecks: string[]; current: CheckState; notes: string; experimental: boolean; needsEvidence: boolean };
-export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove; lock: ShotLockView };
+/** The shot's place in the story: its scene, how it follows the shot before, and what changes during it. */
+export type CardStory = { sceneId: string | null; sceneTitle: string; link: string; linkLabel: string; master: boolean; change: string; waitsForMaster: string | null };
+export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove; lock: ShotLockView; story: CardStory };
 
 /** One shot on the storyboard: image, versions, prompt, Regenerate, Approve, Replace image. Everything for the common case, in place. */
 export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }: { projectId: string; shot: CardShot; queued?: { status: string } | null; busyElsewhere: boolean; lockOptions: LockOptions }) {
@@ -104,7 +106,11 @@ export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }
           {shot.image === "approved" ? <Chip tone="ok">✓ Approved</Chip> : shot.image === "draft" ? <Chip tone="warn">To approve</Chip> : <Chip>No image</Chip>}
           {shot.stale ? <Chip tone="bad" title="The prompt or image changed after a clip or version was made">out of date</Chip> : null}
           {shot.edited ? <Chip tone="info">edited</Chip> : null}
+          {shot.story.master ? <Chip tone="info" title="Its approved image establishes the set, light and wardrobe for the scene's other shots">scene master</Chip> : null}
+          {shot.story.sceneId && !shot.story.master ? <span className="text-[10px] text-zinc-500" title={shot.story.linkLabel}>{shot.story.linkLabel}</span> : null}
         </div>
+        {shot.story.change ? <p className="line-clamp-2 text-[11px] leading-4 text-zinc-500" title={shot.story.change}>{shot.story.change}</p> : null}
+        {shot.story.waitsForMaster ? <p className="text-[11px] leading-4 text-sky-300/80">Waits for the scene master ({shot.story.waitsForMaster}) to be approved.</p> : null}
         {shot.line ? <p className="line-clamp-3 text-xs leading-5 text-zinc-400">“{shot.line}”</p> : <p className="line-clamp-2 text-xs text-zinc-500">{shot.beat}</p>}
 
         {shot.recipe ? (

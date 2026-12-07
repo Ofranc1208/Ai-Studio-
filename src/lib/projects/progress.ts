@@ -12,6 +12,7 @@ import { resolveRef, resolveShotMedia, startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
 import { castOf } from "./cast";
 import { orderedShots, selectedTake } from "./shots";
+import { STEPS, STEP_LABELS, type StepId, type StepState, type StepStatus } from "./steps";
 
 export type ImageState = "missing" | "draft" | "approved";
 export type AudioState = "n/a" | "missing" | "draft" | "approved";
@@ -37,18 +38,8 @@ export type ShotStatus = {
   blockers: string[];
 };
 
-export const STEPS = ["brand", "cast", "scenes", "story", "storyboard", "production", "render"] as const;
-export type StepId = (typeof STEPS)[number];
-/**
- * Owner-facing step status. A file existing is not completion: "done" means approved by the owner
- * (or, for the render step, a validated final render). Brand, cast and scenes are choices: done once made.
- */
-export type StepState = "todo" | "progress" | "review" | "blocked" | "ready" | "done";
-export const STEP_STATE_LABEL: Record<StepState, string> = { todo: "Not started", progress: "Generated or in progress", review: "Awaiting review", blocked: "Stale or blocked", ready: "Ready for final production", done: "Approved" };
-export type StepStatus = { id: StepId; label: string; state: StepState; summary: string; blockers: string[] };
+export { STEPS, STEP_LABELS, STEP_STATE_LABEL, type StepId, type StepState, type StepStatus } from "./steps";
 export type ProjectProgress = { shots: ShotStatus[]; steps: StepStatus[]; next: StepId; thumb: string | null };
-
-export const STEP_LABELS: Record<StepId, string> = { brand: "Brand", cast: "Cast", scenes: "Scenes", story: "Story", storyboard: "Storyboard", production: "Production", render: "Render" };
 
 const needsMotion = (t: Shot["technique"]) => t === "talking" || t === "broll-i2v";
 

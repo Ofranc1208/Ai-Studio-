@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { STEP_STATE_LABEL, type StepId, type StepStatus } from "@/lib/projects/progress";
+import { STEP_STATE_LABEL, type StepId, type StepStatus } from "@/lib/projects/steps";
 import { STEP_RING, StepLegend } from "./step-status";
 import { confirmLeave } from "@/lib/ui/unsaved";
 

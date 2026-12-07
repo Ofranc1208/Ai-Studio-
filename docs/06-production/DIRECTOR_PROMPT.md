@@ -84,6 +84,19 @@ Exact spoken words.
 VOICE DIRECTION
 Delivery notes (never spoken).
 
+STORY SCENE lot          (optional, one per place and time; shots name it with STORY SCENE: lot)
+TITLE: Parking lot
+LOCATION: location-id | none
+TIME: midday
+LIGHTING: hard midday sun
+ENVIRONMENT: dry asphalt, a few parked cars
+PROPS: keys, car         (prop ids present in this scene)
+CAST
+- cast-actor-id | what they wear in this scene | where they are at the start
+BLOCKING
+Where people and props stand relative to each other and the camera.
+MASTER: s01-short-name   (optional: the shot whose approved image establishes the set for the scene's later shots)
+
 SHOT 1: s01-short-name
 BEAT: scene name and its job + what this shot does (e.g. "Scene 2 turn: she notices the coffee")
 TECHNIQUE: talking | still-motion | broll-i2v | graphic
@@ -106,6 +119,18 @@ CAMERA STYLE: handheld selfie | tripod | none
 MUST KEEP: the scene wardrobe and hair, exactly as on the reference
 MUST NOT APPEAR: text in the image; extra people; hands near the face   (never a person in a shot with CHARACTER, or a prop the shot names in PROPS)
 TRANSITION: hard cut on the word "glass"
+STORY SCENE: lot      (optional: the scene this shot belongs to)
+LINK: same-scene | continuous | new-scene | time-jump | montage | flashback | parallel | pov   (how it follows the shot before; same-scene and continuous start where that shot ended)
+CLIP LENGTH: 5        (optional: seconds of video to generate; the EDIT decides how much is on screen)
+START STATE
+Action: hand on the door handle
+Position: at the driver's door of the left car
+Expression: confident
+Prop keys: in her right hand
+END STATE
+Expression: embarrassed smile
+PERFORMANCE
+The emotional change during the shot (motion only; never spoken).
 IMAGE PROMPT
 Full image specification.
 MOTION PROMPT
@@ -129,6 +154,6 @@ END STUDIO BLOCKS
 
 ## What the app checks on Preview
 
-Errors (nothing is written): unknown line or claim ids, missing DURATION or TECHNIQUE, a talking or broll-i2v shot without MOTION PROMPT, a still/graphic shot without IMAGE PROMPT or START IMAGE, duplicate ids, unreadable EDIT lines, an unknown CAMERA STYLE. Warnings (they block that shot's Regenerate until settled): MUST NOT APPEAR that contradicts the shot's CHARACTER or PROPS, a word in both MUST KEEP and MUST NOT APPEAR, unknown PROPS or SET ids. Other warnings: fewer than 3 hooks, claims not VERIFIED or without SOURCE, a cut over MAX CUT, the presenter on screen over MAX CUT, a presenter in-point that would drift her lips, adjacent cuts with the same setup, edit length vs DURATION. Unknown sections (for example OVERLAY DESIGN NOTES, CHARACTER) are listed and dropped. Text outside the markers is ignored. MarketMonth `SCENE N` paste blocks (VISUAL PROMPT / NARRATION / ON-SCREEN TEXT / ASSET TYPE) are also accepted.
+Errors (nothing is written): unknown line or claim ids, missing DURATION or TECHNIQUE, a talking or broll-i2v shot without MOTION PROMPT, a still/graphic shot without IMAGE PROMPT or START IMAGE, duplicate ids, unreadable EDIT lines, an unknown CAMERA STYLE, an unknown LINK, a STORY SCENE MASTER that is not a shot of that scene, a shot naming a STORY SCENE the plan does not have. Warnings (they block that shot's Regenerate until settled): MUST NOT APPEAR that contradicts the shot's CHARACTER or PROPS, a word in both MUST KEEP and MUST NOT APPEAR, unknown PROPS or SET ids. Other warnings: fewer than 3 hooks, claims not VERIFIED or without SOURCE, a cut over MAX CUT, the presenter on screen over MAX CUT, a presenter in-point that would drift her lips, adjacent cuts with the same setup, edit length vs DURATION. Unknown sections (for example OVERLAY DESIGN NOTES, CHARACTER) are listed and dropped. Text outside the markers is ignored. MarketMonth `SCENE N` paste blocks (VISUAL PROMPT / NARRATION / ON-SCREEN TEXT / ASSET TYPE) are also accepted.
 
 Re-pasting into an existing project updates matching shot ids, keeps every image, clip and approval, keeps fields you edited by hand (shown as "edited · reset to Director" on the shot page) and moves shots the paste no longer mentions to the end instead of deleting them. Changing a shot's prompt marks the images and clips made from the old prompt as stale.

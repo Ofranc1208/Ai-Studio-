@@ -12,6 +12,7 @@ import { loadRecipe } from "@/lib/recipes/load";
 import { replaceSceneImage } from "@/lib/scenes/register";
 import { readScene, sceneFile } from "@/lib/scenes/store";
 import { resetFields } from "./baseline";
+import { PlannedReferenceSchema, SHOT_LINKS, SHOT_ROLES, ShotStateSchema } from "@/lib/production/contract";
 import { ShotLockPatchSchema } from "./continuity";
 import { resolveRef } from "./refs";
 import { TECHNIQUES, type AssetRef, type Project, type Shot, type Take } from "./schema";
@@ -36,6 +37,16 @@ export const ShotPatchSchema = z
     claimIds: z.array(z.string()),
     /** Continuity locks (actor on/off, wardrobe, set, props, lighting, pose); merged into the shot's lock. */
     lock: ShotLockPatchSchema,
+    /** Production contract fields (production/contract.ts). */
+    sceneId: z.string().max(80).nullable(),
+    role: z.enum(SHOT_ROLES),
+    link: z.enum(SHOT_LINKS),
+    state: z.object({ start: ShotStateSchema, end: ShotStateSchema }).partial(),
+    performance: z.string().max(400),
+    clipS: z.number().positive().max(60).nullable(),
+    references: z.array(PlannedReferenceSchema).max(6).nullable(),
+    /** Other cast members in frame. */
+    with: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(3),
     /** Put the Director's value back for these fields (applied after the other fields). */
     reset: z.array(z.string()).min(1),
   })
@@ -49,8 +60,16 @@ export async function patchShot(projectId: string, shotId: string, raw: unknown,
   const shot = findShot(p, shotId);
   if (patch.recipe) loadRecipe(patch.recipe.id);
   if (patch.motionRecipeId) loadRecipe(patch.motionRecipeId);
-  const { reset, ...fields } = patch;
-  let next: Shot = { ...shot, ...fields, camera: fields.camera ?? shot.camera, lock: { ...shot.lock, ...(fields.lock ?? {}) } };
+  const { reset, with: withCast, state, ...fields } = patch;
+  if (fields.sceneId && !p.storyScenes.some((x) => x.id === fields.sceneId)) throw new StudioError("validation", `Scene ${fields.sceneId} is not in the plan.`);
+  let next: Shot = {
+    ...shot,
+    ...fields,
+    camera: fields.camera ?? shot.camera,
+    lock: { ...shot.lock, ...(fields.lock ?? {}) },
+    state: { start: state?.start ?? shot.state.start, end: state?.end ?? shot.state.end },
+    refs: withCast ? { ...shot.refs, with: withCast } : shot.refs,
+  };
   if (reset) {
     try {
       next = resetFields(next, reset);

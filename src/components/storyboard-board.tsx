@@ -19,7 +19,17 @@ const FILTERS = [
 ] as const;
 
 /** Storyboard: "Create storyboard" makes any missing shots and images (one GPU job at a time); each card edits, regenerates, approves and replaces in place. */
-export function StoryboardBoard({ projectId, shots, hasScript, lockOptions }: { projectId: string; shots: BoardShot[]; hasScript: boolean; lockOptions: LockOptions }) {
+export type BoardScene = { id: string; title: string; summary: string };
+
+/** Cards grouped under their story scene, in scene order; shots without a scene come last (or alone when there are no scenes). */
+function groupsOf(shots: BoardShot[], scenes: BoardScene[]): { scene: BoardScene | null; shots: BoardShot[] }[] {
+  if (!scenes.length) return [{ scene: null, shots }];
+  const out = scenes.map((scene) => ({ scene: scene as BoardScene | null, shots: shots.filter((s) => s.story.sceneId === scene.id) }));
+  out.push({ scene: null, shots: shots.filter((s) => !s.story.sceneId || !scenes.some((x) => x.id === s.story.sceneId)) });
+  return out.filter((g) => g.shots.length);
+}
+
+export function StoryboardBoard({ projectId, shots, scenes = [], hasScript, lockOptions }: { projectId: string; shots: BoardShot[]; scenes?: BoardScene[]; hasScript: boolean; lockOptions: LockOptions }) {
   const endpoint = `/api/projects/${projectId}/storyboard`;
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(null);
@@ -113,9 +123,18 @@ export function StoryboardBoard({ projectId, shots, hasScript, lockOptions }: { 
               return <button key={f.id} onClick={() => setFilter(f.id)} className={`rounded-full border px-3 py-1 text-xs transition ${filter === f.id ? "border-brass-500 bg-brass-500/15 text-brass-200" : "border-ink-600 text-zinc-400 hover:text-zinc-100"}`}>{f.label} <span className="text-zinc-500">{n}</span></button>;
             })}
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((s) => <ShotCard key={s.id} projectId={projectId} shot={s} queued={live.get(s.id) ?? null} busyElsewhere={running} lockOptions={lockOptions} />)}
-          </div>
+          {groupsOf(visible, scenes).map((g) => (
+            <section key={g.scene?.id ?? "-"} className="space-y-2">
+              {scenes.length ? (
+                <h3 className="flex flex-wrap items-baseline gap-2 border-b border-ink-700 pb-1 text-sm text-zinc-200">
+                  {g.scene ? <>{g.scene.title}<span className="text-xs text-zinc-500">{g.scene.summary}</span></> : <span className="text-zinc-400">Not in a scene</span>}
+                </h3>
+              ) : null}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {g.shots.map((s) => <ShotCard key={s.id} projectId={projectId} shot={s} queued={live.get(s.id) ?? null} busyElsewhere={running} lockOptions={lockOptions} />)}
+              </div>
+            </section>
+          ))}
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-ink-600 px-6 py-14 text-center text-sm text-zinc-400">

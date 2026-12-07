@@ -26,13 +26,22 @@ const store: Store = (g.__studioStoryboard ??= { jobs: new Map(), active: null, 
 /** True when the image the shot uses now is approved (scene approval, or the shot approval for a project file). */
 const inUseApproved = startImageApproved;
 
-/** Which shots a run would generate. No selection = only shots with no image yet. */
+/**
+ * Which shots a run would generate. No selection = only shots with no image yet. Scene masters
+ * come first; a shot whose scene has a master waits until that master's image is approved, so
+ * it is built on the established set instead of inventing its own.
+ */
 export async function storyboardPlan(p: Project, selected?: string[]): Promise<StoryboardPlan> {
   const want = selected?.length ? new Set(selected) : null;
   const plan: StoryboardPlan = { generate: [], skipped: [] };
-  for (const s of orderedShots(p)) {
+  const ordered = orderedShots(p);
+  const masters = new Set(p.storyScenes.map((x) => x.masterShotId).filter((x): x is string => Boolean(x)));
+  for (const s of [...ordered.filter((x) => masters.has(x.id)), ...ordered.filter((x) => !masters.has(x.id))]) {
     if (want && !want.has(s.id)) continue;
     if (!s.recipe) { plan.skipped.push({ shotId: s.id, why: s.technique === "graphic" ? "graphic (built from the brand kit, not generated)" : "no image recipe" }); continue; }
+    const masterId = p.storyScenes.find((x) => x.id === s.sceneId)?.masterShotId ?? null;
+    const master = masterId && masterId !== s.id ? p.shots.find((x) => x.id === masterId) : null;
+    if (master && !(await inUseApproved(p, master))) { plan.skipped.push({ shotId: s.id, why: `waits for the scene master ${master.id} to be approved (it establishes the set)` }); continue; }
     if (await inUseApproved(p, s)) { plan.skipped.push({ shotId: s.id, why: "approved image in use (regenerate it from its shot page)" }); continue; }
     if (!want && s.startImage) { plan.skipped.push({ shotId: s.id, why: "has an image (select it to make a new version)" }); continue; }
     plan.generate.push(s.id);

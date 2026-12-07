@@ -13,6 +13,7 @@
  * MarketMonth's own SCENE N blocks (VISUAL PROMPT / NARRATION / ON-SCREEN TEXT
  * / ASSET TYPE) are accepted too. Format reference: docs/06-production/DIRECTOR_PROMPT.md.
  */
+import { SHOT_LINKS, type ShotLink, type ShotState, type StoryScene } from "@/lib/production/contract";
 import { TECHNIQUES, type Technique } from "@/lib/projects/schema";
 
 export type ClaimStatus = "VERIFIED" | "QUALIFIED" | "UNVERIFIED";
@@ -46,7 +47,12 @@ export type ParsedShot = {
   mustNotAppear: string[];
   /** Continuity locks the paste names (WARDROBE, PROPS, SET, LIGHTING, POSE, CAMERA STYLE); a key is present only when the paste gives it. */
   lock: ParsedLock;
+  /** Contract fields the paste names (STORY SCENE, LINK, START/END STATE, PERFORMANCE, CLIP LENGTH); absent keys keep the shot's value. */
+  contract: ParsedShotContract;
 };
+export type ParsedShotContract = Partial<{ sceneId: string | null; link: ShotLink; start: ShotState; end: ShotState; performance: string; clipS: number | null }>;
+/** A STORY SCENE block: one place and time its shots share (the master shot is named by id). */
+export type ParsedStoryScene = Omit<StoryScene, "order"> & { order: number };
 export type ParsedLock = Partial<{ wardrobe: string; props: string[]; setId: string | null; lighting: string; pose: string; cameraStyle: "" | "handheld-selfie" | "tripod" }>;
 export type ParsedCut = { shotId: string; inS: number; durationS: number; zoom: [number, number]; focus: [number, number]; focusTo: [number, number] | null; text: string };
 export type DirectorProject = Partial<{ id: string; displayName: string; brandId: string; objective: string; durationS: number; width: number; height: number; fps: number; maxCutS: number; topic: string; audience: string; hook: string; takeaway: string; cta: string; disclaimer: string }>;
@@ -57,6 +63,8 @@ export type DirectorDoc = {
   claims: ParsedClaim[];
   lines: ParsedLine[];
   shots: ParsedShot[];
+  /** STORY SCENE blocks in paste order; empty = the paste does not change the project's scenes. */
+  storyScenes: ParsedStoryScene[];
   /** Null when the paste has no EDIT block (keep the project's edit). */
   cuts: ParsedCut[] | null;
   errors: string[];
@@ -69,7 +77,7 @@ export type DirectorDoc = {
 
 // ----------------------------------------------------------------- headings
 
-type BlockKind = "PROJECT" | "HOOKS" | "CLAIM" | "LINE" | "SHOT" | "SCENE" | "EDIT";
+type BlockKind = "PROJECT" | "HOOKS" | "CLAIM" | "LINE" | "SHOT" | "SCENE" | "STORY" | "EDIT";
 type Block = { kind: BlockKind; label: string; inline: Record<string, string>; sections: Record<string, string[]>; order: number };
 
 /** Strip markdown decoration ChatGPT adds around headings: #, >, **, list bullets. */
@@ -94,6 +102,9 @@ function matchBlock(line: string): { kind: BlockKind; label: string; order: numb
   if (m) return { kind: "CLAIM", label: m[1]!, order: 0 };
   m = core.match(/^LINE\s+([A-Z0-9][A-Z0-9_-]*)$/);
   if (m) return { kind: "LINE", label: m[1]!, order: 0 };
+  // "STORY SCENE lot" is a narrative scene; "SCENE 3" stays MarketMonth's name for a shot.
+  m = core.match(/^STORY SCENE\s+([A-Z0-9][A-Z0-9-]*)$/);
+  if (m) return { kind: "STORY", label: m[1]!.toLowerCase(), order: 0 };
   m = core.match(/^(SHOT|SCENE)\s+(\d{1,3})(?:\s*[:\-–—]\s*([A-Z0-9][A-Z0-9-]*))?$/);
   if (m) return { kind: m[1] as "SHOT" | "SCENE", label: (m[3] ?? "").toLowerCase(), order: Number(m[2]) };
   return null;
@@ -110,7 +121,9 @@ const SECTIONS: Partial<Record<BlockKind, Record<string, string>>> = {
     "ON-SCREEN TEXT": "onScreenText", "ON SCREEN TEXT": "onScreenText",
     NARRATION: "narration", "VOICE DIRECTION": "voiceDirection", "VOICEOVER DIRECTION": "voiceDirection", "PERFORMANCE DIRECTION": "voiceDirection",
     NOTES: "notes", "DIRECTOR NOTES": "notes", "ASSET TYPE": "assetType",
+    "START STATE": "startState", "END STATE": "endState", PERFORMANCE: "performance",
   },
+  STORY: { CAST: "cast", BLOCKING: "blocking", SETTING: "setting", ENVIRONMENT: "environment", PURPOSE: "purpose" },
 };
 SECTIONS.SCENE = SECTIONS.SHOT;
 
@@ -119,7 +132,8 @@ const INLINE: Partial<Record<BlockKind, string[]>> = {
   PROJECT: ["ID", "TITLE", "BRAND", "OBJECTIVE", "DURATION", "SIZE", "FPS", "MAX CUT", "TOPIC", "AUDIENCE", "HOOK", "TAKEAWAY", "CTA", "DISCLAIMER"],
   CLAIM: ["STATUS", "SOURCE", "TEXT"],
   LINE: ["SPEAKER", "NARRATION", "VOICE DIRECTION"],
-  SHOT: ["ID", "BEAT", "PURPOSE", "STORY PURPOSE", "EMOTIONAL BEAT", "TRANSITION", "TEXT-SAFE AREA", "TECHNIQUE", "ASSET TYPE", "DURATION", "LINES", "CLAIMS", "CHARACTER", "VOICE", "MASTERS", "FRAMING", "SHOT SIZE", "ANGLE", "MOVE", "CAMERA MOVE", "START IMAGE", "RECIPE", "REFERENCE", "SEED", "MOTION RECIPE", "MUST KEEP", "MUST NOT APPEAR", "WARDROBE", "PROPS", "SET", "LIGHTING", "POSE", "CAMERA STYLE"],
+  SHOT: ["ID", "BEAT", "PURPOSE", "STORY PURPOSE", "EMOTIONAL BEAT", "TRANSITION", "TEXT-SAFE AREA", "TECHNIQUE", "ASSET TYPE", "DURATION", "LINES", "CLAIMS", "CHARACTER", "VOICE", "MASTERS", "FRAMING", "SHOT SIZE", "ANGLE", "MOVE", "CAMERA MOVE", "START IMAGE", "RECIPE", "REFERENCE", "SEED", "MOTION RECIPE", "MUST KEEP", "MUST NOT APPEAR", "WARDROBE", "PROPS", "SET", "LIGHTING", "POSE", "CAMERA STYLE", "STORY SCENE", "LINK", "CLIP LENGTH", "START STATE", "END STATE", "PERFORMANCE"],
+  STORY: ["TITLE", "PURPOSE", "LOCATION", "SETTING", "TIME", "TIME OF DAY", "LIGHTING", "ENVIRONMENT", "PROPS", "BLOCKING", "MASTER", "CAST"],
 };
 INLINE.SCENE = INLINE.SHOT;
 
@@ -219,7 +233,7 @@ export function parseDirector(text: string): DirectorDoc {
   const { blocks, unknown, ignoredLines } = splitBlocks(text);
   const errors: string[] = [];
   const warnings: string[] = [];
-  const doc: DirectorDoc = { project: {}, hookOptions: [], claims: [], lines: [], shots: [], cuts: null, errors, warnings, unknown, ignoredLines };
+  const doc: DirectorDoc = { project: {}, hookOptions: [], claims: [], lines: [], shots: [], storyScenes: [], cuts: null, errors, warnings, unknown, ignoredLines };
   if (!blocks.length) {
     errors.push("No Director blocks found (PROJECT, CLAIM, LINE, SHOT or SCENE headings on their own line).");
     return doc;
@@ -239,6 +253,7 @@ export function parseDirector(text: string): DirectorDoc {
       if (!narration) errors.push(`LINE ${b.label}: NARRATION is required.`);
       doc.lines.push({ id: b.label, speaker: b.inline.SPEAKER || null, narration, voiceDirection: body(b, "voiceDirection") ?? "" });
     } else if (b.kind === "EDIT") doc.cuts = editBlock(b, errors);
+    else if (b.kind === "STORY") storyBlock(b, doc);
     else shotBlock(b, doc);
   }
   validate(doc);
@@ -376,7 +391,86 @@ function shotBlock(b: Block, doc: DirectorDoc) {
     mustKeep: list(i["MUST KEEP"]),
     mustNotAppear: list(i["MUST NOT APPEAR"]),
     lock: shotLock(i, where, doc),
+    contract: shotContract(b, where, doc),
   });
+}
+
+/** STORY SCENE <id>: CAST lines are "actor-id | wardrobe | position" (wardrobe and position optional). */
+function storyBlock(b: Block, doc: DirectorDoc) {
+  const i = b.inline;
+  const where = `STORY SCENE ${b.label}`;
+  const text = (k: string, sec: string) => body(b, sec) ?? i[k] ?? "";
+  const castLines = (body(b, "cast") ?? "").split("\n").map((l) => l.trim().replace(/^(\d+[.)]|[-•*])\s*/, "")).filter(Boolean);
+  const cast = castLines.map((l) => {
+    const [actor = "", wardrobe = "", position = ""] = l.split("|").map((x) => x.trim());
+    return { actorId: slug(actor), wardrobeId: null, wardrobe, appearance: "", position };
+  });
+  for (const c of cast) if (!c.actorId) doc.errors.push(`${where}: a CAST line has no actor id.`);
+  const master = (i.MASTER ?? "").trim();
+  doc.storyScenes.push({
+    id: b.label,
+    order: doc.storyScenes.length + 1,
+    title: i.TITLE ?? "",
+    purpose: text("PURPOSE", "purpose"),
+    locationId: i.LOCATION && !NONE.test(i.LOCATION.trim()) ? slug(i.LOCATION) : null,
+    setting: text("SETTING", "setting"),
+    timeOfDay: i["TIME OF DAY"] ?? i.TIME ?? "",
+    lighting: i.LIGHTING ?? "",
+    environment: text("ENVIRONMENT", "environment"),
+    cast,
+    props: i.PROPS && !NONE.test(i.PROPS.trim()) ? list(i.PROPS).map(slug).filter(Boolean) : [],
+    blocking: text("BLOCKING", "blocking"),
+    masterShotId: master && !NONE.test(master) ? slug(master) : null,
+  });
+}
+
+/**
+ * START STATE / END STATE: lines "Action: ...", "Position: ...", "Expression: ...", "Prop <id>: where";
+ * a line without a key is the action.
+ */
+function parseState(text: string, where: string, doc: DirectorDoc): ShotState {
+  const st: ShotState = { action: "", positions: "", expression: "", props: [] };
+  const add = (cur: string, v: string) => (cur ? `${cur} ${v}` : v);
+  for (const raw of text.split("\n")) {
+    const l = raw.trim().replace(/^[-•*]\s*/, "");
+    if (!l) continue;
+    const m = l.match(/^(action|positions?|blocking|expression|prop\s+([a-z0-9][a-z0-9 -]*))\s*:\s*(.*)$/i);
+    if (!m) { st.action = add(st.action, l); continue; }
+    const k = m[1]!.toLowerCase();
+    const v = m[3]!.trim();
+    if (k === "action") st.action = add(st.action, v);
+    else if (k.startsWith("position") || k === "blocking") st.positions = add(st.positions, v);
+    else if (k === "expression") st.expression = add(st.expression, v);
+    else {
+      const id = slug(m[2]!);
+      if (st.props.some((p) => p.id === id)) doc.errors.push(`${where}: prop ${id} is placed twice in one state.`);
+      else st.props.push({ id, where: v });
+    }
+  }
+  return st;
+}
+
+function shotContract(b: Block, where: string, doc: DirectorDoc): ParsedShotContract {
+  const i = b.inline;
+  const out: ParsedShotContract = {};
+  if (i["STORY SCENE"] !== undefined) out.sceneId = NONE.test(i["STORY SCENE"].trim()) || !i["STORY SCENE"].trim() ? null : slug(i["STORY SCENE"]);
+  if (i.LINK !== undefined) {
+    const v = slug(i.LINK);
+    if ((SHOT_LINKS as readonly string[]).includes(v)) out.link = v as ShotLink;
+    else doc.errors.push(`${where}: LINK must be one of ${SHOT_LINKS.join(", ")} (got "${i.LINK}").`);
+  }
+  const start = body(b, "startState");
+  if (start !== undefined) out.start = parseState(start, where, doc);
+  const end = body(b, "endState");
+  if (end !== undefined) out.end = parseState(end, where, doc);
+  const perf = body(b, "performance");
+  if (perf !== undefined) out.performance = perf;
+  if (i["CLIP LENGTH"] !== undefined) {
+    const n = NONE.test(i["CLIP LENGTH"].trim()) ? null : num(i["CLIP LENGTH"]);
+    if (n !== null && (!Number.isFinite(n) || n <= 0)) doc.errors.push(`${where}: CLIP LENGTH must be a positive number of seconds (got "${i["CLIP LENGTH"]}").`);
+    else out.clipS = n;
+  }
+  return out;
 }
 
 const NONE = /^(none|no|n\/a|na|-)$/i;
@@ -414,6 +508,14 @@ function validate(doc: DirectorDoc) {
   for (const d of dup(doc.shots.map((s) => String(s.order)))) errors.push(`Duplicate shot number ${d}.`);
   for (const d of dup(doc.lines.map((l) => l.id))) errors.push(`Duplicate line id ${d}.`);
   for (const d of dup(doc.claims.map((c) => c.id))) errors.push(`Duplicate claim id ${d}.`);
+  for (const d of dup(doc.storyScenes.map((c) => c.id))) errors.push(`Duplicate story scene ${d}.`);
+  const sceneIds = new Set(doc.storyScenes.map((x) => x.id));
+  for (const sc of doc.storyScenes) {
+    const m = sc.masterShotId ? doc.shots.find((x) => x.id === sc.masterShotId) : undefined;
+    if (sc.masterShotId && !m) errors.push(`STORY SCENE ${sc.id}: MASTER ${sc.masterShotId} is not a shot in this paste.`);
+    else if (m && m.contract.sceneId !== sc.id) errors.push(`STORY SCENE ${sc.id}: MASTER ${m.id} must name STORY SCENE: ${sc.id}.`);
+  }
+  for (const s of doc.shots) if (s.contract.sceneId && doc.storyScenes.length && !sceneIds.has(s.contract.sceneId)) errors.push(`${s.source} ${s.order} (${s.id}): STORY SCENE ${s.contract.sceneId} is not one of the paste's STORY SCENE blocks.`);
   const lineIds = new Set(doc.lines.map((l) => l.id));
   const claimIds = new Set(doc.claims.map((c) => c.id));
   for (const s of doc.shots) {
