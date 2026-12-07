@@ -131,7 +131,7 @@ export function enginePrompts(ctx: ProductionContext, raw: Shot): EnginePrompts 
   const own = stripTextAsks(shot.motionPrompt);
   const framed = shot.technique === "talking" ? talkingFrame(own) : own;
   const motion = shot.motionPrompt ? withShotContext(framed, [directorLines(director, "motion"), motionContext(ctx, shot)].filter(Boolean).join(" ")) : shot.motionPrompt;
-  return { image, motion, negative: [shot.negativePrompt, ...director.mustNotAppear, NO_TEXT_NEGATIVE].filter(Boolean).join(", ") };
+  return { image, motion, negative: negativeTerms([shot.negativePrompt, ...director.mustNotAppear, NO_TEXT_NEGATIVE]) };
 }
 
 /**
@@ -157,6 +157,12 @@ export function talkingFrame(prompt: string): string {
 /** Video models paint gibberish letters when a prompt mentions words, lines, captions or overlays. */
 export const NO_TEXT = "No text, no subtitles, no captions, no letters, no logos anywhere in the frame.";
 /** The product's own name label is wanted; everything else that reads as text is not. */
+/** One negative from its parts: comma-separated terms, each once (first spelling kept). */
+export function negativeTerms(parts: string[]): string {
+  const seen = new Set<string>();
+  return parts.flatMap((x) => x.split(",")).map((t) => t.trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).join(", ");
+}
+
 export const NO_TEXT_NEGATIVE = "subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt";
 /** Drop motion-prompt sentences that ask for words, captions, overlays or dialogue text. */
 export function stripTextAsks(prompt: string): string {

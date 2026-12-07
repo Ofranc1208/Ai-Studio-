@@ -124,3 +124,10 @@ describe("engine prompt safety", () => {
     expect(NO_TEXT).toMatch(/no subtitles/);
   });
 });
+
+describe("negative terms", () => {
+  it("each term once, in order, first spelling kept", async () => {
+    const { negativeTerms } = await import("./context");
+    expect(negativeTerms(["blurry, Logos", "text", "logos, captions", ""])).toBe("blurry, Logos, text, captions");
+  });
+});
