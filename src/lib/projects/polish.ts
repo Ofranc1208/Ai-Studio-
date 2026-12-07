@@ -25,7 +25,7 @@ export function parsePolish(reply: string, n: number): string[] | null {
 
 export async function polishScript(projectId: string, chat?: Chat): Promise<{ changed: number } | null> {
   const llm = directorLlm();
-  const ask = chat ?? (llm ? chatFor(llm, "writer") : null);
+  const ask = chat ?? (llm ? chatFor(llm, "writer", { projectId }) : null);
   if (!ask) return null;
   const p = await readProject(projectId);
   const lines = p.script.lines;

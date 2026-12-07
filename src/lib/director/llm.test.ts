@@ -3,7 +3,6 @@ import {
   DEFAULT_GEMINI_MODEL,
   directorLlm,
   directorJobModels,
-  estimateUsd,
   extractBlocks,
   generateDirector,
   modelForJob,
@@ -121,6 +120,6 @@ describe("Director LLM draft", () => {
     expect(d.scoreModel).toBeTruthy();
     expect(systems[0]).toMatch(/WRITER PACK|HARD RULES/);
     expect(systems[1]).toMatch(/RED-TEAM reviewer/);
-    expect(estimateUsd("openai", "gpt-6.1-terra", { inputTokens: 1000, outputTokens: 1000, reasoningTokens: 0, thoughtsTokens: 0 })).toBeCloseTo(0.006);
+    expect(d.costUsd).toBe(0);
   });
 });

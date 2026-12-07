@@ -107,7 +107,7 @@ export async function generateLockedKeyframe(p: Project, shot: Shot, req: Genera
   const check = async (r: Made) => {
     const a = await readActor(route.identityActorId!);
     const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
-    const verdict = await judge(portrait, sceneFile(r.scene.id, r.scene.image.file), a.casting.promptIdentity).catch((e: unknown) => ({ ok: true, why: `identity check skipped: ${e instanceof Error ? e.message : String(e)}` }));
+    const verdict = await judge(portrait, sceneFile(r.scene.id, r.scene.image.file), a.casting.promptIdentity, p.id).catch((e: unknown) => ({ ok: true, why: `identity check skipped: ${e instanceof Error ? e.message : String(e)}` }));
     return recordIdentity(p.id, shot.id, route.identityActorId!, verdict);
   };
   let result: Awaited<ReturnType<typeof generateKeyframe>> = first;

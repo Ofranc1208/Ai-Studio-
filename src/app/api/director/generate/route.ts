@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const subject = (b.subject?.trim() || p?.brief.topic || "").trim();
     if (subject.length < 3) return NextResponse.json({ error: "Describe the subject first (3+ characters)." }, { status: 400 });
     return NextResponse.json(
-      await generateDirector({ subject, facts: b.facts, profile: b.profile ?? p?.style?.profile ?? null, brandId: b.brandId ?? p?.brandId ?? null }),
+      await generateDirector({ projectId: p?.id, subject, facts: b.facts, profile: b.profile ?? p?.style?.profile ?? null, brandId: b.brandId ?? p?.brandId ?? null }),
     );
   } catch (error) {
     return errorResponse(error);

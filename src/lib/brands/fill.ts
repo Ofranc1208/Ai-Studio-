@@ -10,7 +10,7 @@ export async function fillBrandFromText(current: BrandProfile, text: string, cha
   const notes = text.trim().slice(0, 12_000);
   if (notes.length < 10) throw new StudioError("validation", "Paste a few sentences about the brand first.");
   const llm = directorLlm("brand");
-  const ask = chat ?? (llm ? chatFor(llm, "brand") : null);
+  const ask = chat ?? (llm ? chatFor(llm, "brand", { studio: "brand" }) : null);
   if (!ask) throw new StudioError("validation", "The AI writer is off on this computer, so fill the fields by hand.");
   const fields = parseBrandFill(await ask(SYSTEM, `Brand name: ${current.name}\n\nNOTES:\n${notes}`));
   if (!Object.keys(fields).length) throw new StudioError("validation", "Could not read brand fields from that text. Try pasting more detail.");

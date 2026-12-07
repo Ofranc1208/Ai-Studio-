@@ -29,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ added: r.added, project: r.project });
     }
     const { draft, summary } = await writeStory(id);
-    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary, provider: draft.provider, model: draft.model, scoreModel: draft.scoreModel, usage: draft.usageByJob, estimatedUsd: draft.estimatedUsd });
+    return NextResponse.json({ scores: draft.rounds.at(-1)?.scores ?? null, summary, provider: draft.provider, model: draft.model, scoreModel: draft.scoreModel, usage: draft.usageByJob, costUsd: draft.costUsd });
   } catch (error) {
     return errorResponse(error);
   }

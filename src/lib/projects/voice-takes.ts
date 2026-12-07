@@ -41,7 +41,7 @@ export type VoiceTakeResult = { shotId: string; voiceId: string | null; via: Voi
 
 export type VoiceDeps = {
   speakLocal: (voice: VoiceProfile, text: string, seed: number) => Promise<VoiceProfile>;
-  speakGemini: (voice: VoiceProfile, text: string) => Promise<VoiceProfile>;
+  speakGemini: (voice: VoiceProfile, text: string, projectId: string) => Promise<VoiceProfile>;
   geminiOn: () => boolean;
   /** Local speech recognizer for the WER check; null = not installed (the check is skipped and said so). */
   transcribe?: ((file: string, hint: string) => Promise<string>) | null;
@@ -49,8 +49,8 @@ export type VoiceDeps = {
 
 const DEFAULT_DEPS: VoiceDeps = {
   speakLocal: (voice, text, seed) => generateSpeech(voice, { text: sayable(text), seed }),
-  speakGemini: async (voice, text) =>
-    importTake(voice, { bytes: await geminiSpeak(sayable(text), voice.characteristics.speaker, `${voice.characteristics.instruct ?? ""}${voice.characteristics.instruct ? "; " : ""}${DELIVERY}`), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
+  speakGemini: async (voice, text, projectId) =>
+    importTake(voice, { bytes: await geminiSpeak(sayable(text), voice.characteristics.speaker, `${voice.characteristics.instruct ?? ""}${voice.characteristics.instruct ? "; " : ""}${DELIVERY}`, { projectId }), text, source: { provider: "Google Gemini TTS", model: geminiTtsModel(), voice: voice.characteristics.speaker, license: "Google Gemini API terms (paid)", usageRights: "Commercial use under the owner's Gemini API account" } }),
   geminiOn: geminiTtsEnabled,
   transcribe: (file, hint) => (asrAvailable() ? transcribe(file, hint) : Promise.reject(new Error("not installed"))),
 };
@@ -121,7 +121,7 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
           res.attempts = attempt;
           const before = new Set(route.voice.samples.map((x) => x.file));
           const seed = (route.voice.characteristics.seed ?? 1234) + (attempt - 1) * 7919;
-          const after = route.via === "gemini" ? await deps.speakGemini(route.voice, text) : await deps.speakLocal(route.voice, text, seed);
+          const after = route.via === "gemini" ? await deps.speakGemini(route.voice, text, projectId) : await deps.speakLocal(route.voice, text, seed);
           route.voice = after;
           const take = after.samples.find((x) => !before.has(x.file))!;
           const takePath = path.join(voiceDir(after.id), take.file);

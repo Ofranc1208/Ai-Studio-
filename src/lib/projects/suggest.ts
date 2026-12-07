@@ -68,9 +68,9 @@ const locationLine = (l: Location) => {
   return `${p.id}: ${p.displayName} (${p.category}); mood ${p.mood}; good for ${p.goodFor.join("/")}; brand fit ${p.brandFit.join("/")}; ${l.plates.length} approved angles`;
 };
 
-async function ask(system: string, user: string, known: Set<string>, chat: Chat | undefined, fallback: () => Pick3[]): Promise<SuggestResult> {
+async function ask(projectId: string, system: string, user: string, known: Set<string>, chat: Chat | undefined, fallback: () => Pick3[]): Promise<SuggestResult> {
   const llm = directorLlm("actors");
-  const c = chat ?? (llm ? chatFor(llm, "actors") : null);
+  const c = chat ?? (llm ? chatFor(llm, "actors", { projectId }) : null);
   if (c) {
     try {
       const picks = parsePicks(await c(system, user), known);
@@ -88,7 +88,7 @@ export async function suggestCast(p: Project, chat?: Chat, actors?: Actor[]): Pr
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const known = new Set(all.map((a) => a.id));
   const system = `You cast short vertical videos. From the ACTORS list pick the 3 best presenters for this video, best first, each with one plain sentence on why (fit with the topic, audience and brand tone). Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
-  return ask(system, `${briefOf(p, brand)}\n\nACTORS\n${all.map(actorLine).join("\n")}`, known, chat, () => rankByMatch(all, (a) => a.id, actorLine, `${p.brief.topic} ${p.objective}`, p.brandId));
+  return ask(p.id, system, `${briefOf(p, brand)}\n\nACTORS\n${all.map(actorLine).join("\n")}`, known, chat, () => rankByMatch(all, (a) => a.id, actorLine, `${p.brief.topic} ${p.objective}`, p.brandId));
 }
 
 /** Top 3 locations for this project, given its cast (only locations with approved plates). */
@@ -98,5 +98,5 @@ export async function suggestLocations(p: Project, chat?: Chat, locations?: Loca
   const known = new Set(all.map((l) => l.profile.id));
   const cast = castNotes ?? castOf(p).map((c) => c.actorId).join(", ");
   const system = `You pick filming locations for short vertical videos. From the LOCATIONS list pick the 3 best sets for this video, best first (the first is the main set), each with one plain sentence on why. Prefer sets that look natural for the cast and the brand. Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
-  return ask(system, `${briefOf(p, brand)}\nCAST: ${cast || "not chosen yet"}\n\nLOCATIONS\n${all.map(locationLine).join("\n")}`, known, chat, () => rankByMatch(all, (l) => l.profile.id, locationLine, `${p.brief.topic} ${p.objective}`, p.brandId));
+  return ask(p.id, system, `${briefOf(p, brand)}\nCAST: ${cast || "not chosen yet"}\n\nLOCATIONS\n${all.map(locationLine).join("\n")}`, known, chat, () => rankByMatch(all, (l) => l.profile.id, locationLine, `${p.brief.topic} ${p.objective}`, p.brandId));
 }

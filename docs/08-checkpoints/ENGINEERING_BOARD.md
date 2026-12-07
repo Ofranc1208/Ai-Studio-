@@ -33,7 +33,7 @@ Run one dev server only. `npm test`, `typecheck` and `lint` need no server.
 
 | Agent | Since | Task | Paths (globs) | Avoid touching |
 |---|---|---|---|---|
-| *none* | — | — | — | — |
+| Claude Code | 2026-12-07 | Phase 0 (AI usage ledger, budget guard) and Phase 1 (deterministic correction D1–D18) per the owner-approved architecture report | `src/lib/director/**`, `src/lib/projects/**`, `src/lib/cost/**`, `src/lib/actors/reference-angles.ts`, `src/lib/editor/render.ts`, `src/lib/provenance/**`, `src/lib/quality/approval.ts`, `src/lib/openai.ts`, `src/app/api/projects/**`, `src/components/**` (dashboard), docs | `recipes/**` (no ComfyUI graph changes), `package.json`, D: production data |
 
 **Default avoid** (unless your row says otherwise): `src/lib/projects/schema.ts`, `store.ts`, `generate.ts`, `quality/approval.ts`, `gpu-lock.ts`, `package.json`, `docs/01-foundation/DECISIONS.md`.
 

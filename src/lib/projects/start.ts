@@ -49,7 +49,7 @@ const TITLE_SYSTEM = "You name short vertical videos. Reply with ONLY a title: 2
 
 export async function suggestTitle(idea: string, brandName: string, chat?: Chat): Promise<{ title: string; source: "luna" | "fallback" }> {
   const llm = directorLlm("topics");
-  const ask = chat ?? (llm ? chatFor(llm, "topics") : null);
+  const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
   if (ask) {
     try {
       const t = cleanTitle(await ask(TITLE_SYSTEM, `Brand: ${brandName}\nIdea: ${idea}`));
@@ -100,7 +100,7 @@ export type IdeasResult = { ideas: string[]; source: "luna" | "off" | "error"; n
 /** Three topic ideas for one brand, from the brand profile, the topic-selection notes, the pack's key sections and the brand's production profile. */
 export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat, brandProfileText = "", brandId?: string | null): Promise<IdeasResult> {
   const llm = directorLlm("topics");
-  const ask = chat ?? (llm ? chatFor(llm, "topics") : null);
+  const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
   if (!ask) return { ideas: [], source: "off", note: "Ideas need the AI writer, which is switched off. Type your own idea instead." };
   const ref = await ideaReference(brandId ?? brandSlug(brandName));
   const system = `You suggest topics for short vertical (9:16) videos (production profile: ${ref.profile}) for ONE brand. Follow the brand profile first, then the rules and writing reference below. Each idea: one plain sentence (max 18 words), one question or story for one audience, concrete and visual, no unsupported claims, no hype. Make the three ideas clearly different from each other and from the existing titles. Reply with JSON only: {"ideas":["...","...","..."]}

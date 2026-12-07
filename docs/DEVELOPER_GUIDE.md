@@ -13,6 +13,7 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/actors/` | Actors: `schema.ts`, `store.ts`, `reference.ts` (master import), `angles.ts` (reference set), `sample.ts`, `cards.ts`, `approval.ts`, `generate-portrait.ts` |
 | `src/lib/voices/`, `scenes/`, `ugc/` | Voice profiles + takes, approved scene images, UGC clips (each has its own approval) |
 | `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (optional OpenAI/Gemini writer; `writerSystemPrompt`, `scoreSystem`), `profiles.ts` (production profile, MAX CUT, which PROFILES.md sections apply) |
+| `src/lib/cost/` | `pricing.ts` (verified per-model prices, cached and output rates), `ledger.ts` (append-only AI usage ledger and budget guard: `guardedCall` estimate → reserve → reconcile), `providers.ts` (the only OpenAI/Gemini text and vision calls: `openAiResponse`, `geminiGenerate`, `visionJpeg`) |
 | `src/lib/editor/` | `edl.ts` (cut list), `ffmpeg.ts` (args), `render.ts` (render + validation), `media.ts` (probe, `resolveFfmpeg`) |
 | `src/lib/quality/` | `approval.ts` (decide, pins, gates), `gates.ts`, `validator.ts`, `promotion.ts` |
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
@@ -43,6 +44,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | **Media utilities** | `media/*` | — | `width.test.ts`, `thumbnail.test.ts`, `wav.test.ts` | §6 replace-image |
 | **Legacy productions** | `productions/*` | `/productions`, `/lab` | `productions/independence.test.ts`, `review.test.ts` | DEBT-006; prefer `/projects` flow |
 | **Health / roots** | `storage/roots.ts`, `paths.ts` | `api/health` | `roots.test.ts`, `paths.test.ts` | [PATHS](05-engineering/PATHS.md) |
+| **AI usage and budget** | `cost/ledger.ts`, `pricing.ts`, `providers.ts`; Gemini TTS in `voices/gemini-tts.ts` | `GET /api/projects/[id]/ai-usage` | `cost/ledger.test.ts`, `cost/paid-calls.test.ts` | §4a |
 | **History preserve** | `history/preserve.ts` | CLI `npm run preserve-history` | `preserve.test.ts` | [02-engines/history](02-engines/INDEX.md) |
 
 ### API routes (`src/app/api/**/route.ts`)
@@ -91,6 +93,14 @@ Order in `lib/projects/progress.ts` (`STEPS`, `stepsFrom`); stepper in `componen
 - Stale: each take stores `sourceHash` (`clipSource` in `baseline.ts`) of prompt, recipe, start-image sha and (talking) audio sha. `shotFreshness` recomputes it, so a clip made from an older image shows "out of date" automatically; candidates go stale when the prompt changed.
 - Gates: `shotStatus` (`progress.ts`) gives per-shot `image`, `audio`, `clip`, `ready`; steps are `done` only from these.
 
+### 4a. AI usage ledger and budget
+
+- Every paid AI call (Director writer and scorer, topics, brand fill, cast/location suggestions, script polish, still and identity checks, Gemini TTS) goes through `guardedCall` in `src/lib/cost/ledger.ts`. `paid-calls.test.ts` fails if a provider endpoint appears anywhere else.
+- Scope: a call made for a project is charged to `<project>/ai-ledger.jsonl` (one video). Calls with no project yet (brand fill, idea topics, a standalone Director draft) go to `_library/ai-ledger/studio.jsonl`.
+- Budget per video: target **$0.50**, maximum **$1.00** (`DEFAULT_BUDGET`). Before a call the worst case (estimated input tokens × input rate + `max_output_tokens` × output rate, reasoning included) is reserved; if spent + in-flight + this reservation would pass the maximum, the call is refused before anything is sent. Past the target, `ledgerTotals(...).overTarget` is true.
+- Conservative settling: exact cost from the reply's usage (cached input at the cached rate); no usage, a network failure or a 5xx is charged the full reservation (`unknownUsd`); a reservation with no settle line (crash, restart) stays counted; only a provider 4xx rejection settles at zero. A model with no entry in `pricing.ts` is refused.
+- The ledger is append-only and never reset by retries or restarts. Raising a project's allowance is an owner decision and has no control yet.
+
 ## 5. ComfyUI recipe system
 
 A recipe is `recipes/<id>/{manifest.json, workflow.api.json}`. The manifest has `id, version, status ("active"), fingerprint, requiredNodes, requiredModels, modelIds, outputNode, identityMethod, targets` (name -> `{node, input}`: the only inputs the app may change) and `source`. `patchWorkflow` (`recipes/validate.ts`) refuses any key not in `targets`, partner/API nodes, and a fingerprint mismatch (hash of the graph minus target values). `runWorkflow` queues it and waits; `assertQueueIdle` refuses to start when ComfyUI is busy; `uploadUnique` puts inputs in ComfyUI's input folder.
@@ -124,7 +134,7 @@ Spec: [06-production/DIRECTOR_PROMPT.md](06-production/DIRECTOR_PROMPT.md). `dir
 
 ## 9. Environment variables (names only; never print or read values)
 
-`STUDIO_LIBRARY_ROOT`, `STUDIO_APP_ROOT`, `STUDIO_COMFY_URL`, `STUDIO_COMFY_DESKTOP_ROOT`, `STUDIO_FFMPEG`, `STUDIO_BROLL_RECIPE`, `STUDIO_TTS_PYTHON`, `STUDIO_VALIDATOR_PYTHON`, `STUDIO_HISTORY_PRESERVE`, `STUDIO_GEMINI_ENABLED`, `STUDIO_OPENAI_ENABLED`, `STUDIO_DIRECTOR_MODEL`, `STUDIO_DIRECTOR_GEMINI_MODEL`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. Machine-specific values live in `.env.local` (gitignored). Roots are resolved in `src/lib/storage/roots.ts`.
+`STUDIO_LIBRARY_ROOT`, `STUDIO_APP_ROOT`, `STUDIO_COMFY_URL`, `STUDIO_COMFY_DESKTOP_ROOT`, `STUDIO_FFMPEG`, `STUDIO_BROLL_RECIPE`, `STUDIO_TTS_PYTHON`, `STUDIO_VALIDATOR_PYTHON`, `STUDIO_HISTORY_PRESERVE`, `STUDIO_GEMINI_ENABLED`, `STUDIO_OPENAI_ENABLED`, `STUDIO_DIRECTOR_MODEL`, `STUDIO_DIRECTOR_SCORE_MODEL`, `STUDIO_DIRECTOR_TOPICS_MODEL`, `STUDIO_DIRECTOR_BRAND_MODEL`, `STUDIO_DIRECTOR_ACTORS_MODEL`, `STUDIO_DIRECTOR_GEMINI_MODEL`, `STUDIO_GEMINI_TTS`, `STUDIO_GEMINI_TTS_MODEL`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. Machine-specific values live in `.env.local` (gitignored). Roots are resolved in `src/lib/storage/roots.ts`.
 
 ## 10. Run and test
 

@@ -10,12 +10,16 @@
  * prompt (no actor media).
  *
  * Per-job models (OpenAI): writer = gpt-6.1-terra; scoring, red-team, topics,
- * brand extraction and actor ranking = gpt-6-luna. Gemini fallback, when that
- * path is enabled, is gemini-3.5-flash-lite.
+ * brand extraction and actor ranking = gpt-6-luna; each can be overridden by its
+ * STUDIO_DIRECTOR_*_MODEL variable. Gemini fallback, when that path is enabled,
+ * is gemini-3.5-flash-lite. Every call is budget-guarded (src/lib/cost).
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
+import { geminiGenerate, openAiResponse, type Effort } from "@/lib/cost/providers";
+import type { Scope } from "@/lib/cost/ledger";
+import { costOf, priceOf, type Usage } from "@/lib/cost/pricing";
 import { isOpenAiEnabled } from "@/lib/openai";
 import { parseDirector } from "./parse";
 import { directorContext, type DirectorContext } from "./profiles";
@@ -23,7 +27,6 @@ import { directorContext, type DirectorContext } from "./profiles";
 export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Scores = { scores: Record<string, number>; total: number; criticalFailures: string[]; fixes: string[] };
-export type TokenUsage = { inputTokens: number; outputTokens: number; reasoningTokens: number; thoughtsTokens: number };
 export type DirectorDraft = {
   provider: string;
   model: string;
@@ -34,9 +37,10 @@ export type DirectorDraft = {
   profile?: string;
   errors: string[];
   warnings: string[];
-  usage: TokenUsage;
-  usageByJob: { writer: TokenUsage; scoring: TokenUsage };
-  estimatedUsd: number;
+  /** Reported token usage per job (null when the provider reported none for some call). */
+  usageByJob: { writer: Usage | null; scoring: Usage | null };
+  /** Cost of this draft from reported usage; null when any call's usage was unknown (the ledger then charged its reservation). */
+  costUsd: number | null;
 };
 
 export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors"];
@@ -57,41 +61,16 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   actors: "STUDIO_DIRECTOR_ACTORS_MODEL",
 };
 
+/** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
+export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: Effort }> = {
+  writer: { maxOutputTokens: 32_000, effort: "medium" },
+  scoring: { maxOutputTokens: 6_000, effort: "low" },
+  topics: { maxOutputTokens: 6_000, effort: "low" },
+  brand: { maxOutputTokens: 6_000, effort: "low" },
+  actors: { maxOutputTokens: 6_000, effort: "low" },
+};
+
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-
-export function emptyUsage(): TokenUsage {
-  return { inputTokens: 0, outputTokens: 0, reasoningTokens: 0, thoughtsTokens: 0 };
-}
-
-export function addUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
-  return {
-    inputTokens: a.inputTokens + b.inputTokens,
-    outputTokens: a.outputTokens + b.outputTokens,
-    reasoningTokens: a.reasoningTokens + b.reasoningTokens,
-    thoughtsTokens: a.thoughtsTokens + b.thoughtsTokens,
-  };
-}
-
-/** OpenAI standard rates (USD / 1M tokens, short context). Cache writes are not modelled here. */
-const OPENAI_RATES: Record<string, { input: number; output: number }> = {
-  "gpt-6.1-terra": { input: 1, output: 5 },
-  "gpt-6-luna": { input: 0.1, output: 0.5 },
-  "gpt-6.2-sol": { input: 2, output: 10 },
-};
-
-const GEMINI_RATES: Record<string, { input: number; output: number }> = {
-  "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
-  "gemini-4-neon": { input: 3, output: 15 },
-};
-
-/** Rough USD from token counts. Thinking/reasoning tokens are billed as output. */
-export function estimateUsd(provider: string, model: string, usage: TokenUsage): number {
-  const rates = provider === "gemini" ? GEMINI_RATES[model] : OPENAI_RATES[model];
-  if (!rates) return 0;
-  // OpenAI outputTokens already includes reasoning. Gemini thoughts are billed as output and are separate from candidates.
-  const out = provider === "gemini" ? usage.outputTokens + usage.thoughtsTokens : usage.outputTokens;
-  return (usage.inputTokens * rates.input + out * rates.output) / 1_000_000;
-}
 
 export function modelForJob(job: DirectorJob, provider: "openai" | "gemini" = "openai"): string {
   if (provider === "gemini") return process.env.STUDIO_DIRECTOR_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -141,78 +120,19 @@ export async function writerSystemPrompt(target: DirectorTarget = {}, ctx?: Dire
 
 export type Chat = (system: string, user: string) => Promise<string>;
 
-function extractOpenAiText(j: { output_text?: string; output?: { type?: string; content?: { type?: string; text?: string }[] }[] }): string {
-  if (j.output_text?.trim()) return j.output_text;
-  const parts: string[] = [];
-  for (const item of j.output ?? []) {
-    if (item.type !== "message") continue;
-    for (const c of item.content ?? []) {
-      if (c.text) parts.push(c.text);
-    }
-  }
-  return parts.join("\n");
-}
-
-function usageFromOpenAi(j: { usage?: { input_tokens?: number; output_tokens?: number; output_tokens_details?: { reasoning_tokens?: number } } }): TokenUsage {
-  const u = j.usage;
-  return {
-    inputTokens: u?.input_tokens ?? 0,
-    outputTokens: u?.output_tokens ?? 0,
-    reasoningTokens: u?.output_tokens_details?.reasoning_tokens ?? 0,
-    thoughtsTokens: 0,
-  };
-}
-
-function usageFromGemini(j: { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } }): TokenUsage {
-  const u = j.usageMetadata;
-  return {
-    inputTokens: u?.promptTokenCount ?? 0,
-    outputTokens: u?.candidatesTokenCount ?? 0,
-    reasoningTokens: 0,
-    thoughtsTokens: u?.thoughtsTokenCount ?? 0,
-  };
-}
-
-export function chatFor(llm: DirectorLlm, job: DirectorJob, onUsage?: (u: TokenUsage) => void): Chat {
+/**
+ * A chat function for one job. Every call goes through the budget guard under
+ * `scope` (the project, or the studio ledger when there is no project yet).
+ */
+export function chatFor(llm: DirectorLlm, job: DirectorJob, scope: Scope, onUsage?: (u: Usage | null) => void): Chat {
+  const { maxOutputTokens, effort } = JOB_LIMITS[job];
   return async (system, user) => {
-    const ctl = AbortSignal.timeout(300_000);
-    if (llm.provider === "openai") {
-      const r = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        signal: ctl,
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-        body: JSON.stringify({
-          model: llm.model,
-          instructions: system,
-          input: user,
-          max_output_tokens: job === "writer" ? 32_000 : 6_000,
-          reasoning: { effort: job === "writer" ? "medium" : "low" },
-        }),
-      });
-      const j = (await r.json().catch(() => ({}))) as {
-        output_text?: string;
-        output?: { type?: string; content?: { type?: string; text?: string }[] }[];
-        error?: { message?: string };
-        usage?: { input_tokens?: number; output_tokens?: number; output_tokens_details?: { reasoning_tokens?: number } };
-      };
-      if (!r.ok) throw new StudioError("validation", `OpenAI ${r.status}: ${j.error?.message ?? "request failed"}`);
-      onUsage?.(usageFromOpenAi(j));
-      return extractOpenAiText(j);
-    }
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(llm.model)}:generateContent`, {
-      method: "POST",
-      signal: ctl,
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }] }),
-    });
-    const j = (await r.json().catch(() => ({}))) as {
-      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-      error?: { message?: string };
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
-    };
-    if (!r.ok) throw new StudioError("validation", `Gemini ${r.status}: ${j.error?.message ?? "request failed"}`);
-    onUsage?.(usageFromGemini(j));
-    return (j.candidates?.[0]?.content?.parts ?? []).filter((x) => !x.thought).map((x) => x.text ?? "").join("");
+    const reply =
+      llm.provider === "openai"
+        ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })
+        : await geminiGenerate({ scope, task: job, model: llm.model, system, user, maxOutputTokens });
+    onUsage?.(reply.usage);
+    return reply.text;
   };
 }
 
@@ -242,18 +162,32 @@ Critical failures: an unverified claim spoken or shown (in words or pictures); a
 Reply with JSON only: {"scores":{"claims":n,"hook":n,"story":n,"pacing":n,"visual":n,"narration":n,"brand":n},"total":n,"criticalFailures":["..."],"fixes":["specific fix", ...]}${ctx.brandRules ? "\n\n" + ctx.brandRules : ""}`;
 }
 
-export async function generateDirector(input: { subject: string; facts: string } & DirectorTarget, chat?: Chat): Promise<DirectorDraft> {
+/** Sum usages; null as soon as one call's usage is unknown. */
+function sumUsage(a: Usage | null | undefined, b: Usage | null): Usage | null {
+  if (a === null || b === null) return null;
+  if (a === undefined) return b;
+  return { inputTokens: a.inputTokens + b.inputTokens, cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens, outputTokens: a.outputTokens + b.outputTokens, reasoningTokens: a.reasoningTokens + b.reasoningTokens };
+}
+
+function usageCost(llm: DirectorLlm | null, u: Usage | null | undefined): number | null {
+  if (u === undefined) return 0;
+  const price = llm ? priceOf(llm.provider, llm.model) : null;
+  return u && price ? costOf(price, u) : null;
+}
+
+/**
+ * Story writer plus red-team scoring (one rewrite when under 90 or a critical failure).
+ * `projectId` puts every call on that project's AI budget; without one the calls go on the studio ledger.
+ */
+export async function generateDirector(input: { subject: string; facts: string; projectId?: string } & DirectorTarget, chat?: Chat): Promise<DirectorDraft> {
   const writer = directorLlm("writer");
-  const scorer = directorLlm("scoring");
+  const scorer = directorLlm("scoring") ?? writer;
   if (!writer && !chat) throw new StudioError("validation", "Director LLM is off. Enable STUDIO_OPENAI_ENABLED + OPENAI_API_KEY or STUDIO_GEMINI_ENABLED + GEMINI_API_KEY in .env.local.");
-  let writerUsage = emptyUsage();
-  let scoreUsage = emptyUsage();
-  const askWriter = chat ?? chatFor(writer!, "writer", (u) => {
-    writerUsage = addUsage(writerUsage, u);
-  });
-  const askScore = chat ?? chatFor(scorer ?? writer!, "scoring", (u) => {
-    scoreUsage = addUsage(scoreUsage, u);
-  });
+  const scope: Scope = input.projectId ? { projectId: input.projectId } : { studio: "director" };
+  let writerUsage: Usage | null | undefined;
+  let scoreUsage: Usage | null | undefined;
+  const askWriter = chat ?? chatFor(writer!, "writer", scope, (u) => { writerUsage = sumUsage(writerUsage, u); });
+  const askScore = chat ?? chatFor(scorer!, "scoring", scope, (u) => { scoreUsage = sumUsage(scoreUsage, u); });
   const ctx = await directorContext({ profile: input.profile, brandId: input.brandId, topic: input.topic ?? input.subject });
   const system = await writerSystemPrompt({}, ctx);
   const scoring = scoreSystem(ctx);
@@ -277,10 +211,7 @@ export async function generateDirector(input: { subject: string; facts: string }
     profile: ctx.profile,
     errors: doc.errors,
     warnings: doc.warnings,
-    usage: addUsage(writerUsage, scoreUsage),
-    usageByJob: { writer: writerUsage, scoring: scoreUsage },
-    estimatedUsd:
-      estimateUsd(writer?.provider ?? "openai", writer?.model ?? "", writerUsage) +
-      estimateUsd((scorer ?? writer)?.provider ?? "openai", (scorer ?? writer)?.model ?? "", scoreUsage),
+    usageByJob: { writer: writerUsage ?? null, scoring: scoreUsage ?? null },
+    costUsd: ((w, c) => (w === null || c === null ? null : w + c))(usageCost(writer, writerUsage), usageCost(scorer, scoreUsage)),
   };
 }

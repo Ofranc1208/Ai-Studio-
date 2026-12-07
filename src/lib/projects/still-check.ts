@@ -6,13 +6,9 @@
  * (steam, extra people, printed brand names). Failing stills are rejected with
  * the reason, so Draft remakes them instead of animating them.
  */
-import { spawn } from "node:child_process";
-import { mkdtemp, readFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { modelForJob } from "@/lib/director/llm";
+import { openAiResponse, visionJpeg } from "@/lib/cost/providers";
+import { JOB_LIMITS, modelForJob } from "@/lib/director/llm";
 import { isOpenAiEnabled } from "@/lib/openai";
-import { resolveFfmpeg } from "@/lib/editor/media";
 import { decide } from "@/lib/quality/approval";
 import { readScene, sceneFile } from "@/lib/scenes/store";
 import { IMAGE_PIN, startImageApproved } from "./refs";
@@ -25,7 +21,7 @@ export type ObjectVerdict = { ok: boolean; seen: string; problems: string[] };
 export type StillCheck = { shotId: string; file: string; text: string[]; object: ObjectVerdict | null; ok: boolean; why: string };
 export type StillCheckDeps = {
   findText: ((file: string) => Promise<string[]>) | null;
-  judge: ((file: string, ask: string) => Promise<ObjectVerdict>) | null;
+  judge: ((file: string, ask: string, projectId: string) => Promise<ObjectVerdict>) | null;
 };
 
 /** The only things a still fails for (composition nitpicks are left to the reviewer). */
@@ -71,35 +67,20 @@ export function parseVerdict(reply: string): ObjectVerdict {
   }
 }
 
-async function smallJpeg(file: string): Promise<Buffer> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "studio-still-"));
-  const out = path.join(dir, "s.jpg");
-  await new Promise<void>((resolve, reject) => {
-    const c = spawn(resolveFfmpeg().path, ["-v", "error", "-y", "-i", file, "-vf", "scale=-2:768", "-q:v", "4", out], { windowsHide: true });
-    c.on("close", (code) => (code === 0 ? resolve() : reject(new Error("could not shrink the still"))));
+/** Vision judge on the OpenAI Responses API (the small "scoring" model), on the project's AI budget. */
+export async function openAiJudge(file: string, ask: string, projectId: string): Promise<ObjectVerdict> {
+  const { maxOutputTokens, effort } = JOB_LIMITS.scoring;
+  const reply = await openAiResponse({
+    scope: { projectId },
+    task: "still-check",
+    model: modelForJob("scoring", "openai"),
+    instructions: "You are a strict photo QA checker for product B-roll stills. Judge only what is visible.",
+    text: ask,
+    images: [await visionJpeg(file)],
+    maxOutputTokens: Math.min(maxOutputTokens, 2_000),
+    effort,
   });
-  return readFile(out);
-}
-
-/** Vision judge on the OpenAI Responses API (the small "scoring" model). */
-export async function openAiJudge(file: string, ask: string): Promise<ObjectVerdict> {
-  const img = (await smallJpeg(file)).toString("base64");
-  const r = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    signal: AbortSignal.timeout(120_000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-    body: JSON.stringify({
-      model: modelForJob("scoring", "openai"),
-      instructions: "You are a strict photo QA checker for product B-roll stills. Judge only what is visible.",
-      input: [{ role: "user", content: [{ type: "input_text", text: ask }, { type: "input_image", image_url: `data:image/jpeg;base64,${img}` }] }],
-      max_output_tokens: 2_000,
-      reasoning: { effort: "low" },
-    }),
-  });
-  const j = (await r.json().catch(() => ({}))) as { output_text?: string; output?: { type?: string; content?: { text?: string }[] }[]; error?: { message?: string } };
-  if (!r.ok) throw new Error(`vision check: OpenAI ${r.status}: ${j.error?.message ?? "request failed"}`);
-  const text = j.output_text ?? (j.output ?? []).filter((o) => o.type === "message").flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("\n");
-  return parseVerdict(text);
+  return parseVerdict(reply.text);
 }
 
 export const DEFAULT_STILL_DEPS = (): StillCheckDeps => ({ findText: ocrAvailable() ? textInVideo : null, judge: isOpenAiEnabled() ? openAiJudge : null });
@@ -120,7 +101,7 @@ export async function checkStills(projectId: string, deps: StillCheckDeps = DEFA
     const file = await stillFile(s);
     if (!file) continue;
     const text = strayText(deps.findText ? await deps.findText(file).catch(() => []) : [], p.brief.topic);
-    const object = deps.judge ? await deps.judge(file, objectAsk(s, p.brief.topic)).catch((e: unknown) => ({ ok: true, seen: "", problems: [], error: String(e) }) as ObjectVerdict) : null;
+    const object = deps.judge ? await deps.judge(file, objectAsk(s, p.brief.topic), projectId).catch((e: unknown) => ({ ok: true, seen: "", problems: [], error: String(e) }) as ObjectVerdict) : null;
     const why = [text.length ? `painted text: ${text.slice(0, 3).join(" / ")}` : "", object && !object.ok ? `${object.problems.join("; ")}${object.seen ? ` (shows: ${object.seen})` : ""}` : ""].filter(Boolean).join("; ");
     out.push({ shotId: s.id, file, text, object, ok: !why, why });
   }
