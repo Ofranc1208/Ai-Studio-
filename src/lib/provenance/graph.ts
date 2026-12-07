@@ -36,9 +36,12 @@ export function findInputFiles(g: ApiGraph): GraphInput[] {
 }
 
 export type Stage = { node: string; sampler: string | null; scheduler: string | null; steps: number | null; cfg: number | null; seed: number | null; denoise: number | null };
+/** How the sampler's negative is wired: real text, an empty encoder, zeroed conditioning (text there has no effect), or no negative input. */
+export type NegativeState = "text" | "empty" | "zeroed" | "none";
 export type GraphSummary = {
   positive: string;
   negative: string;
+  negativeState: NegativeState;
   stages: Stage[];
   seed: number | null;
   steps: number | null;
@@ -70,36 +73,40 @@ function textOf(n: ApiGraph[string] | undefined): string | null {
   return str(n.inputs?.text) ?? str(n.inputs?.prompt);
 }
 
-/** Walk upstream from a conditioning link until a text-encode node is found. */
-function upstreamText(g: ApiGraph, start: unknown, seen = new Set<string>()): string {
-  if (!isLink(start)) return "";
+type Upstream = { text: string; found: boolean; zeroed: boolean };
+const NOT_FOUND: Upstream = { text: "", found: false, zeroed: false };
+
+/**
+ * Walk upstream from a conditioning link until a text-encode node is found. A zero-out node ends
+ * the walk: what feeds it (often the positive encoder) is not the negative and must not be shown as one.
+ */
+function upstreamText(g: ApiGraph, start: unknown, seen = new Set<string>()): Upstream {
+  if (!isLink(start)) return NOT_FOUND;
   const id = String(start[0]);
-  if (seen.has(id)) return "";
+  if (seen.has(id)) return NOT_FOUND;
   seen.add(id);
   const n = g[id];
-  if (!n) return "";
+  if (!n) return NOT_FOUND;
+  if (/ConditioningZeroOut/.test(n.class_type)) return { text: "", found: true, zeroed: true };
   const t = textOf(n);
-  if (t !== null) return t;
-  for (const key of ["conditioning", "positive", "negative"]) {
-    const next = n.inputs?.[key];
-    if (isLink(next)) {
-      const r = upstreamText(g, next, seen);
-      if (r) return r;
-    }
-  }
-  return "";
+  if (t !== null) return { text: t, found: true, zeroed: false };
+  // A node that passes both on (e.g. LTXVConditioning) outputs positive at slot 0 and negative at slot 1: follow the one this link uses.
+  const i = n.inputs ?? {};
+  const key = isLink(i.positive) && isLink(i.negative) ? (start[1] === 1 ? "negative" : "positive") : (["conditioning", "positive", "negative"].find((k) => isLink(i[k])) ?? "conditioning");
+  return upstreamText(g, i[key], seen);
 }
 
 export function summarizeGraph(g: ApiGraph): GraphSummary {
   const stages: Stage[] = [];
   let positive = "";
-  let negative = "";
+  let neg: Upstream | null = null;
+  const takeNegative = (r: Upstream) => { if (r.found && !neg?.text) neg = r; };
   for (const [id, n] of Object.entries(g)) {
     const i = n.inputs ?? {};
     if (/^KSampler(Advanced)?$/.test(n.class_type)) {
       stages.push({ node: id, sampler: str(i.sampler_name), scheduler: str(i.scheduler), steps: num(i.steps), cfg: num(i.cfg), seed: num(i.seed ?? i.noise_seed), denoise: num(i.denoise) });
-      positive ||= upstreamText(g, i.positive);
-      negative ||= upstreamText(g, i.negative);
+      positive ||= upstreamText(g, i.positive).text;
+      takeNegative(upstreamText(g, i.negative));
     } else if (n.class_type === "SamplerCustomAdvanced") {
       const sampler = isLink(i.sampler) ? g[String(i.sampler[0])] : undefined;
       const sigmas = isLink(i.sigmas) ? g[String(i.sigmas[0])] : undefined;
@@ -107,8 +114,8 @@ export function summarizeGraph(g: ApiGraph): GraphSummary {
       const guider = isLink(i.guider) ? g[String(i.guider[0])] : undefined;
       const sig = str(sigmas?.inputs?.sigmas);
       stages.push({ node: id, sampler: str(sampler?.inputs?.sampler_name), scheduler: sigmas ? sigmas.class_type : null, steps: sig ? sig.split(",").length - 1 : num(sigmas?.inputs?.steps), cfg: num(guider?.inputs?.cfg ?? guider?.inputs?.video_cfg), seed: num(noise?.inputs?.noise_seed), denoise: null });
-      positive ||= upstreamText(g, guider?.inputs?.positive);
-      negative ||= upstreamText(g, guider?.inputs?.negative);
+      positive ||= upstreamText(g, guider?.inputs?.positive).text;
+      takeNegative(upstreamText(g, guider?.inputs?.negative));
     }
   }
   if (!positive) positive = Object.values(g).map(textOf).find((t) => t) ?? "";
@@ -130,7 +137,9 @@ export function summarizeGraph(g: ApiGraph): GraphSummary {
     if (/^Save(Image|Video|Animated|Audio)|^VHS_VideoCombine|^SaveWEBM/.test(n.class_type)) outputs.push({ node: id, class: n.class_type, prefix: str(i.filename_prefix) ?? "" });
   }
   const main = stages[stages.length - 1];
-  return { positive, negative, stages, seed: stages[0]?.seed ?? null, steps: main?.steps ?? null, cfg: main?.cfg ?? null, sampler: main?.sampler ?? null, width, height, frames, fps, models, outputs, nodeCount: Object.keys(g).length };
+  const n = neg as Upstream | null;
+  const negativeState: NegativeState = !n ? "none" : n.zeroed ? "zeroed" : n.text.trim() ? "text" : "empty";
+  return { positive, negative: n?.text ?? "", negativeState, stages, seed: stages[0]?.seed ?? null, steps: main?.steps ?? null, cfg: main?.cfg ?? null, sampler: main?.sampler ?? null, width, height, frames, fps, models, outputs, nodeCount: Object.keys(g).length };
 }
 
 // ------------------------------------------------------------ recipes and roles

@@ -25,6 +25,26 @@ describe("summarizeGraph", () => {
     expect(s.sampler).toBe("euler");
     expect(s.models.map((m) => m.file)).toContain("qwen_image_edit_2511_fp8mixed.safetensors");
     expect(s.outputs[0]).toMatchObject({ node: "15", class: "SaveImage" });
+    // D10: the Qwen negative encoder is empty and no recipe input reaches it
+    expect(s).toMatchObject({ negative: "", negativeState: "empty" });
+  });
+
+  it("D17: a zeroed negative is not reported as the positive prompt", () => {
+    const g = structuredClone(recipe("z-image-turbo-portrait").workflow);
+    const s = summarizeGraph(g);
+    expect(s.positive).toMatch(/^Photorealistic portrait/);
+    expect(s).toMatchObject({ negative: "", negativeState: "zeroed" });
+  });
+
+  it("reads a real negative, and says when a sampler has none", () => {
+    const s = summarizeGraph(structuredClone(recipe("ltx-2.5-i2v").workflow));
+    expect(s.negativeState).toBe("text");
+    expect(s.negative).toMatch(/^pc game/);
+    // both encoders filled: the negative is read from slot 1 of LTXVConditioning, never the positive
+    const t = summarizeGraph(structuredClone(recipe("ltx-2.5-talking-clip").workflow));
+    expect(t.positive).toMatch(/^The same person/);
+    expect(t.negative).toMatch(/^pc game/);
+    expect(summarizeGraph({ "1": { class_type: "KSampler", inputs: {} } }).negativeState).toBe("none");
   });
 
   it("reads both stages and the step count of a two-stage LTX graph", () => {

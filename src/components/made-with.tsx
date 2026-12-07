@@ -7,6 +7,7 @@ import { COMFY_URL } from "@/components/open-comfy-link";
 export type MadeWithLookup = { kind?: "actor-portrait" | "actor-angle" | "scene-plate" | "keyframe" | "broll-clip" | "talking-clip"; label?: string; promptId?: string | null; root?: "actors" | "scenes" | "locations" | "projects" | "ugc"; rel?: string; graphRel?: string };
 
 type Ref = { nodeId: string; input: string; kind: "image" | "mask" | "audio" | "video"; role: string; ref: string; available: boolean; url: string | null };
+type NegativeState = "text" | "empty" | "zeroed" | "none";
 type Stage = { node: string; sampler: string | null; scheduler: string | null; steps: number | null; cfg: number | null; seed: number | null; denoise: number | null };
 type View = {
   found: true;
@@ -16,13 +17,20 @@ type View = {
   label: string;
   submittedAt: string | null;
   recipe: { id: string; version: string; title: string; inferred: boolean } | null;
-  summary: { positive: string; negative: string; stages: Stage[]; seed: number | null; steps: number | null; cfg: number | null; sampler: string | null; width: number | null; height: number | null; frames: number | null; fps: number | null; models: Array<{ role: string; file: string }>; nodeCount: number };
+  summary: { positive: string; negative: string; negativeState: NegativeState; stages: Stage[]; seed: number | null; steps: number | null; cfg: number | null; sampler: string | null; width: number | null; height: number | null; frames: number | null; fps: number | null; models: Array<{ role: string; file: string }>; nodeCount: number };
   references: Ref[];
   graphUrl: string;
   elapsedMs: number | null;
 };
 type State = { q: string; s: "none"; reason: string } | { q: string; s: "ok"; v: View };
 type OpenState = { s: "idle" } | { s: "working" } | { s: "done"; name: string; note: string } | { s: "error"; text: string };
+
+/** What the graph that ran did with a negative prompt (it is never shown as active when the graph ignores it). */
+const NEGATIVE_NOTE: Record<Exclude<NegativeState, "text">, string> = {
+  empty: "Negative prompt: empty in this graph (this recipe has no negative input).",
+  zeroed: "Negative prompt: none. This graph zeroes the negative conditioning, so negative text would have no effect.",
+  none: "Negative prompt: this graph has no negative input.",
+};
 
 const SOURCE: Record<View["source"], string> = {
   recorded: "recorded by the studio when it was submitted",
@@ -121,7 +129,7 @@ export function MadeWith({ lookup, defaultOpen = false }: { lookup: MadeWithLook
           <div>
             <p className="mb-1 text-zinc-500">Prompt</p>
             <p className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-ink-900 px-2.5 py-2 text-zinc-200">{s.positive || "—"}</p>
-            {s.negative ? <details className="mt-1"><summary className="cursor-pointer text-zinc-500">Negative prompt</summary><p className="mt-1 whitespace-pre-wrap text-zinc-400">{s.negative}</p></details> : null}
+            {s.negativeState === "text" ? <details className="mt-1"><summary className="cursor-pointer text-zinc-500">Negative prompt</summary><p className="mt-1 whitespace-pre-wrap text-zinc-400">{s.negative}</p></details> : <p className="mt-1 text-zinc-500">{NEGATIVE_NOTE[s.negativeState]}</p>}
           </div>
           <div>
             <p className="mb-1 text-zinc-500">References: what went in, and the job each one did</p>

@@ -131,6 +131,17 @@ async function actorMasterFor(shot: Shot): Promise<{ actor: Actor; file: string;
   }
 }
 
+/**
+ * The negative as the recipe really took it. A recipe without a negative input (the Qwen edit
+ * recipes) never records one as applied; the text it could not take is kept as negativeNotApplied
+ * so the owner sees it was dropped (D10). The Director's MUST NOT APPEAR still reaches those
+ * images through the prompt's "Must not appear" line.
+ */
+export function negativeRecord(manifest: Pick<RecipeManifest, "targets">, negative: string | undefined): { negative: string; negativeNotApplied?: string } {
+  const text = negative?.trim() ?? "";
+  return manifest.targets.negative ? { negative: text } : { negative: "", ...(text ? { negativeNotApplied: text } : {}) };
+}
+
 async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, prompts: EnginePrompts = { image: shot.imagePrompt, motion: shot.motionPrompt }) {
   if (!shot.recipe) throw new StudioError("validation", `Shot ${shot.id} has no keyframe recipe.`);
   const files = Object.entries(shot.recipe.inputs).filter((e): e is [string, FileInput] => isFileInput(e[1]));
@@ -158,7 +169,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   const referenceAngles = [...angleRefs.map((r) => `${r.angle} v${r.version}`), ...(prop ? [`prop ${prop.name} (${prop.file})`] : [])];
   const sceneId = `${p.id}-${shot.id}`;
   if (req.dryRun) {
-    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, referenceAngles, seed, graph: patchWorkflow(workflow, manifest, values) };
+    return { dryRun: true as const, sceneId, recipe: { id: manifest.id, version: manifest.version, fingerprint: manifest.fingerprint }, referenceAngles, seed, ...negativeRecord(manifest, prompts.negative ?? shot.negativePrompt), graph: patchWorkflow(workflow, manifest, values) };
   }
   await assertModelFiles(manifest.requiredModels);
   await assertQueueIdle();
@@ -183,6 +194,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
   const patched = patchWorkflow(workflow, manifest, values);
   const run = await runWorkflow(patched, { label: `keyframe ${shot.id}`, outputNode: manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-project-${tag}`, record: { kind: "keyframe", label: `Keyframe: ${p.displayName} · ${shot.id}`, subject: { type: "shot", id: `${p.id}/${shot.id}` }, manifest } });
   const settings = Object.fromEntries(Object.entries(shot.recipe.inputs).filter(([k]) => k !== "seed"));
+  const { negative, negativeNotApplied } = negativeRecord(manifest, prompts.negative ?? shot.negativePrompt);
   const generation = {
     modelId: manifest.modelIds[0] ?? "unknown",
     recipeId: manifest.id,
@@ -190,9 +202,9 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pr
     recipeFingerprint: manifest.fingerprint,
     workflowFile: null,
     prompt: prompts.image,
-    negative: prompts.negative ?? shot.negativePrompt,
+    negative,
     seed,
-    settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}) },
+    settings: { ...settings, promptId: run.promptId, ...(referenceAngles.length ? { referenceAngles } : {}), ...(negativeNotApplied ? { negativeNotApplied } : {}) },
     identityMethod: manifest.identityMethod ?? "",
   };
   const upload = { bytes: run.bytes, name: run.output.filename, workflow: patched };

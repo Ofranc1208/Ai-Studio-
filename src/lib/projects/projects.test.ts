@@ -56,6 +56,21 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(JSON.stringify(r.graph)).not.toContain("refs/mask.png");
   });
 
+  it("D10: a Qwen keyframe never records a negative as applied; the dropped text stays visible and MUST NOT APPEAR reaches the prompt", async () => {
+    await seedActor("a1", { approve: true });
+    await createProject(plan({
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "broll-i2v", refs: { characterId: "a1" }, imagePrompt: "she sleeps", negativePrompt: "blurry", continuity: { mustNotAppear: ["glasses"] },
+        recipe: { id: "qwen-image-edit-2511-reference", inputs: { image: { $file: "refs/a1.png" } } } }],
+    }));
+    const r = (await generateShot("demo", "s1", { step: "keyframe", dryRun: true })) as { graph: Graph; negative: string; negativeNotApplied?: string };
+    expect(r.negative).toBe("");
+    expect(r.negativeNotApplied).toMatch(/^blurry, glasses, /);
+    expect(String(r.graph["8"]!.inputs.prompt)).toMatch(/Must not appear: glasses/);
+    expect(r.graph["9"]!.inputs.prompt).toBe("");
+    const { negativeRecord } = await import("./generate");
+    expect(negativeRecord({ targets: { negative: { node: "10", input: "text" } } }, " pc game ")).toEqual({ negative: "pc game" });
+  });
+
   it("keyframe: a prop the shot names, with a reference photo, goes in as image 3 of the person recipe, and the prompt says so", async () => {
     await seedActor("a1", { approve: true });
     await createProject(plan({
