@@ -36,3 +36,12 @@ describe("D15: script approval and claims gate the final render", () => {
     expect(render.blockers).toContain("Approve the script (Story step)");
   });
 });
+
+describe("H: ready for final production", () => {
+  it("every shot ready, script approved and claims verified: the render step is ready; a validated final makes it done", () => {
+    const p = reviewScript(project({ shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion" }] }), { decision: "approve", by: "Owner" }, "t");
+    const row = { id: "s1", order: 1, technique: "still-motion" as const, durationS: 3, beat: "", thumb: null, image: "approved" as const, audio: "n/a" as const, clip: "n/a" as const, ready: true, stale: false, edited: false, versions: 1, canGenerateImage: true, blockers: [] };
+    expect(stepsFrom(p, [row]).find((s) => s.id === "render")).toMatchObject({ state: "ready", blockers: [] });
+    expect(stepsFrom(p, [{ ...row, ready: false }]).find((s) => s.id === "render")!.state).toBe("todo");
+  });
+});

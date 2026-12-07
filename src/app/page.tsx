@@ -2,17 +2,17 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { ArchiveButton } from "@/components/home/archive-button";
 import { StartProject } from "@/components/start-project";
+import { STEP_DOT, StepLegend } from "@/components/step-status";
 import { listBrands } from "@/lib/brands/store";
 import { brandName, type Brand } from "@/lib/brands/brands";
 import { ago, defaultBrandId, groupByBrand, isHiddenProject, LAST_BRAND_COOKIE, LAST_PROJECT_COOKIE } from "@/lib/projects/home";
-import { projectProgress, STEP_LABELS, type ProjectProgress } from "@/lib/projects/progress";
+import { projectProgress, STEP_LABELS, STEP_STATE_LABEL, type ProjectProgress } from "@/lib/projects/progress";
 import type { Project } from "@/lib/projects/schema";
 import { listProjects } from "@/lib/projects/store";
 
 export const dynamic = "force-dynamic";
 
 type Row = { p: Project; g: ProjectProgress | null; hidden: boolean };
-const DOT = { done: "bg-emerald-400", progress: "bg-brass-400", todo: "bg-ink-600" } as const;
 
 /** Home: one clear "Start a new project" button, "Continue" for the last project, and a compact picker grouped by brand. */
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ brand?: string; tests?: string }> }) {
@@ -63,6 +63,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </Link>
           ) : null}
         </div>
+        <StepLegend className="px-1" />
 
         {rows.length === 0 ? (
           <p className="panel px-4 py-6 text-sm text-zinc-400">
@@ -118,7 +119,7 @@ function ProjectRow({ row, brands }: { row: Row; brands: Brand[] }) {
           <p className="truncate text-sm font-medium text-zinc-100">{p.displayName}{hidden ? <span className="ml-2 rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wide text-zinc-400">hidden</span> : null}</p>
           <p className="truncate text-xs text-zinc-500">{brandName(brands, p.brandId)} · <span className={n.done ? "text-emerald-300" : "text-zinc-300"}>{n.label}</span>{n.detail ? <span> · {n.detail}</span> : null}</p>
         </div>
-        <div className="hidden gap-1 sm:flex" aria-hidden>{(g?.steps ?? []).map((s) => <span key={s.id} title={`${s.label}: ${s.summary}`} className={`h-1.5 w-5 rounded-full ${DOT[s.state]}`} />)}</div>
+        <div className="hidden gap-1 sm:flex" aria-hidden>{(g?.steps ?? []).map((s) => <span key={s.id} title={`${s.label}: ${STEP_STATE_LABEL[s.state]} · ${s.summary}`} className={`h-1.5 w-5 rounded-full ${STEP_DOT[s.state]}`} />)}</div>
         <span className="hidden w-24 shrink-0 text-right text-xs text-zinc-500 sm:block">{ago(p.updatedAt)}</span>
       </Link>
       <ArchiveButton id={p.id} archived={hidden} />

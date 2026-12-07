@@ -39,7 +39,12 @@ export type ShotStatus = {
 
 export const STEPS = ["brand", "cast", "scenes", "story", "storyboard", "production", "render"] as const;
 export type StepId = (typeof STEPS)[number];
-export type StepState = "done" | "progress" | "todo";
+/**
+ * Owner-facing step status. A file existing is not completion: "done" means approved by the owner
+ * (or, for the render step, a validated final render). Brand, cast and scenes are choices: done once made.
+ */
+export type StepState = "todo" | "progress" | "review" | "blocked" | "ready" | "done";
+export const STEP_STATE_LABEL: Record<StepState, string> = { todo: "Not started", progress: "Generated or in progress", review: "Awaiting review", blocked: "Stale or blocked", ready: "Ready for final production", done: "Approved" };
 export type StepStatus = { id: StepId; label: string; state: StepState; summary: string; blockers: string[] };
 export type ProjectProgress = { shots: ShotStatus[]; steps: StepStatus[]; next: StepId; thumb: string | null };
 
@@ -130,12 +135,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cast"> & Partial<Pick<Project, "brandId" | "locations" | "brief">>, shots: ShotStatus[]): StepStatus[] {
   const n = shots.length;
   const lines = p.script.lines.filter((l) => l.narration.trim()).length;
+  const scriptOk = scriptChecks(p).every((c) => c.ok);
   const story: StepStatus = {
     id: "story",
     label: STEP_LABELS.story,
-    state: lines && n ? "done" : lines || n ? "progress" : "todo",
+    state: !lines && !n ? "todo" : !lines || !n ? "progress" : scriptOk ? "done" : p.script.approval.status === "rejected" ? "blocked" : "review",
     summary: `${plural(lines, "line")} · ${plural(n, "shot")} · script ${scriptChecks(p).every((c) => c.ok) ? (lines ? "approved" : "—") : (scriptChecks(p)[0]?.reason ?? "").replace(/_/g, " ")}`,
-    blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"])],
+    blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"]), ...(lines && !scriptOk ? ["Approve the script"] : [])],
   };
   const cast = castOf(p);
   const castStep: StepStatus = {
@@ -147,42 +153,50 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
   };
   const withImage = shots.filter((s) => s.image !== "missing").length;
   const approved = shots.filter((s) => s.image === "approved").length;
+  const staleImages = shots.filter((s) => s.blockers.includes("image made from older inputs")).length;
   const storyboard: StepStatus = {
     id: "storyboard",
     label: STEP_LABELS.storyboard,
-    state: n && approved === n ? "done" : withImage ? "progress" : "todo",
-    summary: n ? `${approved}/${n} approved${withImage < n ? ` · ${n - withImage} need an image` : ""}` : "no shots yet",
-    blockers: [...(n ? [] : ["Create the storyboard"]), ...(n && withImage < n ? [`${plural(n - withImage, "shot")} without an image`] : []), ...(n && approved < n && withImage === n ? [`${plural(n - approved, "image")} awaiting your approval`] : [])],
+    state: !withImage ? "todo" : staleImages ? "blocked" : withImage < n ? "progress" : approved < n ? "review" : "done",
+    summary: n ? `${approved}/${n} approved${withImage < n ? ` · ${n - withImage} need an image` : ""}${staleImages ? ` · ${staleImages} stale` : ""}` : "no shots yet",
+    blockers: [...(n ? [] : ["Create the storyboard"]), ...(n && withImage < n ? [`${plural(n - withImage, "shot")} without an image`] : []), ...(staleImages ? [`${plural(staleImages, "image")} made from older inputs: regenerate`] : []), ...(n && approved + staleImages < n && withImage === n ? [`${plural(n - approved - staleImages, "image")} awaiting your approval`] : [])],
   };
   const motion = shots.filter((s) => s.clip !== "n/a");
   const motionReady = motion.filter((s) => s.ready).length;
   const exp = motion.filter((s) => s.clip === "experimental").length;
   const noClip = motion.filter((s) => s.clip === "missing").length;
   const audioPending = shots.filter((s) => s.audio === "draft" || s.audio === "missing").length;
+  const staleClips = motion.filter((s) => s.blockers.includes("clip made from older inputs")).length;
+  const anyMade = motion.some((s) => s.clip !== "missing") || shots.some((s) => s.audio === "draft" || s.audio === "approved");
   const production: StepStatus = {
     id: "production",
     label: STEP_LABELS.production,
-    state: motion.length && motionReady === motion.length ? "done" : motion.some((s) => s.clip !== "missing") ? "progress" : "todo",
+    // no motion shots: nothing to produce. Otherwise a clip or voice that exists but is not approved is awaiting review.
+    state: !motion.length && !audioPending ? (n ? "done" : "todo") : staleClips ? "blocked" : !anyMade ? "todo" : noClip || shots.some((s) => s.audio === "missing") ? "progress" : motionReady === motion.length && !audioPending ? "done" : "review",
     summary: `${motionReady}/${motion.length} clips ready${exp ? ` · ${exp} experimental` : ""}`,
     blockers: [
       ...(audioPending ? [`${plural(audioPending, "voice take")} not approved or missing`] : []),
       ...(noClip ? [`${plural(noClip, "clip")} not generated`] : []),
       ...(exp ? [`${plural(exp, "experimental clip")} (preview renders only)`] : []),
+      ...(staleClips ? [`${plural(staleClips, "clip")} made from older inputs: regenerate`] : []),
     ],
   };
   const last = p.renders.at(-1);
   const finalOk = p.renders.some((r) => !r.preview && r.validation?.ok);
   const notReady = shots.filter((s) => !s.ready).length;
-  const render: StepStatus = {
-    id: "render",
-    label: STEP_LABELS.render,
-    state: finalOk ? "done" : last ? "progress" : "todo",
-    summary: last ? `render v${last.version}${last.preview ? " (preview)" : ""}${last.validation ? (last.validation.ok ? " · checks pass" : " · checks fail") : ""}` : "no renders yet",
-    blockers: [
+  const renderBlockers = [
       ...(notReady ? [`Final render needs every shot ready: ${plural(notReady, "shot")} not ready`] : []),
       ...(scriptChecks(p).some((c) => !c.ok) ? ["Approve the script (Story step)"] : []),
       ...(p.brief ? claimChecks({ brief: p.brief, shots: p.shots }, shots.map((s) => s.id)).filter((c) => !c.ok).map((c) => `${c.label}: ${c.reason}`) : []),
-    ],
+    ];
+  const finalLast = p.renders.filter((r) => !r.preview).at(-1);
+  const render: StepStatus = {
+    id: "render",
+    label: STEP_LABELS.render,
+    // a preview never counts as the final: it is "in progress" at most
+    state: finalOk ? "done" : n && !renderBlockers.length ? "ready" : last ? "progress" : "todo",
+    summary: finalLast ? `final v${finalLast.version}${finalLast.validation ? (finalLast.validation.ok ? " · checks pass" : " · checks fail") : ""}${last && last.preview && last.version > finalLast.version ? ` · newer preview v${last.version}` : ""}` : last ? `preview v${last.version} only (not a final)` : "no renders yet",
+    blockers: renderBlockers,
   };
   const brand: StepStatus = {
     id: "brand",

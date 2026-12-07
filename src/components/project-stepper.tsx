@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { StepId, StepStatus } from "@/lib/projects/progress";
+import { STEP_STATE_LABEL, type StepId, type StepStatus } from "@/lib/projects/progress";
+import { STEP_RING, StepLegend } from "./step-status";
 import { confirmLeave } from "@/lib/ui/unsaved";
 
 const ROUTE: Record<StepId, string> = { brand: "brand", cast: "cast", scenes: "scenes", story: "story", storyboard: "storyboard", production: "production", render: "render" };
@@ -24,14 +25,14 @@ export function ProjectStepper({ projectId, steps, next }: { projectId: string; 
       <ol className="flex snap-x overflow-x-auto xl:grid xl:grid-cols-7 xl:overflow-visible" data-testid="step-bar">
         {steps.map((s, i) => {
           const on = s.id === active;
-          const ring = s.state === "done" ? "border-emerald-400 bg-emerald-400 text-ink-950" : s.state === "progress" ? "border-brass-400 text-brass-300" : "border-ink-500 text-zinc-500";
+          const ring = STEP_RING[s.state];
           return (
             <li key={s.id} className="relative min-w-[9.5rem] shrink-0 snap-start xl:min-w-0" data-step={s.id}>
               <Link href={`/projects/${projectId}/${ROUTE[s.id]}`} onClick={(e) => { if (!on && !confirmLeave()) e.preventDefault(); }} className={`flex h-full items-start gap-2.5 px-3 py-3 transition hover:bg-ink-800/70 ${on ? "bg-ink-800" : ""}`}>
                 <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${ring}`}>{s.state === "done" ? "✓" : i + 1}</span>
                 <span className="min-w-0">
                   <span className={`block whitespace-nowrap text-sm font-semibold ${on ? "text-zinc-50" : "text-zinc-300"}`}>{s.label}{s.id === next && s.state !== "done" ? <span className="ml-1.5 rounded bg-brass-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brass-300">next</span> : null}</span>
-                  <span className="hidden truncate text-xs text-zinc-500 sm:block" title={s.summary}>{s.summary}</span>
+                  <span className="hidden truncate text-xs text-zinc-500 sm:block" title={`${STEP_STATE_LABEL[s.state]} · ${s.summary}`}>{STEP_STATE_LABEL[s.state]} · {s.summary}</span>
                 </span>
               </Link>
               {on ? <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brass-400" /> : null}
@@ -44,7 +45,7 @@ export function ProjectStepper({ projectId, steps, next }: { projectId: string; 
           {cur.blockers.length ? (
             <><span className="font-semibold uppercase tracking-wide">To finish {cur.label.toLowerCase()}</span>{cur.blockers.map((b) => <span key={b}>• {b}</span>)}</>
           ) : (
-            <span className="font-semibold uppercase tracking-wide">{cur.label} complete</span>
+            <span className="font-semibold uppercase tracking-wide">{cur.label}: {STEP_STATE_LABEL[cur.state]}</span>
           )}
           <NextStepButton projectId={projectId} steps={steps} next={next} className="ml-auto" />
         </div>
@@ -54,6 +55,7 @@ export function ProjectStepper({ projectId, steps, next }: { projectId: string; 
           <NextStepButton projectId={projectId} steps={steps} next={next} className="ml-auto" />
         </div>
       )}
+      <StepLegend className="border-t border-ink-700 px-4 py-1.5" />
     </div>
   );
 }

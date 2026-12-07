@@ -34,7 +34,9 @@ describe("project steps", () => {
     ];
     const s = stepsFrom(plan(), shots);
     const by = Object.fromEntries(s.map((x) => [x.id, x]));
-    expect(by.story!.state).toBe("done");
+    // H: lines and shots exist, but the script waits for the owner
+    expect(by.story!.state).toBe("review");
+    expect(by.story!.blockers).toEqual(["Approve the script"]);
     expect(by.cast!.state).toBe("todo");
     expect(by.storyboard!.summary).toBe("3/5 approved · 1 need an image");
     expect(by.storyboard!.blockers).toEqual(["1 shot without an image"]);
@@ -50,5 +52,26 @@ describe("project steps", () => {
     expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.state).toBe("progress");
     expect(stepsFrom(plan({ renders: [r(false, true)] }), shots)[6]!.state).toBe("done");
     expect(stepsFrom(plan({ renders: [r(false, false)] }), shots)[6]!.state).toBe("progress");
+    expect(stepsFrom(plan({ renders: [r(true, true)] }), shots)[6]!.summary).toBe("preview v1 only (not a final)");
+  });
+
+  it("H: awaiting review, stale or blocked, and ready for final production are told apart", () => {
+    const approvedScript = (over: Record<string, unknown> = {}) => plan({ script: { lines: [{ id: "L1", speaker: null, narration: "Hello", voiceDirection: "" }], approval: { status: "approved", by: "Owner", at: "t", pins: { "script.lines": "x" } } }, ...over });
+    // every image made, none approved: awaiting review, not "in progress" and not done
+    expect(stepsFrom(plan(), [shot("a", { image: "draft", ready: false }), shot("b", { image: "draft", ready: false })])[4]!.state).toBe("review");
+    // a stale image blocks the storyboard
+    const stale = stepsFrom(plan(), [shot("a", { image: "draft", ready: false, stale: true, blockers: ["image made from older inputs"] }), shot("b")])[4]!;
+    expect(stale.state).toBe("blocked");
+    expect(stale.blockers).toContain("1 image made from older inputs: regenerate");
+    // a stale clip blocks production
+    expect(stepsFrom(plan(), [shot("c", { technique: "broll-i2v", clip: "draft", ready: false, blockers: ["clip made from older inputs"] })])[5]!.state).toBe("blocked");
+    // a clip made but not approved is awaiting review
+    expect(stepsFrom(plan(), [shot("c", { technique: "broll-i2v", clip: "draft", ready: false })])[5]!.state).toBe("review");
+    // no motion shots: nothing to produce
+    expect(stepsFrom(plan(), [shot("a")])[5]!.state).toBe("done");
+    // a rejected script is blocked
+    expect(stepsFrom(plan({ script: { lines: [{ id: "L1", speaker: null, narration: "Hello", voiceDirection: "" }], approval: { status: "rejected", by: "Owner", at: "t" } } }), [shot("a")])[3]!.state).toBe("blocked");
+    // the pinned approval no longer matches these words: the script is awaiting review again, so render is not ready
+    expect(stepsFrom(approvedScript(), [shot("a")])[6]!.state).toBe("todo");
   });
 });
