@@ -10,7 +10,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { readBrandProfile } from "@/lib/brands/store";
 import { escapeFilterPath, escapeFilterText } from "@/lib/editor/ffmpeg";
-import { resolveFfmpeg, runProcess } from "@/lib/editor/media";
+import { resolveFfmpeg, runProcess, systemFont } from "@/lib/editor/media";
 import { sha256 } from "@/lib/media/hash";
 import { pendingApproval } from "@/lib/quality/approval";
 import { cardKind, cardProps, remotionCli, remotionColors, renderCard, type CardKind } from "@/lib/remotion/render";
@@ -41,11 +41,6 @@ export function wrapCard(text: string, max = 16): string[] {
 
 export function cardText(s: Pick<Shot, "onScreenText" | "beat">): string {
   return (s.onScreenText || s.beat || "").replace(/["“”]/g, "").trim().slice(0, 90);
-}
-
-function fontFile(): string | null {
-  const c = [process.env.STUDIO_CARD_FONT, "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].filter((x): x is string => Boolean(x));
-  return c.find((f) => existsSync(f)) ?? null;
 }
 
 /** FFmpeg args for one card PNG (pure, for tests). With `logo`, the brand logo sits on a light panel above the text (closing card). */
@@ -123,7 +118,7 @@ const DEFAULT_DEPS: CardDeps = {
 /** Make cards for every graphic shot without an image. Returns the shot ids done. */
 export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_DEPS): Promise<{ made: string[]; skipped: string[] }> {
   let p: Project = await readProject(projectId);
-  const font = fontFile();
+  const font = systemFont();
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
   const colors = cardColors(brand?.colors ?? "");
   const logo = brandLogo(brand?.logoPath);

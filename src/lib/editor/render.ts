@@ -10,12 +10,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256File } from "@/lib/media/hash";
-import { enforceGate } from "@/lib/quality/approval";
+import { enforceGate, type GateCheck } from "@/lib/quality/approval";
+import type { Project } from "@/lib/projects/schema";
 import { projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { buildEdl, type Edl } from "./edl";
 import { buildFfmpegArgs } from "./ffmpeg";
-import { decodeCheck, measureLoudness, parseProgress, probeMedia, resolveFfmpeg, runProcess, type MediaInfo } from "./media";
+import { decodeCheck, measureLoudness, parseProgress, probeMedia, resolveFfmpeg, runProcess, systemFont, type MediaInfo } from "./media";
 
 const TIMEOUT_MS = 15 * 60_000;
 
@@ -57,15 +58,29 @@ export function validateOutput(edl: Edl, info: MediaInfo, decode: { ok: boolean;
   ];
 }
 
+/**
+ * The font for on-screen text: the project's own, else the system font. A cut with text and no usable
+ * font fails the final-render gate instead of silently rendering without the text (D14).
+ */
+export function textFont(p: Pick<Project, "id" | "edit">, edl: Pick<Edl, "cuts">, fallback: string | null = systemFont()): { fontPath: string | null; checks: GateCheck[] } {
+  const own = p.edit.fontFile ? (path.isAbsolute(p.edit.fontFile) ? p.edit.fontFile : projectFile(p.id, p.edit.fontFile)) : null;
+  const fontPath = own ?? fallback;
+  const withText = edl.cuts.filter((c) => c.text.trim()).map((c) => c.shotId);
+  if (!withText.length) return { fontPath, checks: [] };
+  const ok = Boolean(fontPath && existsSync(fontPath));
+  return { fontPath: ok ? fontPath : null, checks: [ok ? { label: "on-screen text font", ok } : { label: "on-screen text font", ok, reason: `${own ? `the project font ${p.edit.fontFile} is missing` : "no font is set and no system font was found"}; ${[...new Set(withText)].join(", ")} would render without their text` }] };
+}
+
 export async function renderProject(id: string, opts: { preview?: boolean; dryRun?: boolean } = {}) {
   const p = await readProject(id);
   const edl = await buildEdl(p);
   if (!edl.cuts.length) throw new StudioError("validation", `Project ${id} has nothing to render.`);
-  const gate = enforceGate(`Render of ${id}`, edl.checks, { experimental: opts.preview });
+  const font = textFont(p, edl);
+  const gate = enforceGate(`Render of ${id}`, [...edl.checks, ...font.checks], { experimental: opts.preview });
   const version = p.renders.length + 1;
   const file = `renders/render_v${version}${gate.experimental ? "_preview" : ""}.mp4`;
   const edlFile = file.replace(/\.mp4$/, ".edl.json");
-  const fontPath = p.edit.fontFile ? (path.isAbsolute(p.edit.fontFile) ? p.edit.fontFile : projectFile(id, p.edit.fontFile)) : null;
+  const fontPath = font.fontPath;
   const out = projectFile(id, file);
   const tmp = out.replace(/\.mp4$/, ".partial.mp4");
   const captions = p.edit.captionsFile ? projectFile(id, p.edit.captionsFile) : null;

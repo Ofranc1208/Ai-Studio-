@@ -40,6 +40,12 @@ function resolveTool(envName: string, base: string, sibling?: string | null): { 
 
 /** FFmpeg: STUDIO_FFMPEG, else PATH. */
 export const resolveFfmpeg = () => resolveTool("STUDIO_FFMPEG", "ffmpeg");
+
+/** A bold system font for on-screen text and cards when the project sets none (STUDIO_CARD_FONT overrides); null when none is installed. */
+export function systemFont(): string | null {
+  const c = [process.env.STUDIO_CARD_FONT, "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].filter((x): x is string => Boolean(x));
+  return c.find((f) => existsSync(f)) ?? null;
+}
 /** FFprobe: STUDIO_FFPROBE, else next to ffmpeg, else PATH. */
 export function resolveFfprobe() {
   let ff: string | null = null;
