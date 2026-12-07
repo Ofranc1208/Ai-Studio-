@@ -1,6 +1,6 @@
 # Engineering board (live)
 
-Updated: 2026-12-03 · **Authority:** active work, writer instance, debt status, recent handovers.  
+Updated: 2026-12-07 · **Authority:** active work, writer instance, debt status, recent handovers.  
 **Snapshots (read-only):** [ARCHITECTURE_AUDIT_2026-12-03.md](./ARCHITECTURE_AUDIT_2026-12-03.md) · [PRODUCT_MATURITY_AUDIT.md](./PRODUCT_MATURITY_AUDIT.md)
 
 Edit this file when you start or finish work. **Claims are temporary** — they prevent overlap, not permanent ownership. Remove rows when done.
@@ -52,8 +52,8 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
 | DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 retired from live docs. Port mentions in **08-checkpoints/**, **archive/** and CLAUDE_CODE_HANDOFF are historical. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
-| DEBT-006 | P2 | Open | Legacy `productions/*`, `/lab`, `/productions` | Navigation vs projects Render |
-| DEBT-007 | P2 | Open | Large `director/parse.ts` | ~412 LOC; split only with test parity |
+| DEBT-006 | P2 | Closed | Legacy `productions/*`, `/lab`, `/productions` | 2026-12-07 `5fe5d9c`: deleted (the productions folder on D: was empty); projects render their own edits |
+| DEBT-007 | P2 | Open | Large `director/parse.ts` | ~568 LOC after the STORY SCENE blocks (2026-12-07); split only with test parity |
 | DEBT-008 | P2 | Mitigated (docs) | Large `docs/` vs code | AGENTS quick nav + DEVELOPER_GUIDE §1a (2026-12-03); still avoid duplicating rules across chapters |
 | DEBT-009 | P3 | Open | Some API routes lack `errorResponse` | CP3b audit |
 | DEBT-010 | P3 | Open | Render progress in-memory per process | `editor/render.ts` |
@@ -61,12 +61,16 @@ When **any** row is active in the path table, other agents must not edit overlap
 | UX-002 | P2 | Open | Storyboard/clip queue status lost on dev restart | DEVELOPER_GUIDE §12 |
 | QA-001 | P1 | Open | No owner-signed full UGC ad via projects UI | PRODUCT_MATURITY_AUDIT §13 |
 | QA-002 | P1 | Open | Full approved-only GPU clip path not re-proven HTTP since CP3b | CHECKPOINT_UI §2 |
-| LEG-001 | P2 | Open | Gate 5 centered on `productions/` vs project Render | APPROVAL_GATES.md |
-| PH1-001 | P1 | Open (Phase 2) | Wardrobe is text against reference images that wear other clothes (D12): needs wardrobe references | `continuity.ts` lockPromptLines; Phase 2 contract |
-| PH1-002 | P1 | Open (Phase 2/3) | Locations are text only, no plate reference (D7); a prop sheet is still the owner's photo, size follows the text (D3) | `sources.ts` keyframeRefs |
-| PH1-003 | P2 | Open (needs approval) | Qwen and Z-Image graphs have no negative input (D10): now recorded honestly; wiring it changes ComfyUI topology | `recipes/qwen-*`, `generate.ts` negativeRecord |
+| LEG-001 | P2 | Closed | Gate 5 centered on `productions/` vs project Render | 2026-12-07 `5fe5d9c`: `productions/` removed; the final gate is the project render (APPROVAL_GATES.md still describes the old page; update when next edited) |
+| PH1-001 | P1 | Closed (code; visual untested) | Wardrobe is text against reference images that wear other clothes (D12) | `eb4b876`, `49b8d92`: scene wardrobe items with an optional clothing photo go in a reference slot ("Image 2 shows the clothing"); `references-flow.test.ts`. Whether the model obeys is untested |
+| PH1-002 | P1 | Mitigated (code; visual untested) | Locations were text only (D7); a prop sheet is the owner's photo, size follows the text (D3) | `49b8d92`: an approved location plate reroutes the keyframe to the reference recipe and sets the canvas (`references-flow.test.ts`); prop size still follows the text |
+| PH1-003 | P2 | Closed | Negatives per recipe capability (D10) | `eb4b876`: the Qwen graph already had a negative encoder (node 9): the composed negative is sent there, no topology change (the Phase 1 report was wrong). Z-Image runs at cfg 1, so its negative is zeroed and the bans go into the prompt; recorded as `negativeUse`. No CFG, sampler or step changes |
 | PH1-004 | P2 | Open | A validated final render is not re-checked against later input changes (only the shots' media are) | `progress.ts` render step |
 | PH1-005 | P3 | Open | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | `story/page.tsx` |
+| ARCH-001 | P3 | Open | Brand defaults in code: `HEALTH_BRANDS` and `BRAND_DEFAULT_PROFILE` name brand ids in `director/profiles.ts` | Belongs in the brand profile (fields plus form); not moved, to avoid editing runtime instructions for a non-creative reason |
+| ARCH-002 | P2 | Open (expected) | Media made before 2026-12-07 reads as stale: the compiled prompts and fingerprints changed | Owner regenerates or accepts per shot; the Inspector shows what changed |
+| ARCH-003 | P3 | Open | Versions made before generation records have none; the Inspector shows the historical provenance graph instead and never reconstructs | `production/inspect.ts` |
+| ARCH-004 | P2 | Open (visual untested) | The keyword filter that removed haze and cup words was deleted (D-rules now come from the contract); whether those defects return is untested | Phase 1 D-list; watch on the first real run |
 
 Update status only with evidence (commit, checkpoint, test run, owner sign-off).
 
@@ -90,6 +94,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-07 — Claude Code (Phases 2 to 7: architecture)
+
+- **Commits (local, not pushed):** eb4b876, c1dbcfc, 49b8d92, 0d584e7, aedee4b, c5f7b9b, 4014cb4, 6e3fd7e, 3124931, 5fe5d9c, plus this docs commit.
+- **Built:** production contract (story scenes, scene masters, links, start/end states, clip length vs cut); one resolver, reference planner and compiler; recorded reference roles; Generation Inspector; knowledge cards; modular intelligence tasks (mode B) with model verification; ledger totals; one voice timeline; benchmark briefs and frozen dry runs; legacy productions removed.
+- **Report:** [ARCHITECTURE_REPORT_2026-12-07](ARCHITECTURE_REPORT_2026-12-07.md).
+- **Verified:** `npm test` 90 files 464/464, typecheck, lint and `next build` clean. No paid calls, GPU runs, installs, pushes or D: writes; all 15 `project.json` files match the Phase 0 SHA256SUMS.
 
 ### 2026-12-07 — Claude Code (Phase 0 and Phase 1)
 

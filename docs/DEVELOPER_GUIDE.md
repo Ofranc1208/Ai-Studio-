@@ -1,6 +1,6 @@
 # Developer guide (for Cursor and other LLM agents)
 
-Updated 2026-12-03. Read [AGENTS.md](../AGENTS.md) first for the standing rules (never approve for the owner, snapshot before touching D:, one GPU job at a time, no secrets, MarketMonth/RepoBrain read-only). This file says where the code is and how to change it. Everything here comes from the code, not from plans. For a non-technical walkthrough see [USER_GUIDE.md](USER_GUIDE.md).
+Updated 2026-12-07. Read [AGENTS.md](../AGENTS.md) first for the standing rules (never approve for the owner, snapshot before touching D:, one GPU job at a time, no secrets, MarketMonth/RepoBrain read-only). This file says where the code is and how to change it. Everything here comes from the code, not from plans. For a non-technical walkthrough see [USER_GUIDE.md](USER_GUIDE.md).
 
 ## 1. Architecture map
 
@@ -12,13 +12,17 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/projects/` | The production model: `schema.ts`, `store.ts`, `shots.ts`, `refs.ts` (resolve/approve assets), `progress.ts` (step and shot status), `freshness.ts`/`baseline.ts` (stale/edited), `generate.ts` (keyframe/clip run), `storyboard.ts` + `clip-queue.ts` + `gpu-lock.ts` (batch queues), `review.ts` (approvals), `edit-shot.ts`, `attach.ts`, `story.ts`, `cast.ts`, `replace-image.ts`, `motion.ts` (b-roll recipe choice) |
 | `src/lib/actors/` | Actors: `schema.ts`, `store.ts`, `reference.ts` (master import), `angles.ts` (reference set), `sample.ts`, `cards.ts`, `approval.ts`, `generate-portrait.ts` |
 | `src/lib/voices/`, `scenes/`, `ugc/` | Voice profiles + takes, approved scene images, UGC clips (each has its own approval) |
-| `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (optional OpenAI/Gemini writer; `writerSystemPrompt`, `scoreSystem`), `profiles.ts` (production profile, MAX CUT, which PROFILES.md sections apply) |
-| `src/lib/cost/` | `pricing.ts` (verified per-model prices, cached and output rates), `ledger.ts` (append-only AI usage ledger and budget guard: `guardedCall` estimate → reserve → reconcile), `providers.ts` (the only OpenAI/Gemini text and vision calls: `openAiResponse`, `geminiGenerate`, `visionJpeg`) |
-| `src/lib/editor/` | `edl.ts` (cut list), `ffmpeg.ts` (args), `render.ts` (render + validation), `media.ts` (probe, `resolveFfmpeg`) |
+| `src/lib/production/` | The production contract and one path from plan to graph: `contract.ts` (story scenes, links, start/end states, owners), `resolve.ts` (one resolved shot with sources), `capabilities.ts` (per-recipe), `references.ts` (candidates, slots, roles), `compiler.ts` (image and motion prompts, capability-aware negative), `plan.ts` (`planKeyframe`, `planClip`), `record.ts` (generation records), `inspect.ts` (Generation Inspector), `plan-edit.ts` (scene plan edits) |
+| `src/lib/intelligence/` | Mode B planning: `tasks.ts` (concept, story, scenes, shots, review: schemas, validation, owners, budgets), `models.ts` (one model per layer, verified against the key's model list), `orchestrator.ts` (run store, fresh/stale, repair, estimate, assemble and apply through the Director import) |
+| `src/lib/knowledge/` | `cards.ts`: knowledge cards in `docs/knowledge/cards/`, selected per layer and task within a character budget, with a sha256 manifest |
+| `src/lib/benchmark/` | `harness.ts`: benchmark briefs (`docs/benchmark/briefs`) to frozen dry-run reports; no story-specific code |
+| `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (optional OpenAI/Gemini writer, benchmark arm A1; `writerSystemPrompt`, `scoreSystem`), `profiles.ts` (production profile, MAX CUT, which PROFILES.md sections apply) |
+| `src/lib/cost/` | `pricing.ts` (verified per-model prices, cached and output rates), `ledger.ts` (append-only AI usage ledger and budget guard: `guardedCall` estimate → reserve → reconcile), `providers.ts` (the only OpenAI/Gemini text and vision calls: `openAiResponse`, `openAiStructured`, `openAiModelIds`, `geminiGenerate`, `visionJpeg`) |
+| `src/lib/editor/` | `edl.ts` (cut list; audio from `projects/shots.ts` `voicePlacements`, the one timeline rule the captions also use), `ffmpeg.ts` (args), `render.ts` (render + validation), `media.ts` (probe, `resolveFfmpeg`) |
 | `src/lib/quality/` | `approval.ts` (decide, pins, gates), `gates.ts`, `validator.ts`, `promotion.ts` |
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
 | `src/lib/media/` | `hash.ts`, `normalize.ts` (image sniff/size/fit via ffmpeg) |
-| `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects). `src/app/actors/` actor pages. `/productions`, `/lab` are legacy |
+| `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects), `shots/[shotId]/inspect` (Generation Inspector). `src/app/actors/` actor pages |
 | `src/components/` | UI. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
 
 ### 1a. Task → code (subsystem map)
@@ -42,9 +46,11 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | **Recipes / ComfyUI** | `recipes/*`, `comfy/*` | (via lib callers) | `fingerprint.test.ts`, `benchmark.test.ts`, `comfy/*.test.ts` | §5; [02-engines/](02-engines/INDEX.md) |
 | **Finish (Kandinsky 2x)** | `finish/kandinsky.ts`, `scenes/finish.ts`, `scripts/kandinsky_finish.py` | `api/scenes/[id]/finish`, `components/finish-button.tsx` | `finish/kandinsky.test.ts` | Side venv only (never Comfy env); holds the GPU lock, refuses with a busy ComfyUI queue or <17 GB free VRAM; new `<name>_k2x.png` + `.json` provenance; `scene.finishes[]`. [UPSCALE research §12](07-research/UPSCALE_AND_CUTOUT_RESEARCH.md) |
 | **Media utilities** | `media/*` | — | `width.test.ts`, `thumbnail.test.ts`, `wav.test.ts` | §6 replace-image |
-| **Legacy productions** | `productions/*` | `/productions`, `/lab` | `productions/independence.test.ts`, `review.test.ts` | DEBT-006; prefer `/projects` flow |
+| **Contract, references, compiler** | `production/*` | Scenes step (Story scenes), shot page (Scene & continuity), `shots/[shotId]/inspect` | `resolve.test.ts`, `references.test.ts`, `references-flow.test.ts`, `compiler.test.ts`, `inspect.test.ts`, `plan-edit.test.ts` | [ARCHITECTURE_REPORT](08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md) |
+| **Intelligence (mode B)** | `intelligence/*`, `knowledge/cards.ts` | Story step "Plan in steps", `api/projects/[id]/intelligence`, `api/intelligence/models` | `orchestrator.test.ts`, `tasks.test.ts`, `cards.test.ts` | [knowledge README](knowledge/README.md) |
+| **Benchmark** | `benchmark/harness.ts` | none (test-run) | `benchmark/harness.test.ts` (frozen reports) | [benchmark README](benchmark/README.md) |
 | **Health / roots** | `storage/roots.ts`, `paths.ts` | `api/health` | `roots.test.ts`, `paths.test.ts` | [PATHS](05-engineering/PATHS.md) |
-| **AI usage and budget** | `cost/ledger.ts`, `pricing.ts`, `providers.ts`; Gemini TTS in `voices/gemini-tts.ts` | `GET /api/projects/[id]/ai-usage` | `cost/ledger.test.ts`, `cost/paid-calls.test.ts` | §4a |
+| **AI usage and budget** | `cost/ledger.ts`, `pricing.ts`, `providers.ts`; Gemini TTS in `voices/gemini-tts.ts` | `GET /api/projects/[id]/ai-usage` (totals by task and model, tokens, retries, latency) | `cost/ledger.test.ts`, `cost/paid-calls.test.ts` | §4a |
 | **History preserve** | `history/preserve.ts` | CLI `npm run preserve-history` | `preserve.test.ts` | [02-engines/history](02-engines/INDEX.md) |
 
 ### API routes (`src/app/api/**/route.ts`)
@@ -52,6 +58,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 - Projects: `POST /api/projects`, `GET/PATCH /api/projects/[id]`, `POST /api/projects/director` (create from paste), `/[id]/director` (re-import), `/[id]/story` (PATCH save, POST `{action:"write"|"shots"}`), `/[id]/cast` (GET, PUT), `/[id]/storyboard` (queue: start/cancel/status), `/[id]/clips` (clip queue), `/[id]/render`, `/[id]/media/[...path]`.
 - Shots: `/[id]/shots/[shotId]` (PATCH prompt/fields), `/generate` (keyframe or clip, `dryRun`), `/image` (GET target+library; POST upload or library pick), `/review` (`{decision, by, target?: "image"|"media"}`), `/use` (select a version), `/attach`.
 - Actors: `/api/actors`, `/[id]`, `/reference` (master upload), `/generate-portrait`, `/angles` (generate/use/review/upload), `/sample` (mp4), `/approve`, `/media/[file]`. Voices: `/api/voices` (+ `/generate`, `/import`, `/approve`, `/takes/[file]/review`). Scenes: `/api/scenes` (+ `/regenerate`, `/image`, `/review`, `/promote`, `/finish` `{creativity: 0|2}` → Kandinsky 2x). UGC: `/api/ugc`.
+- Plan and inspect: `GET/PATCH /api/projects/[id]/plan` (story scenes, wardrobe items), `GET /api/projects/[id]/intelligence` (task states, review, estimate, usage; reads only) and `POST` (`{action:"run", task?, paid:true}` or `{action:"apply", dryRun}`), `GET /api/intelligence/models` (layer status) and `POST` (Check models: free GET /v1/models).
 - `GET/POST /api/director/generate` (is the AI writer on? write a Director draft; optional `projectId`, `profile`, `brandId`), `POST /api/director/prompt` (the full assembled Director prompt for the manual ChatGPT workflow; no LLM call), `/api/health`.
 
 ## 2. `project.json` (`studio.project.v1`, `src/lib/projects/schema.ts`)
@@ -163,7 +170,8 @@ Tests use a throwaway library (`lib/testing/library-fixture.ts`, `project-fixtur
 - One GPU job at a time; storyboard/clip queues are in-memory (a dev-server restart drops the queue status, not the files).
 - Reference-set quality depends on Qwen-Image-Edit-2511 (back/profile views may drift; approve per angle). Approved angles can augment keyframes via multiref (§6); LTX clip recipes still take one start image.
 - Voices: Gemini audio is imported, not generated in-app; the local Qwen3-TTS engine is the only in-app voice.
-- Legacy `/productions` and `/lab` remain for data only.
+- Mode B needs each layer's model verified (Check models) and the paid OpenAI switch; nothing substitutes another model.
+- Benchmark reports are frozen: a planner, compiler, reference or recipe change fails `benchmark/harness.test.ts` until re-frozen with `UPDATE_BENCHMARK=1`.
 
 ## 13. Improvement backlog (priority order)
 

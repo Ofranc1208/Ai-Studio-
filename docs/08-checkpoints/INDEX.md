@@ -2,6 +2,11 @@
 
 **Live coordination (not a snapshot):** [ENGINEERING_BOARD.md](ENGINEERING_BOARD.md)
 
+**Reports (2026-12-07):**
+
+- [Architecture report: Phases 2 to 7](ARCHITECTURE_REPORT_2026-12-07.md): contract, references, compiler, Inspector, knowledge, modular tasks, cost, timeline, benchmark readiness
+- [Phase 0 and Phase 1 report](PHASE1_REPORT_2026-12-07.md) and its [baseline](baseline-2026-12-07/README.md)
+
 **Architecture and product audits (read-only, 2026-12-03):**
 
 - [Architecture audit](ARCHITECTURE_AUDIT_2026-12-03.md)

@@ -106,6 +106,9 @@ Updated: 2026-12-05. One flat list so an agent or LLM can pick the right file in
 
 | File | What it is | Status |
 |---|---|---|
+| [08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md](08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md) | **Architecture report: Phases 2 to 7**. What was built, what was verified, what is untested; next steps for the first real video | live |
+| [benchmark/README.md](benchmark/README.md) | **Benchmark**: The Wrong Car and Before the Doors Open; arms A0, A1 and B; frozen dry runs; protocol | live |
+| [knowledge/README.md](knowledge/README.md) | **Knowledge cards** for the planning layers | live |
 | [08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md) | **AI Production Studio — Independent Architecture Audit**. Date: 2026-12-03 (America/New_York) | history |
 | [08-checkpoints/CHECKPOINT-1.md](08-checkpoints/CHECKPOINT-1.md) | **Checkpoint 1 report**. Date: 2026-12-01. Evidence: VERIFIED LOCALLY unless noted. | history |
 | [08-checkpoints/CHECKPOINT_E2E_PIPELINE.md](08-checkpoints/CHECKPOINT_E2E_PIPELINE.md) | **Checkpoint: first in-app production path (2026-12-02)**. Owner authorization t59u. All commands ran on the Windows PC (host Oscar2) through the running app (http://127.0.0.1:3000). | history |

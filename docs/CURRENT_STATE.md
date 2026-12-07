@@ -1,12 +1,33 @@
 # Current state
 
-Updated: 2026-12-07 (Phase 0 and Phase 1 correction). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
+Updated: 2026-12-07 (Phases 2 to 7: architecture). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
 ## Active development (agents)
 
-Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **3000** and **4000** may both run (different `.next` caches) — see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+Before editing code, read [ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) **§A** (who holds **production writer** for D: + GPU) and path claims. Only one dev server may be writer; ports **5000** (dev) and **3000** (`npm start`) use different `.next` caches; see board. Open debt: board **§B**; audits: [ARCHITECTURE_AUDIT_2026-12-03.md](08-checkpoints/ARCHITECTURE_AUDIT_2026-12-03.md), [PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md).
+
+## Architecture, Phases 2 to 7 (2026-12-07, VERIFIED LOCALLY by tests and dry runs; visual quality untested)
+
+Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md).
+
+- **Contract:**
+  - Story scenes (place, time, light, cast wardrobe, props, blocking) and scene masters.
+  - Each shot's link to the one before, with start and end states.
+  - Clip length is kept apart from cut length.
+  - The Director paste carries all of it (`STORY SCENE`, `LINK`, `START STATE`, `END STATE`).
+- **One path from plan to graph:** one resolver, one reference planner (wardrobe photos, approved location plates, scene masters; each slot's role recorded) and one compiler. Negatives are sent only where the recipe uses them.
+- **Generation Inspector** (shot page, then Inspect): what the next run would send against what each version recorded. It never reconstructs history.
+- **Knowledge cards** (`docs/knowledge/cards`): chosen per layer and task, recorded by hash.
+- **Plan in steps (mode B, Story step):** concept and story on Sol, scenes and shots on Terra, review on Luna. A layer runs only after its model is verified (Check models). Re-running one step makes only later steps stale. Every call is budget-guarded. The single-pass Director stays as arm A1.
+- **Ledger and timeline:**
+  - The ledger reports totals by model, tokens, retries and latency.
+  - The render and the captions use one voice timeline. Before, captions skipped projects with no cut list, and skipped voice-over shots.
+- **Benchmark ready, not run:** [docs/benchmark](benchmark/README.md) has The Wrong Car and Before the Doors Open as briefs, with frozen dry runs, seeds, cost estimates and acceptance criteria.
+- **Removed:** `/productions`, `/lab` and `lib/productions`. No data was affected: the folder on D: was empty.
+- **Data:** all 15 `project.json` files match the Phase 0 SHA256SUMS.
+- **Next:** the owner authorises the first real run (paid planning and GPU) with the benchmark protocol. Existing media reads as stale after the prompt changes (board ARCH-002).
 
 ## Phase 0 and Phase 1 correction (2026-12-07, VERIFIED LOCALLY by tests and dry runs)
 
