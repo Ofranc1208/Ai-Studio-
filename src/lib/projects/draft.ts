@@ -12,7 +12,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { castOf, setCast } from "./cast";
 import { cancelClips, clipJob, clipPlan, clipQueueSettled, startClips } from "./clip-queue";
 import { setLocations } from "./locations";
-import { makeTextCards, phoneShotsToUi } from "./cards";
+import { makeTextCards } from "./cards";
 import { makeCaptions, speechTiming } from "./captions";
 import { readBrandProfile } from "@/lib/brands/store";
 import { polishScript } from "./polish";
@@ -20,7 +20,7 @@ import { checkClipsForText, ocrAvailable } from "./text-check";
 import { qaStills, type StillQa } from "./still-check";
 import { asrAvailable } from "@/lib/voices/asr";
 import { generateShot } from "./generate";
-import { fitCutsToClips, fitStillLengths, varyBrollStaging, varyTalkingFraming, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
+import { fitCutsToClips, fitStillLengths, refitTalkingCuts, splitScript, splitTalkingShots, voiceFirstCuts, voiceGaps } from "./dialogue";
 import { paceProject } from "./pacing";
 import { makeVoiceTakes } from "./voice-takes";
 import { renderProject } from "@/lib/editor/render";
@@ -179,11 +179,9 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
         } else if (id === "pacing") {
           const a = splitScript(p);
           const b = splitTalkingShots(a.project);
-          const ph = phoneShotsToUi(b.project);
-          const st = varyBrollStaging(ph.project);
-          const f = varyTalkingFraming(st.project);
-          const r = paceProject(f.project);
-          const notes = [...(a.changed ? [`${plural(a.project.script.lines.length, "short spoken line")}`] : []), ...b.changed, ...(f.changed.length ? [`${plural(f.changed.length, "talking shot")} ${f.changed.length === 1 ? "gets" : "get"} a new camera angle`] : []), ...(st.changed.length ? [`${plural(st.changed.length, "product shot")} ${st.changed.length === 1 ? "gets its" : "get their"} own staging`] : []), ...(ph.changed.length ? [`${plural(ph.changed.length, "phone shot")} ${ph.changed.length === 1 ? "gets" : "get"} a designed price-comparison screen`] : []), ...(r.changed.length ? [`${plural(r.changed.length, "long cut")} fixed`] : [])];
+          // pacing only: framing, staging and graphics stay as the Director wrote them
+          const r = paceProject(b.project);
+          const notes = [...(a.changed ? [`${plural(a.project.script.lines.length, "short spoken line")}`] : []), ...b.changed, ...(r.changed.length ? [`${plural(r.changed.length, "long cut")} fixed`] : [])];
           if (notes.length || r.project !== p) await writeProject({ ...r.project, history: [...r.project.history, { at: new Date().toISOString(), event: "paced", detail: notes.join("; ") || "talking lengths from the lines" }] });
           set(id, "done", notes.length ? `${notes.join("; ")}. Every cut is 3 s or less.` : "Lines are short and every cut is 3 s or less.");
         } else if (id === "stills") {

@@ -107,24 +107,7 @@ describe("fit still lengths", () => {
   });
 });
 
-describe("talking framing", () => {
-  it("gives later talking shots without a picture a different camera framing", async () => {
-    const { varyTalkingFraming, TALK_FRAMINGS } = await import("./dialogue");
-    const p = ProjectSchema.parse({
-      schema: "studio.project.v1", id: "p", displayName: "P", format: { durationS: 30, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, createdAt: "t", updatedAt: "t",
-      shots: [
-        { id: "a", order: 1, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
-        { id: "b", order: 2, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
-        { id: "c", order: 3, durationS: 3, technique: "talking", imagePrompt: "Diego at the counter." },
-      ],
-    });
-    const r = varyTalkingFraming(p);
-    expect(r.project.shots[0]!.imagePrompt).toBe("Diego at the counter.");
-    expect(r.project.shots[1]!.imagePrompt).toContain(TALK_FRAMINGS[1].text);
-    expect(r.project.shots[2]!.imagePrompt).toContain(TALK_FRAMINGS[2].text);
-    expect(varyTalkingFraming(r.project).changed).toEqual([]);
-  });
-
+describe("talking windows", () => {
   it("talking windows cut at speech pauses, else evenly, never over the cut limit", async () => {
     const { pauseWindows } = await import("./dialogue");
     expect(pauseWindows(7.5, 3)).toEqual([2.5, 2.5, 2.5]);
@@ -135,31 +118,9 @@ describe("talking framing", () => {
     expect(pauseWindows(2.5, 3, [1])).toEqual([2.5]);
   });
 
-  it("product shots without a still rotate staging; made stills are left alone", async () => {
-    const { varyBrollStaging } = await import("./dialogue");
-    const { ShotSchema } = await import("./schema");
-    const mk = (id: string, order: number, extra = {}) => ShotSchema.parse({ id, order, durationS: 2, technique: "still-motion", imagePrompt: "A bottle.", ...extra });
-    const p = { shots: [mk("a", 1), mk("b", 2), mk("c", 3, { startImage: { kind: "scene", id: "x" } })] } as never;
-    const r = varyBrollStaging(p);
-    expect(r.changed).toEqual(["a", "b"]);
-    const out = (r.project as { shots: { imagePrompt: string }[] }).shots;
-    expect(out[0]!.imagePrompt).toMatch(/Staging: top-down/);
-    expect(out[1]!.imagePrompt).toMatch(/Staging: low angle/);
-    expect(out[2]!.imagePrompt).toBe("A bottle.");
-  });
-
-  it("framing and staging leave prompts that already name their composition alone", async () => {
-    const { varyBrollStaging, varyTalkingFraming, hasComposition } = await import("./dialogue");
-    const { ShotSchema } = await import("./schema");
-    expect(hasComposition("Eye-level close view along one white pharmacy shelf")).toBe(true);
-    expect(hasComposition("Medium close-up, front, straight on")).toBe(true);
-    expect(hasComposition("A bottle on oak.")).toBe(false);
-    const b = (id: string, order: number, imagePrompt: string) => ShotSchema.parse({ id, order, durationS: 2, technique: "still-motion", imagePrompt });
-    const r = varyBrollStaging({ shots: [b("a", 1, "Two bottles side by side. Eye-level front view."), b("b", 2, "A bottle.")] } as never);
-    expect(r.changed).toEqual(["b"]);
-    const t = (id: string, order: number, imagePrompt: string) => ShotSchema.parse({ id, order, durationS: 3, technique: "talking", imagePrompt });
-    const f = varyTalkingFraming({ shots: [t("a", 1, "Hannah."), t("b", 2, "Hannah at a desk. Medium close-up, three-quarter view."), t("c", 3, "Hannah.")] } as never);
-    expect(f.changed.map((x) => x.split(":")[0])).toEqual(["c"]);
+  it("removed: no automatic framing or staging rewrite of the Director's prompts", async () => {
+    const mod = await import("./dialogue");
+    for (const gone of ["varyTalkingFraming", "varyBrollStaging", "TALK_FRAMINGS", "BROLL_STAGINGS", "hasComposition"]) expect(mod).not.toHaveProperty(gone);
   });
 
   it("re-cutting keeps every cutaway shot in the pool", async () => {

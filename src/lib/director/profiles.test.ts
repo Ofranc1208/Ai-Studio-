@@ -124,7 +124,7 @@ describe("production profiles", () => {
     expect(ok.errors).toEqual([]);
     expect(ok.warnings.join("\n")).not.toMatch(/presenter on screen|pacing limit/);
     const long = parseDirector(BLOCKS.replace("talk 0-3\npill 0-3", "talk 0-6"));
-    expect(long.warnings.join("\n")).toMatch(/presenter on screen 6s; keep her under 3 s/);
+    expect(long.warnings.join("\n")).toMatch(/presenter on screen 6s; keep each on-screen stretch under 3 s/);
     const cinematic = parseDirector(BLOCKS.replace("MAX CUT: 3", "MAX CUT: 6").replace("talk 0-3\npill 0-3", "talk 0-6"));
     expect(cinematic.warnings.join("\n")).not.toMatch(/presenter on screen|pacing limit/);
   });

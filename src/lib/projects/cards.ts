@@ -76,9 +76,8 @@ export function brandLogo(logoPath: string | undefined | null, root = process.cw
   return existsSync(f) ? f : null;
 }
 
-/** Shots that show a phone screen: image models draw blank or fake screens, so the edit shows a designed price-comparison screen instead. */
+/** A graphic shot whose notes carry this marker (set by the Director or the owner, never by keyword) is drawn as the price-comparison phone screen below. */
 export const PHONE_UI = "[phone-ui]";
-export const isPhoneShot = (s: Pick<Shot, "technique" | "imagePrompt" | "beat">) => s.technique !== "talking" && /\b(smart)?phone\b|\bscreen\b/i.test(`${s.imagePrompt} ${s.beat}`);
 
 /**
  * A phone showing a brand-styled price comparison: three generic retailer rows
@@ -107,17 +106,6 @@ export function phoneUiArgs(title: string, colors: { bg: string; accent: string 
   if (!logo) return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-frames:v", "1", "-vf", f.join(","), out];
   const lw = Math.round(sw * 0.42);
   return ["-y", "-f", "lavfi", "-i", `color=c=${colors.bg}:s=${w}x${h}`, "-i", logo, "-frames:v", "1", "-filter_complex", `[0]${f.join(",")}[bg];[1]scale=${lw}:-1[lg];[bg][lg]overlay=x=(W-w)/2:y=${sy + Math.round(sh * 0.04)},format=rgb24`, out];
-}
-
-/** Phone shots become designed phone-screen graphics (made by makeTextCards). */
-export function phoneShotsToUi(p: Project): { project: Project; changed: string[] } {
-  const changed: string[] = [];
-  const shots = p.shots.map((s) => {
-    if (!isPhoneShot(s) || s.notes.includes(PHONE_UI) || (s.startImage && s.imageApproval.status === "approved")) return s;
-    changed.push(s.id);
-    return { ...s, technique: "graphic" as const, startImage: null, notes: `${s.notes} ${PHONE_UI}`.trim() };
-  });
-  return changed.length ? { project: { ...p, shots }, changed } : { project: p, changed };
 }
 
 export type CardDeps = {

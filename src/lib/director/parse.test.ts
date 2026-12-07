@@ -195,7 +195,7 @@ describe("parseDirector: Studio document", () => {
     expect(d.warnings.join("\n")).not.toMatch(/lips will drift/);
     expect(d.warnings.join("\n")).toMatch(/EDIT runs 4.00s; PROJECT DURATION is 6s/);
     const wrong = parseDirector(STUDIO.replace("s01-hook 3.5-4", "s01-hook 1.5-2"));
-    expect(wrong.warnings.join("\n")).toMatch(/in 1.5s, but her audio is at 3.5s/);
+    expect(wrong.warnings.join("\n")).toMatch(/in 1.5s, but the speaker.s audio is at 3.5s/);
     const long = parseDirector(STUDIO.replace("s01-hook 0-1.5 text", "s01-hook 0-3.5 text"));
     expect(long.warnings.join("\n")).toMatch(/presenter on screen 3.5s/);
   });
