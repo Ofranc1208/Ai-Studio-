@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ledgerTotals } from "@/lib/cost/ledger";
 import { errorResponse } from "@/lib/http/responses";
 import { layerStatus } from "@/lib/intelligence/models";
 import { affectedBy, applyPlan, estimatePlan, runPlan, runTask, taskStates, type TaskState } from "@/lib/intelligence/orchestrator";
@@ -32,6 +33,7 @@ async function view(id: string) {
     })),
     review: review?.state === "fresh" ? (review.run!.output as Outputs["review"]) : null,
     estimate: await estimatePlan(id),
+    usage: await ledgerTotals({ projectId: id }),
   };
 }
 

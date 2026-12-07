@@ -63,6 +63,19 @@ export type LedgerTotals = {
   calls: number;
   failed: number;
   byTask: Record<string, { calls: number; usd: number }>;
+  byModel: Record<string, { calls: number; usd: number }>;
+  /**
+   * Reported tokens of settled calls with usage. `output` already includes `reasoning` (both
+   * providers bill reasoning as output), so reasoning is an "of which" figure, never added again;
+   * `cachedInput` is likewise part of `input`. Calls without usage add nothing here (see unknownUsd).
+   */
+  tokens: { input: number; cachedInput: number; output: number; reasoning: number };
+  /** Calls whose usage was not reported. */
+  usageMissing: number;
+  /** Retries: calls made as attempt 2 or later of a task run. */
+  retries: number;
+  /** Sum and maximum of settled call latency. */
+  latencyMs: { total: number; max: number };
   targetUsd: number;
   maxUsd: number;
   overTarget: boolean;
@@ -85,20 +98,31 @@ export async function readLedger(scope: Scope): Promise<LedgerEntry[]> {
 
 export function totals(entries: LedgerEntry[]): LedgerTotals {
   const settled = new Map(entries.filter((e): e is Settle => e.kind === "settle").map((e) => [e.id, e]));
-  const t: LedgerTotals = { spentUsd: 0, outstandingUsd: 0, unknownUsd: 0, calls: 0, failed: 0, byTask: {}, targetUsd: DEFAULT_BUDGET.targetUsd, maxUsd: DEFAULT_BUDGET.maxUsd, overTarget: false };
+  const t: LedgerTotals = { spentUsd: 0, outstandingUsd: 0, unknownUsd: 0, calls: 0, failed: 0, byTask: {}, byModel: {}, tokens: { input: 0, cachedInput: 0, output: 0, reasoning: 0 }, usageMissing: 0, retries: 0, latencyMs: { total: 0, max: 0 }, targetUsd: DEFAULT_BUDGET.targetUsd, maxUsd: DEFAULT_BUDGET.maxUsd, overTarget: false };
   for (const r of entries) {
     if (r.kind !== "reserve") continue;
     const s = settled.get(r.id);
     const usd = s ? s.chargedUsd : r.reservedUsd;
     t.calls++;
+    if ((r.attempt ?? 1) > 1) t.retries++;
     if (s) {
       t.spentUsd += usd;
       if (!s.costKnown) t.unknownUsd += usd;
       if (!s.ok) t.failed++;
+      t.latencyMs.total += s.latencyMs;
+      t.latencyMs.max = Math.max(t.latencyMs.max, s.latencyMs);
+      if (s.usage) {
+        t.tokens.input += s.usage.inputTokens;
+        t.tokens.cachedInput += s.usage.cachedInputTokens;
+        t.tokens.output += s.usage.outputTokens;
+        t.tokens.reasoning += s.usage.reasoningTokens;
+      } else if (!s.costKnown) t.usageMissing++;
     } else t.outstandingUsd += usd;
-    const b = (t.byTask[r.task] ??= { calls: 0, usd: 0 });
-    b.calls++;
-    b.usd += usd;
+    for (const [map, key] of [[t.byTask, r.task], [t.byModel, `${r.provider}:${r.model}`]] as const) {
+      const b = (map[key] ??= { calls: 0, usd: 0 });
+      b.calls++;
+      b.usd += usd;
+    }
   }
   t.overTarget = t.spentUsd + t.outstandingUsd > t.targetUsd;
   return t;

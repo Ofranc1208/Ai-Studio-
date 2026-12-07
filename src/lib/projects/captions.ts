@@ -11,6 +11,7 @@ import { readBrandProfile } from "@/lib/brands/store";
 import { transcribeWords, type HeardWord } from "@/lib/voices/asr";
 import { voiceDir } from "@/lib/voices/store";
 import { cardColors } from "./cards";
+import { voicePlacements } from "./shots";
 import type { Project } from "./schema";
 import { projectFile, readProject, writeProject } from "./store";
 
@@ -83,16 +84,9 @@ export function buildAss(groups: CapWord[][], w: number, h: number, accent: stri
   return [...head, ...ev, ""].join("\n");
 }
 
-/** Where each talking shot's voice starts on the timeline (its first cut minus its in-point). */
+/** Where each shot's voice take begins on the timeline (second 0 of the take), from the same placements the render uses. */
 export function voiceStarts(p: Project): Map<string, number> {
-  const out = new Map<string, number>();
-  let t = 0;
-  for (const c of p.edit.cuts) {
-    const s = p.shots.find((x) => x.id === c.shotId);
-    if (s?.technique === "talking" && s.audio && !out.has(s.id)) out.set(s.id, t - c.inS);
-    t += c.durationS;
-  }
-  return out;
+  return new Map(voicePlacements(p).filter((v) => v.shotId && v.ref.kind === "voiceTake").map((v) => [v.shotId!, v.startS - v.inS]));
 }
 
 /** Pauses in each talking take (midpoints of word gaps of 0.15 s or more, seconds into the take). */
@@ -128,7 +122,7 @@ export async function makeCaptions(projectId: string, deps: CaptionDeps = { word
     const text = s.lineIds.map((id) => lines.get(id) ?? "").join(" ").trim();
     if (!text || !s.audio?.id || !s.audio.file) continue;
     const heard = await deps.words(path.join(voiceDir(s.audio.id), s.audio.file), brand?.name ?? "");
-    const words = timeScriptWords(text, heard.words).map((w) => ({ ...w, s: w.s + t0, e: w.e + t0 }));
+    const words = timeScriptWords(text, heard.words).map((w) => ({ ...w, s: w.s + t0, e: w.e + t0 })).filter((w) => w.e > 0);
     all.push(...groupWords(words));
   }
   if (!all.length) return null;

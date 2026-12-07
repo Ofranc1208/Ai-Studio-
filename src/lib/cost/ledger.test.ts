@@ -26,6 +26,21 @@ describe("AI usage ledger and budget guard", () => {
     expect(entries.find((e) => e.kind === "reserve")).toMatchObject({ reservedUsd: worstCase(PRICES.openai["gpt-6-luna"]!, 2_000, 6_000) });
   });
 
+  it("totals by model, tokens (reasoning and cached as parts, never added again), retries, latency and missing usage", async () => {
+    const sol = { provider: "openai" as const, model: "gpt-6.2-sol" };
+    await guardedCall({ scope, task: "intelligence:story", ...sol, inputTokens: 100, maxOutputTokens: 100, attempt: 1, runId: "r1" }, async () => ({ value: 1, usage: { inputTokens: 1_000, cachedInputTokens: 400, outputTokens: 600, reasoningTokens: 250 } }));
+    await guardedCall({ scope, task: "intelligence:story", ...sol, inputTokens: 100, maxOutputTokens: 100, attempt: 2, runId: "r1" }, async () => ({ value: 1, usage: null }));
+    await guardedCall({ scope, task: "scoring", ...luna, inputTokens: 100, maxOutputTokens: 100 }, async () => ({ value: 1, usage }));
+    const t = await ledgerTotals(scope);
+    expect(t.tokens).toEqual({ input: 2_000, cachedInput: 400, output: 1_100, reasoning: 450 });
+    expect(t.retries).toBe(1);
+    expect(t.usageMissing).toBe(1);
+    expect(t.byModel["openai:gpt-6.2-sol"]!.calls).toBe(2);
+    expect(t.byModel["openai:gpt-6-luna"]!.usd).toBeCloseTo(costOf(PRICES.openai["gpt-6-luna"]!, usage), 10);
+    expect(Object.values(t.byModel).reduce((a, b) => a + b.usd, 0)).toBeCloseTo(t.spentUsd, 10);
+    expect(t.latencyMs.max).toBeLessThanOrEqual(t.latencyMs.total);
+  });
+
   it("counts cached input at the cached rate and reasoning inside output", () => {
     const p = PRICES.openai["gpt-6.2-sol"]!;
     expect(costOf(p, { inputTokens: 1_000_000, cachedInputTokens: 600_000, outputTokens: 100_000, reasoningTokens: 80_000 })).toBeCloseTo(0.4 * 2 + 0.6 * 0.1 + 0.1 * 10, 10);

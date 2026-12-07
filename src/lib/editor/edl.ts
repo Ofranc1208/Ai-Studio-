@@ -8,7 +8,7 @@ import { loadProductionContext } from "@/lib/projects/context";
 import { freshnessChecks, shotFreshness } from "@/lib/projects/freshness";
 import { resolveRef, resolveShotMedia } from "@/lib/projects/refs";
 import type { Project } from "@/lib/projects/schema";
-import { effectiveCuts, findShot } from "@/lib/projects/shots";
+import { effectiveCuts, findShot, voicePlacements } from "@/lib/projects/shots";
 import type { GateCheck } from "@/lib/quality/approval";
 
 export type EdlCut = {
@@ -45,7 +45,6 @@ export async function buildEdl(p: Project): Promise<Edl> {
   const { fps, width, height } = p.format;
   const cuts: EdlCut[] = [];
   const checks: GateCheck[] = [];
-  const firstCutAt = new Map<string, { t: number; inS: number }>();
   let t = 0;
   const ctx = await loadProductionContext(p);
   const checked = new Set<string>();
@@ -59,19 +58,11 @@ export async function buildEdl(p: Project): Promise<Edl> {
     }
     const startFrame = Math.round(t * fps);
     const frames = Math.round((t + c.durationS) * fps) - startFrame;
-    if (!firstCutAt.has(shot.id)) firstCutAt.set(shot.id, { t: startFrame / fps, inS: c.inS });
     cuts.push({ index, shotId: shot.id, technique: shot.technique, path: media.path, sha256: media.sha256, isImage: media.isImage, inS: media.isImage ? 0 : c.inS, startFrame, frames, zoom: [cap(c.zoom[0], p.edit.maxZoom), cap(c.zoom[1], p.edit.maxZoom)], focus: c.focus, focusTo: c.focusTo ?? null, text: c.text });
     t += c.durationS;
   }
   const totalFrames = Math.round(t * fps);
-  const placements = p.edit.audio.length
-    ? p.edit.audio
-    : p.shots.flatMap((s) => {
-        const at = firstCutAt.get(s.id);
-        if (!s.audio || !at) return [];
-        const startS = at.t - at.inS;
-        return [{ ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0, durationS: null }];
-      });
+  const placements = voicePlacements(p);
   const audio: EdlAudio[] = [];
   for (const a of placements) {
     const r = await resolveRef(p.id, a.ref);

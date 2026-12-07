@@ -3,7 +3,7 @@
  * take selection. No I/O.
  */
 import { StudioError } from "@/lib/comfy/errors";
-import type { Cut, Project, Shot, Take } from "./schema";
+import type { AssetRef, Cut, Project, Shot, Take } from "./schema";
 
 export function orderedShots(p: Pick<Project, "shots">): Shot[] {
   return [...p.shots].sort((a, b) => a.order - b.order);
@@ -24,6 +24,32 @@ export function effectiveCuts(p: Pick<Project, "shots" | "edit">): Cut[] {
   if (p.edit.cuts.length) return p.edit.cuts;
   // scene masters establish a scene for later shots; they are not played unless the owner cuts them in
   return orderedShots(p).filter((s) => s.role !== "scene-master").map((s) => ({ shotId: s.id, inS: 0, durationS: s.durationS, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: s.onScreenText }));
+}
+
+/** One audio file on the timeline: which shot's voice it is (null for a bed that is no shot's), where it starts, from which second of the file. */
+export type VoicePlacement = { shotId: string | null; ref: AssetRef; startS: number; inS: number; gainDb: number; durationS: number | null };
+
+const sameRef = (a: AssetRef, b: AssetRef) => a.kind === b.kind && a.id === b.id && a.file === b.file;
+
+/**
+ * The one timeline rule for audio, used by the render (EDL) and the captions: the owner's explicit
+ * placements, or each shot's audio started where its first cut plays minus that cut's in-point (so
+ * lip sync holds), on the project's frame grid. Generated clips' own audio is never used.
+ */
+export function voicePlacements(p: Pick<Project, "shots" | "edit" | "format">): VoicePlacement[] {
+  if (p.edit.audio.length) return p.edit.audio.map((a) => ({ shotId: p.shots.find((s) => s.audio && sameRef(s.audio, a.ref))?.id ?? null, ref: a.ref, startS: a.startS, inS: a.inS, gainDb: a.gainDb, durationS: a.durationS ?? null }));
+  const first = new Map<string, { t: number; inS: number }>();
+  let t = 0;
+  for (const c of effectiveCuts(p)) {
+    if (!first.has(c.shotId)) first.set(c.shotId, { t: Math.round(t * p.format.fps) / p.format.fps, inS: c.inS });
+    t += c.durationS;
+  }
+  return p.shots.flatMap((s) => {
+    const at = first.get(s.id);
+    if (!s.audio || !at) return [];
+    const startS = at.t - at.inS;
+    return [{ shotId: s.id, ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0, durationS: null }];
+  });
 }
 
 const dupes = (xs: Array<string | number>) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];

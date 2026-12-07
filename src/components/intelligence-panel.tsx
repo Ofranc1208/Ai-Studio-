@@ -14,6 +14,7 @@ type View = {
   tasks: Task[];
   review: { scores: Record<string, number>; criticalFailures: string[]; fixes: Array<{ task: string; fix: string }> } | null;
   estimate: { tasks: Array<{ id: string; worstUsd: number }>; worstUsd: number; worstWithRetriesUsd: number; spentUsd: number; outstandingUsd: number; targetUsd: number; maxUsd: number };
+  usage: { calls: number; failed: number; retries: number; unknownUsd: number; usageMissing: number; byModel: Record<string, { calls: number; usd: number }>; tokens: { input: number; cachedInput: number; output: number; reasoning: number }; latencyMs: { total: number; max: number } };
   result?: { ok: boolean; doc: { errors: string[]; warnings: string[] }; summary: { shots: { added: string[]; updated: string[]; keptNotInPaste: string[] }; scriptApprovalReset: boolean } | null; projectWarnings: string[] };
   error?: string;
 };
@@ -105,6 +106,14 @@ export function IntelligencePanel({ projectId }: { projectId: string }) {
         This video: {usd(v.estimate.spentUsd)} spent{v.estimate.outstandingUsd ? `, ${usd(v.estimate.outstandingUsd)} in flight` : ""} · target ${v.estimate.targetUsd.toFixed(2)}, maximum ${v.estimate.maxUsd.toFixed(2)}.
         {left ? ` Left to run: worst case $${v.estimate.worstUsd.toFixed(2)} (up to $${v.estimate.worstWithRetriesUsd.toFixed(2)} if every step retries).` : " Every step is fresh."}
       </p>
+      {v.usage.calls ? (
+        <details className="text-zinc-500">
+          <summary className="cursor-pointer">AI usage for this video: {v.usage.calls} calls{v.usage.retries ? `, ${v.usage.retries} retries` : ""}{v.usage.failed ? `, ${v.usage.failed} failed` : ""}</summary>
+          <p className="mt-1">By model: {Object.entries(v.usage.byModel).map(([m, b]) => `${m} ${b.calls} × ${usd(b.usd)}`).join(" · ")}</p>
+          <p>Tokens: {v.usage.tokens.input.toLocaleString()} in ({v.usage.tokens.cachedInput.toLocaleString()} of them cached) · {v.usage.tokens.output.toLocaleString()} out ({v.usage.tokens.reasoning.toLocaleString()} of them reasoning) · slowest call {(v.usage.latencyMs.max / 1000).toFixed(1)} s</p>
+          {v.usage.usageMissing ? <p className="text-amber-300">{v.usage.usageMissing} calls reported no usage; they are charged at their reserved worst case ({usd(v.usage.unknownUsd)}), never at zero.</p> : null}
+        </details>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {left ? <button disabled={!ready || busy !== null} onClick={() => run()} className="btn-primary">{busy === "run" ? "Running…" : `Run ${left === v.tasks.length ? "all steps" : "what is stale"} (paid)`}</button> : null}
         <button disabled={!canApply || busy !== null} onClick={() => apply(true)} className="btn-secondary">{busy === "preview" ? "…" : "1 · Preview plan"}</button>
