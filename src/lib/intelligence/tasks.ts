@@ -182,10 +182,10 @@ const scenes: TaskDef<"scenes"> = {
 };
 
 const shots: TaskDef<"shots"> = {
-  id: "shots", version: "3", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
+  id: "shots", version: "4", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
   owns: ["shots"],
   output: ShotsOut,
-  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: a wide establishing frame made first, only where several shots share the set), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (the editorial cut: at most format.maxCutS, except a talking shot, which covers its whole line), clip length when the generated source clip should run longer than that cut, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Every beat must be seen in at least one shot, in order. Change size or angle at every new set-up. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: an extra wide establishing frame made first, only where several shots share the set; it is a reference left out of the edit, so it carries no lines and the other shots alone fill format.durationS), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (the editorial cut: at most format.maxCutS, except a talking shot, which covers its whole line), clip length when the generated source clip should run longer than that cut, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Every beat must be seen in at least one shot, in order. Change size or angle at every new set-up. Follow the owner's notes. Reply only with the JSON the schema describes.",
   input: (ctx, up) => ({ notes: ctx.brief.objective, beats: up.story?.beats, lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, claimIds: l.claimIds })), scenes: up.scenes?.scenes, cast: ctx.cast, props: ctx.props, format: ctx.format }),
   validate: (o, ctx, up) => {
     const out: string[] = [];
@@ -207,6 +207,9 @@ const shots: TaskDef<"shots"> = {
       if (s.performance.length > 400) out.push(`Shot ${s.id}: performance must be at most 400 characters.`);
     }
     for (const id of sceneIds) if (o.shots.filter((s) => s.sceneId === id && s.role === "scene-master").length > 1) out.push(`Scene ${id} has more than one scene master.`);
+    for (const s of o.shots) if (s.role === "scene-master" && s.lineIds.length) out.push(`Shot ${s.id} is a scene master, which the edit leaves out: move its lines to a shot in the edit.`);
+    const edited = o.shots.filter((s) => s.role !== "scene-master").reduce((t, s) => t + s.durationS, 0);
+    if (o.shots.length && Math.abs(edited - ctx.format.durationS) > 0.5) out.push(`The shots in the edit (scene masters are left out) run ${edited}s; the format is ${ctx.format.durationS}s.`);
     return out;
   },
   maxOutputTokens: 16_000, effort: "medium", retries: 1,

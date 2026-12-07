@@ -46,8 +46,8 @@ const CANNED: Outputs = {
   },
   shots: {
     shots: [
-      { id: "s01-wide", sceneId: "kitchen", role: "scene-master", link: "new-scene", beat: "The kitchen.", technique: "still-motion", durationS: 3, clipS: null, lineIds: ["L1"], claimIds: [], character: "a1", props: ["mug"], camera: { size: "wide", angle: "eye level", move: "slow push" }, imagePrompt: "A woman at a kitchen counter at dawn.", motionPrompt: "", onScreenText: "", start: state("standing at the pot"), end: state("turning to the counter"), performance: "sleepy to puzzled", mustKeep: [], mustNotAppear: [] },
-      { id: "s02-counter", sceneId: "kitchen", role: "shot", link: "same-scene", beat: "The mug is gone.", technique: "broll-i2v", durationS: 3, clipS: 4, lineIds: ["L2"], claimIds: [], character: null, props: [], camera: { size: "close", angle: "high", move: "static" }, imagePrompt: "An empty spot on the counter.", motionPrompt: "Steam drifts.", onScreenText: "", start: state(""), end: state(""), performance: "", mustKeep: [], mustNotAppear: ["mug"] },
+      { id: "s01-wide", sceneId: "kitchen", role: "scene-master", link: "new-scene", beat: "The kitchen.", technique: "still-motion", durationS: 3, clipS: null, lineIds: [], claimIds: [], character: "a1", props: ["mug"], camera: { size: "wide", angle: "eye level", move: "slow push" }, imagePrompt: "A woman at a kitchen counter at dawn.", motionPrompt: "", onScreenText: "", start: state("standing at the pot"), end: state("turning to the counter"), performance: "sleepy to puzzled", mustKeep: [], mustNotAppear: [] },
+      { id: "s02-counter", sceneId: "kitchen", role: "shot", link: "same-scene", beat: "The mug is gone.", technique: "broll-i2v", durationS: 3, clipS: 4, lineIds: ["L1", "L2"], claimIds: [], character: null, props: [], camera: { size: "close", angle: "high", move: "static" }, imagePrompt: "An empty spot on the counter.", motionPrompt: "Steam drifts.", onScreenText: "", start: state(""), end: state(""), performance: "", mustKeep: [], mustNotAppear: ["mug"] },
     ],
   },
   review: { scores: { facts: 25, hook: 12, story: 12, pacing: 12, visual: 12, narration: 8, brand: 5 }, criticalFailures: [], fixes: [] },
@@ -73,7 +73,8 @@ function fakeOpenAi(opts: { models?: string[]; replies?: Partial<Record<TaskId, 
 
 async function setup() {
   await seedActor("a1", { approve: true });
-  await createProject(plan({ cast: [{ actorId: "a1", voiceId: null, role: "lead" }], continuity: { props: [{ id: "mug", name: "Blue mug", note: "chipped rim", sheetFile: null }] } as never }));
+  // 3 s: the scene master is left out of the edit, so the one edited shot fills the format
+  await createProject(plan({ format: { durationS: 3, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, cast: [{ actorId: "a1", voiceId: null, role: "lead" }], continuity: { props: [{ id: "mug", name: "Blue mug", note: "chipped rim", sheetFile: null }] } as never }));
 }
 
 describe("modular intelligence: models are verified, never substituted", () => {

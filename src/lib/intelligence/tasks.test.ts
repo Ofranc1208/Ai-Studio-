@@ -45,7 +45,7 @@ describe("intelligence task definitions", () => {
     expect(TASKS.story.validate({ ...ok, beats: [{ id: "B1", action: "x", lineIds: ["L1", "L9"] }, { id: "B2", action: "y", lineIds: ["L1", "L2"] }] }, ctx, {})).toEqual(["Beat B1 names unknown line L9.", "Line L1 must be in exactly one beat."]);
   });
   it("scenes and shots refuse text the project would refuse on Apply, so the task retries instead of the import failing", () => {
-    const ctx = { cast: [{ id: "cast-a", name: "A", identity: "", role: "" }], props: [], locations: [], brief: { facts: [] }, format: { durationS: 30, maxCutS: 3, width: 1080, height: 1920 } } as unknown as PlanContext;
+    const ctx = { cast: [{ id: "cast-a", name: "A", identity: "", role: "" }], props: [], locations: [], brief: { facts: [] }, format: { durationS: 3, maxCutS: 3, width: 1080, height: 1920 } } as unknown as PlanContext;
     const scene = { id: "lot", title: "Lot", purpose: "", locationId: null, setting: "A parking lot.", timeOfDay: "day", lighting: "", environment: "", cast: [{ actorId: "cast-a", wardrobe: "", position: "" }], props: [], blocking: "x".repeat(600), lineIds: [] };
     expect(TASKS.scenes.validate({ scenes: [scene] }, ctx, {})).toEqual([]);
     expect(TASKS.scenes.validate({ scenes: [{ ...scene, blocking: "x".repeat(601) }] }, ctx, {})).toEqual([expect.stringMatching(/^Scene lot: blocking: .*600/)]);
@@ -55,7 +55,15 @@ describe("intelligence task definitions", () => {
     expect(TASKS.shots.validate({ shots: [shot] }, ctx, up)).toEqual([]);
     expect(TASKS.shots.validate({ shots: [{ ...shot, end: { ...state, expression: "y".repeat(201) }, performance: "z".repeat(401) }] }, ctx, up)).toEqual([expect.stringMatching(/^Shot s01-a end: expression: .*200/), "Shot s01-a: performance must be at most 400 characters."]);
     expect(TASKS.shots.validate({ shots: [{ ...shot, durationS: 6 }] }, ctx, up).join(" ")).toMatch(/longest cut is 3s/);
-    expect(TASKS.shots.validate({ shots: [{ ...shot, technique: "talking", durationS: 6, character: "cast-a", lineIds: ["L1"], motionPrompt: "a nod" }] }, { ...ctx, format: { ...ctx.format, maxCutS: 3 } }, { ...up, story: { claims: [], lines: [{ id: "L1", speaker: "cast-a", narration: "Hello.", voiceDirection: "", claimIds: [] }], beats: [] } })).toEqual([]);
-    expect(TASKS.shots.validate({ shots: [{ ...shot, durationS: 6 }] }, { ...ctx, format: { ...ctx.format, maxCutS: 6 } }, up)).toEqual([]);
+    expect(TASKS.shots.validate({ shots: [{ ...shot, technique: "talking", durationS: 6, character: "cast-a", lineIds: ["L1"], motionPrompt: "a nod" }] }, { ...ctx, format: { ...ctx.format, durationS: 6, maxCutS: 3 } }, { ...up, story: { claims: [], lines: [{ id: "L1", speaker: "cast-a", narration: "Hello.", voiceDirection: "", claimIds: [] }], beats: [] } })).toEqual([]);
+    expect(TASKS.shots.validate({ shots: [{ ...shot, durationS: 6 }] }, { ...ctx, format: { ...ctx.format, durationS: 6, maxCutS: 6 } }, up)).toEqual([]);
+    // a scene master is a reference left out of the edit: it carries no lines, and the other shots fill the format
+    const master = { ...shot, id: "s00-lot", role: "scene-master" as const };
+    const story = { claims: [], lines: [{ id: "L1", speaker: null, narration: "x", voiceDirection: "", claimIds: [] }], beats: [] };
+    expect(TASKS.shots.validate({ shots: [master, { ...shot, lineIds: ["L1"] }] }, ctx, { ...up, story })).toEqual([]);
+    expect(TASKS.shots.validate({ shots: [{ ...master, lineIds: ["L1"] }, { ...shot, durationS: 2 }] }, ctx, { ...up, story })).toEqual([
+      "Shot s00-lot is a scene master, which the edit leaves out: move its lines to a shot in the edit.",
+      "The shots in the edit (scene masters are left out) run 2s; the format is 3s.",
+    ]);
   });
 });
