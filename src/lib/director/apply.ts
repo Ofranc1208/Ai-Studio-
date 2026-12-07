@@ -205,8 +205,15 @@ function resolveHook(hook: string | undefined, options: string[]): string | unde
  * by PROJECT ID (never overwrites an existing one).
  */
 export async function importDirector(projectId: string | null, text: string, opts: { dryRun?: boolean; at?: string } = {}): Promise<DirectorResult> {
+  return importDirectorDoc(projectId, parseDirector(text), opts);
+}
+
+/**
+ * Apply a Director document, from a paste or assembled from structured task outputs
+ * (lib/intelligence). One path: the same merge, project checks, scene checks and lock warnings.
+ */
+export async function importDirectorDoc(projectId: string | null, doc: DirectorDoc, opts: { dryRun?: boolean; at?: string; event?: string } = {}): Promise<DirectorResult> {
   const at = opts.at ?? new Date().toISOString();
-  const doc = parseDirector(text);
   const fail = (msg?: string): DirectorResult => { if (msg) doc.errors.push(msg); return { ok: false, dryRun: Boolean(opts.dryRun), doc, summary: null, project: null, projectWarnings: [] }; };
   if (doc.errors.length) return fail();
   let current: Project | null = null;
@@ -222,7 +229,7 @@ export async function importDirector(projectId: string | null, text: string, opt
   const parsed = ProjectInputSchema.safeParse(built.input);
   if (!parsed.success) return fail(`Plan does not fit project.json: ${parsed.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ")}`);
   const preview: Project = current
-    ? { ...current, ...parsed.data, history: [...current.history, { at, event: "director_import" }], updatedAt: at }
+    ? { ...current, ...parsed.data, history: [...current.history, { at, event: opts.event ?? "director_import" }], updatedAt: at }
     : { ...parsed.data, schema: "studio.project.v1", renders: [], history: [{ at, event: "created from Director paste" }], createdAt: at, updatedAt: at };
   const issues = projectIssues(preview);
   if (issues.errors.length) return fail(`Project check: ${issues.errors.join("; ")}`);

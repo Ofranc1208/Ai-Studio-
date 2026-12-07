@@ -13,6 +13,9 @@
  * brand extraction and actor ranking = gpt-6-luna; each can be overridden by its
  * STUDIO_DIRECTOR_*_MODEL variable. Gemini fallback, when that path is enabled,
  * is gemini-3.5-flash-lite. Every call is budget-guarded (src/lib/cost).
+ *
+ * Benchmark arm A1 (the corrected single pass): kept as one writer call plus scoring so it can be
+ * compared fairly with the modular tasks (arm B, src/lib/intelligence). Do not split it.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";

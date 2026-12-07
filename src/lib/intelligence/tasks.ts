@@ -1,0 +1,245 @@
+/**
+ * The modular intelligence tasks (mode B). Each task has one job, typed inputs and a strict output
+ * schema, the contract fields it owns, the tasks it depends on, semantic validation, its layer
+ * (and so its model), an output budget, a retry count and a version. Inputs are built only from the
+ * project and the outputs of the tasks it depends on, so a task's input hash changes exactly when
+ * something it reads changes: re-running one task invalidates its dependents and nothing else.
+ *
+ * Tasks write no files: the orchestrator stores their runs and assembles the plan, which is applied
+ * through the same Director document path as a paste (director/apply.ts).
+ */
+import { z } from "zod/v4";
+import type { KnowledgeTask, Layer } from "@/lib/knowledge/cards";
+import { SHOT_LINKS } from "@/lib/production/contract";
+import type { Effort } from "@/lib/cost/providers";
+
+export const TASK_IDS = ["concept", "story", "scenes", "shots", "review"] as const;
+export type TaskId = (typeof TASK_IDS)[number];
+
+/** What a task reads besides its dependencies' outputs (built by the orchestrator from the project). */
+export type PlanContext = {
+  brief: { topic: string; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
+  format: { durationS: number; maxCutS: number; width: number; height: number };
+  cast: Array<{ id: string; name: string; identity: string; role: string }>;
+  locations: Array<{ id: string; name: string; layout: string; lighting: string }>;
+  props: Array<{ id: string; name: string; note: string }>;
+  /** Profile, subject and brand rules (director/profiles.ts), for the creative and review tasks. */
+  rules: string;
+};
+
+const ID = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const State = z.object({ action: z.string(), positions: z.string(), expression: z.string(), props: z.array(z.object({ id: z.string(), where: z.string() })) });
+
+export const ConceptOut = z.object({
+  topic: z.string(),
+  audience: z.string(),
+  premise: z.string(),
+  ending: z.string(),
+  takeaway: z.string(),
+  hooks: z.array(z.object({ type: z.string(), line: z.string(), firstFrame: z.string() })),
+  chosenHook: z.number().int(),
+  claimsNeeded: z.array(z.string()),
+});
+export const StoryOut = z.object({
+  claims: z.array(z.object({ id: z.string(), text: z.string(), source: z.string(), status: z.enum(["VERIFIED", "QUALIFIED", "UNVERIFIED"]) })),
+  lines: z.array(z.object({ id: z.string(), speaker: z.string().nullable(), narration: z.string(), voiceDirection: z.string(), claimIds: z.array(z.string()) })),
+});
+export const ScenesOut = z.object({
+  scenes: z.array(z.object({
+    id: ID, title: z.string(), purpose: z.string(), locationId: z.string().nullable(), setting: z.string(), timeOfDay: z.string(), lighting: z.string(), environment: z.string(),
+    cast: z.array(z.object({ actorId: z.string(), wardrobe: z.string(), position: z.string() })),
+    props: z.array(z.string()), blocking: z.string(), lineIds: z.array(z.string()),
+  })),
+});
+export const ShotsOut = z.object({
+  shots: z.array(z.object({
+    id: ID, sceneId: z.string(), role: z.enum(["shot", "scene-master"]), link: z.enum(SHOT_LINKS), beat: z.string(),
+    technique: z.enum(["talking", "still-motion", "broll-i2v", "graphic"]), durationS: z.number(), clipS: z.number().nullable(),
+    lineIds: z.array(z.string()), claimIds: z.array(z.string()), character: z.string().nullable(), props: z.array(z.string()),
+    camera: z.object({ size: z.string(), angle: z.string(), move: z.string() }),
+    imagePrompt: z.string(), motionPrompt: z.string(), onScreenText: z.string(),
+    start: State, end: State, performance: z.string(), mustKeep: z.array(z.string()), mustNotAppear: z.array(z.string()),
+  })),
+});
+export const ReviewOut = z.object({
+  scores: z.object({ facts: z.number().int(), hook: z.number().int(), story: z.number().int(), pacing: z.number().int(), visual: z.number().int(), narration: z.number().int(), brand: z.number().int() }),
+  criticalFailures: z.array(z.string()),
+  fixes: z.array(z.object({ task: z.enum(["concept", "story", "scenes", "shots"]), fix: z.string() })),
+});
+export type ConceptOutput = z.infer<typeof ConceptOut>;
+export type StoryOutput = z.infer<typeof StoryOut>;
+export type ScenesOutput = z.infer<typeof ScenesOut>;
+export type ShotsOutput = z.infer<typeof ShotsOut>;
+export type ReviewOutput = z.infer<typeof ReviewOut>;
+export type Outputs = { concept: ConceptOutput; story: StoryOutput; scenes: ScenesOutput; shots: ShotsOutput; review: ReviewOutput };
+
+export type TaskDef<K extends TaskId = TaskId> = {
+  id: K;
+  version: string;
+  layer: Layer;
+  knowledge: KnowledgeTask;
+  deps: TaskId[];
+  /** Contract fields this task decides (one owner per decision). */
+  owns: string[];
+  output: z.ZodType<Outputs[K]>;
+  instructions: string;
+  /** The task's input: plain data, deterministic order. */
+  input: (ctx: PlanContext, up: Partial<Outputs>) => Record<string, unknown>;
+  /** Semantic problems with an output (schema problems are caught before this). Empty = valid. */
+  validate: (out: Outputs[K], ctx: PlanContext, up: Partial<Outputs>) => string[];
+  maxOutputTokens: number;
+  effort: Effort;
+  retries: number;
+  /** Whether the task receives the profile and brand rules. */
+  rules: boolean;
+};
+
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+const dupes = (xs: string[]) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
+const castIds = (ctx: PlanContext) => new Set(ctx.cast.map((c) => c.id));
+const propIds = (ctx: PlanContext) => new Set(ctx.props.map((p) => p.id));
+
+const concept: TaskDef<"concept"> = {
+  id: "concept", version: "1", layer: "sol", knowledge: "concept", deps: [], rules: true,
+  owns: ["brief.topic", "brief.audience", "brief.takeaway", "brief.hook", "brief.hookOptions"],
+  output: ConceptOut,
+  instructions: "Task: the concept of one short vertical video. From the brief, narrow the topic to one question or one story for one audience, decide the ending first (the change or realisation and the final image), then write three hooks of different types (first line of about 4-8 words plus the first frame) and choose one. List the factual claims the story will need (they are checked in the next task). Reply only with the JSON the schema describes.",
+  input: (ctx) => ({ brief: ctx.brief, format: ctx.format, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), locations: ctx.locations.map((l) => l.name) }),
+  validate: (o) => [
+    ...(o.hooks.length === 3 ? [] : [`Give exactly 3 hooks (got ${o.hooks.length}).`]),
+    ...(o.chosenHook >= 1 && o.chosenHook <= o.hooks.length ? [] : [`chosenHook must be 1-${o.hooks.length}.`]),
+    ...o.hooks.filter((h) => words(h.line) > 12).map((h) => `Hook "${h.line}" is ${words(h.line)} words; keep hook lines to about 4-8.`),
+    ...(o.topic.trim() ? [] : ["topic is empty."]),
+  ],
+  maxOutputTokens: 6_000, effort: "medium", retries: 1,
+};
+
+const story: TaskDef<"story"> = {
+  id: "story", version: "1", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
+  owns: ["script.lines", "brief.claims"],
+  output: StoryOut,
+  instructions: "Task: the script. Using the chosen concept and hook, write the narration or dialogue as spoken lines (ids L1, L2...; one sentence each, usually 6-14 words), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Write the claim ledger: every fact any line states or implies, with a source and a status. Only VERIFIED claims may be used by a line; a fact the brief supplies is verified only if the brief marks it so. Link beats with but/therefore. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ concept: up.concept, facts: ctx.brief.facts, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), format: ctx.format }),
+  validate: (o, ctx) => {
+    const out: string[] = [];
+    const claimIds = new Set(o.claims.map((c) => c.id));
+    for (const d of dupes(o.lines.map((l) => l.id))) out.push(`Duplicate line id ${d}.`);
+    for (const d of dupes(o.claims.map((c) => c.id))) out.push(`Duplicate claim id ${d}.`);
+    for (const l of o.lines) {
+      if (!/^L\d+$/.test(l.id)) out.push(`Line id ${l.id} must look like L1.`);
+      if (l.speaker && !castIds(ctx).has(l.speaker)) out.push(`Line ${l.id}: speaker ${l.speaker} is not in the cast.`);
+      if (!l.narration.trim()) out.push(`Line ${l.id} is empty.`);
+      for (const c of l.claimIds) {
+        if (!claimIds.has(c)) out.push(`Line ${l.id} uses unknown claim ${c}.`);
+        else if (o.claims.find((x) => x.id === c)!.status === "UNVERIFIED") out.push(`Line ${l.id} uses UNVERIFIED claim ${c}; unverified claims never appear.`);
+      }
+    }
+    for (const c of o.claims) if (c.status !== "UNVERIFIED" && !c.source.trim()) out.push(`Claim ${c.id} is ${c.status} but has no source.`);
+    if (!o.lines.length) out.push("The script has no lines.");
+    return out;
+  },
+  maxOutputTokens: 10_000, effort: "medium", retries: 1,
+};
+
+const scenes: TaskDef<"scenes"> = {
+  id: "scenes", version: "1", layer: "terra", knowledge: "scenes", deps: ["story"], rules: false,
+  owns: ["storyScenes"],
+  output: ScenesOut,
+  instructions: "Task: the story scenes. Split the script into scenes: one place and time and one narrative event each. For each give an id (lower-case words joined by hyphens), title, purpose (what changes), the location (one of the project's location ids, or null with the setting in words), time of day, lighting, environment, the cast present (cast ids only) with their wardrobe and starting position, the props present (the project's prop ids only), the blocking, and the script lines it covers (every line in exactly one scene, in order). Do not invent cast, locations or props. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration })), concept: up.concept ? { premise: up.concept.premise, ending: up.concept.ending } : null, cast: ctx.cast, locations: ctx.locations, props: ctx.props }),
+  validate: (o, ctx, up) => {
+    const out: string[] = [];
+    for (const d of dupes(o.scenes.map((s) => s.id))) out.push(`Duplicate scene id ${d}.`);
+    const locs = new Set(ctx.locations.map((l) => l.id));
+    for (const s of o.scenes) {
+      if (s.locationId && !locs.has(s.locationId)) out.push(`Scene ${s.id}: location ${s.locationId} is not one of the project's locations.`);
+      if (!s.locationId && !s.setting.trim()) out.push(`Scene ${s.id}: no location and no setting.`);
+      for (const c of s.cast) if (!castIds(ctx).has(c.actorId)) out.push(`Scene ${s.id}: ${c.actorId} is not in the cast.`);
+      for (const p of s.props) if (!propIds(ctx).has(p)) out.push(`Scene ${s.id}: ${p} is not one of the project's props.`);
+    }
+    const lines = up.story?.lines.map((l) => l.id) ?? [];
+    const covered = o.scenes.flatMap((s) => s.lineIds);
+    for (const l of lines) if (covered.filter((x) => x === l).length !== 1) out.push(`Line ${l} must be in exactly one scene.`);
+    for (const l of covered) if (!lines.includes(l)) out.push(`Unknown line ${l}.`);
+    if (!o.scenes.length) out.push("There are no scenes.");
+    return out;
+  },
+  maxOutputTokens: 8_000, effort: "medium", retries: 1,
+};
+
+const shots: TaskDef<"shots"> = {
+  id: "shots", version: "1", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
+  owns: ["shots"],
+  output: ShotsOut,
+  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: a wide establishing frame made first, only where several shots share the set), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (a talking shot covers its whole line), clip length when the generated clip should run longer than the shot, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Change size or angle at every new set-up. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, claimIds: l.claimIds })), scenes: up.scenes?.scenes, cast: ctx.cast, props: ctx.props, format: ctx.format }),
+  validate: (o, ctx, up) => {
+    const out: string[] = [];
+    const sceneIds = new Set(up.scenes?.scenes.map((s) => s.id) ?? []);
+    const lineIds = new Set(up.story?.lines.map((l) => l.id) ?? []);
+    for (const d of dupes(o.shots.map((s) => s.id))) out.push(`Duplicate shot id ${d}.`);
+    for (const s of o.shots) {
+      if (!sceneIds.has(s.sceneId)) out.push(`Shot ${s.id}: unknown scene ${s.sceneId}.`);
+      if (!(s.durationS > 0 && s.durationS <= 30)) out.push(`Shot ${s.id}: duration ${s.durationS}s must be between 0 and 30.`);
+      if (s.clipS !== null && !(s.clipS >= s.durationS && s.clipS <= 30)) out.push(`Shot ${s.id}: clip length ${s.clipS}s must be at least the shot's duration and at most 30.`);
+      for (const l of s.lineIds) if (!lineIds.has(l)) out.push(`Shot ${s.id}: unknown line ${l}.`);
+      if (s.character && !castIds(ctx).has(s.character)) out.push(`Shot ${s.id}: ${s.character} is not in the cast.`);
+      for (const p of s.props) if (!propIds(ctx).has(p)) out.push(`Shot ${s.id}: ${p} is not one of the project's props.`);
+      if (s.technique === "talking" && (!s.character || !s.lineIds.length)) out.push(`Shot ${s.id}: a talking shot needs a character and lines.`);
+      if ((s.technique === "talking" || s.technique === "broll-i2v") && !s.motionPrompt.trim()) out.push(`Shot ${s.id}: a ${s.technique} shot needs a motion prompt.`);
+      if (s.technique !== "graphic" && !s.imagePrompt.trim()) out.push(`Shot ${s.id}: no image prompt.`);
+    }
+    for (const id of sceneIds) if (o.shots.filter((s) => s.sceneId === id && s.role === "scene-master").length > 1) out.push(`Scene ${id} has more than one scene master.`);
+    return out;
+  },
+  maxOutputTokens: 16_000, effort: "medium", retries: 1,
+};
+
+const review: TaskDef<"review"> = {
+  id: "review", version: "1", layer: "luna", knowledge: "qc", deps: ["concept", "story", "scenes", "shots"], rules: true,
+  owns: [],
+  output: ReviewOut,
+  instructions: "Task: review the plan as a fact-checker, editor and cinematographer before anything is generated. Score it (facts 0-25, hook 0-15, story 0-15, pacing 0-15, visual producibility 0-15, narration 0-10, brand and profile fit 0-5), list any critical failures, and give concrete fixes, each naming the one task that should be re-run (concept, story, scenes or shots). This is advice for the owner; it approves nothing. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ concept: up.concept, story: up.story, scenes: up.scenes, shots: up.shots, format: ctx.format }),
+  validate: (o) => {
+    const max = { facts: 25, hook: 15, story: 15, pacing: 15, visual: 15, narration: 10, brand: 5 } as const;
+    return (Object.keys(max) as Array<keyof typeof max>).filter((k) => o.scores[k] < 0 || o.scores[k] > max[k]).map((k) => `Score ${k} must be 0-${max[k]}.`);
+  },
+  maxOutputTokens: 6_000, effort: "low", retries: 1,
+};
+
+export const TASKS: { [K in TaskId]: TaskDef<K> } = { concept, story, scenes, shots, review };
+
+/** Task ids in dependency order (every task after the tasks it depends on). */
+export function taskOrder(): TaskId[] {
+  const out: TaskId[] = [];
+  const visit = (id: TaskId) => { if (out.includes(id)) return; for (const d of TASKS[id].deps) visit(d); out.push(id); };
+  for (const id of TASK_IDS) visit(id);
+  return out;
+}
+
+/** Every task that depends on `id`, directly or not. */
+export function dependentsOf(id: TaskId): TaskId[] {
+  return taskOrder().filter((t) => t !== id && reaches(t, id));
+}
+function reaches(from: TaskId, to: TaskId): boolean {
+  return TASKS[from].deps.some((d) => d === to || reaches(d, to));
+}
+
+/** The strict JSON Schema of a task's output, as the Responses API takes it. */
+export function outputJsonSchema(id: TaskId): Record<string, unknown> {
+  const { $schema: _s, ...schema } = z.toJSONSchema(TASKS[id].output) as Record<string, unknown>;
+  return withoutSafeIntBounds(schema) as Record<string, unknown>;
+}
+
+/** zod adds +-2^53 bounds to every integer; they say nothing, so they are left out of the schema sent. */
+function withoutSafeIntBounds(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(withoutSafeIntBounds);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) {
+    if ((k === "minimum" || k === "maximum") && Math.abs(Number(x)) === Number.MAX_SAFE_INTEGER) continue;
+    out[k] = withoutSafeIntBounds(x);
+  }
+  return out;
+}

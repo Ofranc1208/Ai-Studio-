@@ -1,4 +1,5 @@
 import { DirectorPaste } from "@/components/director-paste";
+import { IntelligencePanel } from "@/components/intelligence-panel";
 import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
 import { StoryEditor } from "@/components/story-editor";
 import { Chip, Empty, StepIntro } from "@/components/ui";
@@ -30,6 +31,10 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         <section>
           <h4 className="mb-2 text-sm font-semibold text-zinc-200">Paste from the Director (ChatGPT) or draft blocks</h4>
           <DirectorPaste endpoint={`/api/projects/${p.id}/director`} mode="update" />
+        </section>
+        <section>
+          <h4 className="mb-2 text-sm font-semibold text-zinc-200">Plan in steps (concept, story, scenes, shots, review)</h4>
+          <IntelligencePanel projectId={p.id} />
         </section>
         <section>
           <h4 className="mb-2 text-sm font-semibold text-zinc-200">Claims and sources</h4>

@@ -256,7 +256,7 @@ export function parseDirector(text: string): DirectorDoc {
     else if (b.kind === "STORY") storyBlock(b, doc);
     else shotBlock(b, doc);
   }
-  validate(doc);
+  validateDirectorDoc(doc);
   return doc;
 }
 
@@ -501,7 +501,8 @@ export function setupKey(s: Pick<ParsedShot, "technique" | "camera" | "refs" | "
   return [s.technique, s.camera.size.toLowerCase().trim(), subject].join("|");
 }
 
-function validate(doc: DirectorDoc) {
+/** The checks a paste gets after parsing; also run on a plan assembled from structured task outputs. */
+export function validateDirectorDoc(doc: DirectorDoc) {
   const { errors, warnings } = doc;
   const dup = (xs: string[]) => [...new Set(xs.filter((x, k) => xs.indexOf(x) !== k))];
   for (const d of dup(doc.shots.map((s) => s.id))) errors.push(`Duplicate shot id ${d}.`);

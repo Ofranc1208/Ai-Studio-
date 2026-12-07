@@ -53,6 +53,54 @@ async function rejectOrThrow(provider: string, status: number, message: string |
 
 export type Reply = { text: string; usage: Usage | null };
 
+export type StructuredRequest = Omit<OpenAiRequest, "images"> & {
+  /** JSON Schema of the reply (strict: every property required, no extra properties). */
+  schema: Record<string, unknown>;
+  /** Schema name (letters, digits, _ and -). */
+  name: string;
+  attempt?: number;
+  runId?: string;
+};
+
+/**
+ * One OpenAI Responses call whose reply must match a JSON Schema (structured outputs, strict).
+ * Returns the parsed JSON (the caller validates it with its own schema) and the usage; the cost is
+ * recorded by the budget guard like every other call. A reply that is not JSON is charged and thrown.
+ */
+export async function openAiStructured(r: StructuredRequest, doFetch: typeof fetch = fetch): Promise<{ json: unknown; usage: Usage | null }> {
+  const inputTokens = estimateTokens(r.instructions) + estimateTokens(r.text) + estimateTokens(JSON.stringify(r.schema));
+  return guardedCall({ scope: r.scope, task: r.task, provider: "openai", model: r.model, inputTokens, maxOutputTokens: r.maxOutputTokens, attempt: r.attempt, runId: r.runId }, async () => {
+    const res = await doFetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      signal: AbortSignal.timeout(300_000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      body: JSON.stringify({ model: r.model, instructions: r.instructions, input: r.text, max_output_tokens: r.maxOutputTokens, reasoning: { effort: r.effort }, text: { format: { type: "json_schema", name: r.name, schema: r.schema, strict: true } } }),
+    });
+    const j = (await res.json().catch(() => ({}))) as OpenAiReply;
+    if (!res.ok) await rejectOrThrow("OpenAI", res.status, j.error?.message);
+    const usage = openAiUsage(j);
+    const text = openAiText(j);
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new StudioError("validation", `OpenAI returned text that is not JSON for ${r.task} (${text.slice(0, 120)}).`);
+    }
+    return { value: { json, usage }, usage };
+  });
+}
+
+/**
+ * The model ids this API key can use (GET /v1/models). This endpoint is not billed, so it is not
+ * budget-guarded; it sends only the key. Used to verify a layer's model before any task calls it.
+ */
+export async function openAiModelIds(doFetch: typeof fetch = fetch): Promise<string[]> {
+  const res = await doFetch("https://api.openai.com/v1/models", { method: "GET", signal: AbortSignal.timeout(30_000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` } });
+  const j = (await res.json().catch(() => ({}))) as { data?: Array<{ id?: string }>; error?: { message?: string } };
+  if (!res.ok) throw new StudioError("validation", `OpenAI ${res.status}: ${j.error?.message ?? "could not list models"}`);
+  return (j.data ?? []).map((m) => m.id ?? "").filter(Boolean);
+}
+
 /** One OpenAI Responses call (text, optionally with images), returning its text and usage and recording its cost. */
 export async function openAiResponse(r: OpenAiRequest, doFetch: typeof fetch = fetch): Promise<Reply> {
   const inputTokens = estimateTokens(r.instructions) + estimateTokens(r.text) + (r.images?.length ?? 0) * IMAGE_INPUT_TOKENS;

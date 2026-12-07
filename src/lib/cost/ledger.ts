@@ -34,6 +34,10 @@ type Reserve = {
   inputTokensEst: number;
   maxOutputTokens: number;
   reservedUsd: number;
+  /** 1 for the first try of a task run, 2+ for its retries (absent on older entries). */
+  attempt?: number;
+  /** The intelligence task run this call belongs to (absent on older entries and one-off calls). */
+  runId?: string;
 };
 type Settle = {
   kind: "settle";
@@ -118,7 +122,7 @@ function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
-export type CallRequest = { scope: Scope; task: string; provider: Provider; model: string; inputTokens: number; maxOutputTokens: number };
+export type CallRequest = { scope: Scope; task: string; provider: Provider; model: string; inputTokens: number; maxOutputTokens: number; attempt?: number; runId?: string };
 export type CallResult<T> = { value: T; usage: Usage | null };
 
 /** Thrown by a provider call when the provider itself rejected the request with a 4xx (not billed). */
@@ -142,7 +146,7 @@ export async function guardedCall<T>(req: CallRequest, run: () => Promise<CallRe
         throw new StudioError("validation", `AI budget for this video: $${committed.toFixed(2)} spent or reserved of $${DEFAULT_BUDGET.maxUsd.toFixed(2)}; the next ${req.task} call could cost up to $${reservedUsd.toFixed(2)}. Stopped before calling.`);
       }
     }
-    await append(req.scope, { kind: "reserve", id, at: new Date().toISOString(), task: req.task, provider: req.provider, model: req.model, inputTokensEst: req.inputTokens, maxOutputTokens: req.maxOutputTokens, reservedUsd });
+    await append(req.scope, { kind: "reserve", id, at: new Date().toISOString(), task: req.task, provider: req.provider, model: req.model, inputTokensEst: req.inputTokens, maxOutputTokens: req.maxOutputTokens, reservedUsd, ...(req.attempt ? { attempt: req.attempt } : {}), ...(req.runId ? { runId: req.runId } : {}) });
   });
   const started = Date.now();
   try {
