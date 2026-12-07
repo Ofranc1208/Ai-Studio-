@@ -10,19 +10,33 @@ Grade marks (from shot-director): SHOTS (cuts within 1 s of plan) · LINES (ever
 
 | Lesson | Class | From |
 |---|---|---|
-| H3 ref2va follows a timed multi-shot prompt: 4 shots, hard cuts within 0.5 s of the stated times. | preliminary local | T1 |
+| **When the audio reference already contains the spoken line, H3 re-voices that recording: its timing, pace and pauses carry over almost unchanged** (T1 and T2 speech envelopes correlate 0.88 although the prompts differ). Prompt text about pace or "first word at 7.5 s" does not move it. Fix delivery in the audio (a better take, or a voice sample of different words), not in the prompt. | preliminary local | T1, T2 |
+| H3 ref2va follows a timed multi-shot prompt: 4 and 6 shots, hard cuts within 0.5 s of the stated times. | preliminary local | T1, T2 |
+| Per-shot exceptions work: "glasses off in shot 1" removed them in bed and kept them elsewhere. | preliminary local | T2 |
+| A line split across consecutive shots (close-up, insert with the voice continuing, close-up) plays as continuous narration across cuts. | preliminary local | T2 |
 | Wardrobe written in the prompt beats the reference image's clothes (mustard sweater in the ref, dusty-blue shirt on screen). | preliminary local | T1 |
 | Identity (face, pixie cut, glasses) held across four locations and lighting setups from two portraits. | preliminary local | T1 |
-| Without "normal conversational speed, no long pauses" the line comes out slow (about 1.7 words/s, long gaps). Write the delivery sentence. | preliminary local | T1 |
+| The slow delivery (about 1.6 words/s) is the audition recording's own pace; the delivery sentence did not change it (T2). | preliminary local | T1, T2 |
 | Speech may start up to 1 s before the talking shot (it pre-laps the previous shot). Usable as a J-cut; to prevent it, say the line starts at the start of its shot. | preliminary local | T1 |
-| "Glasses the same in every shot" also puts glasses on her in bed. Write exceptions per shot ("no glasses in bed"). | preliminary local | T1 |
+| "Glasses the same in every shot" also puts glasses on her in bed; a per-shot exception fixes it. | preliminary local | T1, T2 |
 | One 7.5 s talking shot is one held setup; for a Shorts profile the edit must split it (cover with B-roll) or the prompt must split it into ≤3 s shots. | preliminary local | T1 |
 | 20 steps at 704×1248×362 frames take about 25 min on the RTX 5090. The 4-step turbo LoRA is untested. | preliminary local | T1 |
+
+## T2 · 2026-12-06 · H3 ref2va · combined correction of T1 (15 s, 6 shots)
+
+- **Clip:** `D:\AI-Movie-Studio\_library\projects\vitamin-morning-story\experiments\h3ref_act1_t2.mp4` (experimental, not approved).
+- **Same as T1:** model, recipe graph, seed 260512, 20 steps, 704×1248×362, references and audio reference (`Sulafat_L1.wav`, 7.96 s, the line itself). **Changed (all at once, so no single cause can be credited):** glasses off in shot 1 only; delivery sentence (normal pace, no long pauses); "silent in shots 1–3, first word at 7.5 s"; talking part split into three ≤2.5 s shots (tight close-up, insert of her hand turning the mug with the voice continuing, close-up from a lower left angle).
+- **Generation time:** 1529 s.
+- **Measured:** cuts 2.42 / 4.63 / 7.58 / 10.04 / 12.04 s (plan 2.5 / 5 / 7.5 / 10 / 12.5). Whisper: full line, 6.32–14.52 s; word times within 0.1 s of T1 ("6" 6.3, "one" 8.7, "exhausted" 13.9). Speech envelope T1 vs T2 r = 0.88; reference vs T2 r = 0.53.
+- **Technical marks:** SHOTS hit · LINES half (complete; "Six months" pre-laps 1.3 s over the coffee shot) · SYNC hit on sampled frames · SAME hit (identity, glasses rule obeyed).
+- **Creative:** tight close-up reads as intended; the mug insert carries "every single morning" naturally; shot 6 plays a pleasant smile instead of a tired half-smile, so the line "And I was still exhausted" lands soft; delivery as slow as T1.
+- **Versus T1:** better framing, glasses fixed, Shorts cut lengths met inside the generation, narration continuous across cuts. Not better: pace and speech start (both owned by the audio reference).
+- **Next:** do not keep iterating H3 here. For production talking shots use the proven LTX-2.5 A2V recipe driven by the approved voice take (timing = the real audio). If H3 is tried again: an audio reference of different words, and a delivery-correct take.
 
 ## T1 · 2026-12-06 · H3 ref2va · vitamin story Act 1 (15 s, 4 shots)
 
 - **Clip:** `D:\AI-Movie-Studio\_library\projects\vitamin-morning-story\experiments\h3ref_act1_t1.mp4` (experimental, not approved; run outside the app, so no take record).
-- **Model / recipe:** `minimax_h3_ref2va_pruned_int8_convrot` + qwen3vl_32b nvfp4 text encoder + H3 video/audio VAEs; graph now saved as `recipes/minimax-h3-ref2va`. No turbo LoRA. Sampler res_multistep, scheduler beta, 20 steps, seed 260512, 704×1248, 362 frames at 24 fps, `ref_image_size` max.
+- **Model / recipe:** `minimax_h3_ref2va_pruned_int8_convrot` + qwen3vl_32b nvfp4 text encoder + H3 video/audio VAEs; graph now saved as `recipes/minimax-h3-ref2va`. No turbo LoRA. Sampler res_multistep, scheduler beta, 20 steps, seed 260512, 704×1248, 362 frames at 24 fps, `ref_image_size` match.
 - **References:** Hannah master portrait + second angle (`<Picture 1>`, `<Picture 2>`, mustard sweater), white oblong tablet (`<Picture 3>`), Sulafat voice sample with German accent (`<Audio 1>`).
 - **Prompt:** header binding references and voice, then 4 timed shots: bed alarm 0–2.5, bathroom mirror 2.5–5, pill + coffee 5–7.5, talking MCU 7.5–15 with the line "Six months. One multivitamin, every single morning. And I was still exhausted."
 - **Generation time:** 1531 s (25.5 min), GPU alone.

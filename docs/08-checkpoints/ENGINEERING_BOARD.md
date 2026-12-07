@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| 5000 | Claude Code | 2026-12-06 | After the H3 T2 test and the Zynava benchmark storyboard stills. |
+| 5000 | Claude Code | 2026-12-06 | Zynava benchmark vitamin-morning-story-v2: preview render_v2_preview.mp4 made from experimental clips; GPU idle; waiting for owner review and approval of scenes and voice takes. |
 
 **Ports (both kept):**
 
