@@ -36,6 +36,7 @@ const CANNED: Outputs = {
       { id: "L1", speaker: "a1", narration: "I made coffee before the alarm went off.", voiceDirection: "warm, half awake", claimIds: [] },
       { id: "L2", speaker: null, narration: "Then the mug was simply gone.", voiceDirection: "dry", claimIds: [] },
     ],
+    beats: [{ id: "B1", action: "She pours coffee at dawn.", lineIds: ["L1"] }, { id: "B2", action: "She turns: the mug is gone.", lineIds: ["L2"] }],
   },
   scenes: {
     scenes: [{

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dependentsOf, outputJsonSchema, TASK_IDS, TASKS, taskOrder } from "./tasks";
+import { dependentsOf, outputJsonSchema, TASK_IDS, TASKS, taskOrder, type PlanContext } from "./tasks";
 
 type Node = { type?: string; properties?: Record<string, Node>; required?: string[]; additionalProperties?: unknown; items?: Node; anyOf?: Node[] };
 function objects(n: Node, out: Node[] = []): Node[] {
@@ -34,5 +34,14 @@ describe("intelligence task definitions", () => {
     expect(new Set(owned).size).toBe(owned.length);
     expect(TASK_IDS.map((id) => TASKS[id].layer)).toEqual(["sol", "sol", "terra", "terra", "luna"]);
     for (const id of TASK_IDS) expect(TASKS[id]).toMatchObject({ version: expect.any(String), maxOutputTokens: expect.any(Number), retries: 1 });
+  });
+
+  it("the story carries the visible plot as beats; every line is heard in exactly one beat", () => {
+    const ctx = { cast: [], props: [], locations: [], brief: { facts: [] } } as unknown as PlanContext;
+    const line = (id: string) => ({ id, speaker: null, narration: "x", voiceDirection: "", claimIds: [] });
+    const ok = { claims: [], lines: [line("L1"), line("L2")], beats: [{ id: "B1", action: "She tugs the handle.", lineIds: ["L1"] }, { id: "B2", action: "The lights blink one space over.", lineIds: [] }, { id: "B3", action: "She laughs.", lineIds: ["L2"] }] };
+    expect(TASKS.story.validate(ok, ctx, {})).toEqual([]);
+    expect(TASKS.story.validate({ ...ok, beats: [] }, ctx, {})).toEqual(["There are no beats.", "Line L1 must be in exactly one beat.", "Line L2 must be in exactly one beat."]);
+    expect(TASKS.story.validate({ ...ok, beats: [{ id: "B1", action: "x", lineIds: ["L1", "L9"] }, { id: "B2", action: "y", lineIds: ["L1", "L2"] }] }, ctx, {})).toEqual(["Beat B1 names unknown line L9.", "Line L1 must be in exactly one beat."]);
   });
 });

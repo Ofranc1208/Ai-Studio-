@@ -43,6 +43,8 @@ export const ConceptOut = z.object({
 export const StoryOut = z.object({
   claims: z.array(z.object({ id: z.string(), text: z.string(), source: z.string(), status: z.enum(["VERIFIED", "QUALIFIED", "UNVERIFIED"]) })),
   lines: z.array(z.object({ id: z.string(), speaker: z.string().nullable(), narration: z.string(), voiceDirection: z.string(), claimIds: z.array(z.string()) })),
+  /** The plot as the viewer sees it, in order, silent actions included; each beat names the lines heard over it. */
+  beats: z.array(z.object({ id: z.string(), action: z.string(), lineIds: z.array(z.string()) })),
 });
 export const ScenesOut = z.object({
   scenes: z.array(z.object({
@@ -115,11 +117,11 @@ const concept: TaskDef<"concept"> = {
 };
 
 const story: TaskDef<"story"> = {
-  id: "story", version: "1", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
+  id: "story", version: "2", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
   owns: ["script.lines", "brief.claims"],
   output: StoryOut,
-  instructions: "Task: the script. Using the chosen concept and hook, write the narration or dialogue as spoken lines (ids L1, L2...; one sentence each, usually 6-14 words), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Write the claim ledger: every fact any line states or implies, with a source and a status. Only VERIFIED claims may be used by a line; a fact the brief supplies is verified only if the brief marks it so. Link beats with but/therefore. Reply only with the JSON the schema describes.",
-  input: (ctx, up) => ({ concept: up.concept, facts: ctx.brief.facts, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), format: ctx.format }),
+  instructions: "Task: the script. Using the chosen concept and hook, write the narration or dialogue as spoken lines (ids L1, L2...; one sentence each, usually 6-14 words), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Write the claim ledger: every fact any line states or implies, with a source and a status. Only VERIFIED claims may be used by a line; a fact the brief supplies is verified only if the brief marks it so. Then write the beats (ids B1, B2...): the whole plot in order as the viewer sees it, including silent actions, any reveal and the final image, each listing the lines heard over it (every line in exactly one beat). Link beats with but/therefore. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ concept: up.concept, notes: ctx.brief.objective, facts: ctx.brief.facts, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), format: ctx.format }),
   validate: (o, ctx) => {
     const out: string[] = [];
     const claimIds = new Set(o.claims.map((c) => c.id));
@@ -136,17 +138,22 @@ const story: TaskDef<"story"> = {
     }
     for (const c of o.claims) if (c.status !== "UNVERIFIED" && !c.source.trim()) out.push(`Claim ${c.id} is ${c.status} but has no source.`);
     if (!o.lines.length) out.push("The script has no lines.");
+    if (!o.beats.length) out.push("There are no beats.");
+    for (const d of dupes(o.beats.map((b) => b.id))) out.push(`Duplicate beat id ${d}.`);
+    const lineIds = new Set(o.lines.map((l) => l.id));
+    for (const b of o.beats) for (const l of b.lineIds) if (!lineIds.has(l)) out.push(`Beat ${b.id} names unknown line ${l}.`);
+    for (const l of o.lines) if (o.beats.filter((b) => b.lineIds.includes(l.id)).length !== 1) out.push(`Line ${l.id} must be in exactly one beat.`);
     return out;
   },
   maxOutputTokens: 10_000, effort: "medium", retries: 1,
 };
 
 const scenes: TaskDef<"scenes"> = {
-  id: "scenes", version: "1", layer: "terra", knowledge: "scenes", deps: ["story"], rules: false,
+  id: "scenes", version: "2", layer: "terra", knowledge: "scenes", deps: ["story"], rules: false,
   owns: ["storyScenes"],
   output: ScenesOut,
-  instructions: "Task: the story scenes. Split the script into scenes: one place and time and one narrative event each. For each give an id (lower-case words joined by hyphens), title, purpose (what changes), the location (one of the project's location ids, or null with the setting in words), time of day, lighting, environment, the cast present (cast ids only) with their wardrobe and starting position, the props present (the project's prop ids only), the blocking, and the script lines it covers (every line in exactly one scene, in order). Do not invent cast, locations or props. Reply only with the JSON the schema describes.",
-  input: (ctx, up) => ({ lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration })), concept: up.concept ? { premise: up.concept.premise, ending: up.concept.ending } : null, cast: ctx.cast, locations: ctx.locations, props: ctx.props }),
+  instructions: "Task: the story scenes. Split the script into scenes: one place and time and one narrative event each. For each give an id (lower-case words joined by hyphens), title, purpose (what changes), the location (one of the project's location ids, or null with the setting in words), time of day, lighting, environment, the cast present (cast ids only) with their wardrobe and starting position, the props present (the project's prop ids only), the blocking, and the script lines it covers (every line in exactly one scene, in order). Every beat must happen in a scene. Do not invent cast, locations or props. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ notes: ctx.brief.objective, beats: up.story?.beats, lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration })), concept: up.concept ? { premise: up.concept.premise, ending: up.concept.ending } : null, cast: ctx.cast, locations: ctx.locations, props: ctx.props }),
   validate: (o, ctx, up) => {
     const out: string[] = [];
     for (const d of dupes(o.scenes.map((s) => s.id))) out.push(`Duplicate scene id ${d}.`);
@@ -168,11 +175,11 @@ const scenes: TaskDef<"scenes"> = {
 };
 
 const shots: TaskDef<"shots"> = {
-  id: "shots", version: "1", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
+  id: "shots", version: "2", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
   owns: ["shots"],
   output: ShotsOut,
-  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: a wide establishing frame made first, only where several shots share the set), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (a talking shot covers its whole line), clip length when the generated clip should run longer than the shot, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Change size or angle at every new set-up. Reply only with the JSON the schema describes.",
-  input: (ctx, up) => ({ lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, claimIds: l.claimIds })), scenes: up.scenes?.scenes, cast: ctx.cast, props: ctx.props, format: ctx.format }),
+  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: a wide establishing frame made first, only where several shots share the set), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (a talking shot covers its whole line), clip length when the generated clip should run longer than the shot, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Every beat must be seen in at least one shot, in order. Change size or angle at every new set-up. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ notes: ctx.brief.objective, beats: up.story?.beats, lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, claimIds: l.claimIds })), scenes: up.scenes?.scenes, cast: ctx.cast, props: ctx.props, format: ctx.format }),
   validate: (o, ctx, up) => {
     const out: string[] = [];
     const sceneIds = new Set(up.scenes?.scenes.map((s) => s.id) ?? []);
@@ -196,10 +203,10 @@ const shots: TaskDef<"shots"> = {
 };
 
 const review: TaskDef<"review"> = {
-  id: "review", version: "1", layer: "luna", knowledge: "qc", deps: ["concept", "story", "scenes", "shots"], rules: true,
+  id: "review", version: "2", layer: "luna", knowledge: "qc", deps: ["concept", "story", "scenes", "shots"], rules: true,
   owns: [],
   output: ReviewOut,
-  instructions: "Task: review the plan as a fact-checker, editor and cinematographer before anything is generated. Score it (facts 0-25, hook 0-15, story 0-15, pacing 0-15, visual producibility 0-15, narration 0-10, brand and profile fit 0-5), list any critical failures, and give concrete fixes, each naming the one task that should be re-run (concept, story, scenes or shots). This is advice for the owner; it approves nothing. Reply only with the JSON the schema describes.",
+  instructions: "Task: review the plan as a fact-checker, editor and cinematographer before anything is generated. Score it (facts 0-25, hook 0-15, story 0-15, pacing 0-15, visual producibility 0-15, narration 0-10, brand and profile fit 0-5), list any critical failures, and give concrete fixes, each naming the one task that should be re-run (concept, story, scenes or shots). This is advice for the owner; it approves nothing. The plan is structured data, not a Director paste: lines in the rules about the paste format (a PROJECT block, writing MAX CUT) do not apply; the cut limit is format.maxCutS. Reply only with the JSON the schema describes.",
   input: (ctx, up) => ({ concept: up.concept, story: up.story, scenes: up.scenes, shots: up.shots, format: ctx.format }),
   validate: (o) => {
     const max = { facts: 25, hook: 15, story: 15, pacing: 15, visual: 15, narration: 10, brand: 5 } as const;
