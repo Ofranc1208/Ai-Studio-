@@ -99,6 +99,14 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-07 — Cursor (production handoff)
+
+- **Writer:** none. No D: writes and no GPU. Path claims empty. Engineering frozen for filmmaking unless a genuine production blocker appears.
+- **Fixed:** storyboard lock chips use `lockTagsFromResolved` (same wardrobe, set, light and props as the Inspector). Talking clips condition on a project-file start image instead of dropping it for the actor portrait; `splitTalkingShots` keeps the still on every part. EDL lists each distinct media failure once.
+- **Kept:** cinematic `format.maxCutS` 6 s; project budget $0.50 / $1.00; no new resolvers, recipes, models or Blender.
+- **Verified:** `npm test` 487/487, typecheck, lint and `next build` clean.
+- **Not done:** no paid call, no GPU generation, no push. Picture, motion, identity and voice quality are still untested.
+
 ### 2026-12-07 — Cursor (Grok-finding corrections)
 
 - **Writer:** none. No D: writes and no GPU.
@@ -128,12 +136,23 @@ Move older entries to **§E** below when this list exceeds five.
 - **Report:** [ARCHITECTURE_REPORT_2026-12-07](ARCHITECTURE_REPORT_2026-12-07.md).
 - **Verified:** `npm test` 90 files 464/464, typecheck, lint and `next build` clean. No paid calls, GPU runs, installs, pushes or D: writes; all 15 `project.json` files match the Phase 0 SHA256SUMS.
 
-### 2026-12-07 — Claude Code (Phase 0 and Phase 1)
+*Template:*
 
-- **Commits (local, not pushed):** 87324f5 (Phase 0 ledger), 87f91cb (A/B), 765cd4c (C), 3aa1e3e (D/E), a19fb8a (F), 8fee850 (G freshness), dd469d8 (D14), c24153a (D15), b113300 (H dashboard), e068aa4 (negative dedupe), plus this docs commit.
-- **Fixed:** D1, D2, D4, D5, D6, D8, D9, D10 (honesty), D11, D13, D14, D15, D16, D17, D18; D3 and D12 partly (text); D7 open. Debt rows PH1-001…005 in §B.
-- **Behaviour the owner will see:** older "Studio auto-check" approvals count as awaiting review (32 in the library at baseline); scripts need the owner's approval for a final render; stale images/clips show as "Stale or blocked".
-- **Verified:** `npm test` 79 files 413/413, typecheck and lint clean. No paid calls, GPU runs, installs or D: writes. Path claim released.
+```markdown
+### YYYY-MM-DD — Agent name
+
+- **What / why:**
+- **Files:**
+- **Tests:** (test / typecheck / lint — result)
+- **Debt / quality:** (new issues or items closed)
+- **Unresolved:**
+- **Decisions:** (D-xxx or none)
+- **Writer released:** (yes/no; port)
+```
+
+---
+
+## E. Handover archive (append-only)
 
 ### 2026-12-06 — Claude Code
 
@@ -164,22 +183,9 @@ Move older entries to **§E** below when this list exceeds five.
 - **Tests:** 354/354 (`npm test`), `tsc` clean. Live: Hannah scene s01 v6 752×1392 → 1504×2784, 6.4 s inference, 47 s cold model load, peak 16.2 GB VRAM (nvidia-smi); still and approval unchanged. `next build` clean; eslint clean on changed files. Side-venv paths are joined as plain strings (Turbopack tried to trace them as app assets).
 - **Debt / quality:** Found: `SCREEN_WORDS` in `projects/context.ts` matches "tablet" (a pill), which adds the phone-screen rule and puts a phone in the shot. Fixed with owner OK (2026-12-04): "tablet" alone no longer counts as a screen; "iPad" / "tablet computer|screen|device" still do. Test in `context.test.ts`.
 
-*Template:*
+### 2026-12-07 — Claude Code (Phase 0 and Phase 1)
 
-```markdown
-### YYYY-MM-DD — Agent name
-
-- **What / why:**
-- **Files:**
-- **Tests:** (test / typecheck / lint — result)
-- **Debt / quality:** (new issues or items closed)
-- **Unresolved:**
-- **Decisions:** (D-xxx or none)
-- **Writer released:** (yes/no; port)
-```
-
----
-
-## E. Handover archive (append-only)
-
-*No archived handovers yet.*
+- **Commits (local, not pushed):** 87324f5 (Phase 0 ledger), 87f91cb (A/B), 765cd4c (C), 3aa1e3e (D/E), a19fb8a (F), 8fee850 (G freshness), dd469d8 (D14), c24153a (D15), b113300 (H dashboard), e068aa4 (negative dedupe), plus this docs commit.
+- **Fixed:** D1, D2, D4, D5, D6, D8, D9, D10 (honesty), D11, D13, D14, D15, D16, D17, D18; D3 and D12 partly (text); D7 open. Debt rows PH1-001…005 in §B.
+- **Behaviour the owner will see:** older "Studio auto-check" approvals count as awaiting review (32 in the library at baseline); scripts need the owner's approval for a final render; stale images/clips show as "Stale or blocked".
+- **Verified:** `npm test` 79 files 413/413, typecheck and lint clean. No paid calls, GPU runs, installs or D: writes. Path claim released.

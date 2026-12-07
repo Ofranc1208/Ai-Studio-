@@ -88,7 +88,7 @@ export function splitTalkingShots(p: Project): { project: Project; changed: stri
     groups.forEach((g, k) => {
       const dur = Math.round(g.reduce((a, id) => a + speechSeconds(lineText.get(id)!), 0) * 100) / 100;
       const id = k === 0 ? s.id : `${s.id}-p${k + 1}`;
-      out.push({ ...s, id, lineIds: g, durationS: dur, audio: null, takes: k === 0 ? s.takes : [], candidates: k === 0 ? s.candidates : [], selectedTakeId: k === 0 ? s.selectedTakeId : null, director: k === 0 ? s.director : null, startImage: k === 0 ? s.startImage : null, imageApproval: k === 0 ? s.imageApproval : pendingApproval(), approval: k === 0 ? s.approval : pendingApproval() });
+      out.push({ ...s, id, lineIds: g, durationS: dur, audio: null, takes: k === 0 ? s.takes : [], candidates: k === 0 ? s.candidates : [], selectedTakeId: k === 0 ? s.selectedTakeId : null, director: k === 0 ? s.director : null, startImage: s.startImage, imageApproval: s.imageApproval, approval: k === 0 ? s.approval : pendingApproval() });
       parts.push({ id, start, end: start + dur });
       start += dur;
     });

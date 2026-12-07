@@ -21,7 +21,7 @@ import { planClip, planKeyframe, loadFacts, type KeyframePlan } from "@/lib/prod
 import { buildRecord, writeRecord } from "@/lib/production/record";
 import { slotRoleLabels } from "@/lib/production/references";
 import type { ResolveFacts } from "@/lib/production/resolve";
-import { enforceGate } from "@/lib/quality/approval";
+import { approvalCheck, enforceGate } from "@/lib/quality/approval";
 import { checkMouth, mouthNote, type MouthCheck } from "@/lib/quality/mouth";
 import { loadRecipe } from "@/lib/recipes/load";
 import { holdGpu } from "@/lib/projects/gpu-lock";
@@ -39,7 +39,7 @@ import { assertLocks, lockedActorId, shotLocks } from "./continuity";
 import { actorFacts } from "./continuity-store";
 import { defaultIdentityJudge, identityExpect, type IdentityJudge, type IdentityVerdict } from "./identity-check";
 import { planBroll, type BrollRecipeId } from "./motion";
-import { resolveRef } from "./refs";
+import { IMAGE_PIN, resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
 import { projectFile, readProject, writeProject } from "./store";
@@ -188,11 +188,19 @@ async function generateTalking(p: Project, shot: Shot, req: GenerateRequest, fac
   const startSha = shot.startImage ? (await resolveRef(p.id, shot.startImage).catch(() => null))?.sha256 ?? null : null;
   const audioSha = (await resolveRef(p.id, shot.audio).catch(() => null))?.sha256 ?? null;
   const plan = planClip(p, shot, facts, startSha, audioSha);
+  let imagePath: string | undefined;
+  if (shot.startImage?.kind === "file") {
+    const start = await resolveRef(p.id, shot.startImage);
+    if (!start.isImage) throw new StudioError("validation", `Talking shot ${shot.id}: start image is not an image.`);
+    enforceGate(`Talking clip for shot ${shot.id}`, [...start.checks, approvalCheck(`shot ${shot.id} image`, shot.imageApproval, { [IMAGE_PIN]: start.sha256 })], { experimental: req.experimental });
+    imagePath = start.path;
+  }
   const input: CreateUgcClip = {
     id: `${p.id}-${shot.id}-${shot.takes.length + 1}`,
     displayName: `${p.displayName} · ${shot.id}`,
     actorId: shot.refs.characterId,
     sceneId: shot.startImage?.kind === "scene" ? (shot.startImage.id ?? undefined) : undefined,
+    imagePath,
     voiceId: shot.audio.id ?? undefined,
     takeFile: shot.audio.file ?? undefined,
     experimental: Boolean(req.experimental),

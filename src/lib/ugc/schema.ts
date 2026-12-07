@@ -72,6 +72,8 @@ export const CreateUgcClipInput = z.object({
   actorId: ID,
   /** Approved scene still to animate; defaults to the actor's master portrait. */
   sceneId: ID.optional(),
+  /** Absolute path to a project-file start image when the shot has no scene still. */
+  imagePath: z.string().min(1).max(1000).optional(),
   /** Voice and take; default to the scene's dialogue audio reference. */
   voiceId: ID.optional(),
   takeFile: z.string().min(1).max(200).optional(),

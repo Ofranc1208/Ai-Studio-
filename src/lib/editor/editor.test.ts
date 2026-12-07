@@ -67,7 +67,7 @@ describe("editor: EDL and the single ffmpeg pass", () => {
     expect(edl.totalFrames).toBe(195);
     expect(edl.audio).toHaveLength(1);
     expect(edl.audio[0]).toMatchObject({ startS: 0, inS: 0 });
-    expect(edl.checks.filter((c) => !c.ok).map((c) => c.label)).toEqual(["shot s1", "shot s1"]);
+    expect(edl.checks.filter((c) => !c.ok).map((c) => c.label)).toEqual(["shot s1"]);
     await expect(renderProject("demo")).rejects.toThrow(/Render of demo refused/);
     const dry = await renderProject("demo", { preview: true, dryRun: true });
     expect(dry.file).toBe("renders/render_v1_preview.mp4");

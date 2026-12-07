@@ -19,7 +19,8 @@ export type TalkingInputs = {
   take: VoiceSample;
   takeFile: string;
   takeText: string;
-  /** Conditioning still: the scene image, or the actor's master portrait. */
+  /** Conditioning still: the scene image, a project-file start image, or the actor's master portrait. */
+  portraitFrom: "scene" | "startImage" | "masterPortrait";
   portraitName: string;
   portraitPath: string;
   portrait: Buffer;
@@ -29,7 +30,7 @@ export type TalkingInputs = {
   sha256: { portrait: string; audio: string };
 };
 
-export type TalkingRequest = { actorId: string; sceneId?: string; voiceId?: string; takeFile?: string };
+export type TalkingRequest = { actorId: string; sceneId?: string; voiceId?: string; takeFile?: string; imagePath?: string };
 
 async function readOrFail(p: string, what: string): Promise<Buffer> {
   try {
@@ -50,13 +51,20 @@ export async function resolveTalkingInputs(req: TalkingRequest): Promise<Talking
   const voice = await readVoice(voiceId);
   const take = findTake(voice, takeRaw);
 
+  let portraitFrom: TalkingInputs["portraitFrom"];
   let portraitName: string;
   let portraitPath: string;
-  if (scene) {
+  if (req.imagePath) {
+    portraitFrom = "startImage";
+    portraitName = path.basename(req.imagePath);
+    portraitPath = req.imagePath;
+  } else if (scene) {
+    portraitFrom = "scene";
     portraitName = scene.image.file;
     portraitPath = sceneFile(scene.id, portraitName);
   } else {
     if (!actor.references.masterPortrait) throw new StudioError("validation", "This actor has no portrait still to drive the clip.");
+    portraitFrom = "masterPortrait";
     portraitName = actor.references.masterPortrait;
     portraitPath = path.join(actorDir(actor.id), portraitName);
   }
@@ -72,6 +80,7 @@ export async function resolveTalkingInputs(req: TalkingRequest): Promise<Talking
     take,
     takeFile: take.file,
     takeText: take.text,
+    portraitFrom,
     portraitName,
     portraitPath,
     portrait,

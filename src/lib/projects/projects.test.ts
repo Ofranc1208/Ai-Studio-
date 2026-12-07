@@ -9,7 +9,7 @@ import { generateShot } from "./generate";
 import { resolveShotMedia } from "./refs";
 import { reviewShot, selectShotTake } from "./review";
 import { effectiveCuts, projectIssues } from "./shots";
-import { createProject, projectDir, readProject, writeProject } from "./store";
+import { createProject, projectDir, projectFile, readProject, writeProject } from "./store";
 
 vi.mock("@/lib/comfy/client", () => ({})); // dry runs must never reach ComfyUI
 
@@ -173,6 +173,21 @@ describe("shot generation (dry run, no GPU)", () => {
     expect(r.recipe.id).toBe("ltx-2.5-a2v-two-stage");
     expect(r.conditioning.source).toBe("scene");
     expect(r.unapprovedInputs).toEqual([]);
+  });
+
+  it("talking clip: an approved project-file start image is the conditioning still, not the actor portrait", async () => {
+    await seedActor("a1", { approve: true });
+    const { file } = await seedVoice("v1", { approve: true });
+    await createProject(plan({ shots: [{ id: "s1", order: 1, durationS: 2, technique: "talking", refs: { characterId: "a1" }, audio: { kind: "voiceTake", id: "v1", file } }] }));
+    await mkdir(path.join(projectDir("demo"), "stills"), { recursive: true });
+    await writeFile(projectFile("demo", "stills/a.png"), png(64, 64, "talk-still"));
+    const p = await readProject("demo");
+    await writeProject({
+      ...p,
+      shots: p.shots.map((s) => (s.id === "s1" ? { ...s, startImage: { kind: "file" as const, id: null, file: "stills/a.png", sha256: null, version: null, note: "" } } : s)),
+    });
+    const dropped = (await generateShot("demo", "s1", { step: "clip", dryRun: true, experimental: true, seed: 5 })) as { conditioning: { source: string; file: string } };
+    expect(dropped.conditioning).toMatchObject({ source: "startImage", file: "a.png" });
   });
 });
 

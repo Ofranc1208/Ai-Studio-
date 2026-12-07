@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/actors/schema";
+import { lockTags, shotLocks } from "@/lib/projects/continuity";
 import { ProjectSchema, type Project } from "@/lib/projects/schema";
 import { contractRevision, renderInputsHash } from "./contract";
-import { resolvePlan, resolveShot } from "./resolve";
+import { lockTagsFromResolved, resolvePlan, resolveShot } from "./resolve";
 
 const actor = (id: string, name: string) => ({ id, displayName: name, angles: {}, casting: { promptIdentity: "woman in her 30s, curly hair, wearing a red coat", avoid: "", howToUse: "", bestSettings: [] } }) as unknown as Actor;
 const facts = { actors: [actor("ana", "Ana"), actor("ben", "Ben")], locations: [] };
@@ -54,6 +55,19 @@ describe("one resolved shot specification from the contract", () => {
     const s1 = resolveShot(p, p.shots[0]!, facts);
     expect(s1).toMatchObject({ lighting: { value: "hard sun", from: "scene" }, timeOfDay: "midday", environment: "dry asphalt", blocking: "two identical cars side by side", scene: { id: "lot", implicit: false } });
     expect(resolveShot(p, { ...p.shots[0]!, lock: { ...p.shots[0]!.lock, lighting: "golden hour" } }, facts).lighting).toEqual({ value: "golden hour", from: "shot" });
+  });
+
+  it("storyboard chips follow the resolved shot, not the older lock form (scene wardrobe and light, not the project default)", () => {
+    const p = project();
+    const shot = p.shots[0]!;
+    const r = resolveShot(p, shot, facts);
+    const older = lockTags(shotLocks(p, shot), { actor: "Ana" });
+    const chips = lockTagsFromResolved(r, { actor: "Ana" });
+    expect(older.find((t) => t.key === "wardrobe")!.value).toBe("project default coat");
+    expect(older.find((t) => t.key === "lighting")!.value).toBe("set default");
+    expect(chips.find((t) => t.key === "wardrobe")!.value).toBe("navy raincoat, white sneakers");
+    expect(chips.find((t) => t.key === "lighting")!.value).toBe("hard sun");
+    expect(chips.find((t) => t.key === "props")!.value).toBe("Car keys");
   });
 
   it("props: the shot's own and those its states place; advisory notes for discontinuities, never blocks", () => {

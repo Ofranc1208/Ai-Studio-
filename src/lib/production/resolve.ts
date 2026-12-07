@@ -13,7 +13,7 @@
  */
 import type { Actor } from "@/lib/actors/schema";
 import type { Location } from "@/lib/locations/store";
-import { actorLockOn, identityOnly, lockedActorId } from "@/lib/projects/continuity";
+import { actorLockOn, CAMERA_STYLE_LABEL, identityOnly, lockedActorId, type LockTag } from "@/lib/projects/continuity";
 import type { Project, Shot } from "@/lib/projects/schema";
 import { CONNECTED_LINKS, emptyState, type ShotLink, type ShotState, type StoryScene, type WardrobeItem } from "./contract";
 
@@ -215,4 +215,22 @@ export function resolveShot(p: ContractProject, shot: Shot, facts: ResolveFacts)
 /** Every shot of the plan resolved, in story order (for the plan view and the benchmark reports). */
 export function resolvePlan(p: ContractProject, facts: ResolveFacts): ResolvedShot[] {
   return inOrder(p.shots).map((s) => resolveShot(p, s, facts));
+}
+
+/**
+ * Storyboard lock chips from the resolved shot (same wardrobe, set, light and props the
+ * Generation Inspector shows). Generate blockers still come from `lockIssues` / `shotLocks`.
+ */
+export function lockTagsFromResolved(r: ResolvedShot, names: { actor?: string | null; set?: string | null } = {}): LockTag[] {
+  const lead = r.cast.find((c) => c.lead);
+  const wardrobe = lead?.wardrobe.value ?? "";
+  return [
+    { key: "actor", label: "Actor", value: r.actorLock ? (names.actor ?? lead?.name ?? lead?.actorId ?? "none") : "off", missing: r.actorLock && !lead },
+    { key: "wardrobe", label: "Wardrobe", value: r.actorLock ? wardrobe || "as portrait" : "—", missing: false },
+    { key: "set", label: "Set", value: names.set ?? r.location?.name ?? "none", missing: false },
+    { key: "props", label: "Props", value: r.props.length ? r.props.map((x) => x.name).join(", ") : "none", missing: false },
+    { key: "lighting", label: "Light", value: r.lighting.value || "set default", missing: false },
+    { key: "camera", label: "Camera", value: [r.camera.size, r.camera.angle, r.camera.style ? CAMERA_STYLE_LABEL[r.camera.style] : ""].filter(Boolean).join(", ") || "not set", missing: !r.camera.size && !r.camera.angle },
+    { key: "pose", label: "Pose", value: r.actorLock ? r.pose || "free" : "—", missing: false },
+  ];
 }

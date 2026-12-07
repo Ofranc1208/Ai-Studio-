@@ -41,6 +41,19 @@ export type Edl = {
 
 const cap = (z: number, max: number) => Math.min(Math.max(z, 1), max);
 
+/** Keep every distinct failure once. Two cuts of one shot used to list the same media row twice. */
+function uniqueChecks(checks: GateCheck[]): GateCheck[] {
+  const seen = new Set<string>();
+  const out: GateCheck[] = [];
+  for (const c of checks) {
+    const k = `${c.label}\0${c.ok}\0${c.reason ?? ""}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(c);
+  }
+  return out;
+}
+
 export async function buildEdl(p: Project): Promise<Edl> {
   const { fps, width, height } = p.format;
   const cuts: EdlCut[] = [];
@@ -51,9 +64,9 @@ export async function buildEdl(p: Project): Promise<Edl> {
   for (const [index, c] of effectiveCuts(p).entries()) {
     const shot = findShot(p, c.shotId);
     const media = await resolveShotMedia(p, shot);
-    checks.push(...media.checks);
     if (!checked.has(shot.id)) {
       checked.add(shot.id);
+      checks.push(...media.checks);
       checks.push(...freshnessChecks(shot.id, await shotFreshness(p, shot, ctx)));
     }
     const startFrame = Math.round(t * fps);
@@ -70,5 +83,5 @@ export async function buildEdl(p: Project): Promise<Edl> {
     audio.push({ label: a.ref.id ?? a.ref.file ?? a.ref.kind, path: r.path, sha256: r.sha256, startS: a.startS, inS: a.inS, gainDb: a.gainDb, durationS: a.durationS ?? null });
   }
   const pins = Object.fromEntries([...cuts.map((c) => [`cut${c.index}:${c.shotId}`, c.sha256]), ...audio.map((a, i) => [`audio${i}:${a.label}`, a.sha256])]);
-  return { fps, width, height, totalFrames, totalS: totalFrames / fps, cuts, audio, checks, pins };
+  return { fps, width, height, totalFrames, totalS: totalFrames / fps, cuts, audio, checks: uniqueChecks(checks), pins };
 }

@@ -102,7 +102,7 @@ export async function dryRunTalkingClip(input: CreateUgcClip) {
     pins: prep.gate.pins,
     recipe: { id: prep.manifest.id, version: prep.manifest.version, fingerprint: prep.manifest.fingerprint },
     benchmark: prep.benchmark ? { id: prep.benchmark.id, version: prep.benchmark.version } : null,
-    conditioning: { source: prep.src.scene ? "scene" : "masterPortrait", file: prep.src.portraitName },
+    conditioning: { source: prep.src.portraitFrom, file: prep.src.portraitName },
     take: { voiceId: prep.src.voice.id, file: prep.src.takeFile, durationS: prep.src.wav.durationS },
     seed: prep.seed,
     prompt: prep.prompt,

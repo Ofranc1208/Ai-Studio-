@@ -100,7 +100,7 @@ function buildClipRecord(prep: PreparedClip, plan: LipSyncPlan, run: WorkflowRun
       recipeVersion: manifest.version,
       benchmark: prep.benchmark ? { id: prep.benchmark.id, version: prep.benchmark.version } : null,
       comfyui,
-      conditioning: { source: src.scene ? "scene" : "masterPortrait", file: src.portraitName, sceneVersion: src.scene?.version ?? null },
+      conditioning: { source: src.portraitFrom, file: src.portraitName, sceneVersion: src.scene?.version ?? null },
       takeText: src.takeText,
       voice: { id: src.voice.id, engine: src.voice.engine, characteristics: src.voice.characteristics, takeSource: src.take.source ?? null },
       unapprovedInputs: gate.unapproved,
