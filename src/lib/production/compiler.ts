@@ -46,13 +46,19 @@ export function negativeTerms(parts: string[]): string {
  * Motion text without quoted dialogue or requests for written words: a video model paints the
  * words it is asked for (the voice track carries dialogue). Returns what was removed.
  */
+/** Editorial and overlay sentences. A speaking direction such as "one short line" is not one of these. */
+const EDITORIAL = /\b(caption|subtitle|on-screen(?:\s+text)?|overlay|lettering|typography|voice-?over|narration track|audio placement|source interval|editorial)\b|\bplay seconds\b|\bseconds\s+\d+/i;
+/** A script id such as "LINE L1". Case-sensitive, so "one short line at a natural pace" stays. */
+const SCRIPT_ID = /\bLINE\s+\S+/;
+
+/** Drop quoted dialogue and sentences that ask for written words or name a script line. Speaking and facial directions stay. */
 export function motionWithoutText(prompt: string): { text: string; removed: string[] } {
   const removed: string[] = [];
   const unquoted = prompt.replace(/\s*[:,]?\s*(“[^”]*”|"[^"]*")/g, (m) => { removed.push(m.trim()); return "."; }).replace(/\.{2,}/g, ".");
   const kept = unquoted.split(/(?<=[.!?])\s+/).filter((x) => {
-    const asks = /\b(text|caption|subtitle|overlay|lettering|typography|words?|line [a-z0-9-]+|LINE\s+\S+|on-screen)\b/i.test(x);
-    if (asks) removed.push(x.trim());
-    return !asks;
+    if (!EDITORIAL.test(x) && !SCRIPT_ID.test(x)) return true;
+    removed.push(x.trim());
+    return false;
   });
   return { text: kept.join(" ").trim(), removed };
 }
@@ -73,6 +79,7 @@ function referenceLine(slot: AssignedSlot, n: number, r: ResolvedShot): string {
         ? `Image ${n} is the approved portrait of ${who.name}: keep this exact person${who.identity ? ` (${who.identity})` : ""}; ${who.name} appears once.`
         : `Image ${n} is the approved portrait of ${who?.name ?? slot.id}, who is also in the frame: keep that exact person.`;
     case "actor-angle": return `Image ${n} is another approved view of the same person (${slot.label}).`;
+    case "actor-pack": return `Image ${n} is one approved reference of the same person (${slot.label}). Use it for that detail only; it does not add another person.`;
     case "wardrobe": return `Image ${n} shows the clothing they wear in this scene; dress them in it.`;
     case "prop": return `Image ${n} shows the exact ${r.props.find((p) => p.id === slot.id)?.name ?? slot.id} for its shape and colour only; its size in this shot follows the description, not the photo.`;
     case "location-plate": return `Image ${n} is the empty set: place the action in this room, keeping its layout, furniture and light.`;
@@ -92,7 +99,8 @@ function stateLine(label: string, s: ResolvedShot["start"], r: ResolvedShot): st
 export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCaps: RecipeCapabilities | null, motionCaps: RecipeCapabilities | null): Compiled {
   const notes: string[] = [];
   const lead = r.cast.find((c) => c.lead) ?? null;
-  const slots = refs?.slots.filter((s) => s.source !== "repeat") ?? [];
+  const peopleFree = r.cast.length === 0 && r.technique !== "talking" && r.technique !== "graphic";
+  const slots = (refs?.slots.filter((s) => s.source !== "repeat") ?? []).filter((s) => !peopleFree || (s.source !== "actor-master" && s.source !== "actor-angle" && s.source !== "actor-pack"));
   const refLines = slots.map((s) => referenceLine(s, imageSlotNumber(s.key) || caps(imageCaps).indexOf(s.key) + 1, r)).filter(Boolean);
   const actorRefs = slots.some((s) => s.source === "actor-master" || s.source === "actor-angle");
   const negative = negativeTerms([r.text.negative, ...r.mustNotAppear, NO_TEXT_NEGATIVE]);
@@ -101,27 +109,34 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
   // ---------------------------------------------------------------- image (first frame)
   const wardrobe = r.cast.filter((c) => c.wardrobe.value).map((c) => (c.lead && actorRefs ? `Wardrobe: ${c.wardrobe.value}; dress ${c.name} in this, not in the clothing of the reference images.` : `${r.cast.length > 1 ? `${c.name} wears` : "Wardrobe:"} ${sentence(c.wardrobe.value)}`));
   const others = r.cast.filter((c) => !c.lead).map((c) => (slots.some((s) => s.source === "actor-master" && s.id === c.actorId) ? "" : `Also in frame: ${c.name}${c.identity ? ` (${c.identity})` : ""}.`));
-  const setParts = [
+  const place = [
     r.location ? `Setting: ${r.location.name}. ${r.location.layout}` : "",
-    r.setting ? sentence(r.setting) : "",
     r.location?.palette ? `Palette: ${sentence(r.location.palette)}` : "",
     r.timeOfDay ? `Time: ${sentence(r.timeOfDay)}` : "",
+    r.location?.watchOut ? `Avoid in this set: ${sentence(r.location.watchOut)}` : "",
+  ];
+  // A people-free camera keeps the set it is actually on. The scene's path, blocking and offscreen people stay out.
+  const setParts = peopleFree ? place : [
+    ...place.slice(0, 2),
+    r.setting ? sentence(r.setting) : "",
+    place[2] ?? "",
     r.environment ? sentence(r.environment) : "",
     r.blocking && !ownStartPose(r) ? `Blocking: ${sentence(r.blocking)}` : "",
-    r.location?.watchOut ? `Avoid in this set: ${sentence(r.location.watchOut)}` : "",
+    place[3] ?? "",
   ];
   const props = r.props.map((p) => `${p.name}${p.note ? ` (${p.note})` : ""}${p.start ? `, ${p.start}` : ""}`);
   const identityHold = [lead && r.actorLock && slots.some((s) => s.source === "actor-master" && s.id === lead.actorId) ? "the person's face, facial features, skin texture and marks such as moles, hairstyle, hair length and body build" : "", ...r.props.map((p) => `the ${p.name}'s shape and colour`)].filter(Boolean);
-  const mustNotInImage = r.mustNotAppear.length && imageNegative !== "applied";
   if (r.mustNotAppear.length && imageNegative === "applied") notes.push("MUST NOT APPEAR goes to the image negative (the recipe applies it), not into the positive prompt, where naming a thing can draw it.");
-  if (mustNotInImage) notes.push(`MUST NOT APPEAR is written into the image prompt because this recipe's negative is "${imageNegative}" (untested whether the model obeys it there).`);
+  if (r.mustNotAppear.length && imageNegative !== "applied") notes.push(`This recipe's negative is "${imageNegative}", so it cannot steer the picture. Banned subjects stay out of the positive prompt; the image prompt must show only what belongs in frame.`);
+  if (peopleFree && (r.setting || r.environment || r.blocking)) notes.push("People-free insert: the scene's cast, path and blocking stay out of this prompt. The image prompt is what this camera sees.");
+  const ownImage = motionWithoutText(r.text.image);
+  if (ownImage.removed.length) notes.push(`Removed from the image prompt (editorial, overlay or script notes, not picture): ${ownImage.removed.map((x) => `"${x}"`).join(", ")}.`);
   const imageSections: Section[] = [
-    { label: "Shot", text: r.text.image.trim() },
+    { label: "Shot", text: ownImage.text },
     { label: "Start state", text: stateLine("At the first frame", r.start, r) },
     { label: "Must keep", text: r.mustKeep.length ? `Must keep: ${r.mustKeep.join("; ")}.` : "" },
-    { label: "Must not appear", text: mustNotInImage ? `Must not appear: ${r.mustNotAppear.join("; ")}.` : "" },
     { label: "References", text: join(refLines) },
-    { label: "Cast", text: join([...wardrobe, ...others, ...r.cast.map((c) => (c.appearance ? `${c.name}: ${sentence(c.appearance)}` : "")), lead && !ownStartPose(r) && lead.position ? `${lead.name}: ${sentence(lead.position)}` : ""]) },
+    { label: "Cast", text: peopleFree ? "" : join([...wardrobe, ...others, ...r.cast.map((c) => (c.appearance ? `${c.name}: ${sentence(c.appearance)}` : "")), lead && !ownStartPose(r) && lead.position ? `${lead.name}: ${sentence(lead.position)}` : ""]) },
     { label: "Props", text: props.length ? `Props: ${props.join("; ")}.` : "" },
     { label: "Set", text: join(setParts) },
     { label: "Light", text: r.lighting.value ? `Lighting: ${sentence(r.lighting.value)}` : "" },
@@ -142,18 +157,18 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
   const motionSections: Section[] = [
     { label: "Shot", text: own.text },
     { label: "Action", text: progression },
-    { label: "Performance", text: join([r.performance ? `Performance: ${sentence(r.performance)}` : "", emotion]) },
+    { label: "Performance", text: peopleFree ? "" : join([r.performance ? `Performance: ${sentence(r.performance)}` : "", emotion]) },
     { label: "Camera move", text: r.camera.move && !has(own.text, r.camera.move) ? `Camera: ${sentence(r.camera.move)}` : "" },
     { label: "Ending", text: ending },
     { label: "Must keep", text: r.mustKeep.length ? `Must keep: ${r.mustKeep.join("; ")}.` : "" },
-    { label: "Set", text: join([r.location ? `Set: ${r.location.name}.` : "", r.location?.watchOut ? `Avoid: ${sentence(r.location.watchOut)}` : ""]) },
+    { label: "Set", text: peopleFree ? (r.location ? `Set: ${r.location.name}.` : "") : join([r.location ? `Set: ${r.location.name}.` : "", r.location?.watchOut ? `Avoid: ${sentence(r.location.watchOut)}` : ""]) },
     { label: "Framing", text: r.technique === "talking" ? "The speaker's head and shoulders stay fully in frame the whole time." : "" },
   ].filter((s) => s.text);
   if (r.mustNotAppear.length && motionCaps) notes.push(`MUST NOT APPEAR is kept out of the motion prompt (a video model cannot negate); the motion negative is "${motionCaps.negative}".`);
 
   const render = (xs: Section[], shotText: string) => (shotText ? `${xs[0]!.text}\n\n${join(xs.slice(1).map((s) => s.text))}`.trim() : "");
   return {
-    image: render(imageSections, r.text.image.trim()),
+    image: render(imageSections, ownImage.text),
     motion: render(motionSections, own.text),
     negative,
     imageSections,

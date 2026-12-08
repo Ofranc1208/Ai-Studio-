@@ -97,6 +97,7 @@ export async function createActor(input: {
       localVoiceProfile: null,
     },
     angles: {},
+    packs: { expression: {}, performance: {}, interaction: {}, outfit: {} },
     sample: null,
     referenceVideo: null,
     casting: CastingSchema.parse(input.casting ?? {}),

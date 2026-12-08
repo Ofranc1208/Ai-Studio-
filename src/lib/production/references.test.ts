@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recipeCapabilities } from "./capabilities";
-import { assignSlots, defaultSelection, slotRoleLabels, type Candidate } from "./references";
+import { assignSlots, defaultSelection, planReferences, slotRoleLabels, type Candidate } from "./references";
 import type { ResolvedShot } from "./resolve";
 
 const cand = (source: Candidate["source"], id: string, canvasOk = false): Candidate => ({ source, id, label: `${source} ${id}`, path: `/f/${id}.png`, sha256: `h-${id}`, why: `${source} ${id}`, canvasOk });
@@ -69,5 +69,68 @@ describe("dynamic reference selection: available, selected, assigned", () => {
     expect(z.slots).toEqual([]);
     expect(z.dropped.every((d) => d.why === "the recipe takes no reference images")).toBe(true);
     expect(assignSlots(single, defaultSelection(resolved(), available), available).slots.map((s) => s.source)).toEqual(["actor-master"]);
+  });
+
+  it("a close shot of a person does not add a location plate", () => {
+    const available = [cand("location-plate", "master_wide", true), cand("actor-master", "ana", true), cand("actor-angle", "front")];
+    expect(defaultSelection(resolved(), available).map((x) => x.source)).toEqual(["actor-master", "actor-angle"]);
+  });
+
+  it("a wide shot of a person puts the location plate ahead of angles, and it takes a free slot", () => {
+    const available = [cand("actor-angle", "fullBody"), cand("location-plate", "master_wide", true), cand("actor-master", "ana", true)];
+    const r = resolved({ camera: { size: "wide", angle: "", move: "", style: "" } });
+    expect(defaultSelection(r, available).map((x) => `${x.source}:${x.id || ""}`)).toEqual(["actor-master:ana", "location-plate:master_wide", "actor-angle:fullBody"]);
+    const plan = planReferences(r, null, available, multi);
+    expect(plan.slots.map((s) => `${s.key}:${s.source}:${s.id}`)).toEqual(["image:actor-master:ana", "image2:location-plate:master_wide", "image3:actor-angle:fullBody"]);
+    expect(plan.conflict).toEqual([]);
+  });
+
+  it("an explicit tile is slot 2, the master stays slot 1, and expression words do not override the id", () => {
+    const available = [cand("actor-master", "ana", true), cand("actor-pack", "expression:gentle-smile"), cand("actor-pack", "expression:serious"), cand("actor-angle", "front")];
+    const plan = planReferences(resolved(), null, available, multi, { supplement: { pack: "expression", id: "gentle-smile" }, expression: "she looks serious" });
+    expect(plan.slots.map((s) => `${s.key}:${s.source}:${s.id}`)).toEqual(["image:actor-master:ana", "image2:actor-pack:expression:gentle-smile", "image3:actor-angle:front"]);
+    expect(plan.conflict).toEqual([]);
+  });
+
+  it("ambiguous or contradictory expression words select no tile", () => {
+    const available = [cand("actor-master", "ana", true), cand("actor-pack", "expression:serious"), cand("actor-pack", "expression:gentle-smile"), cand("actor-pack", "expression:broad-smile")];
+    const smile = planReferences(resolved(), null, available, multi, { supplement: { pack: "expression", id: "" }, expression: "a serious smile" });
+    expect(smile.slots.every((s) => s.source !== "actor-pack")).toBe(true);
+    expect(smile.conflict.join(" ")).toMatch(/name the tile/);
+    const both = planReferences(resolved(), null, available, multi, { supplement: { pack: "expression", id: "" }, expression: "a broad smile, then serious" });
+    expect(both.slots.every((s) => s.source !== "actor-pack")).toBe(true);
+    expect(both.conflict.join(" ")).toMatch(/broad-smile and serious/);
+  });
+
+  it("an unapproved explicit id is a conflict and is not replaced by another tile", () => {
+    const available = [cand("actor-master", "ana", true), cand("actor-pack", "expression:serious")];
+    const plan = planReferences(resolved(), null, available, multi, { supplement: { pack: "expression", id: "gentle-smile" } });
+    expect(plan.slots.map((s) => s.source)).toEqual(["actor-master", "repeat", "repeat"]);
+    expect(plan.conflict).toEqual(["required expression:gentle-smile is not an approved tile"]);
+  });
+
+  it("performance and interaction packs need an explicit id", () => {
+    const plan = planReferences(resolved(), null, [cand("actor-master", "ana", true)], multi, { supplement: { pack: "performance", id: "  " } });
+    expect(plan.conflict).toEqual(["performance needs an explicit tile id"]);
+    expect(plan.slots.some((s) => s.source === "actor-pack")).toBe(false);
+  });
+
+  it("master, a required tile, a product and a wide-shot set do not fit three slots", () => {
+    const available = [cand("actor-master", "ana", true), cand("actor-pack", "expression:gentle-smile"), cand("prop", "bottle"), cand("location-plate", "master_wide", true)];
+    const r = resolved({
+      camera: { size: "wide", angle: "", move: "", style: "" },
+      props: [{ id: "bottle", name: "Bottle", note: "", sheetFile: "b.png", start: "", end: "" }],
+    });
+    const plan = planReferences(r, null, available, multi, { supplement: { pack: "expression", id: "gentle-smile" } });
+    expect(plan.slots[0]).toMatchObject({ source: "actor-master", id: "ana" });
+    expect(plan.conflict).toEqual(["4 required references (actor master, expression:gentle-smile, product, location) do not fit in 3 image slots"]);
+  });
+
+  it("a shot that asks for no supplemental tile keeps the previous default", () => {
+    const available = [cand("actor-angle", "profile"), cand("prop", "keys"), cand("scene-master", "s0", true), cand("actor-master", "ana", true)];
+    const r = resolved({ props: [{ id: "keys", name: "Car keys", note: "", sheetFile: "k.png", start: "", end: "" }] });
+    const plan = planReferences(r, null, available, multi);
+    expect(plan.slots.map((s) => s.source)).toEqual(["actor-master", "scene-master", "prop"]);
+    expect(plan.conflict).toEqual([]);
   });
 });

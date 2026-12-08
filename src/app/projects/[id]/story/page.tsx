@@ -2,10 +2,26 @@ import { DirectorPaste } from "@/components/director-paste";
 import { IntelligencePanel } from "@/components/intelligence-panel";
 import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
 import { StoryEditor } from "@/components/story-editor";
+import { StorySheet } from "@/components/story-sheet";
 import { Chip, Empty, StepIntro } from "@/components/ui";
+import { storySheet } from "@/lib/projects/story-sheet";
 import { scriptChecks } from "@/lib/projects/script-review";
 import { scriptText } from "@/lib/projects/story";
+import { readVoice } from "@/lib/voices/store";
 import { loadProject } from "../data";
+
+async function voiceSeconds(p: Awaited<ReturnType<typeof loadProject>>): Promise<Map<string, number>> {
+  const ids = [...new Set(p.shots.map((s) => (s.audio?.kind === "voiceTake" ? s.audio.id : null)).filter((x): x is string => Boolean(x)))];
+  const voices = await Promise.all(ids.map(async (id) => {
+    try { return await readVoice(id); } catch { return null; }
+  }));
+  const out = new Map<string, number>();
+  for (const voice of voices) {
+    if (!voice) continue;
+    for (const sample of voice.samples) if (sample.file && typeof sample.durationS === "number") out.set(sample.file, sample.durationS);
+  }
+  return out;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +31,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   const p = await loadProject(id);
   const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
   const scriptGate = scriptChecks(p)[0] ?? null;
+  const groups = storySheet(p, await voiceSeconds(p));
   return (
     <div>
       <StepIntro step="Step 4 of 7 · Story" title="Describe your video">
@@ -27,6 +44,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           {!scriptGate.ok ? <><ReviewerField /><ActionButton endpoint={`/api/projects/${p.id}/script/review`} body={{ decision: "approve" }} label="Approve script" needsReviewer /><ActionButton endpoint={`/api/projects/${p.id}/script/review`} body={{ decision: "reject" }} label="Reject" needsReviewer /></> : null}
         </section>
       ) : null}
+      <StorySheet projectId={p.id} groups={groups} />
       <StoryEditor projectId={p.id} hasShots={p.shots.length > 0} initial={{ topic: p.brief.topic, script: scriptText(p.script.lines), hook: p.brief.hook, notes: p.objective }}>
         <section>
           <h4 className="mb-2 text-sm font-semibold text-zinc-200">Paste from the Director (ChatGPT) or draft blocks</h4>

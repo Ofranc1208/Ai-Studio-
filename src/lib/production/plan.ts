@@ -21,7 +21,7 @@ import { loadRecipe } from "@/lib/recipes/load";
 import { recipeCapabilities, type RecipeCapabilities } from "./capabilities";
 import { compileShot, type Compiled } from "./compiler";
 import { contractRevision } from "./contract";
-import { availableReferences, defaultSelection, planReferences, type ReferencePlan } from "./references";
+import { availableReferences, planReferences, selectionFor, type ReferencePlan } from "./references";
 import { resolveShot, type ResolvedShot, type ResolveFacts } from "./resolve";
 
 export const MULTIREF_RECIPE = "qwen-image-edit-2511-multiref";
@@ -60,7 +60,8 @@ export async function planKeyframe(p: Project, shot: Shot, facts: ResolveFacts):
   let routed: Shot = { ...shot, recipe: { id: route.recipeId, inputs: route.inputs }, refs: { ...shot.refs, characterId: route.portraitActorId ?? (route.identityActorId ? null : shot.refs.characterId) } };
   const resolved = resolveShot(p, shot, facts);
   const available = await availableReferences(p, routed, resolved, facts);
-  const selection = shot.references ?? defaultSelection(resolved, available);
+  const picked = selectionFor(resolved, shot.references, available, shot.supplement ?? null, resolved.start.expression);
+  const selection = picked.selection;
   const usable = selection.filter((w) => available.some((c) => c.source === w.source && (!w.id || c.id === w.id))).length + (available.some((c) => c.source === "recipe-input") ? 1 : 0);
   let why = route.rerouted ? "the actor lock is on: a person is never made by text-to-image" : "the shot's own recipe";
   // recipe choice from what the references need and what each recipe can take
@@ -74,7 +75,7 @@ export async function planKeyframe(p: Project, shot: Shot, facts: ResolveFacts):
   const caps = recipeCapabilities(recipeId);
   const kept = recipeInputsKept(recipeId, routed.recipe?.inputs ?? {}, p.format);
   routed = { ...routed, recipe: { id: recipeId, inputs: kept.inputs } };
-  const references = planReferences(resolved, shot.references, available, caps);
+  const references = planReferences(resolved, shot.references, available, caps, { supplement: shot.supplement ?? null, expression: resolved.start.expression });
   const compiled = compileShot(resolved, references, caps, null);
   const { manifest } = loadRecipe(recipeId);
   const values: Record<string, unknown> = {};

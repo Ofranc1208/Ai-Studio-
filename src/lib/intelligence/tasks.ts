@@ -25,6 +25,10 @@ export type PlanContext = {
   props: Array<{ id: string; name: string; note: string }>;
   /** Profile, subject and brand rules (director/profiles.ts), for the creative and review tasks. */
   rules: string;
+  /** Spoken lines the owner has approved. Null until then. A story must copy these exactly. */
+  lockedLines: Array<{ id: string; speaker: string | null; narration: string; voiceDirection: string }> | null;
+  /** The live plan. Review reads this so a human edit makes that review stale. */
+  production: { lines: Array<{ id: string; narration: string }>; beats: Array<{ id: string; purpose: string; lineIds: string[] }>; shots: Array<{ id: string; beat: string; imagePrompt: string; motionPrompt: string; onScreenText: string; durationS: number; lineIds: string[] }> };
 };
 
 const ID = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -44,7 +48,16 @@ export const StoryOut = z.object({
   claims: z.array(z.object({ id: z.string(), text: z.string(), source: z.string(), status: z.enum(["VERIFIED", "QUALIFIED", "UNVERIFIED"]) })),
   lines: z.array(z.object({ id: z.string(), speaker: z.string().nullable(), narration: z.string(), voiceDirection: z.string(), claimIds: z.array(z.string()) })),
   /** The plot as the viewer sees it, in order, silent actions included; each beat names the lines heard over it. */
-  beats: z.array(z.object({ id: z.string(), action: z.string(), lineIds: z.array(z.string()) })),
+  beats: z.array(z.object({
+    id: z.string(),
+    purpose: z.string(),
+    change: z.string(),
+    question: z.string(),
+    reveal: z.string(),
+    withhold: z.string(),
+    action: z.string(),
+    lineIds: z.array(z.string()),
+  })),
 });
 export const ScenesOut = z.object({
   scenes: z.array(z.object({
@@ -96,7 +109,6 @@ export type TaskDef<K extends TaskId = TaskId> = {
   rules: boolean;
 };
 
-const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 const dupes = (xs: string[]) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
 type Checkable = { safeParse: (v: unknown) => { success: true } | { success: false; error: { issues: Array<{ path: Array<string | number>; message: string }> } } };
 /** What project.json would refuse on Apply (a field too long, a bad id), reported here so the task retries instead. */
@@ -108,26 +120,30 @@ const castIds = (ctx: PlanContext) => new Set(ctx.cast.map((c) => c.id));
 const propIds = (ctx: PlanContext) => new Set(ctx.props.map((p) => p.id));
 
 const concept: TaskDef<"concept"> = {
-  id: "concept", version: "1", layer: "sol", knowledge: "concept", deps: [], rules: true,
+  id: "concept", version: "2", layer: "sol", knowledge: "concept", deps: [], rules: true,
   owns: ["brief.topic", "brief.audience", "brief.takeaway", "brief.hook", "brief.hookOptions"],
   output: ConceptOut,
-  instructions: "Task: the concept of one short vertical video. From the brief, narrow the topic to one question or one story for one audience, decide the ending first (the change or realisation and the final image), then write three hooks of different types (first line of about 4-8 words plus the first frame) and choose one. List the factual claims the story will need (they are checked in the next task). Reply only with the JSON the schema describes.",
+  instructions: "Task: the concept of one short vertical video. From the brief, name the audience, the premise (the situation and the question, not a shot list, not dialogue, not timings), the ending, and the format you were given. Write three hooks of different types. Each hook has a line and a first frame. Choose one with chosenHook. A spoken hook is a line the audience hears. A visual hook is the first frame; the story must not be forced to speak that line. List the factual claims the story will need. Reply only with the JSON the schema describes.",
   input: (ctx) => ({ brief: ctx.brief, format: ctx.format, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), locations: ctx.locations.map((l) => l.name) }),
   validate: (o) => [
     ...(o.hooks.length === 3 ? [] : [`Give exactly 3 hooks (got ${o.hooks.length}).`]),
     ...(o.chosenHook >= 1 && o.chosenHook <= o.hooks.length ? [] : [`chosenHook must be 1-${o.hooks.length}.`]),
-    ...o.hooks.filter((h) => words(h.line) > 12).map((h) => `Hook "${h.line}" is ${words(h.line)} words; keep hook lines to about 4-8.`),
     ...(o.topic.trim() ? [] : ["topic is empty."]),
+    ...((o.premise.match(/\b\d+(?:\.\d+)?\s*s\b/gi) ?? []).length >= 2 ? ["premise reads as a shot list. State the situation and the question, not timings."] : []),
   ],
   maxOutputTokens: 6_000, effort: "medium", retries: 1,
 };
 
 const story: TaskDef<"story"> = {
-  id: "story", version: "3", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
+  id: "story", version: "4", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
   owns: ["script.lines", "brief.claims"],
   output: StoryOut,
-  instructions: "Task: the script. Using the chosen concept and hook, write the narration or dialogue as spoken lines (ids L1, L2...; one sentence each, usually 6-14 words), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Write the claim ledger: every fact any line states or implies, with a source and a status. Only VERIFIED claims may be used by a line; a fact the brief supplies is verified only if the brief marks it so. Then write the beats (ids B1, B2...): the whole plot in order as the viewer sees it, including silent actions, any reveal and the final image, each listing the lines heard over it (every line in exactly one beat). Link beats with but/therefore. A beat says only what is seen and heard: no timings, cut lengths, format or edit notes. Follow the owner's notes. Reply only with the JSON the schema describes.",
-  input: (ctx, up) => ({ concept: up.concept, notes: ctx.brief.objective, facts: ctx.brief.facts, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), format: ctx.format }),
+  instructions: "Task: the story. You are given one chosen hook (hook.line and hook.firstFrame), not the other candidates. Open on that hook. If it is a visual hook, do not force the first spoken line to repeat it. If lockedLines is set, copy those lines exactly: same ids, speakers, wording, voice direction and order. Do not rewrite, shorten or replace approved speech. Otherwise write the narration or dialogue as spoken lines (ids L1, L2...), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Do not limit a line to a word count. Write the claim ledger. Then write the beats (ids B1, B2...). A beat may hold several lines or none. A silent beat is legitimate when the picture itself changes something. Each beat has one purpose, what changes, the question or feeling it leaves (empty on the last beat if it pays the question off), what is revealed, what is withheld (empty when nothing is held back), and the action the viewer sees. Every line is listed on exactly one beat. Do not force seven beats or a fixed length. The premise is not the screenplay. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => {
+    const c = up.concept;
+    const chosen = c && c.chosenHook >= 1 && c.chosenHook <= c.hooks.length ? c.hooks[c.chosenHook - 1] : null;
+    return { hook: chosen ? { line: chosen.line, firstFrame: chosen.firstFrame } : null, premise: c?.premise ?? "", ending: c?.ending ?? "", audience: c?.audience ?? "", notes: ctx.brief.objective, facts: ctx.brief.facts, lockedLines: ctx.lockedLines, cast: ctx.cast.map((x) => ({ id: x.id, name: x.name, role: x.role })), format: ctx.format };
+  },
   validate: (o, ctx) => {
     const out: string[] = [];
     const claimIds = new Set(o.claims.map((c) => c.id));
@@ -144,10 +160,18 @@ const story: TaskDef<"story"> = {
     }
     for (const c of o.claims) if (c.status !== "UNVERIFIED" && !c.source.trim()) out.push(`Claim ${c.id} is ${c.status} but has no source.`);
     if (!o.lines.length) out.push("The script has no lines.");
+    if (ctx.lockedLines) {
+      const same = JSON.stringify(o.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }))) === JSON.stringify(ctx.lockedLines);
+      if (!same) out.push("lockedLines are the approved screenplay. Copy them exactly; do not rewrite them.");
+    }
     if (!o.beats.length) out.push("There are no beats.");
     for (const d of dupes(o.beats.map((b) => b.id))) out.push(`Duplicate beat id ${d}.`);
     const lineIds = new Set(o.lines.map((l) => l.id));
-    for (const b of o.beats) for (const l of b.lineIds) if (!lineIds.has(l)) out.push(`Beat ${b.id} names unknown line ${l}.`);
+    for (const b of o.beats) {
+      if (!b.purpose.trim()) out.push(`Beat ${b.id} needs a purpose.`);
+      if (!b.change.trim()) out.push(`Beat ${b.id} needs what changes.`);
+      for (const l of b.lineIds) if (!lineIds.has(l)) out.push(`Beat ${b.id} names unknown line ${l}.`);
+    }
     for (const l of o.lines) if (o.beats.filter((b) => b.lineIds.includes(l.id)).length !== 1) out.push(`Line ${l.id} must be in exactly one beat.`);
     return out;
   },
@@ -155,10 +179,10 @@ const story: TaskDef<"story"> = {
 };
 
 const scenes: TaskDef<"scenes"> = {
-  id: "scenes", version: "3", layer: "terra", knowledge: "scenes", deps: ["story"], rules: false,
+  id: "scenes", version: "4", layer: "terra", knowledge: "scenes", deps: ["story"], rules: true,
   owns: ["storyScenes"],
   output: ScenesOut,
-  instructions: "Task: the story scenes. Split the script into scenes: one place and time and one narrative event each. For each give an id (lower-case words joined by hyphens), title, purpose (what changes), the location (one of the project's location ids, or null with the setting in words), time of day, lighting, environment, the cast present (cast ids only) with their wardrobe and starting position, the props present (the project's prop ids only), the blocking (where people and props are; at most 600 characters, no timings), and the script lines it covers (every line in exactly one scene, in order). Every beat must happen in a scene. Do not invent cast, locations or props. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  instructions: "Task: the story scenes. A scene is one place and one time. It may hold several beats and several shots. Do not make one scene per beat. For each give an id (lower-case words joined by hyphens), title, purpose (what changes in that place), the location (one of the project's location ids, or null with the setting in words), time of day, lighting, environment, the cast present (cast ids only) with their wardrobe and starting position, the props present (the project's prop ids only), the blocking (where people and props are; at most 600 characters, no timings), and the script lines heard there (every line in exactly one scene, in order). Do not invent cast, locations or props. Do not rewrite the lines. Follow the owner's notes. Reply only with the JSON the schema describes.",
   input: (ctx, up) => ({ notes: ctx.brief.objective, beats: up.story?.beats, lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration })), concept: up.concept ? { premise: up.concept.premise, ending: up.concept.ending } : null, cast: ctx.cast, locations: ctx.locations, props: ctx.props }),
   validate: (o, ctx, up) => {
     const out: string[] = [];
@@ -182,10 +206,10 @@ const scenes: TaskDef<"scenes"> = {
 };
 
 const shots: TaskDef<"shots"> = {
-  id: "shots", version: "4", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: false,
+  id: "shots", version: "5", layer: "terra", knowledge: "shots", deps: ["story", "scenes"], rules: true,
   owns: ["shots"],
   output: ShotsOut,
-  instructions: "Task: the shot list. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: an extra wide establishing frame made first, only where several shots share the set; it is a reference left out of the edit, so it carries no lines and the other shots alone fill format.durationS), link to the shot before, beat, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (the editorial cut: at most format.maxCutS, except a talking shot, which covers its whole line), clip length when the generated source clip should run longer than that cut, the lines and claims it carries, the character in frame (a cast id or null), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording), the motion prompt (only what moves and the camera move; no spoken words or text), on-screen text, the start and end states, the performance (the emotional change), and must keep / must not appear lists. Every beat must be seen in at least one shot, in order. Change size or angle at every new set-up. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  instructions: "Task: the shot list. A beat may contain several shots, and a shot may carry several lines or none. Set beat to the beat id (B1), not a sentence. For each scene write its shots in order: id (s01-short-name), the scene id, role (one scene-master per scene at most: an extra wide establishing frame made first, only where several shots share the set; it is a reference left out of the edit, so it carries no lines and the other shots alone fill format.durationS), link to the shot before, beat id, technique (talking for a cast member speaking to camera, broll-i2v for movement, still-motion for a still with a camera move, graphic for a text card), duration in seconds (the editorial cut: at most format.maxCutS, except a talking shot, which covers its whole line), clip length when the generated source clip should run longer than that cut, the lines and claims it carries, the character in frame (a cast id, or null when nobody is visible), the props in frame (project prop ids), camera size, angle and move, the image prompt (the first frame in one paragraph of positive wording; a people-free shot names only what that camera sees, with no offscreen actor and no path that is not in frame), the motion prompt (what visibly changes, the camera move, and a speaking or facial direction when someone speaks; no quoted dialogue, no LINE ids, no captions), on-screen text (an edit overlay, not part of the image), the start and end states, the performance (the emotional change, empty when nobody is in frame), and must keep / must not appear lists. Do not put edit notes, source intervals or audio instructions in the image or motion prompt. Several shots may share one beat id. Change size or angle at every new set-up. Do not rewrite the lines. Follow the owner's notes. Reply only with the JSON the schema describes.",
   input: (ctx, up) => ({ notes: ctx.brief.objective, beats: up.story?.beats, lines: up.story?.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, claimIds: l.claimIds })), scenes: up.scenes?.scenes, cast: ctx.cast, props: ctx.props, format: ctx.format }),
   validate: (o, ctx, up) => {
     const out: string[] = [];
@@ -206,6 +230,12 @@ const shots: TaskDef<"shots"> = {
       out.push(...fits(`Shot ${s.id} start`, ShotStateSchema, s.start), ...fits(`Shot ${s.id} end`, ShotStateSchema, s.end));
       if (s.performance.length > 400) out.push(`Shot ${s.id}: performance must be at most 400 characters.`);
     }
+    const beatIds = up.story?.beats.map((b) => b.id) ?? [];
+    if (beatIds.length) {
+      const known = new Set(beatIds);
+      for (const s of o.shots) if (!known.has(s.beat)) out.push(`Shot ${s.id}: beat must be a story beat id (${beatIds.join(", ")}). Several shots may share one.`);
+      for (const id of beatIds) if (!o.shots.some((s) => s.beat === id)) out.push(`Beat ${id} is not on any shot.`);
+    }
     for (const id of sceneIds) if (o.shots.filter((s) => s.sceneId === id && s.role === "scene-master").length > 1) out.push(`Scene ${id} has more than one scene master.`);
     for (const s of o.shots) if (s.role === "scene-master" && s.lineIds.length) out.push(`Shot ${s.id} is a scene master, which the edit leaves out: move its lines to a shot in the edit.`);
     const edited = o.shots.filter((s) => s.role !== "scene-master").reduce((t, s) => t + s.durationS, 0);
@@ -216,11 +246,11 @@ const shots: TaskDef<"shots"> = {
 };
 
 const review: TaskDef<"review"> = {
-  id: "review", version: "3", layer: "luna", knowledge: "qc", deps: ["concept", "story", "scenes", "shots"], rules: true,
+  id: "review", version: "4", layer: "luna", knowledge: "qc", deps: ["concept", "story", "scenes", "shots"], rules: true,
   owns: [],
   output: ReviewOut,
-  instructions: "Task: review the plan as a fact-checker, editor and cinematographer before anything is generated. Score it (facts 0-25, hook 0-15, story 0-15, pacing 0-15, visual producibility 0-15, narration 0-10, brand and profile fit 0-5), list any critical failures, and give concrete fixes, each naming the one task that should be re-run (concept, story, scenes or shots). This is advice for the owner; it approves nothing. The plan is structured data, not a Director paste: lines in the rules about the paste format (a PROJECT block, writing MAX CUT) do not apply; the cut limit is format.maxCutS, whatever MAX CUT the rules name. The cast ids are the project's approved actors, each with a reference portrait. A shot's onScreenText is an overlay added in the edit, not text in the generated image. Reply only with the JSON the schema describes.",
-  input: (ctx, up) => ({ concept: up.concept, story: up.story, scenes: up.scenes, shots: up.shots, format: ctx.format, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })) }),
+  instructions: "Task: review the plan as a fact-checker, editor and cinematographer before anything is generated. Score it (facts 0-25, hook 0-15, story 0-15, pacing 0-15, visual producibility 0-15, narration 0-10, brand and profile fit 0-5). Put every problem the owner should see in criticalFailures, including when the scores are high. The scores do not clear a finding. Give concrete fixes, each naming the one task that should be re-run (concept, story, scenes or shots). This is advice for the owner; it approves nothing and it does not require a rewrite of an intentional choice. The plan is structured data, not a Director paste: do not apply paste-format rules. The cut limit is format.maxCutS. The cast ids are the project's approved actors. A shot's onScreenText is an overlay, not text in the image. production is the saved project; if it differs from the plan, say so in criticalFailures. Reply only with the JSON the schema describes.",
+  input: (ctx, up) => ({ concept: up.concept, story: up.story, scenes: up.scenes, shots: up.shots, format: ctx.format, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), production: ctx.production }),
   validate: (o) => {
     const max = { facts: 25, hook: 15, story: 15, pacing: 15, visual: 15, narration: 10, brand: 5 } as const;
     return (Object.keys(max) as Array<keyof typeof max>).filter((k) => o.scores[k] < 0 || o.scores[k] > max[k]).map((k) => `Score ${k} must be 0-${max[k]}.`);

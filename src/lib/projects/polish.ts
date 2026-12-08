@@ -7,13 +7,14 @@
  */
 import { readBrandProfile } from "@/lib/brands/store";
 import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
-import { pendingApproval } from "@/lib/quality/approval";
+import { effectiveApproval, pendingApproval } from "@/lib/quality/approval";
+import { scriptPins } from "./script-review";
 import { readProject, writeProject } from "./store";
 
 const SYSTEM = `You are a dialogue editor for short vertical videos. You get numbered narration lines; each line keeps its own speaker.
 Rewrite each line so it is grammatical, complete and sounds natural when spoken aloud, in the language and register the lines are already written in.
 Rules: keep the SAME number of lines in the same order; keep every fact, number, product and brand name; keep any call to action word for word;
-6 to 14 words per line where possible; no fragments like "Check the checkout total,"; no hype; no new claims.
+Keep each line a natural spoken sentence; do not shorten it to fit a word count; no fragments like "Check the checkout total,"; no hype; no new claims.
 Reply with JSON only: {"lines": ["...", "..."]}`;
 
 export function parsePolish(reply: string, n: number): string[] | null {
@@ -37,6 +38,7 @@ export async function polishScript(projectId: string, chat?: Chat): Promise<{ ch
   const ask = chat ?? (llm ? chatFor(llm, "writer", { projectId }) : null);
   if (!ask) return null;
   const p = await readProject(projectId);
+  if (effectiveApproval(p.script.approval, scriptPins(p)).status === "approved") return null;
   const lines = p.script.lines;
   if (!lines.length) return null;
   const reply = await ask(SYSTEM, lines.map((l, i) => `${i + 1}. ${l.narration}`).join("\n"));

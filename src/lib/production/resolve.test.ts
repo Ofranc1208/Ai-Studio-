@@ -86,6 +86,8 @@ describe("one resolved shot specification from the contract", () => {
     const r = contractRevision(p);
     expect(r).toMatch(/^c2:/);
     expect(contractRevision({ ...p, shots: p.shots.map((s) => ({ ...s, candidates: [], selectedTakeId: "x" })) })).toBe(r);
+    expect(contractRevision({ ...p, shots: p.shots.map((s) => ({ ...s, supplement: null })) })).toBe(r);
+    expect(contractRevision({ ...p, shots: p.shots.map((s, i) => (i ? s : { ...s, supplement: { pack: "expression", id: "gentle-smile" } })) })).not.toBe(r);
     expect(contractRevision({ ...p, shots: p.shots.map((s, i) => (i ? s : { ...s, imagePrompt: "changed" })) })).not.toBe(r);
   });
 

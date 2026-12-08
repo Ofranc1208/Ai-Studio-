@@ -91,6 +91,7 @@ describe("one prompt compiler (image and motion from the same resolved shot)", (
   it("dialogue in quotes and asks for written words never reach the video model", () => {
     expect(motionWithoutText("Diego speaks to camera. Matching his mouth to the words in LINE L1. The camera pushes in.").text).toBe("Diego speaks to camera. The camera pushes in.");
     expect(motionWithoutText("Her mouth moves only while speaking: “Is it cheap? Not really.” Keep her identity.").text).toBe("Her mouth moves only while speaking. Keep her identity.");
+    expect(motionWithoutText("She speaks one short line at a natural pace.").text).toBe("She speaks one short line at a natural pace.");
   });
 
   it("negative terms: each once, in order, first spelling kept", () => {
@@ -115,5 +116,27 @@ describe("one prompt compiler (image and motion from the same resolved shot)", (
     expect(c2.image).not.toMatch(/sits on the couch|sitting on the couch/);
     expect(c3.image).toContain("Maya sits on the couch facing the window");
     expect(c3.image).toContain("Maya: sitting on the couch.");
+  });
+
+  it("a people-free insert keeps only what that camera sees, and a speaking direction survives", () => {
+    const scenes = [{
+      id: "park", order: 0, title: "Park", purpose: "", locationId: null, setting: "A gravel path through the park.", timeOfDay: "afternoon", lighting: "Dappled light from above.", environment: "Hannah walks the path.",
+      cast: [{ actorId: "maya", wardrobeId: null, wardrobe: "blue coat", appearance: "", position: "on the path" }],
+      props: [], blocking: "Hannah stands on the path.", masterShotId: null,
+    }];
+    const walk = shot({ id: "s1", order: 1, sceneId: "park", link: "new-scene", refs: { characterId: "maya" }, imagePrompt: "Maya on the path.", motionPrompt: "She walks.", state: { end: { action: "walking", expression: "calm", positions: "centre of the path" } } });
+    const canopy = shot({
+      id: "s2", order: 2, sceneId: "park", link: "continuous", refs: { characterId: null }, camera: { size: "close-up", angle: "from below", move: "locked" },
+      imagePrompt: "Leaves fill the frame, seen from below. Play seconds 0-3 of the walk. Put the voice-over on this shot.",
+      motionPrompt: "Leaf edges move gently. She speaks one short line at a natural pace.",
+      continuity: { mustNotAppear: ["a person"] },
+    });
+    const c = compileFor(project([walk, canopy], { storyScenes: scenes }), canopy, [maya], { image: "z-image-turbo-portrait" });
+    expect(c.image).toContain("Leaves fill the frame, seen from below.");
+    expect(c.image).toContain("Dappled light from above.");
+    expect(c.image).not.toMatch(/path|Maya|Hannah|walking|voice-over|Play seconds|Must not appear|person/i);
+    expect(c.motion).toContain("She speaks one short line at a natural pace.");
+    expect(c.motion).toContain("Leaf edges move gently.");
+    expect(c.motion).not.toMatch(/path|Maya|Hannah/);
   });
 });

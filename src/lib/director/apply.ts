@@ -14,7 +14,8 @@ import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type 
 import { paceProject } from "@/lib/projects/pacing";
 import { projectIssues } from "@/lib/projects/shots";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
-import { pendingApproval } from "@/lib/quality/approval";
+import { effectiveApproval, pendingApproval } from "@/lib/quality/approval";
+import { scriptPins } from "@/lib/projects/script-review";
 import { parseDirector, type DirectorDoc, type ParsedShot, type ParsedShotContract } from "./parse";
 
 export type DirectorSummary = {
@@ -28,6 +29,8 @@ export type DirectorSummary = {
   /** Story scenes the paste set (null = the paste has no STORY SCENE blocks; the project's stay). */
   storyScenes: number | null;
   scriptApprovalReset: boolean;
+  /** The project's screenplay was already approved, so a different line list was not written. */
+  screenplayKept: boolean;
 };
 export type DirectorResult = { ok: boolean; dryRun: boolean; doc: DirectorDoc; summary: DirectorSummary | null; project: Project | null; projectWarnings: string[] };
 
@@ -118,13 +121,19 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     ? doc.claims.map((c) => ({ id: c.id, text: c.text, source: c.source, verified: c.status === "VERIFIED", note: c.status === "VERIFIED" ? "" : c.status }))
     : brief.claims;
   const lines = doc.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }));
-  const scriptChanged = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
-  const script = doc.lines.length ? { lines, approval: scriptChanged ? pendingApproval() : current!.script.approval } : current?.script ?? { lines: [], approval: pendingApproval() };
+  const locked = Boolean(current && current.script.lines.some((l) => l.narration.trim()) && effectiveApproval(current.script.approval, scriptPins(current)).status === "approved");
+  const incomingDiffers = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
+  const screenplayKept = locked && incomingDiffers;
+  if (screenplayKept) doc.warnings.push("Approved screenplay kept. The plan did not change the spoken lines.");
+  const script = screenplayKept
+    ? current!.script
+    : doc.lines.length ? { lines, approval: incomingDiffers ? pendingApproval() : current!.script.approval } : current?.script ?? { lines: [], approval: pendingApproval() };
+  const scriptChanged = !screenplayKept && incomingDiffers;
 
   const frame: Frame = { width: d.width ?? current?.format.width ?? DEFAULT_FORMAT.width, height: d.height ?? current?.format.height ?? DEFAULT_FORMAT.height };
   const existing = new Map((current?.shots ?? []).map((s) => [s.id, s]));
   const pasted = new Set(doc.shots.map((s) => s.id));
-  const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, storyScenes: null, scriptApprovalReset: Boolean(current) && scriptChanged };
+  const summary: DirectorSummary = { projectId: id, created: !current, shots: { added: [], updated: [], keptNotInPaste: [], editsKept: {} }, lines: script.lines.length, claims: claims.length, hookOptions: doc.hookOptions.length, cuts: doc.cuts?.length ?? null, storyScenes: null, scriptApprovalReset: Boolean(current) && scriptChanged, screenplayKept };
   const shots: Shot[] = [...doc.shots].sort((a, b) => a.order - b.order).map((s) => {
     const cur = existing.get(s.id);
     if (!cur) { summary.shots.added.push(s.id); return newShot(s, at, frame); }
@@ -179,6 +188,7 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     cast: current?.cast ?? [],
     locations: current?.locations ?? [],
     storyScenes,
+    beats: doc.beats.length ? doc.beats : current?.beats ?? [],
     continuity: current?.continuity ?? ProjectInputSchema.shape.continuity.parse(undefined),
     shots,
     edit: { ...(current?.edit ?? ProjectInputSchema.shape.edit.parse(undefined)), ...(doc.cuts ? { cuts: doc.cuts } : {}) },

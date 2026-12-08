@@ -10,7 +10,7 @@ Contract revision: `c2:50cd88c410ea62c9`
 |---|---|---|---|
 | A0 | baseline | n/a | Not estimated: the baseline recorded no AI cost (no ledger existed at 1aaad50). |
 | A1 | gpt-6.1-terra (writer) + gpt-6-luna (scoring) | $0.38 | Two writer calls (draft and one revision, the revision carrying the draft) and two scoring calls, every output at its cap. |
-| B | concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna | $0.34 ($0.68 with retries) | Every task once, every output at its cap; the second figure if every task retries once. |
+| B | concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna | $0.34 ($0.69 with retries) | Every task once, every output at its cap; the second figure if every task retries once. |
 
 Budget per video: target $0.50, maximum $1.00.
 
@@ -25,7 +25,7 @@ Keyframe: `z-image-turbo-portrait` (the shot's own recipe), seed 11, res_multist
 ```text
 A sunny supermarket parking lot, two identical silver hatchbacks parked side by side facing the camera, empty bays around them.
 
-Must keep: two identical cars side by side. Must not appear: people; readable licence plates. Props: Silver hatchback (silver five-door hatchback, no visible plate text). a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Blocking: The two cars face the camera; her car is the right one. She approaches the left one. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the Silver hatchback's shape and colour.
+Must keep: two identical cars side by side. Props: Silver hatchback (silver five-door hatchback, no visible plate text). Time: midday. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the Silver hatchback's shape and colour.
 ```
 
 Seeds 11, 23, 37: only the seed changes in the graph.

@@ -3,7 +3,7 @@ import type { Actor } from "@/lib/actors/schema";
 import type { Location } from "@/lib/locations/store";
 import { recipeCapabilities } from "@/lib/production/capabilities";
 import { compileShot, type Compiled } from "@/lib/production/compiler";
-import { assignSlots, defaultSelection, type Candidate, type ReferencePlan } from "@/lib/production/references";
+import { planReferences, type Candidate, type ReferencePlan } from "@/lib/production/references";
 import { resolveShot, type ResolvedShot } from "@/lib/production/resolve";
 import type { Project, Shot } from "@/lib/projects/schema";
 
@@ -21,7 +21,6 @@ export function compileFor(p: Project, s: Shot, actors: Actor[], opts: { image?:
   const resolved = resolveShot(p, s, { actors, locations: opts.locations ?? [] });
   const imageCaps = recipeCapabilities(opts.image ?? "qwen-image-edit-2511-multiref");
   const available = fakeCandidates(resolved, opts.extra);
-  const { slots, dropped } = assignSlots(imageCaps, s.references ?? defaultSelection(resolved, available), available);
-  const refs: ReferencePlan = { recipeId: imageCaps.recipeId, planned: s.references !== null, available, slots, dropped };
+  const refs: ReferencePlan = planReferences(resolved, s.references, available, imageCaps, { supplement: s.supplement ?? null, expression: resolved.start.expression });
   return { ...compileShot(resolved, refs, imageCaps, recipeCapabilities(opts.motion ?? "ltx-2.5-i2v")), resolved, refs };
 }

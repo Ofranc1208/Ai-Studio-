@@ -83,10 +83,12 @@ describe("D1: the Director's MUST KEEP / MUST NOT APPEAR reach the prompts and t
     expect(e.negative).toMatch(/glasses, clocks with numbers/);
     expect(e.negativeUse.image).toBe("applied");
     expect(e.notes.join(" ")).toMatch(/MUST NOT APPEAR goes to the image negative/);
-    // a recipe whose negative cannot act (Z-Image zeroes it) keeps the instruction in the positive prompt
+    // a recipe whose negative cannot act (Z-Image zeroes it) must not hear the ban in the positive prompt
     const z = compileFor(project(), shot({ imagePrompt: "An empty bedroom at dawn.", continuity: { mustNotAppear: ["clocks with numbers"] } }), [], { image: "z-image-turbo-portrait" });
-    expect(z.image).toContain("Must not appear: clocks with numbers.");
+    expect(z.image).not.toContain("Must not appear");
+    expect(z.image).not.toContain("clocks");
     expect(z.negativeUse.image).toBe("zeroed");
+    expect(z.notes.join(" ")).toMatch(/cannot steer/);
     // the video model cannot negate: MUST NOT APPEAR stays out of the motion prompt
     expect(e.motion).toContain("Must keep: eyes closed.");
     expect(e.motion).not.toMatch(/clocks|glasses/);

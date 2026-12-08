@@ -168,6 +168,14 @@ export const ShotSchema = z.object({
   clipS: z.number().positive().nullable().default(null),
   /** References the production layer planned for this shot; null = the engine's default selection (production/references.ts). */
   references: z.array(PlannedReferenceSchema).max(6).nullable().default(null),
+  /**
+   * One supplemental tile. Null keeps today's selection (plus a wide-shot location plate).
+   * An id is exact and wins over expression words. An empty id asks the expression matcher, which refuses an ambiguous line.
+   */
+  supplement: z.object({
+    pack: z.enum(["expression", "performance", "interaction", "outfit"]),
+    id: z.string().max(40).default(""),
+  }).nullable().default(null),
   /** The Director import's values for DIRECTOR_FIELDS (null = hand-made shot). Edited = current value differs. */
   director: z.object({ at: z.string(), fields: z.record(z.unknown()) }).nullable().default(null),
 });
@@ -234,6 +242,19 @@ export const ProjectSchema = z.object({
   locations: z.array(z.object({ locationId: ID, why: z.string().max(400).default("") })).max(3).default([]),
   /** Narrative story scenes (production/contract.ts): place, time, light, cast wardrobe, props and blocking their shots share. Empty = one implicit scene. */
   storyScenes: z.array(StorySceneSchema).default([]),
+  /**
+   * Narrative beats. A beat may hold several lines (script.lines) and several shots (shot.beat is the beat id).
+   * Empty on older projects. Lines, prompts and durations stay on the script and the shots.
+   */
+  beats: z.array(z.object({
+    id: z.string().min(1).max(40),
+    purpose: z.string().max(400).default(""),
+    change: z.string().max(400).default(""),
+    question: z.string().max(400).default(""),
+    reveal: z.string().max(400).default(""),
+    withhold: z.string().max(400).default(""),
+    lineIds: z.array(z.string()).default([]),
+  })).default([]),
   /** Locked references: characters (actor ids), voices, locations/props (scene ids or files). */
   masters: z
     .array(z.object({ id: z.string().min(1), kind: z.enum(["character", "voice", "location", "prop", "style"]), ref: AssetRefSchema, note: z.string().default("") }))

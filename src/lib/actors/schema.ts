@@ -52,6 +52,18 @@ export const CastingSchema = z.object({
   avoid: z.string().max(300).default(""),
   /** Location ids (see /api/locations) where they look natural. */
   bestSettings: z.array(z.string().min(1).max(60)).max(10).default([]),
+  /** Role categories such as fitness or everyday. Outfit kits are chosen from these. Empty for existing actors. */
+  categories: z.array(z.string().min(1).max(40)).max(8).default([]),
+  /** Sheet facts. Empty strings until the owner fills them. They do not replace the master portrait. */
+  profile: z.object({
+    height: z.string().max(40).default(""),
+    body: z.string().max(80).default(""),
+    hair: z.string().max(120).default(""),
+    eyes: z.string().max(40).default(""),
+    skin: z.string().max(80).default(""),
+    style: z.string().max(80).default(""),
+    occupation: z.string().max(80).default(""),
+  }).default({}),
   /** One-line identity phrase to paste into an image prompt (look, age, hair, wardrobe). Never replaces the master portrait reference. */
   promptIdentity: z.string().max(500).default(""),
   voice: z
@@ -96,6 +108,16 @@ export const ActorSchema = z.object({
   references: ActorReferencesSchema,
   /** Reference-set angles (see ANGLES); empty until generated or uploaded. */
   angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
+  /**
+   * Supplemental tiles (expression, performance, interaction, outfit). Absent on older files.
+   * The eight angles stay the identity set. A tile is used only after the owner approves it.
+   */
+  packs: z.object({
+    expression: z.record(z.string(), AngleSchema).default({}),
+    performance: z.record(z.string(), AngleSchema).default({}),
+    interaction: z.record(z.string(), AngleSchema).default({}),
+    outfit: z.record(z.string(), AngleSchema).default({}),
+  }).default({}),
   /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
   sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default(""), review: ApprovalRecordSchema.optional() }).nullable().default(null),
   /** Optional short reference video of the person (stored and shown; not yet used to drive generation). */

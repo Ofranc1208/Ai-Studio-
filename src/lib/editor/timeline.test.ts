@@ -44,6 +44,16 @@ describe("one editorial timeline: voice placement, captions, clip length and cli
     expect([...voiceStarts(p)]).toEqual([["t", 0.4]]);
   });
 
+  it("an ambience bed keeps the shot's dialogue and does not play that recording twice", () => {
+    const p = project({
+      shots: [{ id: "t", order: 1, durationS: 3, technique: "talking", audio: take("a") }],
+      edit: { audio: [{ ref: { kind: "file", id: null, file: "music/bed.wav" }, startS: 0, inS: 0, gainDb: -18, durationS: 3 }] },
+    });
+    const placed = voicePlacements(p);
+    expect(placed.map((v) => v.ref.file)).toEqual(["a", "music/bed.wav"]);
+    expect(placed.filter((v) => v.ref.file === "a")).toHaveLength(1);
+  });
+
   it("the source clip may be longer than its cut: the edit plays durationS, not clipS", () => {
     const p = project({ shots: [{ id: "b", order: 1, durationS: 3, clipS: 5, technique: "broll-i2v" }] });
     expect(effectiveCuts(p)[0]!.durationS).toBe(3);

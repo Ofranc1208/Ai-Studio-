@@ -36,7 +36,10 @@ const CANNED: Outputs = {
       { id: "L1", speaker: "a1", narration: "I made coffee before the alarm went off.", voiceDirection: "warm, half awake", claimIds: [] },
       { id: "L2", speaker: null, narration: "Then the mug was simply gone.", voiceDirection: "dry", claimIds: [] },
     ],
-    beats: [{ id: "B1", action: "She pours coffee at dawn.", lineIds: ["L1"] }, { id: "B2", action: "She turns: the mug is gone.", lineIds: ["L2"] }],
+    beats: [
+      { id: "B1", purpose: "She starts the morning.", change: "The coffee is poured.", question: "Where is the mug?", reveal: "She made coffee.", withhold: "Where the mug went.", action: "She pours coffee at dawn.", lineIds: ["L1"] },
+      { id: "B2", purpose: "The mug is missing.", change: "The counter is empty.", question: "", reveal: "The mug is gone.", withhold: "", action: "She turns: the mug is gone.", lineIds: ["L2"] },
+    ],
   },
   scenes: {
     scenes: [{
@@ -46,8 +49,8 @@ const CANNED: Outputs = {
   },
   shots: {
     shots: [
-      { id: "s01-wide", sceneId: "kitchen", role: "scene-master", link: "new-scene", beat: "The kitchen.", technique: "still-motion", durationS: 3, clipS: null, lineIds: [], claimIds: [], character: "a1", props: ["mug"], camera: { size: "wide", angle: "eye level", move: "slow push" }, imagePrompt: "A woman at a kitchen counter at dawn.", motionPrompt: "", onScreenText: "", start: state("standing at the pot"), end: state("turning to the counter"), performance: "sleepy to puzzled", mustKeep: [], mustNotAppear: [] },
-      { id: "s02-counter", sceneId: "kitchen", role: "shot", link: "same-scene", beat: "The mug is gone.", technique: "broll-i2v", durationS: 3, clipS: 4, lineIds: ["L1", "L2"], claimIds: [], character: null, props: [], camera: { size: "close", angle: "high", move: "static" }, imagePrompt: "An empty spot on the counter.", motionPrompt: "Steam drifts.", onScreenText: "", start: state(""), end: state(""), performance: "", mustKeep: [], mustNotAppear: ["mug"] },
+      { id: "s01-wide", sceneId: "kitchen", role: "scene-master", link: "new-scene", beat: "B1", technique: "still-motion", durationS: 3, clipS: null, lineIds: [], claimIds: [], character: "a1", props: ["mug"], camera: { size: "wide", angle: "eye level", move: "slow push" }, imagePrompt: "A woman at a kitchen counter at dawn.", motionPrompt: "", onScreenText: "", start: state("standing at the pot"), end: state("turning to the counter"), performance: "sleepy to puzzled", mustKeep: [], mustNotAppear: [] },
+      { id: "s02-counter", sceneId: "kitchen", role: "shot", link: "same-scene", beat: "B2", technique: "broll-i2v", durationS: 3, clipS: 4, lineIds: ["L1", "L2"], claimIds: [], character: null, props: [], camera: { size: "close", angle: "high", move: "static" }, imagePrompt: "An empty spot on the counter.", motionPrompt: "Steam drifts.", onScreenText: "", start: state(""), end: state(""), performance: "", mustKeep: [], mustNotAppear: ["mug"] },
     ],
   },
   review: { scores: { facts: 25, hook: 12, story: 12, pacing: 12, visual: 12, narration: 8, brand: 5 }, criticalFailures: [], fixes: [] },
@@ -266,5 +269,7 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     expect(doc.shots[0]!.lock).toEqual({ props: ["mug"], setId: "corner-cafe" });
     expect(doc.shots[0]!.contract).toMatchObject({ sceneId: "kitchen", link: "new-scene", start: { action: "standing at the pot" }, performance: "sleepy to puzzled" });
     expect(doc.storyScenes[0]!.masterShotId).toBe("s01-wide");
+    expect(doc.beats.map((b) => b.id)).toEqual(["B1", "B2"]);
+    expect(doc.shots.map((s) => s.beat)).toEqual(["B1", "B2"]);
   });
 });

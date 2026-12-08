@@ -12,6 +12,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { approvedPackTiles, matchExpression } from "@/lib/actors/packs";
 import { anglePreference } from "@/lib/actors/reference-angles";
 import { angleStatus, currentVersion } from "@/lib/actors/angles";
 import { ANGLE_LABEL, type Actor, type Angle } from "@/lib/actors/schema";
@@ -54,7 +55,11 @@ export type ReferencePlan = {
   available: Candidate[];
   slots: AssignedSlot[];
   dropped: Array<{ source: string; id: string; why: string }>;
+  /** Non-empty means a required tile does not fit or is not approved. Generation must stop. */
+  conflict: string[];
 };
+
+export type SupplementRequest = { pack: "expression" | "performance" | "interaction" | "outfit"; id: string } | null;
 
 const key = (c: Pick<Candidate, "source" | "id">) => `${c.source}:${c.id}`;
 
@@ -69,6 +74,10 @@ export function defaultSelection(r: ResolvedShot, available: Candidate[]): Plann
   if (!lead && has("location-plate")) out.push({ source: "location-plate", id: available.find((c) => c.source === "location-plate")!.id, why: "the location's approved plate" });
   for (const p of r.props) if (has("prop", p.id)) { out.push({ source: "prop", id: p.id, why: `shape and colour of the ${p.name} this shot shows` }); break; }
   if (lead?.wardrobeItem && has("wardrobe", lead.wardrobeItem.id)) out.push({ source: "wardrobe", id: lead.wardrobeItem.id, why: "the wardrobe this scene dresses them in" });
+  if (lead && isWide(r) && has("location-plate")) {
+    const plate = available.find((c) => c.source === "location-plate")!;
+    out.push({ source: "location-plate", id: plate.id, why: "wide shot of a person: the set plate shares the frame" });
+  }
   for (const c of available.filter((x) => x.source === "actor-angle")) out.push({ source: "actor-angle", id: c.id, why: c.why });
   for (const c of r.cast.filter((x) => !x.lead)) if (has("actor-master", c.actorId)) out.push({ source: "actor-master", id: c.actorId, why: `identity of ${c.name}, also in frame` });
   return out;
@@ -159,6 +168,9 @@ export async function availableReferences(p: Project, shot: Shot, r: ResolvedSho
       push(await fileCandidate("actor-angle", angle, `${a.displayName} ${ANGLE_LABEL[angle as Angle]} v${cur.version}`, path.join(actorDir(a.id), cur.file), `approved ${ANGLE_LABEL[angle as Angle]} angle, closest to the shot's camera (${[shot.camera.size, shot.camera.angle].filter(Boolean).join(", ") || "not set"})`, false));
     }
     if (c.wardrobeItem?.refFile) push(await fileCandidate("wardrobe", c.wardrobeItem.id, `wardrobe ${c.wardrobeItem.id}`, projectFile(p.id, c.wardrobeItem.refFile), `clothing reference: ${c.wardrobeItem.description}`, false));
+    for (const tile of await approvedPackTiles(a)) {
+      push(await fileCandidate("actor-pack", `${tile.pack}:${tile.id}`, `${a.displayName} ${tile.pack} ${tile.id} v${tile.version}`, path.join(actorDir(a.id), tile.file), `approved ${tile.pack} reference ${tile.id}`, false));
+    }
   }
   for (const pr of r.props) if (pr.sheetFile) push(await fileCandidate("prop", pr.id, `${pr.name} reference`, projectFile(p.id, pr.sheetFile), `the ${pr.name} in this shot (shape and colour; size follows the words)`, false));
   if (r.location) {
@@ -192,10 +204,63 @@ export async function availableReferences(p: Project, shot: Shot, r: ResolvedSho
   return out;
 }
 
+function isWide(r: ResolvedShot): boolean {
+  const camera = r.camera;
+  if (!camera) return false;
+  return /\b(wide|establishing|long shot)\b|full[- ]?body|head to toe/.test(`${camera.size} ${camera.angle}`.toLowerCase());
+}
+
+/** An explicit tile id wins. An empty id may match expression words. Ambiguous words select nothing. */
+export function resolveSupplement(supplement: SupplementRequest, expression: string, available: Candidate[]): { ref: PlannedReference | null; conflict: string[] } {
+  if (!supplement) return { ref: null, conflict: [] };
+  const id = supplement.id.trim();
+  if (id) {
+    const full = `${supplement.pack}:${id}`;
+    const c = available.find((x) => x.source === "actor-pack" && x.id === full);
+    if (!c) return { ref: null, conflict: [`required ${full} is not an approved tile`] };
+    return { ref: { source: "actor-pack", id: full, why: c.why || `explicit ${full}` }, conflict: [] };
+  }
+  if (supplement.pack !== "expression") return { ref: null, conflict: [`${supplement.pack} needs an explicit tile id`] };
+  const match = matchExpression(expression);
+  if (match.status === "ambiguous") return { ref: null, conflict: [`expression matches ${match.ids.join(" and ")}; name the tile instead of guessing`] };
+  if (match.status === "none") return { ref: null, conflict: ["expression pack requested but the words do not match one tile"] };
+  const full = `expression:${match.id}`;
+  const c = available.find((x) => x.source === "actor-pack" && x.id === full);
+  if (!c) return { ref: null, conflict: [`matched ${full} but that tile is not approved`] };
+  return { ref: { source: "actor-pack", id: full, why: c.why }, conflict: [] };
+}
+
+/** What must all fit when a supplemental tile was asked for: identity, that tile, a shown product, and a wide-shot set. */
+function capacityConflict(r: ResolvedShot, ref: PlannedReference | null, available: Candidate[], slots: number): string[] {
+  if (!ref) return [];
+  const names = ["actor master", ref.id];
+  if (r.props?.some((p) => available.some((c) => c.source === "prop" && c.id === p.id))) names.push("product");
+  if (isWide(r) && available.some((c) => c.source === "location-plate")) names.push("location");
+  if (names.length <= slots) return [];
+  return [`${names.length} required references (${names.join(", ")}) do not fit in ${slots} image slot${slots === 1 ? "" : "s"}`];
+}
+
+export function selectionFor(r: ResolvedShot, planned: PlannedReference[] | null, available: Candidate[], supplement: SupplementRequest = null, expression = ""): { selection: PlannedReference[]; conflict: string[] } {
+  const { ref, conflict } = resolveSupplement(supplement, expression, available);
+  const selection = planned ? [...planned] : defaultSelection(r, available);
+  if (!ref) return { selection, conflict };
+  const rest = selection.filter((s) => !(s.source === "actor-pack" && s.id === ref.id));
+  const masterAt = rest.findIndex((s) => s.source === "actor-master");
+  rest.splice(masterAt >= 0 ? masterAt + 1 : 0, 0, ref);
+  return { selection: rest, conflict };
+}
+
 /** The full plan for one shot on one recipe. */
-export function planReferences(r: ResolvedShot, planned: PlannedReference[] | null, available: Candidate[], caps: RecipeCapabilities): ReferencePlan {
-  const selection = planned ?? defaultSelection(r, available);
+export function planReferences(r: ResolvedShot, planned: PlannedReference[] | null, available: Candidate[], caps: RecipeCapabilities, extra?: { supplement?: SupplementRequest; expression?: string }): ReferencePlan {
+  const supplement = extra?.supplement ?? null;
+  const expression = extra?.expression ?? r.start?.expression ?? "";
+  const { selection, conflict } = selectionFor(r, planned, available, supplement, expression);
   const withOwn = available.some((c) => c.source === "recipe-input") && !selection.some((x) => x.source === "actor-master") ? [{ source: "recipe-input" as never, id: "image", why: "the image this shot's recipe edits" }, ...selection] : selection;
   const { slots, dropped } = assignSlots(caps, withOwn, available);
-  return { recipeId: caps.recipeId, planned: planned !== null, available, slots, dropped };
+  const asked = selection.find((s) => s.source === "actor-pack");
+  const missed = asked && !conflict.length && !slots.some((s) => s.source === "actor-pack" && s.id === asked.id)
+    ? [`required ${asked.id} does not fit in ${caps.imageSlots.length} image slot${caps.imageSlots.length === 1 ? "" : "s"}`]
+    : [];
+  const { ref } = resolveSupplement(supplement, expression, available);
+  return { recipeId: caps.recipeId, planned: planned !== null, available, slots, dropped, conflict: [...conflict, ...capacityConflict(r, ref, available, caps.imageSlots.length), ...missed] };
 }

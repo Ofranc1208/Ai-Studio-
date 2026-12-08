@@ -6,7 +6,8 @@ import { ReferenceVideoUpload } from "@/components/reference-video-upload";
 import { Chip, Panel } from "@/components/ui";
 import { actorReferencePins } from "@/lib/actors/approval";
 import { angleStatus, currentVersion } from "@/lib/actors/angles";
-import { ANGLES, ANGLE_LABEL } from "@/lib/actors/schema";
+import { EXPRESSION_IDS, INTERACTION_IDS, OUTFIT_KITS, PACK_LABEL, PERFORMANCE_IDS, type PackName } from "@/lib/actors/packs";
+import { ANGLES, ANGLE_LABEL, type Actor } from "@/lib/actors/schema";
 import { readActor } from "@/lib/actors/store";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { readVoice } from "@/lib/voices/store";
@@ -100,6 +101,40 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
         <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} masterFile={portrait} tiles={tiles} />
       </Panel>
 
+      <Panel title="Character profile" subtitle="Sheet facts for this person. Empty until filled. They describe the actor; they do not replace the master portrait.">
+        <dl className="grid gap-3 text-sm md:grid-cols-2">
+          <Item label="Height" value={actor.casting.profile.height || "—"} />
+          <Item label="Body" value={actor.casting.profile.body || "—"} />
+          <Item label="Hair" value={actor.casting.profile.hair || "—"} />
+          <Item label="Eyes" value={actor.casting.profile.eyes || "—"} />
+          <Item label="Skin" value={actor.casting.profile.skin || "—"} />
+          <Item label="Style" value={actor.casting.profile.style || "—"} />
+          <Item label="Occupation" value={actor.casting.profile.occupation || "—"} />
+        </dl>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {actor.casting.categories.length ? actor.casting.categories.map((c) => <Chip key={c} tone="info">{c}</Chip>) : <p className="text-sm text-zinc-500">No role category yet. Fitness uses the training kit. Everyday uses the daily kit.</p>}
+        </div>
+      </Panel>
+
+      <Panel title="Supplemental references" subtitle="Thirteen optional tiles. Standing is already the full-body angle. Nothing here is generated until a tile is made and you approve it.">
+        <PackList actor={actor} pack="expression" ids={EXPRESSION_IDS} />
+        <PackList actor={actor} pack="performance" ids={PERFORMANCE_IDS} />
+        <PackList actor={actor} pack="interaction" ids={INTERACTION_IDS} />
+      </Panel>
+
+      <Panel title="Outfit and accessories" subtitle="Kits follow the role category. A fitness actor gets the training kit. Clothes are not generated with the identity set.">
+        <div className="grid gap-4 md:grid-cols-2">
+          {Object.entries(OUTFIT_KITS).map(([category, items]) => (
+            <div key={category}>
+              <p className="text-sm font-semibold capitalize text-zinc-100">{category}{actor.casting.categories.includes(category) ? " · this actor" : ""}</p>
+              <ul className="mt-1 space-y-1 text-sm text-zinc-300">
+                {items.map((item) => <li key={item.id}>{item.label} — {tileState(actor, "outfit", item.id)}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
       <details className="panel p-5">
         <summary className="cursor-pointer text-sm text-zinc-400 hover:text-brass-300">History</summary>
         <ul className="mt-3 space-y-1 text-xs text-zinc-400">{actor.productionHistory.map((e, i) => <li key={i}>{e.at} — {e.event}{e.detail ? ` (${e.detail})` : ""}</li>)}</ul>
@@ -110,4 +145,22 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
 
 function Item({ label, value }: { label: string; value: string }) {
   return <div><dt className="text-xs text-zinc-500">{label}</dt><dd className="mt-0.5 whitespace-pre-wrap text-zinc-200">{value}</dd></div>;
+}
+
+function tileState(actor: Actor, pack: PackName, id: string): string {
+  const rec = actor.packs?.[pack]?.[id];
+  const cur = currentVersion(rec);
+  if (!cur) return "Not made yet";
+  return rec?.approval.status === "approved" ? `Approved v${cur.version}` : `${(rec?.approval.status ?? "pending_review").replaceAll("_", " ")} v${cur.version}`;
+}
+
+function PackList({ actor, pack, ids }: { actor: Actor; pack: PackName; ids: readonly string[] }) {
+  return (
+    <div className="mb-3 last:mb-0">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{pack}</p>
+      <ul className="mt-1 grid gap-1 text-sm text-zinc-300 sm:grid-cols-2">
+        {ids.map((id) => <li key={id}>{PACK_LABEL[id] ?? id} — {tileState(actor, pack, id)}</li>)}
+      </ul>
+    </div>
+  );
 }

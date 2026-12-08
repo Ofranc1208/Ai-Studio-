@@ -10,7 +10,7 @@ Contract revision: `c2:2440828744370249`
 |---|---|---|---|
 | A0 | baseline | n/a | Not estimated: the baseline recorded no AI cost (no ledger existed at 1aaad50). |
 | A1 | gpt-6.1-terra (writer) + gpt-6-luna (scoring) | $0.38 | Two writer calls (draft and one revision, the revision carrying the draft) and two scoring calls, every output at its cap. |
-| B | concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna | $0.34 ($0.68 with retries) | Every task once, every output at its cap; the second figure if every task retries once. |
+| B | concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna | $0.34 ($0.69 with retries) | Every task once, every output at its cap; the second figure if every task retries once. |
 
 Budget per video: target $0.50, maximum $1.00.
 
@@ -73,7 +73,7 @@ Keyframe: `z-image-turbo-portrait` (the shot's own recipe), seed 41, res_multist
 ```text
 The bakery shop front from the street, shelves of fresh loaves behind the glass, lights on, nobody inside yet.
 
-Must not appear: people; readable signs. the bakery shop front seen from the street. Time: dawn. empty street, shelves full of fresh loaves. Lighting: blue dawn outside, warm light inside. Camera: wide, frontal.
+Time: dawn. Lighting: blue dawn outside, warm light inside. Camera: wide, frontal.
 ```
 
 Clip: `ltx-2.5-i2v`, negative no-effect; refused now: B-roll shot d3-shop needs a start image.

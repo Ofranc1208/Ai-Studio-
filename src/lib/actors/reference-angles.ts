@@ -24,10 +24,11 @@ function framingOrder(camera: CameraFields): Angle[] {
   const left = /\bleft\b/.test(angle);
   const right = /\bright\b/.test(angle);
   if (fullBody) return left ? ["fullBodyLeft", "fullBody", "fullBodyRight", "threeQuarterLeft", "threeQuarterRight", "front"] : right ? ["fullBodyRight", "fullBody", "fullBodyLeft", "threeQuarterRight", "threeQuarterLeft", "front"] : ["fullBody", "fullBodyRight", "fullBodyLeft", "threeQuarterLeft", "threeQuarterRight", "front"];
-  if (/profile|side/.test(angle)) return ["profile", "threeQuarterLeft", "threeQuarterRight", "front", "fullBody"];
+  // Three-quarter before "side", so "beside" (which contains the letters side) and "three-quarter beside" stay a three-quarter, not a profile.
+  if (/three[- ]quarter|3\/4|\b45\b/.test(angle) && right && !left) return ["threeQuarterRight", "threeQuarterLeft", "front", "profile", "fullBody"];
+  if (/three[- ]quarter|3\/4|\b45\b/.test(angle)) return ["threeQuarterLeft", "threeQuarterRight", "front", "profile", "fullBody"];
+  if (/\bprofile\b|\bside\b/.test(angle)) return ["profile", "threeQuarterLeft", "threeQuarterRight", "front", "fullBody"];
   if (/behind|back view|from the back|over the shoulder/.test(angle)) return ["back", "threeQuarterLeft", "profile", "fullBody"];
-  if (/three[- ]quarter|3\/4|45/.test(angle) && right) return ["threeQuarterRight", "threeQuarterLeft", "front", "profile", "fullBody"];
-  if (/three[- ]quarter|3\/4|45/.test(angle)) return ["threeQuarterLeft", "threeQuarterRight", "front", "profile", "fullBody"];
   if (/front|straight on|to camera|into (the )?(lens|camera)/.test(angle)) return ["front", "threeQuarterLeft", "threeQuarterRight", "profile", "fullBody"];
   return ["threeQuarterLeft", "threeQuarterRight", "front", "profile", "fullBody"];
 }

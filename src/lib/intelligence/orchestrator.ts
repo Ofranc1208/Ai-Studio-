@@ -27,7 +27,9 @@ import { selectCards, type CardSelection } from "@/lib/knowledge/cards";
 import { emptyState } from "@/lib/production/contract";
 import { loadFacts } from "@/lib/production/plan";
 import type { Project } from "@/lib/projects/schema";
+import { scriptPins } from "@/lib/projects/script-review";
 import { projectFile, readProject } from "@/lib/projects/store";
+import { effectiveApproval } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { LAYER_MODEL, modelForLayer } from "./models";
 import { dependentsOf, outputJsonSchema, TASKS, taskOrder, type Outputs, type PlanContext, type TaskId } from "./tasks";
@@ -105,8 +107,21 @@ export async function planContext(p: Project): Promise<PlanContext> {
     cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "" })),
     locations: facts.locations.map((l) => ({ id: l.profile.id, name: l.profile.displayName, layout: l.profile.layoutNote, lighting: l.profile.lighting })),
     props: p.continuity.props.map((x) => ({ id: x.id, name: x.name, note: x.note })),
-    rules: rules.text,
+    rules: modeBRules(rules.text),
+    lockedLines: effectiveApproval(p.script.approval, scriptPins(p)).status === "approved"
+      ? p.script.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }))
+      : null,
+    production: {
+      lines: p.script.lines.map((l) => ({ id: l.id, narration: l.narration })),
+      beats: p.beats.map((b) => ({ id: b.id, purpose: b.purpose, lineIds: b.lineIds })),
+      shots: p.shots.map((s) => ({ id: s.id, beat: s.beat, imagePrompt: s.imagePrompt, motionPrompt: s.motionPrompt, onScreenText: s.onScreenText, durationS: s.durationS, lineIds: s.lineIds })),
+    },
   };
+}
+
+/** Mode B is not a Director paste. Drop the instruction to write a PROJECT block. */
+function modeBRules(text: string): string {
+  return text.replace(/ \(write "MAX CUT: [^"]+" in the PROJECT block\)/g, ". Do not write a PROJECT block");
 }
 
 type Prepared = { input: Record<string, unknown>; inputHash: string; cards: CardSelection; upstream: Partial<Record<TaskId, string>> };
@@ -293,6 +308,7 @@ export function assemblePlan(o: Pick<Outputs, "concept" | "story" | "scenes" | "
     contract: { sceneId: s.sceneId, link: s.link, start: { ...emptyState(), ...s.start }, end: { ...emptyState(), ...s.end }, performance: s.performance, clipS: s.clipS },
   }));
   const doc: DirectorDoc = {
+    beats: o.story.beats.map((b) => ({ id: b.id, purpose: b.purpose, change: b.change, question: b.question, reveal: b.reveal, withhold: b.withhold, lineIds: b.lineIds })),
     project: { topic: o.concept.topic, audience: o.concept.audience, takeaway: o.concept.takeaway, ...(hook ? { hook } : {}) },
     hookOptions: o.concept.hooks.map((h) => h.line),
     claims: o.story.claims,

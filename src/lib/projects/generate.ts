@@ -85,6 +85,7 @@ export async function generateLockedKeyframe(p: Project, shot: Shot, req: Genera
   assertLocks(p, shot, await actorFacts([actorId]));
   const f = facts ?? (await loadFacts(p));
   let plan = await planKeyframe(p, shot, f);
+  if (!req.dryRun && plan.references.conflict.length) throw new StudioError("validation", plan.references.conflict.join("; "));
   let base = p;
   if (!req.dryRun && plan.routed.recipe!.id !== shot.recipe?.id) {
     // the run moves this shot to another recipe: save that on the shot so the card, the stale check and the next run agree
@@ -126,7 +127,14 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
   for (const s of plan.references.slots) values[s.key] = s.source === "repeat" ? values[s.id] : `dry-run/${s.source}:${s.id}/${path.basename(s.path)}`;
   for (const [k, f] of plan.files) values[k] = `dry-run/${f}`;
   const sceneId = `${p.id}-${shot.id}`;
-  const summary = { sceneId, recipe: plan.recipe, route: plan.route, references: plan.references.slots.map((s) => ({ key: s.key, source: s.source, id: s.id, label: s.label, role: s.role, why: s.why })), dropped: plan.references.dropped, seed, negative: sentNegative(plan), negativeUse: plan.compiled.negativeUse.image, notes: plan.compiled.notes };
+  const summary = { sceneId, recipe: plan.recipe, route: plan.route, references: plan.references.slots.map((s) => ({ key: s.key, source: s.source, id: s.id, label: s.label, role: s.role, why: s.why })), dropped: plan.references.dropped, conflict: plan.references.conflict, seed, negative: sentNegative(plan), negativeUse: plan.compiled.negativeUse.image, notes: plan.compiled.notes };
+  if (plan.references.conflict.length) {
+    if (req.dryRun) {
+      const graph = patchWorkflow(workflow, manifest, values);
+      return { dryRun: true as const, ...summary, graph, blocked: true as const };
+    }
+    throw new StudioError("validation", plan.references.conflict.join("; "));
+  }
   if (req.dryRun) {
     const graph = patchWorkflow(workflow, manifest, values);
     const record = buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: null, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed, run: null, sourceHash: plan.sourceHash });

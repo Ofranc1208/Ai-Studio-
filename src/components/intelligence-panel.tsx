@@ -122,8 +122,8 @@ export function IntelligencePanel({ projectId }: { projectId: string }) {
       </div>
       {v.review ? (
         <div className="rounded-lg border border-ink-700 bg-ink-950 p-3">
-          <p className="text-zinc-300">Review (advice, approves nothing): {Object.entries(v.review.scores).map(([k, x]) => `${k} ${x}`).join(" · ")}</p>
-          {v.review.criticalFailures.length ? <ul className="mt-1 list-disc pl-5 text-red-400">{v.review.criticalFailures.map((c) => <li key={c}>{c}</li>)}</ul> : null}
+          {v.review.criticalFailures.length ? <ul className="list-disc pl-5 text-red-400">{v.review.criticalFailures.map((c) => <li key={c}>{c}</li>)}</ul> : <p className="text-zinc-500">No review findings.</p>}
+          <p className="mt-1 text-zinc-300">Scores (advice, approves nothing): {Object.entries(v.review.scores).map(([k, x]) => `${k} ${x}`).join(" · ")}</p>
           {v.review.fixes.length ? <ul className="mt-1 list-disc pl-5 text-zinc-400">{v.review.fixes.map((f) => <li key={`${f.task}-${f.fix}`}><b className="text-zinc-300">{f.task}:</b> {f.fix}</li>)}</ul> : null}
         </div>
       ) : null}

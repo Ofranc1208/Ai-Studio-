@@ -65,6 +65,8 @@ export type DirectorDoc = {
   shots: ParsedShot[];
   /** STORY SCENE blocks in paste order; empty = the paste does not change the project's scenes. */
   storyScenes: ParsedStoryScene[];
+  /** Narrative beats from a structured plan. A paste leaves this empty and the project's beats stay. */
+  beats: Array<{ id: string; purpose: string; change: string; question: string; reveal: string; withhold: string; lineIds: string[] }>;
   /** Null when the paste has no EDIT block (keep the project's edit). */
   cuts: ParsedCut[] | null;
   errors: string[];
@@ -233,7 +235,7 @@ export function parseDirector(text: string): DirectorDoc {
   const { blocks, unknown, ignoredLines } = splitBlocks(text);
   const errors: string[] = [];
   const warnings: string[] = [];
-  const doc: DirectorDoc = { project: {}, hookOptions: [], claims: [], lines: [], shots: [], storyScenes: [], cuts: null, errors, warnings, unknown, ignoredLines };
+  const doc: DirectorDoc = { project: {}, hookOptions: [], claims: [], lines: [], shots: [], storyScenes: [], beats: [], cuts: null, errors, warnings, unknown, ignoredLines };
   if (!blocks.length) {
     errors.push("No Director blocks found (PROJECT, CLAIM, LINE, SHOT or SCENE headings on their own line).");
     return doc;

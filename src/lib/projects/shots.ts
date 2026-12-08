@@ -30,26 +30,31 @@ export function effectiveCuts(p: Pick<Project, "shots" | "edit">): Cut[] {
 export type VoicePlacement = { shotId: string | null; ref: AssetRef; startS: number; inS: number; gainDb: number; durationS: number | null };
 
 const sameRef = (a: AssetRef, b: AssetRef) => a.kind === b.kind && a.id === b.id && a.file === b.file;
+const refKey = (a: AssetRef) => `${a.kind}:${a.id ?? ""}:${a.file ?? ""}`;
 
 /**
- * The one timeline rule for audio, used by the render (EDL) and the captions: the owner's explicit
- * placements, or each shot's audio started where its first cut plays minus that cut's in-point (so
- * lip sync holds), on the project's frame grid. Generated clips' own audio is never used.
+ * The one timeline rule for audio, used by the render (EDL) and the captions. Each shot's dialogue
+ * starts where its first cut plays, on the frame grid, unless the owner already placed that same
+ * recording. Extra edit.audio entries (an ambience bed) are added beside the dialogue. They do not
+ * replace it, and the same recording is never placed twice. Generated clip audio is not mixed in
+ * by itself: a bed is an explicit placement. Silence is an empty list.
  */
 export function voicePlacements(p: Pick<Project, "shots" | "edit" | "format">): VoicePlacement[] {
-  if (p.edit.audio.length) return p.edit.audio.map((a) => ({ shotId: p.shots.find((s) => s.audio && sameRef(s.audio, a.ref))?.id ?? null, ref: a.ref, startS: a.startS, inS: a.inS, gainDb: a.gainDb, durationS: a.durationS ?? null }));
+  const explicit = p.edit.audio.map((a) => ({ shotId: p.shots.find((s) => s.audio && sameRef(s.audio, a.ref))?.id ?? null, ref: a.ref, startS: a.startS, inS: a.inS, gainDb: a.gainDb, durationS: a.durationS ?? null }));
+  const covered = new Set(explicit.map((a) => refKey(a.ref)));
   const first = new Map<string, { t: number; inS: number }>();
   let t = 0;
   for (const c of effectiveCuts(p)) {
     if (!first.has(c.shotId)) first.set(c.shotId, { t: Math.round(t * p.format.fps) / p.format.fps, inS: c.inS });
     t += c.durationS;
   }
-  return p.shots.flatMap((s) => {
+  const dialogue = p.shots.flatMap((s) => {
     const at = first.get(s.id);
-    if (!s.audio || !at) return [];
+    if (!s.audio || !at || covered.has(refKey(s.audio))) return [];
     const startS = at.t - at.inS;
-    return [{ shotId: s.id, ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0, durationS: null }];
+    return [{ shotId: s.id, ref: s.audio, startS: Math.max(0, startS), inS: Math.max(0, -startS), gainDb: 0, durationS: null as number | null }];
   });
+  return [...dialogue, ...explicit];
 }
 
 const dupes = (xs: Array<string | number>) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];

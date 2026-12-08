@@ -19,7 +19,7 @@ function gist(s: TaskState): string | null {
   if (s.id === "scenes") return `${(o as Outputs["scenes"]).scenes.length} scenes`;
   if (s.id === "shots") return `${(o as Outputs["shots"]).shots.length} shots`;
   const r = o as Outputs["review"];
-  return `${Object.values(r.scores).reduce((a, x) => a + x, 0)}/100 · ${r.criticalFailures.length} critical`;
+  return `${r.criticalFailures.length} findings · ${Object.values(r.scores).reduce((a, x) => a + x, 0)}/100`;
 }
 
 async function view(id: string) {

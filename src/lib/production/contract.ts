@@ -101,7 +101,7 @@ export const WardrobeItemSchema = z.object({
 export type WardrobeItem = z.infer<typeof WardrobeItemSchema>;
 
 /** Where a planned reference may come from. */
-export const REFERENCE_SOURCES = ["actor-master", "actor-angle", "wardrobe", "location-plate", "prop", "scene-master", "previous-shot"] as const;
+export const REFERENCE_SOURCES = ["actor-master", "actor-angle", "actor-pack", "wardrobe", "location-plate", "prop", "scene-master", "previous-shot"] as const;
 export type ReferenceSource = (typeof REFERENCE_SOURCES)[number];
 /** A planned reference: the production layer's choice, resolved to a file by the engine. */
 export const PlannedReferenceSchema = z.object({
@@ -141,6 +141,7 @@ export type ContractFields = {
   cast: unknown;
   locations: unknown;
   storyScenes: unknown;
+  beats?: unknown;
   continuity: unknown;
   shots: Array<Record<string, unknown>>;
   edit: { cuts: unknown; audio?: unknown; captionsFile?: unknown; fontFile?: unknown; textStyle?: unknown; videoFilter?: unknown; encode?: unknown; maxZoom?: unknown };
@@ -175,8 +176,10 @@ export function contractRevision(p: ContractFields): string {
     cast: p.cast,
     locations: p.locations,
     storyScenes: p.storyScenes,
+    // Empty beats hash the same as a project saved before beats existed.
+    ...((Array.isArray(p.beats) && p.beats.length) ? { beats: p.beats } : {}),
     continuity: p.continuity,
-    shots: p.shots.map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !SHOT_EXECUTION.has(k)))),
+    shots: p.shots.map((s) => Object.fromEntries(Object.entries(s).filter(([k, v]) => !SHOT_EXECUTION.has(k) && !(k === "supplement" && v == null)))),
     cuts: p.edit.cuts,
   };
   return `c${CONTRACT_VERSION}:${createHash("sha256").update(stable(plan)).digest("hex").slice(0, 16)}`;

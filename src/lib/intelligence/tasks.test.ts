@@ -39,10 +39,14 @@ describe("intelligence task definitions", () => {
   it("the story carries the visible plot as beats; every line is heard in exactly one beat", () => {
     const ctx = { cast: [], props: [], locations: [], brief: { facts: [] } } as unknown as PlanContext;
     const line = (id: string) => ({ id, speaker: null, narration: "x", voiceDirection: "", claimIds: [] });
-    const ok = { claims: [], lines: [line("L1"), line("L2")], beats: [{ id: "B1", action: "She tugs the handle.", lineIds: ["L1"] }, { id: "B2", action: "The lights blink one space over.", lineIds: [] }, { id: "B3", action: "She laughs.", lineIds: ["L2"] }] };
+    const beat = (id: string, action: string, lineIds: string[]) => ({ id, purpose: action, change: action, question: "", reveal: "", withhold: "", action, lineIds });
+    const ok = { claims: [], lines: [line("L1"), line("L2")], beats: [beat("B1", "She tugs the handle.", ["L1"]), beat("B2", "The lights blink one space over.", []), beat("B3", "She laughs.", ["L2"])] };
     expect(TASKS.story.validate(ok, ctx, {})).toEqual([]);
     expect(TASKS.story.validate({ ...ok, beats: [] }, ctx, {})).toEqual(["There are no beats.", "Line L1 must be in exactly one beat.", "Line L2 must be in exactly one beat."]);
-    expect(TASKS.story.validate({ ...ok, beats: [{ id: "B1", action: "x", lineIds: ["L1", "L9"] }, { id: "B2", action: "y", lineIds: ["L1", "L2"] }] }, ctx, {})).toEqual(["Beat B1 names unknown line L9.", "Line L1 must be in exactly one beat."]);
+    expect(TASKS.story.validate({ ...ok, beats: [beat("B1", "x", ["L1", "L9"]), beat("B2", "y", ["L1", "L2"])] }, ctx, {})).toEqual(["Beat B1 names unknown line L9.", "Line L1 must be in exactly one beat."]);
+    const locked = { ...ctx, lockedLines: [{ id: "L1", speaker: null, narration: "Keep this sentence exactly.", voiceDirection: "" }, { id: "L2", speaker: null, narration: "And this one.", voiceDirection: "" }] };
+    expect(TASKS.story.validate({ ...ok, lines: locked.lockedLines.map((l) => ({ ...l, claimIds: [] })) }, locked, {})).toEqual([]);
+    expect(TASKS.story.validate(ok, locked, {}).join(" ")).toMatch(/approved screenplay/);
   });
   it("scenes and shots refuse text the project would refuse on Apply, so the task retries instead of the import failing", () => {
     const ctx = { cast: [{ id: "cast-a", name: "A", identity: "", role: "" }], props: [], locations: [], brief: { facts: [] }, format: { durationS: 3, maxCutS: 3, width: 1080, height: 1920 } } as unknown as PlanContext;

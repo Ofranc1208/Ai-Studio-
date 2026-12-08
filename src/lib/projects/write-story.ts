@@ -4,6 +4,8 @@ import { importDirector } from "@/lib/director/apply";
 import { directorLlm, generateDirector, type DirectorDraft } from "@/lib/director/llm";
 import { applyCast } from "./cast";
 import { loadProductionContext, writerContext } from "./context";
+import { effectiveApproval } from "@/lib/quality/approval";
+import { scriptPins } from "./script-review";
 import { scriptText } from "./story";
 import { readProject, writeProject } from "./store";
 
@@ -16,7 +18,9 @@ export async function storyFacts(projectId: string): Promise<string> {
   const roles = Object.fromEntries(p.cast.map((c) => [c.actorId, c.role]));
   return [
     p.objective ? `NOTES FROM THE OWNER: ${p.objective}` : "",
-    own ? `THE OWNER ALREADY WROTE THIS SCRIPT. Keep these lines as the narration (light fixes only) and build the shots around them:\n${own}` : "",
+    own ? (effectiveApproval(p.script.approval, scriptPins(p)).status === "approved"
+      ? `APPROVED SCREENPLAY. Copy these lines exactly. Do not rewrite, shorten or replace them. Build the shots around them:\n${own}`
+      : `THE OWNER ALREADY WROTE THIS SCRIPT. Keep these lines as the narration and build the shots around them:\n${own}`) : "",
     writerContext(await loadProductionContext(p), roles),
   ].filter(Boolean).join("\n\n");
 }

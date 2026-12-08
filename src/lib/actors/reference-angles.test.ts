@@ -31,6 +31,9 @@ describe("approved reference angles for keyframes", () => {
     expect(anglePreference(cam("medium", "front, straight on")).slice(0, 2)).toEqual(["front", "threeQuarterLeft"]);
     expect(anglePreference(cam("full body", "left of the counter")).slice(0, 2)).toEqual(["fullBodyLeft", "front"]);
     expect(anglePreference(cam("medium", "three-quarter left")).slice(0, 2)).toEqual(["threeQuarterLeft", "front"]);
+    expect(anglePreference(cam("medium", "three-quarter, beside her"))[0]).toBe("threeQuarterLeft");
+    expect(anglePreference(cam("medium", "beside the bench"))[0]).not.toBe("profile");
+    expect(anglePreference(cam("medium", "side view"))[0]).toBe("profile");
     expect(new Set(anglePreference(cam("", "profile"))).size).toBe(anglePreference(cam("", "profile")).length);
   });
 

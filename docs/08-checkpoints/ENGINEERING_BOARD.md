@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| — | none | 2026-12-07 | Claude Code stopped when its allowance ran out. Claim this row before writing D: or starting a GPU job. |
+| 5000 | Cursor (production correction) | 2026-12-07 20:21 ET | Code only. No GPU and no paid planning. Little Things clips still wait for the owner. |
 
 **Ports (both kept):**
 
@@ -64,7 +64,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | LEG-001 | P2 | Closed | Gate 5 centered on `productions/` vs project Render | 2026-12-07: code removed in `5fe5d9c`; APPROVAL_GATES.md and APPROVAL_UI.md now describe the project Render step |
 | PH1-001 | P1 | Closed (code; visual untested) | Wardrobe is text against reference images that wear other clothes (D12) | `eb4b876`, `49b8d92`: scene wardrobe items with an optional clothing photo go in a reference slot ("Image 2 shows the clothing"); `references-flow.test.ts`. Whether the model obeys is untested |
 | PH1-002 | P1 | Mitigated (code; visual untested) | Locations were text only (D7); a prop sheet is the owner's photo, size follows the text (D3) | `49b8d92`: an approved location plate reroutes the keyframe to the reference recipe and sets the canvas (`references-flow.test.ts`); prop size still follows the text |
-| PH1-003 | P2 | Closed | Negatives per recipe capability (D10) | `eb4b876`: the Qwen graph already had a negative encoder (node 9): the composed negative is sent there, no topology change (the Phase 1 report was wrong). Z-Image runs at cfg 1, so its negative is zeroed and the bans go into the prompt; recorded as `negativeUse`. No CFG, sampler or step changes |
+| PH1-003 | P2 | Closed | Negatives per recipe capability (D10) | `eb4b876`: the Qwen graph already had a negative encoder (node 9): the composed negative is sent there, no topology change. Z-Image runs at cfg 1, so its negative is zeroed. The 2026-12-07 production correction keeps those bans out of the positive prompt (`compiler.test.ts`). No CFG, sampler or step changes |
 | PH1-004 | P2 | Closed | A validated final render is not re-checked against later input changes | 2026-12-07: `stepsFrom` marks Render blocked when script, claims or shot readiness would refuse a new final (`progress.test.ts`). The encode also re-reads the project before saving and does not register a changed project as the current final (`render.ts`, `render-integrity.test.ts`). A stored final also needs a matching `renderInputsHash` (selected takes, voice, captions, audio, encode, cuts) |
 | PH1-006 | P1 | Closed | A render wrote the project snapshot from before the encode, so a later edit could be discarded; two renders of one project could both pass the running check | 2026-12-07: the running flag is set before any await, the save spreads the project read after the encode, and a second render is refused (`render-integrity.test.ts`) |
 | PH1-007 | P1 | Closed | Keyframe, B-roll, talking-clip, angle and portrait generation checked ComfyUI's queue but did not claim the one GPU lock | 2026-12-07: those entries call `holdGpu` on the same lock as the queues (`gpu-lock.test.ts`). The lock is in-process only (DEBT-002) |
@@ -98,6 +98,69 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-07 — Cursor (production correction)
+
+- **Writer:** 5000, code only. No GPU and no paid planning.
+- **Did:** Approved screenplay kept on apply. People-free prompts drop inherited people and contradictory scene geography, and keep the set the camera is on. CFG-1 bans stay out of the positive. "Beside" is not a side profile. Speaking directions survive. An ambience bed keeps the dialogue. Beats are stored on the project and shown on the Story sheet. 502/502 tests. Architectural development is frozen.
+- **Next:** one human-reviewed screenplay, then one finished video through the existing gates. Little Things clips and script stay unapproved.
+
+### 2026-12-07 — Cursor (Little Things production)
+
+- **Writer:** 5000 until the owner reviews the new clips and the preview.
+- **Did:** Oscar approved the three Gemini Kore takes. Two talking clips use those files as LoadAudio and mux the trimmed waveform. Four B-roll shots made. Park-walk take-1 reused. Voice-over placement has no end, so the 3.14 s line continues across the 3 s walk cut. Preview `renders/render_v1_preview.mp4`, 21.083 s, validation passed. Ending mouth check flagged. Clips and script are not approved.
+- **Next:** owner watches the preview and the clips. A production final waits on those approvals. Retry the ending mouth when the GPU is free.
+
+### 2026-12-07 — Cursor (Hannah Park Walk clip)
+
+- **Writer:** released. GPU idle.
+- **Did:** Oscar approved still `hannah-park-walk-s01-park-walk`. One non-experimental LTX 2.5 clip, seed 11, from that exact `scene_v1.png`. `take-1.mp4`, 1088×1920, 121 frames, 5.04 s, 79 s. Clip not approved.
+- **Next:** owner reviews the clip. Do not regenerate the still. Wrong Car stays as left.
+
+### 2026-12-07 — Cursor (Wrong Car plan applied, first still)
+
+- **Writer:** 5000 Cursor until the owner reviews the `s01` still. No further GPU.
+- **Applied:** revised Mode B plan, then production corrections only (hook = spoken line, fob in the right hand, one `parking-aisle` scene, `s00-aisle` environment master off the edit, played shots kept, 15 s). No source change.
+- **Inspected:** `s00-aisle` dry run is Z-Image Turbo, no image input. `s01` routed to Qwen Image Edit multiref; image 1 is Hannah's approved master.
+- **Generated:** one still, `s01-wrong-handle`, seed 11, 752×1392, `pending_review`, not experimental. Identity check advisory ok. Scene master and the other five shots were not generated. No clip.
+- **Next:** owner approves or rejects `s01` before any clip. No auto-regenerate.
+
+### 2026-12-07 — Cursor (Wrong Car Mode B repair)
+
+- **Writer:** 5000 Cursor until owner Apply/reject of repaired `wrong-car-exp`. No GPU. Revised plan **not** applied (`project.json` shots still empty). Original run kept at `intelligence/run-1/`.
+- **Did:** one paid repair cycle (concept→review). Props `car-a`, `car-b`, `fob` registered. Dry-run apply `ok`. No source, models, or GPU.
+- **Spend:** this cycle **$0.0614**; cumulative **$0.1071** / $0.50 target / $1.00 max. Luna 82/100, **5 critical**. Hook vs spoken line still mismatch (chosen hook 1, story used hook 2).
+- **Next:** owner reviews the revised plan. No second repair unless authorized. Inspector dry-runs only after Apply.
+
+*Template:*
+
+```markdown
+### YYYY-MM-DD — Agent name
+
+- **What / why:**
+- **Files:**
+- **Tests:** (test / typecheck / lint — result)
+- **Debt / quality:** (new issues or items closed)
+- **Unresolved:**
+- **Decisions:** (D-xxx or none)
+- **Writer released:** (yes/no; port)
+```
+
+---
+
+## E. Handover archive (append-only)
+
+### 2026-12-07 — Cursor (Wrong Car Mode B preview)
+
+- **Writer:** 5000 Cursor until owner Apply/reject of `wrong-car-exp`. No GPU. Plan is **not** applied (`project.json` shots still empty).
+- **Did:** created experimental `wrong-car-exp` (The Wrong Car, `the-last-guardian`, cinematic-short, 15 s, 1080×1920, 24 fps, maxCut 6 s). Cast Hannah (`cast-hannah-schmidt` + voice). Check models: Sol/Terra/Luna verified. One paid Mode B run. Dry-run apply `ok`. Existing `wrong-car-b` / `wrong-car-a1` untouched.
+- **Spend:** estimate worst $0.341 / with retries $0.683; actual **$0.0457** (6 calls, 1 concept retry, 0 failed). Target $0.50 / max $1.00. Luna 81/100, 0 critical.
+- **Next:** owner reviews the Mode B plan. If approved, Apply then Inspector dry-runs for scene master `s01-wrong-handle` before any GPU. No auto-approve, no regenerate, no push.
+
+### 2026-12-07 — Cursor (production validation start)
+
+- **Writer:** none. Engineering frozen at `7de8d16`. No architecture, audits, new models, dependencies or Blender. No push until privacy + owner authorisation.
+- **Next:** The Wrong Car practical experiment (one scene, three shots, one seed each). Owner reviews prompts and ComfyUI inputs before GPU. Mode B waits for paid authorisation. Formal 3-seed benchmark stays unused.
 
 ### 2026-12-07 — Cursor (production handoff)
 
@@ -135,24 +198,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Built:** production contract (story scenes, scene masters, links, start/end states, clip length vs cut); one resolver, reference planner and compiler; recorded reference roles; Generation Inspector; knowledge cards; modular intelligence tasks (mode B) with model verification; ledger totals; one voice timeline; benchmark briefs and frozen dry runs; legacy productions removed.
 - **Report:** [ARCHITECTURE_REPORT_2026-12-07](ARCHITECTURE_REPORT_2026-12-07.md).
 - **Verified:** `npm test` 90 files 464/464, typecheck, lint and `next build` clean. No paid calls, GPU runs, installs, pushes or D: writes; all 15 `project.json` files match the Phase 0 SHA256SUMS.
-
-*Template:*
-
-```markdown
-### YYYY-MM-DD — Agent name
-
-- **What / why:**
-- **Files:**
-- **Tests:** (test / typecheck / lint — result)
-- **Debt / quality:** (new issues or items closed)
-- **Unresolved:**
-- **Decisions:** (D-xxx or none)
-- **Writer released:** (yes/no; port)
-```
-
----
-
-## E. Handover archive (append-only)
 
 ### 2026-12-06 — Claude Code
 

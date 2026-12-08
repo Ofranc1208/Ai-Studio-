@@ -124,7 +124,9 @@ export function resolveShot(p: ContractProject, shot: Shot, facts: ResolveFacts)
   if (CONNECTED_LINKS.includes(shot.link) && prevShot && (prevShot.sceneId ?? null) !== (shot.sceneId ?? null)) {
     issues.push(`Linked as "${shot.link}" but the previous shot ${prevShot.id} is in another scene; its end state is not carried over.`);
   }
-  const { start, inherited } = inheritStart(shot.state.start, connected ? prevShot!.state.end : null);
+  // A people-free insert does not inherit the previous person's action, expression or props.
+  const peopleFree = shot.technique !== "talking" && shot.technique !== "graphic" && !actorLockOn(shot) && !shot.refs.characterId && shot.refs.with.length === 0;
+  const { start, inherited } = peopleFree ? { start: shot.state.start, inherited: [] as Array<keyof ShotState> } : inheritStart(shot.state.start, connected ? prevShot!.state.end : null);
 
   // set and location
   const setId = shot.lock.setId || scene?.locationId || null;

@@ -17,14 +17,15 @@
         "route": "the shot's own recipe",
         "seed": 11,
         "slots": [],
-        "image": "A sunny supermarket parking lot, two identical silver hatchbacks parked side by side facing the camera, empty bays around them.\n\nMust keep: two identical cars side by side. Must not appear: people; readable licence plates. Props: Silver hatchback (silver five-door hatchback, no visible plate text). a supermarket parking lot, two identical silver hatchbacks parked side by side. Time: midday. dry, quiet, a few trolleys far away. Blocking: The two cars face the camera; her car is the right one. She approaches the left one. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the Silver hatchback's shape and colour.",
+        "image": "A sunny supermarket parking lot, two identical silver hatchbacks parked side by side facing the camera, empty bays around them.\n\nMust keep: two identical cars side by side. Props: Silver hatchback (silver five-door hatchback, no visible plate text). Time: midday. Lighting: hard sun, short shadows. Camera: wide, frontal. Do not change: the Silver hatchback's shape and colour.",
         "negative": "people, readable licence plates, subtitles, captions, text overlay, watermark, gibberish letters, misspelled words, extra words, logos, printed shirt",
         "negativeUse": "zeroed",
         "sampler": "res_multistep",
         "steps": 8,
         "cfg": 1,
         "notes": [
-          "MUST NOT APPEAR is written into the image prompt because this recipe's negative is \"zeroed\" (untested whether the model obeys it there)."
+          "This recipe's negative is \"zeroed\", so it cannot steer the picture. Banned subjects stay out of the positive prompt; the image prompt must show only what belongs in frame.",
+          "People-free insert: the scene's cast, path and blocking stay out of this prompt. The image prompt is what this camera sees."
         ]
       },
       "clip": null,
@@ -190,8 +191,8 @@
     },
     "B": {
       "model": "concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna",
-      "worstUsd": 0.3407,
-      "worstWithRetriesUsd": 0.6814,
+      "worstUsd": 0.3439,
+      "worstWithRetriesUsd": 0.6879,
       "note": "Every task once, every output at its cap; the second figure if every task retries once."
     },
     "targetUsd": 0.5,
