@@ -67,7 +67,9 @@ describe("intelligence task definitions", () => {
     expect(TASKS.shots.validate({ shots: [master, { ...shot, lineIds: ["L1"] }] }, ctx, { ...up, story })).toEqual([]);
     expect(TASKS.shots.validate({ shots: [{ ...master, lineIds: ["L1"] }, { ...shot, durationS: 2 }] }, ctx, { ...up, story })).toEqual([
       "Shot s00-lot is a scene master, which the edit leaves out: move its lines to a shot in the edit.",
-      "The shots in the edit (scene masters are left out) run 2s; the format is 3s.",
     ]);
+    // a short edit is allowed; a scene master's duration is not footage and is not a cut
+    expect(TASKS.shots.validate({ shots: [{ ...master, durationS: 8 }, { ...shot, durationS: 2 }] }, ctx, { ...up, story })).toEqual([]);
+    expect(TASKS.shots.validate({ shots: [{ ...shot, durationS: 4 }] }, ctx, up).join(" ")).toMatch(/longer than the format 3s/);
   });
 });

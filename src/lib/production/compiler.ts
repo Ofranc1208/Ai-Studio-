@@ -51,6 +51,24 @@ const EDITORIAL = /\b(caption|subtitle|on-screen(?:\s+text)?|overlay|lettering|t
 /** A script id such as "LINE L1". Case-sensitive, so "one short line at a natural pace" stays. */
 const SCRIPT_ID = /\bLINE\s+\S+/;
 
+/** A must-keep item that is an edit or script note, not something the picture has to show. */
+export function editorialItem(text: string): boolean {
+  return EDITORIAL.test(text) || SCRIPT_ID.test(text);
+}
+
+/** Visual keeps stay in the picture prompt. Edit notes, overlays and script ids are listed as removed. */
+export function visualKeeps(items: string[]): { kept: string[]; removed: string[] } {
+  const kept: string[] = [];
+  const removed: string[] = [];
+  for (const item of items) {
+    const text = item.trim();
+    if (!text) continue;
+    if (editorialItem(text)) removed.push(text);
+    else kept.push(text);
+  }
+  return { kept, removed };
+}
+
 /** Drop quoted dialogue and sentences that ask for written words or name a script line. Speaking and facial directions stay. */
 export function motionWithoutText(prompt: string): { text: string; removed: string[] } {
   const removed: string[] = [];
@@ -131,10 +149,13 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
   if (peopleFree && (r.setting || r.environment || r.blocking)) notes.push("People-free insert: the scene's cast, path and blocking stay out of this prompt. The image prompt is what this camera sees.");
   const ownImage = motionWithoutText(r.text.image);
   if (ownImage.removed.length) notes.push(`Removed from the image prompt (editorial, overlay or script notes, not picture): ${ownImage.removed.map((x) => `"${x}"`).join(", ")}.`);
+  const keeps = visualKeeps(r.mustKeep);
+  if (keeps.removed.length) notes.push(`Removed from the picture (an edit or script note, not something to draw): ${keeps.removed.map((x) => `"${x}"`).join(", ")}.`);
+  const keepLine = keeps.kept.length ? `Must keep: ${keeps.kept.join("; ")}.` : "";
   const imageSections: Section[] = [
     { label: "Shot", text: ownImage.text },
     { label: "Start state", text: stateLine("At the first frame", r.start, r) },
-    { label: "Must keep", text: r.mustKeep.length ? `Must keep: ${r.mustKeep.join("; ")}.` : "" },
+    { label: "Must keep", text: keepLine },
     { label: "References", text: join(refLines) },
     { label: "Cast", text: peopleFree ? "" : join([...wardrobe, ...others, ...r.cast.map((c) => (c.appearance ? `${c.name}: ${sentence(c.appearance)}` : "")), lead && !ownStartPose(r) && lead.position ? `${lead.name}: ${sentence(lead.position)}` : ""]) },
     { label: "Props", text: props.length ? `Props: ${props.join("; ")}.` : "" },
@@ -160,7 +181,7 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
     { label: "Performance", text: peopleFree ? "" : join([r.performance ? `Performance: ${sentence(r.performance)}` : "", emotion]) },
     { label: "Camera move", text: r.camera.move && !has(own.text, r.camera.move) ? `Camera: ${sentence(r.camera.move)}` : "" },
     { label: "Ending", text: ending },
-    { label: "Must keep", text: r.mustKeep.length ? `Must keep: ${r.mustKeep.join("; ")}.` : "" },
+    { label: "Must keep", text: keepLine },
     { label: "Set", text: peopleFree ? (r.location ? `Set: ${r.location.name}.` : "") : join([r.location ? `Set: ${r.location.name}.` : "", r.location?.watchOut ? `Avoid: ${sentence(r.location.watchOut)}` : ""]) },
     { label: "Framing", text: r.technique === "talking" ? "The speaker's head and shoulders stay fully in frame the whole time." : "" },
   ].filter((s) => s.text);

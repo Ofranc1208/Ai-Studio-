@@ -88,6 +88,22 @@ describe("one prompt compiler (image and motion from the same resolved shot)", (
     expect(c.image).toContain("Image 2 is this scene's established frame: keep its set, light, wardrobe and props; use the camera position described here, not image 2's.");
   });
 
+  it("an editorial must-keep note stays out of the image and the motion prompt; a visual keep stays", () => {
+    const s = shot({
+      imagePrompt: "She sits by the window.",
+      motionPrompt: "She turns her head.",
+      continuity: { mustKeep: ["eyes closed", "L1 is voice-over only", "Text is an overlay", "green blouse"], mustNotAppear: [] },
+    });
+    const c = compileFor(project([s]), s, [maya]);
+    expect(c.image).toContain("eyes closed");
+    expect(c.image).toContain("green blouse");
+    expect(c.image).not.toMatch(/voice-over|overlay/);
+    expect(c.motion).toContain("eyes closed");
+    expect(c.motion).not.toMatch(/voice-over|overlay/);
+    expect(c.notes.join(" ")).toMatch(/voice-over/);
+    expect(c.notes.join(" ")).toMatch(/overlay/);
+  });
+
   it("dialogue in quotes and asks for written words never reach the video model", () => {
     expect(motionWithoutText("Diego speaks to camera. Matching his mouth to the words in LINE L1. The camera pushes in.").text).toBe("Diego speaks to camera. The camera pushes in.");
     expect(motionWithoutText("Her mouth moves only while speaking: “Is it cheap? Not really.” Keep her identity.").text).toBe("Her mouth moves only while speaking. Keep her identity.");

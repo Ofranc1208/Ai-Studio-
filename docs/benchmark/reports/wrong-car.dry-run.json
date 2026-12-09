@@ -191,8 +191,8 @@
     },
     "B": {
       "model": "concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna",
-      "worstUsd": 0.3439,
-      "worstWithRetriesUsd": 0.6879,
+      "worstUsd": 0.344,
+      "worstWithRetriesUsd": 0.688,
       "note": "Every task once, every output at its cap; the second figure if every task retries once."
     },
     "targetUsd": 0.5,
