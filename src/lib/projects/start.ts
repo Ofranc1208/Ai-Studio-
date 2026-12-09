@@ -18,8 +18,10 @@ import type { Project } from "./schema";
 import { acceptSource, cleanTitle, fallbackTitle, youtubeHeadlineError } from "./start/text";
 
 export { TOPIC_TEXT_MAX, YOUTUBE_TITLE_MAX, acceptSource, cleanTitle, fallbackTitle, youtubeHeadlineError } from "./start/text";
-export { distinctDirections, exploreTopic, parseExplore, tooSimilar, topicProtocol, usedTopicsForBrand } from "./start/discover";
-export type { ExploreDirection, ExploreResult } from "./start/discover";
+export { distinctTopics, exploreTopic, loadTopicBrief, loadUniversalTopicGuide, parseExplore, tooSimilar } from "./start/discover";
+export type { ExploreResult } from "./start/discover";
+export { evaluateTopics, pickRecommendation, weightedOverall } from "./start/evaluate";
+export type { EvalResult, TopicScore } from "./start/evaluate";
 export { parseHeadline, suggestYoutubeHeadline } from "./start/headline";
 export type { HeadlineResult } from "./start/headline";
 

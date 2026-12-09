@@ -20,6 +20,8 @@ const ENV_KEYS = [
   "STUDIO_DIRECTOR_TOPICS_MODEL",
   "STUDIO_DIRECTOR_BRAND_MODEL",
   "STUDIO_DIRECTOR_ACTORS_MODEL",
+  "STUDIO_DIRECTOR_HEADLINES_MODEL",
+  "STUDIO_DIRECTOR_TOPIC_EVAL_MODEL",
   "STUDIO_GEMINI_ENABLED",
   "GEMINI_API_KEY",
   "STUDIO_DIRECTOR_GEMINI_MODEL",
@@ -65,6 +67,7 @@ describe("Director LLM draft", () => {
       STUDIO_DIRECTOR_BRAND_MODEL: undefined,
       STUDIO_DIRECTOR_ACTORS_MODEL: undefined,
       STUDIO_DIRECTOR_HEADLINES_MODEL: undefined,
+      STUDIO_DIRECTOR_TOPIC_EVAL_MODEL: undefined,
       STUDIO_GEMINI_ENABLED: undefined,
       GEMINI_API_KEY: undefined,
     });
@@ -75,6 +78,7 @@ describe("Director LLM draft", () => {
     expect(directorLlm("brand")?.model).toBe("gpt-6-luna");
     expect(directorLlm("actors")?.model).toBe("gpt-6-luna");
     expect(directorLlm("headlines")?.model).toBe("gpt-6.2-sol");
+    expect(directorLlm("topicEval")?.model).toBe("gpt-6.2-sol");
     expect(modelForJob("writer", "gemini")).toBe(DEFAULT_GEMINI_MODEL);
     expect(directorJobModels("openai")).toEqual({
       writer: "gpt-6.1-terra",
@@ -83,6 +87,7 @@ describe("Director LLM draft", () => {
       brand: "gpt-6-luna",
       actors: "gpt-6-luna",
       headlines: "gpt-6.2-sol",
+      topicEval: "gpt-6.2-sol",
     });
   });
 

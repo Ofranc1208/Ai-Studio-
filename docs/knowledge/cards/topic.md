@@ -7,6 +7,6 @@ priority: 10
 source: docs/reference/05-topic-selection.md
 license: project-owned text, distilled from the studio's reference notes; outside sources are listed in docs/reference/sources.md
 ---
-- Narrow to one question or one story for one audience. Prefer what can be shown over what must be explained.
-- Decide the ending first: the realisation or change, the final image, and if natural a loop back to the first frame.
-- A good premise has a visible conflict, a specific person or object, and a payoff that fits the length. Reject topics that need unverifiable claims to work.
+- One topic is one sentence about what the viewer will learn or understand. Not a headline, hook, script, or scene.
+- Prefer overlooked questions, misconceptions, meaningful comparisons, and useful educational angles.
+- Reject ideas that depend on invented facts, unverifiable promises, or medical outcomes the source does not support.

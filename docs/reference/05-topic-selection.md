@@ -1,41 +1,69 @@
 # 05 Topic selection
 
-Do not make the broad category the topic. Narrow it to one question that one audience asks, can be shown visually, can be verified, and can be answered in the runtime.
+Creative Studio topic discovery loads only the sections below marked **(runtime)** via `loadTopicBrief` in `src/lib/projects/start/discover.ts`. Mode B concept planning uses the separate knowledge card `docs/knowledge/cards/topic.md` (not loaded on `/` explore).
 
-## Process
+## Creative Studio (three topic ideas) (runtime)
 
-1. **Name one audience, not everyone.** Context, current knowledge, immediate concern, desired outcome, frustration, misconception, words they use. Do not stereotype by age, gender, ethnicity, income or health status; choose the on-screen actor for story fit.
-2. **Gather signals, not facts.** Search suggestions, forums, reviews, comments and competitor videos show audience language and interest (AUDIENCE SIGNAL). They never prove a factual claim.
-3. **Generate at least five narrow candidates** using the patterns below.
-4. **Score each from 1 to 5** on ten criteria; keep the best; prefer stronger evidence and lower risk when close.
-5. **Find the whitespace:** what do existing videos do badly (generic listicles, vague hooks, unsupported promises, cluttered visuals, no practical conclusion)? Pick an angle that is relevant, specific, verifiable, visual and distinct.
+A **topic** is what the content will communicate: one clear, specific, intellectually interesting idea in a single natural sentence. It is not a public headline, spoken hook, script, scene, camera direction, or production brief. Do not write scenes, physical actions, dialogue, hooks, CTAs, or shot lists.
 
-## Candidate patterns
+### 1. Owner intention (think first, output last)
+
+Read SOURCE MATERIAL in the user message. Before you draft topics, infer silently:
+
+- **Breadth:** Is this a broad category, a sub-question, a pasted article, or a note with a fixed message?
+- **Anchors:** What facts or ideas are **allowed** — only what the source states or stable general education (e.g. labels list form and serving size). Do not add studies, stats, prices, or health outcomes.
+- **Out of scope:** Medical promises, personal experience, named retailers, dollar savings, or “best product” rankings unless the owner supplied verified facts.
+
+If the source is only a broad category, narrow to questions a real viewer already has. If the source states a specific message, keep that message and vary **angles** around it — do not drift to unrelated trivia.
+
+### 2. Audience
+
+Name one intended viewer using the BRAND identity block when present: their practical concern, frustration, or misconception. Do not stereotype. Health topics are education, not medical advice.
+
+### 3. Broad source vs specific source
+
+| Source type | Your move |
+|-------------|-----------|
+| **Broad** (e.g. “electric vehicles”, “credit card fees”) | Generate at least **five internal** candidates; return the three strongest that use **different** pattern families (see § Candidate patterns). |
+| **Specific** (owner pasted a focused paragraph) | Honor the owner’s focus; use the other two lines for **contrasting** angles still grounded in the source. |
+| **Vague** | Prefer low-risk, literacy-and-comparison angles; do not fill gaps with dramatic claims. |
+
+### 4. Three picks must contrast
+
+The three topics must differ in **question type** (why / what / how-to-read / compare), not be three rewrites of one idea. If two lines share the same noun phrase and verb shape, rewrite one. Do not repeat topics listed as already used for this brand.
+
+### 5. Illusion of novelty (without fabrication)
+
+Novelty means the viewer learns something **non-obvious from an honest lens** — not new research or shocking numbers.
+
+**Allowed:** overlooked detail, hidden variable, misconception, expectation vs reality, what a label does and does not say, meaningful comparison without declaring a medical winner.
+
+**Forbidden:** invented studies, percentages, timelines, testimonials, or disease/cure/treat/prevent/detox framing unless the source safely supports education only.
+
+If the only way to sound interesting is to invent a fact, choose a duller but honest angle.
+
+### 6. Technique toolbox
+
+When generating internal candidates, assign each line one primary pattern family. Prefer **three different families** when the source is broad.
+
+Use: common mistake · misunderstood difference · hidden variable · important context · expectation versus reality · myth versus evidence (education only) · comparison · decision guide · overlooked route · failed assumption · beginner confusion · what matters more than you think · what this does not tell you · before-you-buy check · label-reading insight · safe practical next step.
+
+**Illustrative quality only (brand-neutral — do not copy verbatim every run):**
+
+- Why listed prices for the same product category often disagree.
+- What the fine print on a label reveals that the front of the package does not.
+- A comparison shoppers confuse because the names sound similar.
+
+### 7. Output discipline
+
+Think through §§1–6 internally. Reply with **JSON only** — three topic strings. No reasoning, scores, or candidate lists in the output.
+
+Each suggestion should be valuable to the audience, consistent with the brand, factually responsible, and natural in one sentence. The brand name does not need to appear in every line.
+
+## Topic factual responsibility (runtime)
+
+Education, not medical advice. Do not state or imply disease, cure, treat, prevent, or detox outcomes. Do not invent numbers, retailer names, coupon codes, or personal experiences. Prefer questions, comparisons, misconceptions, and label literacy over dramatic claims. When health is involved, stay general unless the owner's source supplies verified facts.
+
+## Candidate patterns (runtime)
 
 Common mistake · misunderstood difference · hidden variable · important context · expectation versus reality · myth versus evidence · comparison · decision guide · overlooked food or lifestyle route · failed assumption · beginner confusion · experiment or tracking approach · "what matters more than you think" · "what this does not tell you" · before-you-buy check · label-reading insight · safe practical next step.
-
-## The 10-point topic score (1-5 each, total 50)
-
-Audience relevance · Evidence strength · Specificity · Novelty · Visual potential · Emotional potential · Story potential · Safety · Fit within the runtime · Ability to end with a useful conclusion.
-
-Reject a topic that depends on a dramatic but weak claim, needs too much explanation, cannot be shown, feels like a disconnected list, is indistinguishable from generic category content, or cannot be handled responsibly in the runtime.
-
-## Series and channel logic
-
-A creator transcript in Oscar's files argues that the platform matches videos to viewers better when a channel makes similar videos for the same audience. It is one creator's claim; no platform document is cited. Still, a consistent audience and format also makes production cheaper: reuse the actor, set, graphics and title card. Keep each brand on one audience at a time.
-
-## Oscar's existing topic bank
-
-`C:\Users\oscar\OneDrive\Desktop\100Topic.txt` has 100 supplement-education topics in 10 groups: myths and uncomfortable questions; labels and product quality; vitamins; minerals; timing and interactions; different people, different needs; food versus pills; trending supplements; marketing red flags; story and experiment hooks. Use it as the default topic pool for health-education brands (the ideas prompt includes it only when the health rules apply). Notes:
-
-- It fits the "what this does not tell you", label-reading and myth-versus-evidence patterns best. Those are low risk and easy to show.
-- Topics about people with conditions (pregnancy, medication interactions, bariatric surgery, heavy periods) are high risk. They need top-tier sources (NIH Office of Dietary Supplements, FDA, medical institutions) and a clinician-advice ending. Treat them as Phase 2.
-- "Story and experiment hooks" (91-100) imply a personal experience. Do not fake one; frame them as a representative scenario unless Oscar supplies real data.
-
-## Suggesting topics with an LLM (cheap job)
-
-Input: brand profile (audience, voice, claims to avoid), the topic bank, last five videos. Output: 10 candidates with the pattern, a one-line promise, the evidence needed and a risk flag. Ask for JSON. A small model does this well ([MODEL_CHOICE](MODEL_CHOICE.md)). A human or the writer model then picks.
-
-## Seasonality and freshness
-
-Check for current facts and regulatory changes before scripting a topic. If browsing is unavailable, say "CURRENT RESEARCH BLOCKED" and use only stable knowledge.

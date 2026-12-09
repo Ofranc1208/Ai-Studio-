@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Brand } from "@/lib/brands/brands";
 import type { ExploreResult } from "@/lib/projects/start/discover";
-import type { HeadlineResult } from "@/lib/projects/start/headline";
-import { TOPIC_TEXT_MAX, YOUTUBE_TITLE_MAX, youtubeHeadlineError } from "@/lib/projects/start/text";
+import type { EvalResult } from "@/lib/projects/start/evaluate";
+import { TOPIC_TEXT_MAX } from "@/lib/projects/start/text";
 import { LAST_BRAND_COOKIE } from "@/lib/projects/home";
 
 function remember(id: string) {
@@ -15,13 +15,8 @@ function exploreKey(brandId: string, idea: string) {
   return `${brandId}|${idea.replace(/\s+/g, " ").trim().toLowerCase()}`;
 }
 
-const PLATFORMS = ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "Reddit", "X", "Quora", "Medium"] as const;
-
-type Pick = "original" | number;
-
 /**
- * Creative Studio composer, topic discovery, and YouTube Shorts headline approval.
- * Choosing a direction does not call the model again. A project is created only when the headline is approved.
+ * Creative Studio: owner source → three topic ideas → owner selects one. No production steps.
  */
 export function StartProject({ brands: initialBrands, initialBrand }: { brands: Brand[]; initialBrand: string }) {
   const [brands, setBrands] = useState(initialBrands);
@@ -29,31 +24,25 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [source, setSource] = useState("");
   const [explore, setExplore] = useState<ExploreResult | null>(null);
   const [exploredFor, setExploredFor] = useState<string | null>(null);
-  const [pick, setPick] = useState<Pick>("original");
-  const [draftTopic, setDraftTopic] = useState("");
-  const [draftTitle, setDraftTitle] = useState("");
-  const [headline, setHeadline] = useState("");
-  const [headlineNote, setHeadlineNote] = useState<string | null>(null);
-  const [headlineFrom, setHeadlineFrom] = useState<HeadlineResult["source"] | null>(null);
-  const [headlineFor, setHeadlineFor] = useState<string | null>(null);
-  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
+  const [evaluation, setEvaluation] = useState<EvalResult | null>(null);
+  const [evalFor, setEvalFor] = useState<string | null>(null);
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [openCriteria, setOpenCriteria] = useState(false);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState("");
-  const [busy, setBusy] = useState<"explore" | "headline" | "approve" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const exploreReq = useRef(0);
-  const headlineReq = useRef(0);
-  const approveKey = useRef("");
   const brandName = brands.find((b) => b.id === brand)?.name ?? brand;
 
   const currentKey = useMemo(() => exploreKey(brand, source), [brand, source]);
   const exploreFresh = exploredFor === currentKey && explore !== null;
-  const topicKey = useMemo(() => exploreKey(brand, draftTopic), [brand, draftTopic]);
-  const headlineFresh = headlineFor === topicKey && headline.trim().length > 0;
-  const headlineProblem = youtubeHeadlineError(headline);
+  const topicKey = exploreFresh && explore?.topics.length === 3 ? `${currentKey}|${explore.topics.join("\n")}` : null;
+  const evalFresh = topicKey !== null && evalFor === topicKey && evaluation !== null;
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (pop.current && !pop.current.contains(e.target as Node)) setOpen(false); };
@@ -61,25 +50,14 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     return () => document.removeEventListener("click", close);
   }, []);
 
-  function clearHeadline() {
-    headlineReq.current += 1;
-    setHeadline("");
-    setHeadlineNote(null);
-    setHeadlineFrom(null);
-    setHeadlineFor(null);
-    setCreatedId(null);
-    approveKey.current = "";
-    setBusy(null);
-  }
-
   function clearExplore() {
     exploreReq.current += 1;
     setExplore(null);
     setExploredFor(null);
-    setPick("original");
-    setDraftTopic("");
-    setDraftTitle("");
-    clearHeadline();
+    setPick(null);
+    setEvaluation(null);
+    setEvalFor(null);
+    setOpenCriteria(false);
   }
 
   function pickBrand(id: string) {
@@ -98,20 +76,6 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setSource(next);
     setErr(null);
     clearExplore();
-  }
-
-  function choose(next: Pick, topic: string, title: string) {
-    setPick(next);
-    setDraftTopic(topic);
-    setDraftTitle(title);
-    setErr(null);
-    clearHeadline();
-  }
-
-  function editTopic(next: string) {
-    setDraftTopic(next);
-    setErr(null);
-    if (headlineFor && exploreKey(brand, next) !== headlineFor) clearHeadline();
   }
 
   async function addBrand() {
@@ -141,96 +105,51 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     if (source.trim().length < 3) { setErr("Enter a topic, paste a story, or upload a text file."); box.current?.focus(); return; }
     const mine = ++exploreReq.current;
     const key = currentKey;
-    setBusy("explore");
+    setBusy(true);
     setErr(null);
+    setPick(null);
+    setEvaluation(null);
+    setEvalFor(null);
     try {
       const r = await fetch("/api/projects/explore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: source, brandId: brand }) });
       const j = (await r.json().catch(() => ({}))) as ExploreResult & { error?: string };
       if (mine !== exploreReq.current) return;
-      if (!r.ok) { setErr(j.error ?? "Could not explore this topic."); return; }
+      if (!r.ok) { setErr(j.error ?? "Could not explore topics."); return; }
       setExplore(j);
       setExploredFor(key);
-      setPick("original");
-      setDraftTopic(source.trim());
-      setDraftTitle(j.suggestedTitle || "");
-      clearHeadline();
     } catch {
-      if (mine === exploreReq.current) setErr("Could not explore this topic.");
+      if (mine === exploreReq.current) setErr("Could not explore topics.");
     } finally {
-      if (mine === exploreReq.current) setBusy(null);
+      if (mine === exploreReq.current) setBusy(false);
     }
   }
 
-  async function runHeadline() {
-    const topic = draftTopic.trim();
-    if (topic.length < 3) { setErr("Select or write a topic first."); return; }
-    const mine = ++headlineReq.current;
+  async function runEval() {
+    if (!exploreFresh || !explore || explore.topics.length !== 3 || !topicKey) return;
+    const mine = exploreReq.current;
     const key = topicKey;
-    setBusy("headline");
-    setErr(null);
-    setCreatedId(null);
-    try {
-      const r = await fetch("/api/projects/headline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, source, brandId: brand }) });
-      const j = (await r.json().catch(() => ({}))) as HeadlineResult & { error?: string };
-      if (mine !== headlineReq.current) return;
-      if (!r.ok) { setErr(j.error ?? "Could not write a headline."); return; }
-      setHeadline(j.headline ?? "");
-      setHeadlineNote(j.note ?? null);
-      setHeadlineFrom(j.source);
-      setHeadlineFor(j.headline ? key : null);
-      approveKey.current = "";
-    } catch {
-      if (mine === headlineReq.current) setErr("Could not write a headline.");
-    } finally {
-      if (mine === headlineReq.current) setBusy(null);
-    }
-  }
-
-  async function approve(e: React.FormEvent) {
-    e.preventDefault();
-    const problem = youtubeHeadlineError(headline);
-    if (problem) { setErr(problem); return; }
-    if (!approveKey.current) approveKey.current = crypto.randomUUID();
-    const key = approveKey.current;
-    setBusy("approve");
+    setEvalBusy(true);
     setErr(null);
     try {
-      const r = await fetch("/api/projects/start", {
+      const r = await fetch("/api/projects/evaluate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idea: draftTopic,
-          originalIdea: source,
-          brandId: brand,
-          displayName: draftTitle.trim() || undefined,
-          explored: Boolean(draftTitle.trim()),
-          youtubeHeadline: headline.trim(),
-          idempotencyKey: key,
-        }),
+        body: JSON.stringify({ idea: source, brandId: brand, topics: explore.topics }),
       });
-      const j = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
-      if (!r.ok || !j.id) { setErr(j.error ?? "Could not create the production. You can approve again with the same headline."); return; }
-      setCreatedId(j.id);
-      remember(brand);
+      const j = (await r.json().catch(() => ({}))) as EvalResult & { error?: string };
+      if (mine !== exploreReq.current || key !== topicKey) return;
+      if (!r.ok) { setErr(j.error ?? "Could not evaluate topics."); return; }
+      setEvaluation(j);
+      setEvalFor(key);
     } catch {
-      setErr("Could not create the production. You can approve again with the same headline.");
+      if (mine === exploreReq.current) setErr("Could not evaluate topics.");
     } finally {
-      setBusy(null);
+      if (mine === exploreReq.current) setEvalBusy(false);
     }
   }
-
-  async function copyHeadline() {
-    try {
-      await navigator.clipboard.writeText(headline.trim());
-    } catch {
-      setErr("Could not copy the headline.");
-    }
-  }
-
-  const selectedOriginal = pick === "original";
 
   return (
-    <form onSubmit={approve} className="space-y-5">
+    <div className="space-y-5">
       <section className="panel p-3">
         <label htmlFor="idea" className="sr-only">Topic or story</label>
         <textarea
@@ -266,100 +185,70 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
               </div>
             ) : null}
           </div>
-          <button type="button" onClick={() => void runExplore()} disabled={busy !== null} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
-            {busy === "explore" ? "Exploring…" : "Explore topic"}
+          <button type="button" onClick={() => void runExplore()} disabled={busy} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
+            {busy ? "Exploring…" : "Explore topics"}
           </button>
         </div>
       </section>
 
       {exploreFresh && explore ? (
         <section className="space-y-3" aria-live="polite">
-          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">01 — Topic discovery{explore.source === "model" ? "" : explore.source === "off" ? " · model off" : " · not a model evaluation"}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            Topic ideas{explore.source === "model" ? "" : explore.source === "off" ? " · model off" : " · not from the model"}
+          </p>
           {explore.note ? <p className="text-sm text-amber-200/90">{explore.note}</p> : null}
-          {explore.assessment ? <p className="text-sm leading-relaxed text-zinc-300">{explore.assessment}</p> : null}
-          {explore.strengths ? <p className="text-sm text-zinc-300"><span className="text-emerald-300">Strengths. </span>{explore.strengths}</p> : null}
-          {explore.weaknesses ? <p className="text-sm text-zinc-300"><span className="text-brass-300">Limits. </span>{explore.weaknesses}</p> : null}
-          {explore.recommendation === "keep" && explore.source === "model" ? <p className="text-sm text-emerald-300">Your original topic is the strongest option.</p> : null}
-
-          <button type="button" onClick={() => choose("original", source.trim(), explore.suggestedTitle)} className={`w-full rounded-lg border px-3 py-2.5 text-left ${selectedOriginal ? "border-brass-500 bg-brass-500/10" : "border-ink-700 hover:border-brass-500/60"}`}>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Keep my original · {explore.suggestedTitle}</span>
-            <span className="mt-1 block line-clamp-2 text-sm text-zinc-100">{source.trim()}</span>
-          </button>
-
-          {explore.alternatives.length ? (
-            <ol className="space-y-2">
-              {explore.alternatives.map((a, i) => (
-                <li key={`${i}-${a.topic}`}>
-                  <button type="button" onClick={() => choose(i, a.topic, a.title)} className={`w-full rounded-lg border px-3 py-2.5 text-left ${pick === i ? "border-brass-500 bg-brass-500/10" : "border-ink-700 hover:border-brass-500/60"}`}>
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">0{i + 1} · {a.title}</span>
-                    <span className="mt-1 block text-sm text-zinc-100">{a.topic}</span>
-                    <span className="mt-1 block text-xs text-zinc-400">{[a.angle, a.audienceValue, a.brandRelevance, a.why].filter(Boolean).join(" · ")}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+          {explore.topics.length === 3 ? (
+            <>
+              <ol className="space-y-2">
+                {explore.topics.map((topic, i) => {
+                  const id = String(i + 1).padStart(2, "0") as "01" | "02" | "03";
+                  const scored = evalFresh ? evaluation?.topics.find((t) => t.id === id) : undefined;
+                  const recommended = evalFresh && evaluation?.recommendedId === id;
+                  return (
+                    <li key={`${i}-${topic.slice(0, 40)}`}>
+                      <button
+                        type="button"
+                        onClick={() => setPick(i)}
+                        className={`w-full rounded-lg border px-3 py-2.5 text-left text-sm leading-relaxed text-zinc-100 ${pick === i ? "border-brass-500 bg-brass-500/10" : recommended ? "border-brass-500/70" : "border-ink-700 hover:border-brass-500/60"}`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-semibold tracking-wide text-brass-400">{id}</span>
+                          {scored ? <span className="text-xs text-zinc-400">{scored.overall.toFixed(1)}{scored.eligible ? "" : " · not eligible"}{recommended ? " · recommended" : ""}</span> : null}
+                        </span>
+                        <span className="mt-1 block">{topic}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <button type="button" onClick={() => void runEval()} disabled={evalBusy} className="btn-secondary h-9 px-3 text-sm">
+                {evalBusy ? "Evaluating…" : "Recommend best topic"}
+              </button>
+            </>
           ) : null}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <label htmlFor="selected-topic" className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Selected topic</label>
-              <textarea id="selected-topic" rows={2} value={draftTopic} onChange={(e) => editTopic(e.target.value)} className="field mt-1 text-sm" />
+          {evalFresh && evaluation ? (
+            <div className="space-y-2 text-sm text-zinc-300">
+              <p>{evaluation.recommendedId ? `Recommended ${evaluation.recommendedId}.` : "No topic recommended."} {evaluation.explanation}</p>
+              <button type="button" onClick={() => setOpenCriteria((o) => !o)} className="text-xs text-brass-300">{openCriteria ? "Hide criteria" : "Show criteria"}</button>
+              {openCriteria ? (
+                <ul className="space-y-2 text-xs text-zinc-400">
+                  {evaluation.topics.map((t) => (
+                    <li key={t.id}>
+                      <span className="text-zinc-200">{t.id}</span> curiosity {t.scores.curiosity} · audience {t.scores.audience} · engagement {t.scores.engagement} · novelty {t.scores.novelty} · value {t.scores.value} · brand {t.scores.brand}
+                      {t.credibilityNote ? <span className="mt-0.5 block">{t.credibilityNote}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            <div>
-              <label htmlFor="internal-name" className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Internal name</label>
-              <input id="internal-name" value={draftTitle} onChange={(e) => { setDraftTitle(e.target.value); approveKey.current = ""; }} className="field mt-1 text-sm" />
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {exploreFresh ? (
-        <section className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">02 — Platform content</p>
-          <ul className="panel divide-y divide-ink-700 overflow-hidden p-0">
-            {PLATFORMS.map((name) => {
-              const live = name === "YouTube Shorts";
-              return (
-                <li key={name} className="flex items-center justify-between px-3 py-2 text-sm">
-                  <span className={live ? "text-zinc-100" : "text-zinc-500"}>{name}</span>
-                  {live ? (
-                    <button type="button" onClick={() => void runHeadline()} disabled={busy !== null} className="btn-primary h-8 px-3 text-xs hover:text-ink-950">
-                      {busy === "headline" ? "Writing…" : "Generate headline"}
-                    </button>
-                  ) : <span className="text-xs text-zinc-600">Later</span>}
-                </li>
-              );
-            })}
-          </ul>
-
-          {headlineFresh || headlineNote ? (
-            <div className="space-y-2">
-              {headlineNote ? <p className="text-sm text-amber-200/90">{headlineNote}</p> : null}
-              {headlineFrom ? <p className="text-xs text-zinc-500">{headlineFrom === "model" ? "From the headline model. Edit it if you want." : headlineFrom === "off" ? "Model off. This is not an evaluation." : "Not a model headline. Type one to approve."}</p> : null}
-              <label htmlFor="yt-headline" className="text-xs font-semibold uppercase tracking-wide text-zinc-500">YouTube Shorts headline</label>
-              <input id="yt-headline" value={headline} onChange={(e) => {
-                setHeadline(e.target.value);
-                setCreatedId(null);
-                approveKey.current = "";
-                if (busy === "headline") {
-                  headlineReq.current += 1;
-                  setBusy(null);
-                }
-              }} className="field text-sm" maxLength={YOUTUBE_TITLE_MAX + 20} />
-              <p className={`text-xs ${headlineProblem ? "text-red-400" : "text-zinc-500"}`}>{headline.trim().length}/{YOUTUBE_TITLE_MAX}{headlineProblem ? ` · ${headlineProblem}` : ""}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void copyHeadline()} className="btn-ghost text-sm" disabled={!headline.trim()}>Copy</button>
-                <button type="button" onClick={() => void runHeadline()} className="btn-ghost text-sm" disabled={busy !== null}>Regenerate</button>
-                <button type="submit" className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950" disabled={busy !== null || Boolean(headlineProblem)}>
-                  {busy === "approve" ? "Saving…" : "Approve headline"}
-                </button>
-              </div>
-              {createdId ? <p className="text-sm text-emerald-300">Production saved. <a className="text-brass-300 underline" href={`/projects/${createdId}`}>Open it</a> when you are ready for cast. The story is not written yet.</p> : null}
-            </div>
+          ) : null}
+          {pick !== null && explore.topics[pick] ? (
+            <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Headlines and production will come in a later step.</p>
           ) : null}
         </section>
       ) : null}
 
       {err ? <p role="alert" className="text-sm text-red-400">{err}</p> : null}
-    </form>
+    </div>
   );
 }

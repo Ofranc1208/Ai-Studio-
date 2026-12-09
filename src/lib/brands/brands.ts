@@ -99,6 +99,17 @@ export function profileFilled(p: BrandProfile): boolean {
   return Boolean(p.whatItIs.trim() && p.tone.trim());
 }
 
+/** Brand identity for topic discovery only. Production do-rules and CTA stay in brandRulesText. */
+export function brandTopicRulesText(p: BrandProfile): string {
+  return [
+    `Name: ${p.name}${p.status === "draft" ? " (draft — confirm with owner)" : ""}`,
+    p.whatItIs && `What it is: ${p.whatItIs}`,
+    p.audience && `Audience: ${p.audience}`,
+    p.tone && `Tone: ${p.tone}`,
+    p.dontRules.length ? `Don't: ${p.dontRules.join("; ")}.` : "",
+  ].filter(Boolean).join("\n");
+}
+
 /** The brand rules block every LLM prompt gets (story, ideas, cast, scenes). */
 export function brandRulesText(p: BrandProfile): string {
   return [

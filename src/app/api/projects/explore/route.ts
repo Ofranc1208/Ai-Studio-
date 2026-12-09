@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/http/responses";
-import { brandName, brandRulesText } from "@/lib/brands/brands";
+import { brandName, brandTopicRulesText } from "@/lib/brands/brands";
+import { installBrandTopicEditorialSeedIfMissing } from "@/lib/brands/topic-editorial";
 import { listBrands, readBrandProfile } from "@/lib/brands/store";
 import { exploreTopic } from "@/lib/projects/start";
+import { appendCreativeTrace } from "@/lib/projects/start/trace";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,12 +17,21 @@ export async function POST(request: Request) {
     const brand = brands.find((b) => b.id === brandId);
     if (!brand) return NextResponse.json({ error: "Pick a brand." }, { status: 400 });
     const profile = brandId ? await readBrandProfile(brandId).catch(() => null) : null;
+    if (brandId) await installBrandTopicEditorialSeedIfMissing(brandId).catch(() => false);
     const result = await exploreTopic(
       idea ?? "",
       brandName(brands, brand.id),
       brand.id,
-      profile ? brandRulesText(profile) : "",
+      profile ? brandTopicRulesText(profile) : "",
     );
+    await appendCreativeTrace({
+      kind: "explore",
+      brandId: brand.id,
+      source: idea ?? "",
+      topics: result.topics,
+      model: result.model ?? null,
+      sourceKind: result.source,
+    }).catch(() => undefined);
     return NextResponse.json(result);
   } catch (error) {
     return errorResponse(error);

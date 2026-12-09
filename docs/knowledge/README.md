@@ -8,3 +8,5 @@ Small, focused rule sets that each intelligence task receives instead of the who
 - A task records the id and hash of every card it was given, so a run can be traced to the exact knowledge it saw.
 
 Edit a card like any creative instruction: change the text, keep it short, keep the source and license lines. `npm test` checks that every card parses, cites a file that exists, and that each layer and task has knowledge.
+
+**Creative Studio vs Mode B:** Topic discovery on `/` bypasses `selectCards` and reads `docs/reference/05-topic-selection.md` via `loadUniversalTopicGuide` (`discover.ts`). The `topic` card is for Mode B **concept** tasks only; do not load it on the explore path.

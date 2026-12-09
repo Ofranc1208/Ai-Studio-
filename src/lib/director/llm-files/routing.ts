@@ -1,0 +1,95 @@
+/**
+ * Model routing for Director jobs.
+ * Purpose: choose the model for a job and return a budget-guarded chat function.
+ * Inputs: job name, provider, ledger scope, optional usage callback.
+ * Outputs: model id, DirectorLlm, or Chat.
+ * Dependencies: cost/providers.ts (openAiResponse, geminiGenerate), openai enablement. No pricing math here.
+ * Side effects: chatFor records one ledger row per call through the existing guard.
+ * Consumers: llm.ts (public entry), story.ts (A1 calls).
+ * Must not: assemble creative prompts, parse replies, or add a job.
+ * Tests: llm.test.ts.
+ */
+import { geminiGenerate, openAiResponse, type Effort } from "@/lib/cost/providers";
+import type { Scope } from "@/lib/cost/ledger";
+import type { Usage } from "@/lib/cost/pricing";
+import { isOpenAiEnabled } from "@/lib/openai";
+
+export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors" | "headlines" | "topicEval";
+export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
+export type Chat = (system: string, user: string) => Promise<string>;
+
+export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors", "headlines", "topicEval"];
+
+const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
+  writer: "gpt-6.1-terra",
+  scoring: "gpt-6-luna",
+  topics: "gpt-6-luna",
+  brand: "gpt-6-luna",
+  actors: "gpt-6-luna",
+  headlines: "gpt-6.2-sol",
+  topicEval: "gpt-6.2-sol",
+};
+
+const OPENAI_ENV: Record<DirectorJob, string> = {
+  writer: "STUDIO_DIRECTOR_MODEL",
+  scoring: "STUDIO_DIRECTOR_SCORE_MODEL",
+  topics: "STUDIO_DIRECTOR_TOPICS_MODEL",
+  brand: "STUDIO_DIRECTOR_BRAND_MODEL",
+  actors: "STUDIO_DIRECTOR_ACTORS_MODEL",
+  headlines: "STUDIO_DIRECTOR_HEADLINES_MODEL",
+  topicEval: "STUDIO_DIRECTOR_TOPIC_EVAL_MODEL",
+};
+
+/** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
+export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: Effort }> = {
+  writer: { maxOutputTokens: 32_000, effort: "medium" },
+  scoring: { maxOutputTokens: 6_000, effort: "low" },
+  topics: { maxOutputTokens: 6_000, effort: "low" },
+  brand: { maxOutputTokens: 6_000, effort: "low" },
+  actors: { maxOutputTokens: 6_000, effort: "low" },
+  headlines: { maxOutputTokens: 2_000, effort: "low" },
+  topicEval: { maxOutputTokens: 4_000, effort: "low" },
+};
+
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+export function modelForJob(job: DirectorJob, provider: "openai" | "gemini" = "openai"): string {
+  if (provider === "gemini") return process.env.STUDIO_DIRECTOR_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  return process.env[OPENAI_ENV[job]]?.trim() || OPENAI_DEFAULTS[job];
+}
+
+export function directorJobModels(provider: "openai" | "gemini"): Record<DirectorJob, string> {
+  return {
+    writer: modelForJob("writer", provider),
+    scoring: modelForJob("scoring", provider),
+    topics: modelForJob("topics", provider),
+    brand: modelForJob("brand", provider),
+    actors: modelForJob("actors", provider),
+    headlines: modelForJob("headlines", provider),
+    topicEval: modelForJob("topicEval", provider),
+  };
+}
+
+export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
+  if (isOpenAiEnabled()) return { provider: "openai", model: modelForJob(job, "openai") };
+  if (process.env.STUDIO_GEMINI_ENABLED === "true" && process.env.GEMINI_API_KEY) {
+    return { provider: "gemini", model: modelForJob(job, "gemini") };
+  }
+  return null;
+}
+
+/**
+ * A chat function for one job. Every call goes through the budget guard under
+ * `scope` (the project, or the studio ledger when there is no project yet).
+ */
+export function chatFor(llm: DirectorLlm, job: DirectorJob, scope: Scope, onUsage?: (u: Usage | null) => void): Chat {
+  const { maxOutputTokens, effort } = JOB_LIMITS[job];
+  return async (system, user) => {
+    const reply =
+      llm.provider === "openai"
+        ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })
+        : await geminiGenerate({ scope, task: job, model: llm.model, system, user, maxOutputTokens });
+    onUsage?.(reply.usage);
+    return reply.text;
+  };
+}

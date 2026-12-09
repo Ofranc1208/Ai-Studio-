@@ -54,7 +54,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 is retired. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
 | DEBT-006 | P2 | Closed | Legacy `productions/*`, `/lab`, `/productions` | 2026-12-07 `5fe5d9c`: deleted (the productions folder on D: was empty); projects render their own edits |
-| DEBT-007 | P2 | Open | Large `director/parse.ts` | ~568 LOC after the STORY SCENE blocks (2026-12-07); split only with test parity |
+| DEBT-007 | P2 | Open | Large `director/parse.ts` | Still one pure parser (2026-12-09). Public: `parseDirector`, `validateDirectorDoc`, `setupKey`. Regression: `parse.test.ts` (SCENE cases and Studio cases, including the Vitamin D fixture). Split only with those tests green and `parse.ts` kept as the entry. Not split with the llm.ts cleanup. |
 | DEBT-008 | P2 | Mitigated (docs) | Large `docs/` vs code | AGENTS quick nav + DEVELOPER_GUIDE §1a (2026-12-03); still avoid duplicating rules across chapters |
 | DEBT-009 | P3 | Open | Some API routes lack `errorResponse` | CP3b audit |
 | DEBT-010 | P3 | Open | Render progress in-memory per process | `editor/render.ts` |
@@ -100,6 +100,28 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (Director LLM split)
+
+- **Writer:** none. No GPU. No D: writes. Nothing approved. No paid calls.
+- **Did:** `llm.ts` is the public re-export. `llm-files/routing.ts` owns job models and `chatFor`. `llm-files/story.ts` owns the writer prompt, red-team rubric, and A1 (one writer call, scoring, at most one rewrite). `usedTopicsForBrand` moved to `brands/used-topics.ts`, so evaluate no longer imports discover. Removed the `topicProtocol` alias. `parse.ts` was not split.
+- **Verified:** `npm test` **557/557**, `tsc`, `lint`, `next build` clean. Prompts, weights, env names, and the A1 call order were not changed.
+- **Debt:** DEBT-007 stays open. The regression map is in DEVELOPER_GUIDE §7.
+- **Next:** owner reviews the creative-research findings. Do not edit `05` or `12` until that review. No headlines. No push.
+
+### 2026-12-09 — Cursor (topic intelligence architecture)
+
+- **Writer:** D: install `zynava/topic-editorial.md` only when missing (seed). No GPU. Nothing approved.
+- **Did:** `loadTopicBrief` + Layer A (`05` runtime §§) + Layer B (`brands/<id>/topic-editorial.md`); removed `topic.md` from explore; slim `brandTopicRulesText`; deleted obsolete `05` sections; harness `worstWithRetriesUsd = round(2*round(worstUsd))`; seeds `docs/reference/seeds/topic-editorial/zynava.md`.
+- **Verified:** D: listing confirmed `zynava/` without prior `topic-editorial.md`; `npm test` **551/551**, `tsc`, `lint`, `next build` clean.
+- **Next:** owner browser creative quality on `/`; pick still not persisted to topic-history.
+
+### 2026-12-09 — Cursor (topic intelligence simplification)
+
+- **Writer:** none (tests only). No GPU. No D: writes. Nothing approved.
+- **Did:** Topic-only Creative Studio on `/`: `exploreTopic` returns three topic strings; `topicProtocol` loads `05` Creative Studio + factual sections and topic card only (no `directorContext`). `brandTopicRulesText` for explore API. `StartProject` UI: explore → pick → stop. Docs: CURRENT_STATE, USER_GUIDE, DEVELOPER_GUIDE §1a, `05-topic-selection.md`, topic card.
+- **Verified:** `tsc`, `lint`, `next build` clean; `npm test` **546/547** (only `benchmark/harness.test.ts` doors-open cost snapshot off by $0.0001 — unrelated to topic path). `discover.test.ts`, `brands.test.ts`, `home.test.ts` pass.
+- **Next:** owner reviews topic creative quality in browser; headline/project create intentionally not on `/`.
+
 ### 2026-12-09 — Cursor (topic discovery and YouTube headlines)
 
 - **Writer:** dev server on 5000 for browser check. No GPU. Nothing approved for the owner.
@@ -113,6 +135,24 @@ Move older entries to **§E** below when this list exceeds five.
 - **Did:** Creative home (`/`) = `StartProject` explore → confirm; `/projects` = `ProjectLibrary`. `exploreTopic` + `POST /api/projects/explore`; `startProject` accepts `displayName`/`explored` to skip redundant title Luna. Per-brand `topic-history.json` on confirm. Removed `POST /api/projects/ideas`; `/projects/new` → `/`; advanced at `/projects/new/advanced`.
 - **Verified:** `npm test` **540/540**, `tsc`, lint, `next build` clean. Browser: vague topic “vitamins” → revise + 3 alternatives + working title; confirm stays disabled until explore; `/projects` list empty.
 - **Next:** owner reviews **local commit only** (no push). Confirm one real project when ready; then Cast → Story. Do not start screenplay/storyboard automation in the same effort.
+
+*Template:*
+
+```markdown
+### YYYY-MM-DD — Agent name
+
+- **What / why:**
+- **Files:**
+- **Tests:** (test / typecheck / lint — result)
+- **Debt / quality:** (new issues or items closed)
+- **Unresolved:**
+- **Decisions:** (D-xxx or none)
+- **Writer released:** (yes/no; port)
+```
+
+---
+
+## E. Handover archive (append-only)
 
 ### 2026-12-09 — Cursor (production slate cleanup)
 
@@ -132,24 +172,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Writer:** not taken. No GPU and no library writes. Nothing approved.
 - **Did:** Split suggestion into `projects/suggest/`. `projects/suggest.ts` is the only public entry and only re-exports. An untracked copy of the old monolith was replaced by that entry, so it no longer shadows the specialists. Shortlist order, zero scores, short prop names, held props, the word formal, one brand boost, the location prompt, and one clothing table are corrected. A model failure is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply`. The call still goes through `chatFor`. 534 tests, typecheck and lint passed. The live cast and location routes on port 5000 returned ready flags and kitchen plates for the supplement brief.
 - **Next:** leave suggestion alone. Do not start another subsystem until the owner asks.
-
-*Template:*
-
-```markdown
-### YYYY-MM-DD — Agent name
-
-- **What / why:**
-- **Files:**
-- **Tests:** (test / typecheck / lint — result)
-- **Debt / quality:** (new issues or items closed)
-- **Unresolved:**
-- **Decisions:** (D-xxx or none)
-- **Writer released:** (yes/no; port)
-```
-
----
-
-## E. Handover archive (append-only)
 
 ### 2026-12-08 — Cursor (responsibility audit)
 

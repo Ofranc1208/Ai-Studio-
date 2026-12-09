@@ -8,7 +8,7 @@ Checked 2026-12-02. "Fetched" means the page loaded when checked; "from search" 
 |---|---|---|
 | `C:\Users\oscar\OneDrive\Desktop\Master Prompt Template short video.txt` (41 KB) | MarketMonth short-video master prompt: research, claim ledger, topic engine, audience, story lenses, ethical attention model, hook engine, first-frame test, story structures A-E, narration, text, character bible, visual rules, image-to-video rules, red-team gate, 100-point score | 01, 02, 03, 05, 07, 08 |
 | `C:\Users\oscar\OneDrive\Desktop\MarketMonth Five-Minute YouTube Video Master Prompt.txt` (62 KB) | Long-form (5-minute) sibling: title and thumbnail packaging, cold open, retention architecture, open-loop control, midpoint reset, chapters | background; not needed for Shorts |
-| `C:\Users\oscar\OneDrive\Desktop\100Topic.txt` | 100 supplement-education topics in 10 groups | 05 |
+| `C:\Users\oscar\OneDrive\Desktop\100Topic.txt` | 100 supplement-education topics in 10 groups (owner file; **not** loaded by Creative Studio explore) | archival reference only |
 | `C:\Users\oscar\OneDrive\Desktop\VIdeo Creation\Cinematic AI.txt` | Transcript of an AI-filmmaking course (character, location and prop sheets; camera bodies and lenses; camera moves; Higgsfield workflow; editing). Course author not named in the file | 06 |
 | `C:\Users\oscar\OneDrive\Desktop\Project SetUp\AI Setup\Promt Writting Refrence\` (`Concept1.txt`, `Concept2.txt`, `Coencept 3.txt`, `Prompts1.txt`) | Transcripts of prompt-engineering talks and videos (roles, constraints, examples, structured output, context engineering) | MODEL_CHOICE settings, Director prompt design |
 | `C:\Users\oscar\OneDrive\Desktop\Project SetUp\AI Setup\Ai Prompt .txt`, `Agentic AI and MCP.txt` | General AI-setup notes | not used |

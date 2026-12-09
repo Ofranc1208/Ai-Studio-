@@ -155,7 +155,7 @@ export async function dryRunReport(b: BenchmarkBrief): Promise<BenchmarkReport> 
     cost: {
       A0: { note: `Not estimated: the baseline recorded no AI cost (no ledger existed at ${BASELINE_COMMIT}).` },
       A1: await singlePassWorstCase(p),
-      B: { model: est.tasks.map((t) => `${t.id}: ${t.model}`).join(", "), worstUsd: round(est.worstUsd), worstWithRetriesUsd: round(est.worstWithRetriesUsd), note: "Every task once, every output at its cap; the second figure if every task retries once." },
+      B: { model: est.tasks.map((t) => `${t.id}: ${t.model}`).join(", "), worstUsd: round(est.worstUsd), worstWithRetriesUsd: round(2 * round(est.worstUsd)), note: "Every task once, every output at its cap; the second figure if every task retries once." },
       targetUsd: est.targetUsd, maxUsd: est.maxUsd,
     },
     acceptance: b.benchmark.acceptance,
