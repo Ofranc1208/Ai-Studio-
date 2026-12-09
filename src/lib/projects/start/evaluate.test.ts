@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pickRecommendation, scoreTopics, weightedOverall, type TopicScore } from "./evaluate";
+import { StudioError } from "@/lib/comfy/errors";
+import { sha256 } from "@/lib/media/hash";
+import { useTempLibrary } from "@/lib/testing/library-fixture";
+import { evaluateTopics, explanationFor, pickRecommendation, scoreTopics, weightedOverall, type TopicScore } from "./evaluate";
+import { classifyCreativeFailure } from "./failure";
 
 const topics = [
   "Why listed prices for the same bottle often disagree.",
@@ -7,12 +11,23 @@ const topics = [
   "How shoppers mix up two forms that share a similar name.",
 ] as [string, string, string];
 
-function row(id: "01" | "02" | "03", scores: TopicScore["scores"], eligible: boolean) {
+const notes = {
+  curiosityNote: "The question is specific.",
+  audienceNote: "A shopper can recognize it.",
+  engagementNote: "There is one point to repeat.",
+  noveltyNote: "The angle is not the obvious restatement.",
+  valueNote: "It separates two readings of the label.",
+  brandNote: "It teaches without advertising.",
+};
+
+function row(id: "01" | "02" | "03", scores: NonNullable<TopicScore["scores"]>, eligible: boolean, assessment?: string) {
   return {
     id,
     ...scores,
     eligible,
     credibilityNote: eligible ? "Grounded in the source." : "Depends on an unsupported claim.",
+    assessment: assessment ?? `This topic ${id} stands on its own facts.`,
+    ...notes,
   };
 }
 
@@ -32,53 +47,183 @@ describe("topic evaluation scoring", () => {
       ],
       comparison: "02 is the honest comparison.",
     });
-    const r = scoreTopics(topics, raw);
-    expect(r?.topics[0]?.topic).toBe(topics[0]);
-    expect(r?.topics[0]?.overall).toBe(100);
-    expect(r?.recommendedId).toBe("02");
+    const scored = scoreTopics(topics, raw);
+    expect(scored?.topics[0]?.topic).toBe(topics[0]);
+    expect(scored?.topics[0]?.overall).toBe(100);
+    expect(scored?.recommendedId).toBe("02");
+    expect(scored?.explanation).toBe("This topic 02 stands on its own facts.");
   });
 
-  it("returns no recommendation when none are eligible", () => {
+  it("returns no recommendation and does not append the comparison", () => {
     const raw = JSON.stringify({
       evaluations: [
         row("01", { curiosity: 4, audience: 4, engagement: 4, novelty: 4, value: 4, brand: 4 }, false),
         row("02", { curiosity: 4, audience: 4, engagement: 4, novelty: 4, value: 4, brand: 4 }, false),
         row("03", { curiosity: 4, audience: 4, engagement: 4, novelty: 4, value: 4, brand: 4 }, false),
       ],
-      comparison: "All three invent a study.",
+      comparison: "01 should still win because it is more exciting.",
     });
-    const r = scoreTopics(topics, raw);
-    expect(r?.recommendedId).toBeNull();
-    expect(r?.explanation).toMatch(/None of the three/);
+    const scored = scoreTopics(topics, raw);
+    expect(scored?.recommendedId).toBeNull();
+    expect(scored?.explanation).toBe("None of the three topics met the credibility requirements.");
+    expect(scored?.explanation).not.toContain("01");
+    expect(scored?.modelComparison).toContain("01 should still win");
   });
 
   it("breaks ties by curiosity, then audience, then earlier id", () => {
     const base = { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 };
+    const blank = { curiosity: "", audience: "", engagement: "", novelty: "", value: "", brand: "" };
     const rows: TopicScore[] = (["01", "02", "03"] as const).map((id, i) => ({
       id,
       topic: topics[i]!,
+      evaluated: true,
       scores: { ...base, curiosity: id === "03" ? 4 : 3 },
       overall: id === "03" ? weightedOverall({ ...base, curiosity: 4 }) : weightedOverall(base),
       eligible: true,
-      credibilityNote: "",
+      credibilityNote: "Grounded.",
+      assessment: `Assessment ${id}.`,
+      notes: blank,
     }));
     expect(pickRecommendation(rows)).toBe("03");
-    const tied = rows.map((r) => ({ ...r, scores: base, overall: weightedOverall(base) }));
+    const tied = rows.map((row) => ({ ...row, scores: base, overall: weightedOverall(base) }));
     expect(pickRecommendation(tied)).toBe("01");
+    const audience = tied.map((row) => ({ ...row, scores: { ...base, audience: row.id === "02" ? 4 : 3 } }));
+    expect(pickRecommendation(audience)).toBe("02");
   });
 
-  it("keeps the original strings and rejects a partial sheet", () => {
+  it("keeps the original strings and rejects a sheet that omits the assessment", () => {
     expect(scoreTopics(topics, "not json")).toBeNull();
     const raw = JSON.stringify({
       evaluations: [
         row("01", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
-        row("02", { curiosity: 4, audience: 4, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
+        row("02", { curiosity: 4, audience: 4, engagement: 3, novelty: 3, value: 3, brand: 3 }, true, "This one stays on the facts panel."),
         row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true),
       ],
       comparison: "02 asks a sharper question.",
     });
-    const r = scoreTopics(topics, raw);
-    expect(r?.topics.map((t) => t.topic)).toEqual([...topics]);
-    expect(r?.recommendedId).toBe("02");
+    const scored = scoreTopics(topics, raw);
+    expect(scored?.topics.map((topic) => topic.topic)).toEqual([...topics]);
+    expect(scored?.recommendedId).toBe("02");
+    expect(scored?.explanation).toBe("This one stays on the facts panel.");
+    expect(scored?.explanation).not.toBe(scored?.modelComparison);
+    const missing = JSON.parse(raw) as { evaluations: Array<Record<string, unknown>> };
+    delete missing.evaluations[1]!.assessment;
+    expect(scoreTopics(topics, JSON.stringify(missing))).toBeNull();
+  });
+
+  it("rejects an assessment that names a different topic as the winner", () => {
+    const raw = JSON.stringify({
+      evaluations: [
+        row("01", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true),
+        row("02", { curiosity: 5, audience: 4, engagement: 3, novelty: 4, value: 4, brand: 4 }, true, "01 is the strongest topic and should be recommended."),
+        row("03", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
+      ],
+      comparison: "01 is the strongest topic and should be recommended.",
+    });
+    expect(scoreTopics(topics, raw)).toBeNull();
+  });
+
+  it("keeps a comparison that disagrees when the winner's own assessment does not", () => {
+    const raw = JSON.stringify({
+      evaluations: [
+        row("01", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true, "A familiar price question."),
+        row("02", { curiosity: 5, audience: 4, engagement: 3, novelty: 4, value: 4, brand: 4 }, true, "This one stays on what the facts panel adds."),
+        row("03", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
+      ],
+      comparison: "01 is the strongest topic and should be recommended.",
+    });
+    const scored = scoreTopics(topics, raw);
+    expect(scored?.recommendedId).toBe("02");
+    expect(scored?.explanation).toBe("This one stays on what the facts panel adds.");
+    expect(scored?.modelComparison).toMatch(/01 is the strongest/);
+  });
+
+  it("builds the no-winner line without the comparison", () => {
+    const rows: TopicScore[] = topics.map((topic, i) => ({
+      id: (["01", "02", "03"] as const)[i]!,
+      topic,
+      evaluated: true,
+      scores: { curiosity: 1, audience: 1, engagement: 1, novelty: 1, value: 1, brand: 1 },
+      overall: 20,
+      eligible: false,
+      credibilityNote: "Unsupported.",
+      assessment: "This line is not eligible.",
+      notes: { curiosity: "c", audience: "a", engagement: "e", novelty: "n", value: "v", brand: "b" },
+    }));
+    expect(explanationFor(rows, null)).toBe("None of the three topics met the credibility requirements.");
+  });
+});
+
+describe("topic evaluation execution", () => {
+  useTempLibrary();
+
+  const sheet = JSON.stringify({
+    evaluations: [
+      row("01", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
+      row("02", { curiosity: 4, audience: 4, engagement: 4, novelty: 3, value: 3, brand: 3 }, true),
+      row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true),
+    ],
+    comparison: "02 is the clearer question.",
+  });
+
+  it("fingerprints the system message that was sent", async () => {
+    let system = "";
+    const result = await evaluateTopics({
+      idea: "Vitamin D supplements.",
+      brandName: "Zynava",
+      brandId: "zynava",
+      brandIdentityText: "Name: Zynava",
+      topics,
+      chat: async (sent) => {
+        system = sent;
+        return sheet;
+      },
+    });
+    expect(result.source).toBe("model");
+    expect(result.protocolSha256).toBe(sha256(system));
+    expect(result.protocolSha256).toHaveLength(64);
+    expect(system).toContain("You evaluate three existing topic ideas");
+    expect(system).toContain("curiosity");
+    expect(result.topics.map((topic) => topic.topic)).toEqual([...topics]);
+  });
+
+  it("keeps the original topics and does not invent zero scores when the sheet is invalid", async () => {
+    const result = await evaluateTopics({
+      idea: "Vitamin D supplements.",
+      brandName: "Zynava",
+      brandId: "zynava",
+      brandIdentityText: "",
+      topics,
+      chat: async () => "not a score sheet",
+    });
+    expect(result.source).toBe("error");
+    expect(result.reason).toBe("invalid");
+    expect(result.recommendedId).toBeNull();
+    expect(result.topics.map((topic) => topic.topic)).toEqual([...topics]);
+    expect(result.topics.every((topic) => topic.evaluated === false && topic.scores === null && topic.overall === null)).toBe(true);
+  });
+
+  it("reports a budget refusal instead of an unreachable model", async () => {
+    const result = await evaluateTopics({
+      idea: "Vitamin D supplements.",
+      brandName: "Zynava",
+      brandId: "zynava",
+      brandIdentityText: "",
+      topics,
+      chat: async () => {
+        throw new StudioError("validation", "This topicEval call could cost up to $1.20, over the $1.00 limit.");
+      },
+    });
+    expect(result.reason).toBe("budget");
+    expect(result.note).toMatch(/could cost/);
+    expect(result.note).not.toMatch(/could not be reached/);
+    expect(result.topics[0]?.topic).toBe(topics[0]);
+    expect(result.topics[0]?.scores).toBeNull();
+  });
+
+  it("names a knowledge failure when the protocol cannot be read", () => {
+    const failure = classifyCreativeFailure(new StudioError("validation", "The topic evaluation protocol is missing: docs/reference/12-topic-evaluation.md"));
+    expect(failure.reason).toBe("knowledge");
+    expect(failure.note).toMatch(/protocol is missing/);
   });
 });

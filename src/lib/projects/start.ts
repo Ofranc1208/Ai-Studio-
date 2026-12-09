@@ -1,7 +1,7 @@
 /**
  * Public entry for Creative Studio.
  * Responsibility: create a production after the owner approves a YouTube headline, and re-export the specialists.
- * Topic discovery lives in ./start/discover.ts. Headlines live in ./start/headline.ts. Text limits live in ./start/text.ts.
+ * Topic discovery lives in ./start/discover.ts. Topic evaluation lives in ./start/evaluate.ts. Headlines live in ./start/headline.ts. Text limits live in ./start/text.ts.
  * Inputs: selected topic, internal name, approved headline, brand, optional original source, optional idempotency key.
  * Outputs: the project and where its internal name came from.
  * Dependencies: store, topic history, directorLlm("topics") only when no internal name was supplied.

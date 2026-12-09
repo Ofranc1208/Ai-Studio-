@@ -213,7 +213,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
                       >
                         <span className="flex items-center justify-between gap-2">
                           <span className="font-mono text-xs font-semibold tracking-wide text-brass-400">{id}</span>
-                          {scored ? <span className="text-xs text-zinc-400">{scored.overall.toFixed(1)}{scored.eligible ? "" : " · not eligible"}{recommended ? " · recommended" : ""}</span> : null}
+                          {scored?.evaluated && scored.overall != null ? <span className="text-xs text-zinc-400">{scored.overall.toFixed(1)}{scored.eligible ? "" : " · not eligible"}{recommended ? " · recommended" : ""}</span> : null}
                         </span>
                         <span className="mt-1 block">{topic}</span>
                       </button>
@@ -228,18 +228,26 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
           ) : null}
           {evalFresh && evaluation ? (
             <div className="space-y-2 text-sm text-zinc-300">
-              <p>{evaluation.recommendedId ? `Recommended ${evaluation.recommendedId}.` : "No topic recommended."} {evaluation.explanation}</p>
-              <button type="button" onClick={() => setOpenCriteria((o) => !o)} className="text-xs text-brass-300">{openCriteria ? "Hide criteria" : "Show criteria"}</button>
-              {openCriteria ? (
-                <ul className="space-y-2 text-xs text-zinc-400">
-                  {evaluation.topics.map((t) => (
-                    <li key={t.id}>
-                      <span className="text-zinc-200">{t.id}</span> curiosity {t.scores.curiosity} · audience {t.scores.audience} · engagement {t.scores.engagement} · novelty {t.scores.novelty} · value {t.scores.value} · brand {t.scores.brand}
-                      {t.credibilityNote ? <span className="mt-0.5 block">{t.credibilityNote}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              {evaluation.source === "model" ? (
+                <>
+                  <p>{evaluation.recommendedId ? `Recommended ${evaluation.recommendedId}.` : "No topic recommended."} {evaluation.explanation}</p>
+                  <button type="button" onClick={() => setOpenCriteria((o) => !o)} className="text-xs text-brass-300">{openCriteria ? "Hide criteria" : "Show criteria"}</button>
+                  {openCriteria ? (
+                    <ul className="space-y-2 text-xs text-zinc-400">
+                      {evaluation.topics.map((t) => (
+                        <li key={t.id}>
+                          <span className="text-zinc-200">{t.id}</span>
+                          {t.evaluated && t.scores ? ` curiosity ${t.scores.curiosity} · audience ${t.scores.audience} · engagement ${t.scores.engagement} · novelty ${t.scores.novelty} · value ${t.scores.value} · brand ${t.scores.brand}` : " not evaluated"}
+                          {t.assessment ? <span className="mt-0.5 block text-zinc-300">{t.assessment}</span> : null}
+                          {t.credibilityNote ? <span className="mt-0.5 block">{t.credibilityNote}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : (
+                <p>{evaluation.note ?? evaluation.explanation}</p>
+              )}
             </div>
           ) : null}
           {pick !== null && explore.topics[pick] ? (

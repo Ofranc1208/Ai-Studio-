@@ -29,17 +29,22 @@ export async function POST(request: Request) {
       brandIdentityText: profile ? brandTopicRulesText(profile) : "",
       topics: [topics[0]!, topics[1]!, topics[2]!],
     });
-    await appendCreativeTrace({
-      kind: "evaluate",
-      brandId: brand.id,
-      source: idea,
-      topics: result.topics.map((t) => t.topic),
-      model: result.model ?? null,
-      protocolSha256: result.protocolSha256 ?? null,
-      recommendedId: result.recommendedId,
-      sourceKind: result.source,
-    }).catch(() => undefined);
-    return NextResponse.json(result);
+    let traceError: string | undefined;
+    try {
+      await appendCreativeTrace({
+        kind: "evaluate",
+        brandId: brand.id,
+        source: idea,
+        topics: result.topics.map((t) => t.topic),
+        model: result.model ?? null,
+        protocolSha256: result.protocolSha256 ?? null,
+        recommendedId: result.recommendedId,
+        sourceKind: result.source,
+      });
+    } catch (error) {
+      traceError = error instanceof Error ? error.message : "The creative trace could not be written.";
+    }
+    return NextResponse.json(traceError ? { ...result, traceError } : result);
   } catch (error) {
     return errorResponse(error);
   }

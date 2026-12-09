@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { brandTopicEditorialPath, readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { defaultProfile, DEFAULT_BRANDS, brandTopicRulesText } from "@/lib/brands/brands";
+import { StudioError } from "@/lib/comfy/errors";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { distinctTopics, exploreTopic, loadTopicBrief, loadUniversalTopicGuide, parseExplore, tooSimilar } from "./discover";
 
@@ -35,6 +36,10 @@ describe("topic discovery", () => {
   it("loads universal guide without topic card or legacy 05 sections", async () => {
     const g = await loadUniversalTopicGuide();
     expect(g).toMatch(/Illusion of novelty|novelty/i);
+    expect(g).toContain("overlooked food or lifestyle route");
+    expect(g).toContain("experiment or tracking approach");
+    expect(g.match(/overlooked food or lifestyle route/g)).toHaveLength(1);
+    expect(g).not.toMatch(/Angle families/);
     expect(g).not.toMatch(/10-point topic score/i);
     expect(g).not.toContain("TOPIC CARD");
     expect(g).not.toMatch(/shown visually/i);
@@ -86,5 +91,16 @@ describe("topic discovery", () => {
     expect(seen).toContain("Vitamin D supplements.");
     expect(seen).toContain("SOURCE MATERIAL");
     expect(seen).not.toMatch(/reads a label, compares/);
+  });
+
+  it("reports a budget refusal instead of an unreachable model", async () => {
+    const result = await exploreTopic("Vitamin D supplements.", "Zynava", "zynava", "", async () => {
+      throw new StudioError("validation", "This topics call could cost up to $1.20, over the $1.00 limit.");
+    });
+    expect(result.source).toBe("error");
+    expect(result.reason).toBe("budget");
+    expect(result.note).toMatch(/could cost/);
+    expect(result.note).not.toMatch(/could not be reached/);
+    expect(result.topics).toEqual([]);
   });
 });

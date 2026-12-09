@@ -5,6 +5,7 @@
  */
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { StudioError } from "@/lib/comfy/errors";
 import { brandsRoot } from "@/lib/storage/roots";
 
 export function brandTopicEditorialPath(brandId: string): string {
@@ -22,8 +23,10 @@ export async function readBrandTopicEditorial(brandId: string): Promise<string> 
     const raw = await readFile(brandTopicEditorialPath(brandId), "utf8");
     const body = raw.replace(/^\uFEFF/, "").trim();
     return body.replace(/^# .+\n+/m, "").trim();
-  } catch {
-    return "";
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") return "";
+    throw new StudioError("validation", "The brand topic editorial could not be read.");
   }
 }
 

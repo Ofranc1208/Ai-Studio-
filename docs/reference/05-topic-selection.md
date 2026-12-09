@@ -1,6 +1,8 @@
 # 05 Topic selection
 
-Creative Studio topic discovery loads only the sections below marked **(runtime)** via `loadTopicBrief` in `src/lib/projects/start/discover.ts`. Mode B concept planning uses the separate knowledge card `docs/knowledge/cards/topic.md` (not loaded on `/` explore).
+Creative Studio topic discovery loads only the sections below marked **(runtime)** via `loadTopicBrief` in `src/lib/projects/start/discover-files/brief.ts`. Mode B concept planning uses the separate knowledge card `docs/knowledge/cards/topic.md` (not loaded on `/` explore).
+
+The 2026-12-09 edit removed the duplicated Candidate patterns section. Its two unique families now sit in the technique toolbox, which is loaded once. A familiar subject is acceptable when the perspective is meaningful. The experimental divergent-then-outcome method was not adopted.
 
 ## Creative Studio (three topic ideas) (runtime)
 
@@ -24,7 +26,7 @@ Name one intended viewer using the BRAND identity block when present: their prac
 
 | Source type | Your move |
 |-------------|-----------|
-| **Broad** (e.g. “electric vehicles”, “credit card fees”) | Generate at least **five internal** candidates; return the three strongest that use **different** pattern families (see § Candidate patterns). |
+| **Broad** (e.g. “electric vehicles”, “credit card fees”) | Generate at least **five internal** candidates; return the three strongest that use **different** pattern families (see the technique toolbox). |
 | **Specific** (owner pasted a focused paragraph) | Honor the owner’s focus; use the other two lines for **contrasting** angles still grounded in the source. |
 | **Vague** | Prefer low-risk, literacy-and-comparison angles; do not fill gaps with dramatic claims. |
 
@@ -42,11 +44,13 @@ Novelty means the viewer learns something **non-obvious from an honest lens** �
 
 If the only way to sound interesting is to invent a fact, choose a duller but honest angle.
 
+A familiar subject is acceptable when the angle gives the viewer a meaningful perspective. Do not discard a line only because the subject is well known.
+
 ### 6. Technique toolbox
 
 When generating internal candidates, assign each line one primary pattern family. Prefer **three different families** when the source is broad.
 
-Use: common mistake · misunderstood difference · hidden variable · important context · expectation versus reality · myth versus evidence (education only) · comparison · decision guide · overlooked route · failed assumption · beginner confusion · what matters more than you think · what this does not tell you · before-you-buy check · label-reading insight · safe practical next step.
+Use: common mistake · misunderstood difference · hidden variable · important context · expectation versus reality · myth versus evidence (education only) · comparison · decision guide · overlooked route · overlooked food or lifestyle route · failed assumption · beginner confusion · experiment or tracking approach · what matters more than you think · what this does not tell you · before-you-buy check · label-reading insight · safe practical next step.
 
 **Illustrative quality only (brand-neutral — do not copy verbatim every run):**
 
@@ -63,7 +67,3 @@ Each suggestion should be valuable to the audience, consistent with the brand, f
 ## Topic factual responsibility (runtime)
 
 Education, not medical advice. Do not state or imply disease, cure, treat, prevent, or detox outcomes. Do not invent numbers, retailer names, coupon codes, or personal experiences. Prefer questions, comparisons, misconceptions, and label literacy over dramatic claims. When health is involved, stay general unless the owner's source supplies verified facts.
-
-## Candidate patterns (runtime)
-
-Common mistake · misunderstood difference · hidden variable · important context · expectation versus reality · myth versus evidence · comparison · decision guide · overlooked food or lifestyle route · failed assumption · beginner confusion · experiment or tracking approach · "what matters more than you think" · "what this does not tell you" · before-you-buy check · label-reading insight · safe practical next step.

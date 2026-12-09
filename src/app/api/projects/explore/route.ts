@@ -24,15 +24,20 @@ export async function POST(request: Request) {
       brand.id,
       profile ? brandTopicRulesText(profile) : "",
     );
-    await appendCreativeTrace({
-      kind: "explore",
-      brandId: brand.id,
-      source: idea ?? "",
-      topics: result.topics,
-      model: result.model ?? null,
-      sourceKind: result.source,
-    }).catch(() => undefined);
-    return NextResponse.json(result);
+    let traceError: string | undefined;
+    try {
+      await appendCreativeTrace({
+        kind: "explore",
+        brandId: brand.id,
+        source: idea ?? "",
+        topics: result.topics,
+        model: result.model ?? null,
+        sourceKind: result.source,
+      });
+    } catch (error) {
+      traceError = error instanceof Error ? error.message : "The creative trace could not be written.";
+    }
+    return NextResponse.json(traceError ? { ...result, traceError } : result);
   } catch (error) {
     return errorResponse(error);
   }
