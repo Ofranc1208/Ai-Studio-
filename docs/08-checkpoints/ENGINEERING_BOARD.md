@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| — | — | — | Writer released 2026-12-08. GPU idle after the three readiness keyframes. |
+| — | — | — | Writer released 2026-12-08 after the selection rerun. GPU idle. No new pictures. |
 
 **Ports (both kept):**
 
@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (selection correction)
+
+- **Writer:** released. GPU idle. Nothing approved. Ranker spend about $0.0027 across the three readiness projects.
+- **Did:** Wardrobe suggestions follow the actor's cut unless the brief names another. A named place or object is not replaced when it is missing or unapproved. gpt-6-luna reran the three briefs. The supplement lesson and the food review now land on approved kitchens. The drama stays on the unapproved hotel room, and the planner takes no plate. Render of readiness-food is refused on the pending still. QA-001 and QA-002 stay open.
+- **Left uncommitted:** actor page, cards, GPU file lock, cinema runner, and enrichment scripts. They are in progress, not obsolete.
+- **Next:** owner approves the short list for one film (food review or supplement lesson) before any clip or final.
+
 ### 2026-12-08 — Cursor (production readiness)
 
 - **Writer:** released. GPU idle. Nothing approved.
@@ -126,12 +133,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Did:** Approved screenplay kept on apply. People-free prompts drop inherited people and contradictory scene geography, and keep the set the camera is on. CFG-1 bans stay out of the positive. "Beside" is not a side profile. Speaking directions survive. An ambience bed keeps the dialogue. Beats are stored on the project and shown on the Story sheet. 502/502 tests. Architectural development is frozen.
 - **Next:** one human-reviewed screenplay, then one finished video through the existing gates. Little Things clips and script stay unapproved.
 
-### 2026-12-07 — Cursor (Little Things production)
-
-- **Writer:** 5000 until the owner reviews the new clips and the preview.
-- **Did:** Oscar approved the three Gemini Kore takes. Two talking clips use those files as LoadAudio and mux the trimmed waveform. Four B-roll shots made. Park-walk take-1 reused. Voice-over placement has no end, so the 3.14 s line continues across the 3 s walk cut. Preview `renders/render_v1_preview.mp4`, 21.083 s, validation passed. Ending mouth check flagged. Clips and script are not approved.
-- **Next:** owner watches the preview and the clips. A production final waits on those approvals. Retry the ending mouth when the GPU is free.
-
 *Template:*
 
 ```markdown
@@ -149,6 +150,12 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-07 — Cursor (Little Things production)
+
+- **Writer:** 5000 until the owner reviews the new clips and the preview.
+- **Did:** Oscar approved the three Gemini Kore takes. Two talking clips use those files as LoadAudio and mux the trimmed waveform. Four B-roll shots made. Park-walk take-1 reused. Voice-over placement has no end, so the 3.14 s line continues across the 3 s walk cut. Preview `renders/render_v1_preview.mp4`, 21.083 s, validation passed. Ending mouth check flagged. Clips and script are not approved.
+- **Next:** owner watches the preview and the clips. A production final waits on those approvals. Retry the ending mouth when the GPU is free.
 
 ### 2026-12-07 — Cursor (Hannah Park Walk clip)
 

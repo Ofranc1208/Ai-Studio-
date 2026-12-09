@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ShotSchema } from "@/lib/projects/schema";
-import { EXPRESSION_IDS, INTERACTION_IDS, PERFORMANCE_IDS, matchExpression, packPrompt, wardrobeIdsFor } from "./packs";
+import { EXPRESSION_IDS, INTERACTION_IDS, PERFORMANCE_IDS, matchExpression, matchPerformance, packPrompt, wardrobeIdsFor } from "./packs";
 
 describe("supplemental pack definitions", () => {
   it("is Hannah's thirteen tiles, and standing is not one of them", () => {
@@ -17,6 +17,8 @@ describe("supplemental pack definitions", () => {
     expect(matchExpression("she smiles")).toEqual({ status: "none" });
     expect(matchExpression("a serious smile").status).toBe("ambiguous");
     expect(matchExpression("broad smile, then serious").status).toBe("ambiguous");
+    expect(matchPerformance("seated at the table")).toEqual({ status: "one", id: "seated" });
+    expect(matchPerformance("a calm explanation")).toEqual({ status: "none" });
   });
 
   it("picks wardrobe from the work, and everyday is always there", () => {

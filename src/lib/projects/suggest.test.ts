@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { LocationProfileSchema } from "@/lib/locations/schema";
+import type { Location } from "@/lib/locations/store";
 import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
-import { parsePicks, rankByMatch, suggestCast, suggestOutfits, suggestProps } from "./suggest";
+import { parsePicks, rankByMatch, suggestCast, suggestLocations, suggestOutfits, suggestProps } from "./suggest";
 import type { Outfit } from "@/lib/wardrobe/schema";
 import { createProject, readProject } from "./store";
+
+const fmt = { durationS: 8, width: 1080, height: 1920, fps: 30, maxCutS: 4 };
+
+function place(id: string, status: string): Location {
+  return { profile: LocationProfileSchema.parse({ id, displayName: id.replace(/-/g, " ") }), plates: [{ angle: "master_wide", file: "a.png", version: 1, status }], superseded: false };
+}
+
+function outfit(id: string, cut: Outfit["cut"], category: Outfit["category"], extra: Partial<Outfit> = {}): Outfit {
+  return { schema: "studio.outfit.v1", id, category, cut, name: id, description: id, fit: "easy", limitation: "", hold: "", formality: category, season: "all", occasions: [], activities: [], environments: [], roles: [], pieces: [], colors: [], materials: [], footwear: "", accessories: [], characterStyles: [], file: null, sha256: null, version: 1, approval: { status: "pending_review", by: null, at: null }, ...extra };
+}
 
 describe("top-3 suggestions", () => {
   useTempLibrary();
@@ -54,5 +66,37 @@ describe("top-3 suggestions", () => {
     expect(picks.source).toBe("match");
     expect(picks.picks.map((pick) => pick.id)).toContain("supplement-bottle");
     expect(picks.picks.map((pick) => pick.id)).not.toContain("keys");
+    expect(picks.picks[0]!.ready).toBe(false);
+    expect(picks.unavailable).toMatch(/not approved/);
+  });
+
+  it("keeps a masculine actor out of a dress unless the brief asks for one", async () => {
+    const outfits = [outfit("formal-evening", "feminine", "formal"), outfit("formal-evening-suit", "masculine", "formal"), outfit("everyday-unisex", "unisex", "everyday")];
+    const suit = await suggestOutfits("a quiet evening interior", async () => { throw new Error("down"); }, outfits, { actorGender: "male" });
+    expect(suit.picks.map((pick) => pick.id)).toEqual(["formal-evening-suit"]);
+    const gown = await suggestOutfits("put him in an evening gown", async () => { throw new Error("down"); }, outfits, { actorGender: "male" });
+    expect(gown.picks.map((pick) => pick.id)).toEqual(["formal-evening"]);
+  });
+
+  it("keeps a named kitchen and does not replace a pending hotel room", async () => {
+    await createProject({ id: "places", displayName: "Places", format: fmt, brief: { topic: "a lesson in a bright kitchen" }, objective: "wellness educator" });
+    const kitchen = await suggestLocations(await readProject("places"), async () => { throw new Error("down"); }, [place("modern-kitchen", "approved"), place("clinic-consult-room", "approved"), place("restaurant", "approved")]);
+    expect(kitchen.picks.map((pick) => pick.id)).toEqual(["modern-kitchen"]);
+    expect(kitchen.picks[0]!.ready).toBe(true);
+    await createProject({ id: "hotel", displayName: "Hotel", format: fmt, brief: { topic: "a quiet night in a hotel room" }, objective: "short drama" });
+    const room = await suggestLocations(await readProject("hotel"), async () => { throw new Error("down"); }, [place("hotel-room", "pending_review"), place("restaurant", "approved"), place("hotel-lobby", "approved")]);
+    expect(room.picks.map((pick) => pick.id)).toEqual(["hotel-room"]);
+    expect(room.picks[0]!.ready).toBe(false);
+    expect(room.unavailable).toMatch(/none of those plates are approved/);
+  });
+
+  it("does not replace a held prop the brief named", async () => {
+    const props = [
+      { id: "keys", name: "Keys", prompt: "house keys", file: "ref_v2.png", status: "pending_review", hold: "stamped lettering" },
+      { id: "handbag", name: "Handbag", prompt: "one bag", file: "ref_v1.png", status: "pending_review", hold: "" },
+    ];
+    const missed = await suggestProps("the character holds keys", async () => { throw new Error("down"); }, props);
+    expect(missed.picks).toEqual([]);
+    expect(missed.unavailable).toMatch(/keys/);
   });
 });

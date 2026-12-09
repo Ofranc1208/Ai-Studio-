@@ -14,7 +14,7 @@ Open **Actors**. It works like HeyGen's avatar picker: tabs at the top, a search
 
 ## Wardrobe
 
-Wardrobe is a shared closet. An actor does not own a set of clothes. Each board is one complete outfit on a plain background, and it stays pending until you approve it. When a production needs that outfit on a person, the studio makes one fitted look for that actor and that outfit. It does not dress the whole cast in advance. A board that did not come out as one outfit is left out of the suggestions. The picture stays so it can be replaced later. A generic object still can be recommended for a topic. It is not placed in the shot until you approve it and it is attached as that shot's product sheet.
+Wardrobe is a shared closet. An actor does not own a set of clothes. Each board is one complete outfit on a plain background, and it stays pending until you approve it. When a production needs that outfit on a person, the studio makes one fitted look for that actor and that outfit. It does not dress the whole cast in advance. A board that did not come out as one outfit is left out of the suggestions. The picture stays so it can be replaced later. Suggestions follow the actor's cut. A men's part is not offered a dress unless the brief asks for one. A place you name, such as a kitchen, is not swapped for a different room. A generic object still can be recommended for a topic. It is not placed in the shot until you approve it and it is attached as that shot's product sheet.
 
 ## Things to know
 - Nothing is ever deleted. New pictures are new versions.

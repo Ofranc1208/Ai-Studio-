@@ -166,7 +166,7 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
           if (p.locations.length) { set(id, "skipped", `Kept your scenes: ${p.locations.map((l) => l.locationId).join(", ")}.`); continue; }
           const s = await deps.suggestLocations(p);
           job.suggestions.scenes = s;
-          if (!s.picks.length) throw new StudioError("validation", "No locations with approved angles.");
+          if (!s.picks.length) throw new StudioError("validation", s.unavailable ?? "No location matches this brief.");
           await setLocations(projectId, s.picks.map((x) => ({ locationId: x.id, why: x.why })));
           set(id, "done", `Main set ${s.picks[0]!.id}${s.picks.length > 1 ? `, plus ${s.picks.slice(1).map((x) => x.id).join(", ")}` : ""}.`);
         } else if (id === "story") {

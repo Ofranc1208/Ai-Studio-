@@ -142,7 +142,7 @@ const EXPRESSION_PHRASES: Record<(typeof EXPRESSION_IDS)[number], string[]> = {
 };
 
 export type ExpressionMatch =
-  | { status: "one"; id: (typeof EXPRESSION_IDS)[number] }
+  | { status: "one"; id: string }
   | { status: "none" }
   | { status: "ambiguous"; ids: string[] };
 
@@ -181,6 +181,22 @@ export function matchExpression(text: string): ExpressionMatch {
   const nonSmile = hits.filter((id) => id === "serious" || id === "concerned" || id === "surprised");
   // "serious smile" names a closed expression and a smile. That is a contradiction, not a tile.
   if (smileWord && nonSmile.length > 0 && hits.length === nonSmile.length) return { status: "ambiguous", ids: [...nonSmile, "smile"] };
+  if (hits.length === 1) return { status: "one", id: hits[0]! };
+  if (hits.length === 0) return { status: "none" };
+  return { status: "ambiguous", ids: [...hits] };
+}
+
+const PERFORMANCE_PHRASES: Record<(typeof PERFORMANCE_IDS)[number], string[]> = {
+  seated: ["seated", "sitting"],
+  gesturing: ["gesturing", "a gesture"],
+  listening: ["listening"],
+  talking: ["talking to camera", "mid-word", "as if talking"],
+};
+
+/** Same rule as expressions: one clear phrase, or nothing. */
+export function matchPerformance(text: string): ExpressionMatch {
+  const hay = text.toLowerCase();
+  const hits = PERFORMANCE_IDS.filter((id) => PERFORMANCE_PHRASES[id].some((phrase) => hay.includes(phrase)));
   if (hits.length === 1) return { status: "one", id: hits[0]! };
   if (hits.length === 0) return { status: "none" };
   return { status: "ambiguous", ids: [...hits] };
