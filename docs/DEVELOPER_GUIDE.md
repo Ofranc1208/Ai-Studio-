@@ -33,6 +33,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 |---|---|---|---|---|
 | **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
 | **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
+| **Suggestions** | `projects/suggest/` (see the contract below) | `api/projects/[id]/cast`, `api/projects/[id]/locations`; draft uses cast and locations | `projects/suggest.test.ts`, `wardrobe/collection.test.ts`, `actors/packs.test.ts` | This section |
 | **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts`, `profiles.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
 | **Storyboard + keyframes** | `storyboard.ts`, `generate.ts`, `gpu-lock.ts` | `storyboard`, `api/.../shots/.../generate`, `storyboard` queue | `storyboard.test.ts`, `replace-image.test.ts` | §3 step 3; §5–6 |
 | **Production + clips** | `clip-queue.ts`, `generate.ts`, `motion.ts` | `production`, `api/.../clips` | `clip-queue.test.ts` | §3 step 4; [LTX_BENCHMARK](06-production/LTX_BENCHMARK.md) |
@@ -52,6 +53,23 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | **Health / roots** | `storage/roots.ts`, `paths.ts` | `api/health` | `roots.test.ts`, `paths.test.ts` | [PATHS](05-engineering/PATHS.md) |
 | **AI usage and budget** | `cost/ledger.ts`, `pricing.ts`, `providers.ts`; Gemini TTS in `voices/gemini-tts.ts` | `GET /api/projects/[id]/ai-usage` (totals by task and model, tokens, retries, latency) | `cost/ledger.test.ts`, `cost/paid-calls.test.ts` | §4a |
 | **History preserve** | `history/preserve.ts` | CLI `npm run preserve-history` | `preserve.test.ts` | [02-engines/history](02-engines/INDEX.md) |
+
+### Suggestion (`src/lib/projects/suggest/`)
+
+Public imports stay `@/lib/projects/suggest`. The entry `index.ts` only re-exports. It does not rank or call the model.
+
+| Module | Responsibility | Calls | Depends on | Does not |
+|---|---|---|---|---|
+| `cast.ts` | Approved actors with a master | `listActors`, then rank and ask | `rules` (none for cut), `rank`, `ask`, `lines` | Approve, or offer an unapproved actor |
+| `wardrobe.ts` | Outfits by cut, named style and fit | `listOutfits` | `rules`, `rank`, `ask` | Substitute another category when the named one is empty. Evening is not a dress code |
+| `locations.ts` | Sets, including a named place | `listLocations` | `rules`, `rank`, `ask` | Replace a named place with a different one. The prompt says the list is limited only when a place was named |
+| `props.ts` | Generic stills | `listPropRefs` | `rules`, `rank`, `ask` | Set `sheetFile`, write a project, or hide a held prop when another prop also matches |
+| `rules.ts` | Cuts, clothing styles, place stems, content words | Nothing | `wardrobe/schema` categories | Read the library or call a model. `wardrobeIdsFor` in `actors/packs.ts` uses `requestedStyles` from here |
+| `rank.ts` | Parse a reply; score and order | Nothing | `rules.contentWords` | Return a zero score. A brand id counts once. `formal` does not match the label `formality` |
+| `ask.ts` | One chat through `chatFor` | `directorLlm`, `chatFor` | `cost/ledger` scope | Call a provider except through `chatFor`. `fallback` is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply` |
+| `lines.ts` | One text line per asset | Vision notes | Stores' types | Decide eligibility |
+
+A pick's `ready` is true only when that asset is already approved. `unavailable` is an eligibility or hold note. `source` is `luna` or `match`. `fallback` is set only when the picks did not come from a usable model reply. Tests: `src/lib/projects/suggest.test.ts`.
 
 ### API routes (`src/app/api/**/route.ts`)
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LocationProfileSchema } from "@/lib/locations/schema";
 import type { Location } from "@/lib/locations/store";
+import { writeActor } from "@/lib/actors/store";
 import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
 import { parsePicks, rankByMatch, suggestCast, suggestLocations, suggestOutfits, suggestProps } from "./suggest";
 import type { Outfit } from "@/lib/wardrobe/schema";
@@ -31,8 +32,10 @@ describe("top-3 suggestions", () => {
   });
 
   it("suggestCast asks Luna with brand rules and offers only approved actors", async () => {
-    await seedActor("ann", { approve: true });
-    await seedActor("bob", { approve: true });
+    const ann = await seedActor("ann", { approve: true });
+    const bob = await seedActor("bob", { approve: true });
+    await writeActor({ ...ann, casting: { ...ann.casting, goodFor: "price check on a blender" } });
+    await writeActor({ ...bob, casting: { ...bob.casting, goodFor: "price check on a blender" } });
     await seedActor("raw");
     await createProject({ id: "p1", displayName: "P1", brandId: "zynava", format: { durationS: 10, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, brief: { topic: "price check on a blender" } });
     let seen = "";
@@ -43,7 +46,8 @@ describe("top-3 suggestions", () => {
     expect(seen).not.toContain("raw:");
     const off = await suggestCast(await readProject("p1"), async () => { throw new Error("down"); });
     expect(off.source).toBe("match");
-    expect(off.picks.length).toBe(2);
+    expect(off.fallback).toBe("provider-error");
+    expect(off.picks.map((pick) => pick.id)).toEqual(["ann", "bob"]);
   });
 
   it("can shortlist an outfit before any project has chosen it", async () => {
@@ -98,5 +102,52 @@ describe("top-3 suggestions", () => {
     const missed = await suggestProps("the character holds keys", async () => { throw new Error("down"); }, props);
     expect(missed.picks).toEqual([]);
     expect(missed.unavailable).toMatch(/keys/);
+  });
+
+  it("keeps shortlist score order and drops a zero score", () => {
+    const items = [{ id: "alpha", t: "unrelated" }, { id: "gym", t: "gym" }, { id: "kitchen", t: "kitchen" }];
+    const ranked = rankByMatch(items, (item) => item.id, (item) => item.t, "gym", null);
+    expect(ranked.map((pick) => pick.id)).toEqual(["gym"]);
+    expect(rankByMatch(items, (item) => item.id, (item) => item.t, "submarine", null)).toEqual([]);
+  });
+
+  it("does not treat the formality label as the word formal, and counts a brand once", () => {
+    const outfits = [{ id: "casual", t: "formality casual" }, { id: "gown", t: "formality formal" }];
+    expect(rankByMatch(outfits, (item) => item.id, (item) => item.t, "formal", null).map((pick) => pick.id)).toEqual(["gown"]);
+    const brand = rankByMatch(
+      [{ id: "brand", t: "zynava" }, { id: "words", t: "one two three four" }],
+      (item) => item.id,
+      (item) => item.t,
+      "one two three four",
+      "zynava",
+    );
+    expect(brand[0]!.id).toBe("words");
+  });
+
+  it("selects a mug by its short name and still reports held keys", async () => {
+    const props = [
+      { id: "handbag", name: "Handbag", prompt: "one bag", file: "ref_v1.png", status: "pending_review", hold: "" },
+      { id: "mug", name: "Mug", prompt: "one mug", file: "ref_v1.png", status: "pending_review", hold: "" },
+      { id: "keys", name: "Keys", prompt: "house keys", file: "ref_v1.png", status: "pending_review", hold: "stamped lettering" },
+      { id: "dinner-plate", name: "Dinner plate", prompt: "one plate", file: "ref_v1.png", status: "pending_review", hold: "" },
+    ];
+    const mug = await suggestProps("a plain mug", async () => { throw new Error("down"); }, props);
+    expect(mug.picks.map((pick) => pick.id)).toEqual(["mug"]);
+    const both = await suggestProps("keys and a plate", async () => { throw new Error("AI budget for this video: stopped"); }, props);
+    expect(both.fallback).toBe("budget-refusal");
+    expect(both.picks.map((pick) => pick.id)).toEqual(["dinner-plate"]);
+    expect(both.unavailable).toMatch(/keys/);
+    expect(both.unavailable).toMatch(/held/);
+  });
+
+  it("does not tell the model a place was required when the brief named none", async () => {
+    await createProject({ id: "open", displayName: "Open", format: fmt, brief: { topic: "a brand story" }, objective: "no room named" });
+    let system = "";
+    let user = "";
+    await suggestLocations(await readProject("open"), async (text, body) => { system = text; user = body; throw new Error("down"); }, [place("story-hall", "approved"), place("brand-story-room", "approved"), place("modern-kitchen", "approved")]);
+    expect(system).not.toMatch(/already limited/);
+    expect(user.indexOf("brand-story-room")).toBeGreaterThanOrEqual(0);
+    expect(user.indexOf("brand-story-room")).toBeLessThan(user.indexOf("story-hall"));
+    expect(user).not.toContain("modern-kitchen");
   });
 });

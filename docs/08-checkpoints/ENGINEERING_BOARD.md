@@ -100,6 +100,12 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (suggestion split)
+
+- **Writer:** not taken. No GPU and no library writes. Nothing approved.
+- **Did:** Split `suggest.ts` into `projects/suggest/`. Shortlist order, zero scores, short prop names, held props, the word formal, one brand boost, the location prompt, and one clothing table are corrected. A model failure is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply`. The call still goes through `chatFor`. 534 tests, typecheck and lint passed.
+- **Next:** split `library/continue.ts` by asset. Do not regenerate pictures. Leave `director/parse.ts` until that split is checkpointed.
+
 ### 2026-12-08 — Cursor (responsibility audit)
 
 - **Writer:** not taken. No GPU and no library writes.
@@ -125,14 +131,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Did:** twenty-six generic prop stills under `_library/props`, not attached to any project. Ten location plates for gaps that were not already covered. Four defective wardrobe boards are held out of suggestion. SurveyBee is not in this studio and was not added.
 - **Next:** owner reviews the prop stills and the new plates. Do not regenerate wardrobe. Do not build more Blender rooms. The living-room opening is still a pass-through into the kitchen, which is why the earlier edit became a doorway.
 
-### 2026-12-08 — Cursor (overnight wardrobe and generation path)
-
-- **Writer:** released. GPU idle. New pictures are pending review. Nothing was approved.
-- **Assets:** thirty outfit boards and a contact sheet. Forty attempts, three seeds each. Four boards still fail and are recorded in CURRENT_STATE. Three fitted looks, one person each. One 9:16 Blender still. The text-only room plate beat the blockout-guided edit, so no further rooms were built. Prop sheets were not attached.
-- **Code:** editorial must-keep stays out of image and motion prompts. A scene master is not footage. A shot list may be shorter than the format and must not be longer. The reference planner was not changed. Contract hashes are unchanged.
-- **Removed:** `scripts/wardrobe-collection.ts`, `scripts/repair-wardrobe.ts`, `scripts/retire-actor-wardrobe.ts`. The wardrobe snapshot on D: stays.
-- **Next:** owner reviews the contact sheet and the three looks. Do not start another wardrobe seed. Do not build more Blender rooms until the blockout itself is a real room.
-
 *Template:*
 
 ```markdown
@@ -150,6 +148,14 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-08 — Cursor (overnight wardrobe and generation path)
+
+- **Writer:** released. GPU idle. New pictures are pending review. Nothing was approved.
+- **Assets:** thirty outfit boards and a contact sheet. Forty attempts, three seeds each. Four boards still fail and are recorded in CURRENT_STATE. Three fitted looks, one person each. One 9:16 Blender still. The text-only room plate beat the blockout-guided edit, so no further rooms were built. Prop sheets were not attached.
+- **Code:** editorial must-keep stays out of image and motion prompts. A scene master is not footage. A shot list may be shorter than the format and must not be longer. The reference planner was not changed. Contract hashes are unchanged.
+- **Removed:** `scripts/wardrobe-collection.ts`, `scripts/repair-wardrobe.ts`, `scripts/retire-actor-wardrobe.ts`. The wardrobe snapshot on D: stays.
+- **Next:** owner reviews the contact sheet and the three looks. Do not start another wardrobe seed. Do not build more Blender rooms until the blockout itself is a real room.
 
 ### 2026-12-07 — Cursor (production correction)
 

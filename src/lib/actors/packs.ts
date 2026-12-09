@@ -3,6 +3,7 @@ import type { Actor, AngleRecord } from "./schema";
 import { currentVersion } from "./angles";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { sha256FileOrMissing } from "@/lib/media/hash";
+import { requestedStyles } from "@/lib/projects/suggest/rules";
 import { COLLECTION, HELD_OUTFITS } from "@/lib/wardrobe/collection";
 import { lookState } from "@/lib/wardrobe/looks";
 import { outfitFile, readOutfit } from "@/lib/wardrobe/store";
@@ -79,17 +80,19 @@ for (const item of COLLECTION) {
   (OUTFIT_KITS[item.category] ??= []).push({ id: item.id, label: item.name });
 }
 
-/** Which shared outfits fit the production notes. A plain everyday set is always available. A held board is left out. */
+const STYLE_BOARDS: Record<string, string[]> = {
+  fitness: ["fitness-masculine", "fitness-feminine", "fitness-unisex"],
+  professional: ["professional-masculine", "professional-feminine", "professional-masculine-charcoal", "professional-feminine-sheath"],
+  "smart-casual": ["smart-casual-masculine", "smart-casual-feminine", "smart-casual-unisex"],
+  formal: ["formal-tuxedo", "formal-evening", "formal-evening-suit", "formal-gown"],
+  outdoor: ["outdoor-unisex", "outdoor-masculine", "outdoor-feminine"],
+  home: ["home-masculine", "home-feminine", "home-unisex"],
+  sleepwear: ["sleep-masculine", "sleep-feminine"],
+};
+
+/** Which shared outfits fit the production notes. Style words come from the suggestion rules. A held board is left out. */
 export function wardrobeIdsFor(notes: string[]): string[] {
-  const hay = notes.join(" ").toLowerCase();
-  const ids = ["everyday-unisex"];
-  if (/fitness|gym|athletic|yoga|workout|sport/.test(hay)) ids.push("fitness-masculine", "fitness-feminine", "fitness-unisex");
-  if (/office|professional|business|presenter|explainer|financial|lesson/.test(hay)) ids.push("professional-masculine", "professional-feminine", "professional-masculine-charcoal", "professional-feminine-sheath");
-  if (/smart casual|interview|dinner with|supplement|wellness/.test(hay)) ids.push("smart-casual-masculine", "smart-casual-feminine", "smart-casual-unisex");
-  if (/formal|gala|black tie|tuxedo|evening|drama/.test(hay)) ids.push("formal-tuxedo", "formal-evening", "formal-evening-suit", "formal-gown");
-  if (/outdoor|eco|hike|trail|commute/.test(hay)) ids.push("outdoor-unisex", "outdoor-masculine", "outdoor-feminine");
-  if (/home|cozy|kitchen|family|food|cook|recipe/.test(hay)) ids.push("home-masculine", "home-feminine", "home-unisex");
-  if (/sleep|pajama|morning in bed|bedroom/.test(hay)) ids.push("sleep-masculine", "sleep-feminine");
+  const ids = ["everyday-unisex", ...requestedStyles(notes.join(" ")).flatMap((style) => STYLE_BOARDS[style] ?? [])];
   return [...new Set(ids)].filter((id) => !HELD_OUTFITS[id]);
 }
 
