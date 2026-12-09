@@ -96,7 +96,7 @@ export function ShotLockStrip({ api, lock, options }: { api: string; lock: ShotL
 }
 
 /** Project defaults for the continuity bible (top of the storyboard). */
-type PropLock = { id: string; name: string; note: string; sheetFile: string | null };
+type PropLock = { id: string; name: string; note: string; purpose?: string; generic?: boolean; sheetFile: string | null };
 type CastSheet = { file: string | null; note: string };
 export function ContinuityPanel({ projectId, castNames, castIds, castSheets, wardrobe, props, sets }: { projectId: string; castNames: string[]; castIds: string[]; castSheets: Record<string, CastSheet>; wardrobe: string; props: PropLock[]; sets: string[] }) {
   const router = useRouter();
@@ -110,7 +110,7 @@ export function ContinuityPanel({ projectId, castNames, castIds, castSheets, war
     setBusy(true);
     const body = {
       wardrobe: f.wardrobe.trim(),
-      props: f.props.filter((p) => p.name.trim()).map((p) => ({ id: p.id || slug(p.name), name: p.name.trim(), note: p.note.trim(), sheetFile: p.sheetFile?.trim() || null })),
+      props: f.props.filter((p) => p.name.trim()).map((p) => ({ id: p.id || slug(p.name), name: p.name.trim(), note: p.note.trim(), purpose: (p.purpose ?? "").trim(), generic: p.generic !== false, sheetFile: p.sheetFile?.trim() || null })),
       castSheets: Object.fromEntries(Object.entries(f.castSheets).map(([k, v]) => [k, { file: v.file?.trim() || null, note: v.note.trim() }])),
     };
     const r = await fetch(`/api/projects/${projectId}/continuity`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -139,11 +139,12 @@ export function ContinuityPanel({ projectId, castNames, castIds, castSheets, war
               <div key={i} className="flex gap-1">
                 <input value={p.name} onChange={(e) => setF({ ...f, props: f.props.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} placeholder="Name" className="field w-40 text-xs" />
                 <input value={p.note} onChange={(e) => setF({ ...f, props: f.props.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)) })} placeholder="How it looks (labels stay blank; the clean name label is added in the edit)" className="field flex-1 text-xs" />
+                <input value={p.purpose ?? ""} onChange={(e) => setF({ ...f, props: f.props.map((x, k) => (k === i ? { ...x, purpose: e.target.value } : x)) })} placeholder="What it is for" className="field w-36 text-xs" />
                 <input value={p.sheetFile ?? ""} onChange={(e) => setF({ ...f, props: f.props.map((x, k) => (k === i ? { ...x, sheetFile: e.target.value } : x)) })} placeholder="Product sheet file (refs/…png)" className="field w-44 text-xs" />
                 <button type="button" onClick={() => setF({ ...f, props: f.props.filter((_, k) => k !== i) })} className="px-1 text-zinc-500 hover:text-red-300" aria-label="Remove prop">×</button>
               </div>
             ))}
-            <button type="button" onClick={() => setF({ ...f, props: [...f.props, { id: "", name: "", note: "", sheetFile: null }] })} className="text-brass-300 hover:underline">+ Add prop</button>
+            <button type="button" onClick={() => setF({ ...f, props: [...f.props, { id: "", name: "", note: "", purpose: "", generic: true, sheetFile: null }] })} className="text-brass-300 hover:underline">+ Add prop</button>
           </div>
           <div className="space-y-1">Character sheets (flat shadowless light, plain gray background; three panels: headless full body for the outfit, back view, tight face close-up; keep real moles and skin texture)
             {castIds.map((id, i) => (
