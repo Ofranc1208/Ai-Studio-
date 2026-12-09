@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (comparison evidence is text)
+
+- **Writer:** none. No GPU. No paid calls. Nothing approved. `05` and `12` unchanged.
+- **Did:** `scripts/creative-compare.ts` was already gone. The frozen harness was still `creative-compare-harness-2026-12-09.ts`, so an open editor reported TS2554 and TS2353 on the removed overrides. Renamed to `.txt` with the same SHA-256 (`F5974FA7CF1D03BE9EF44F5670C14EFE1D18139D7E964724B0E45C022BDE413C`). No compiler exclusion.
+- **Verified:** `npm test` **565/565**, including frozen `benchmark/harness.test.ts`. `tsc`, `lint`, `next build` clean.
+- **Next:** owner-led creative testing on `/`. No headlines. No push.
+
 ### 2026-12-09 — Cursor (topic intelligence cleanup)
 
 - **Writer:** none. No GPU. No paid calls. Nothing approved.
@@ -129,13 +136,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Verified:** `tsc`, `lint`, `next build` clean; `npm test` **546/547** (only `benchmark/harness.test.ts` doors-open cost snapshot off by $0.0001 — unrelated to topic path). `discover.test.ts`, `brands.test.ts`, `home.test.ts` pass.
 - **Next:** owner reviews topic creative quality in browser; headline/project create intentionally not on `/`.
 
-### 2026-12-09 — Cursor (topic discovery and YouTube headlines)
-
-- **Writer:** dev server on 5000 for browser check. No GPU. Nothing approved for the owner.
-- **Did:** `start.ts` coordinates. `start/discover.ts` (Luna topics) and `start/headline.ts` (Sol headlines) are the specialists. Project folder is created only on headline approval, with idempotent retry. Protocols: `05-topic-selection.md` and `11-youtube-shorts-headlines.md`. An empty `youtubeHeadline` is left out of the production contract hash.
-- **Verified:** typecheck and lint clean. Creative tests pass. Browser on 5000: one explore and one headline, no project created. Studio ledger: Luna topics $0.0007229, Sol headlines $0.003468. A full parallel `npm test` hit 5s timeouts; the same files passed alone except `gpu-lock.file.test.ts`, which failed on process start time and was not part of this change.
-- **Next:** owner reviews creative quality of topics and headlines. Do not start hooks or scripts in this change.
-
 *Template:*
 
 ```markdown
@@ -153,6 +153,13 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-09 — Cursor (topic discovery and YouTube headlines)
+
+- **Writer:** dev server on 5000 for browser check. No GPU. Nothing approved for the owner.
+- **Did:** `start.ts` coordinates. `start/discover.ts` (Luna topics) and `start/headline.ts` (Sol headlines) are the specialists. Project folder is created only on headline approval, with idempotent retry. Protocols: `05-topic-selection.md` and `11-youtube-shorts-headlines.md`. An empty `youtubeHeadline` is left out of the production contract hash.
+- **Verified:** typecheck and lint clean. Creative tests pass. Browser on 5000: one explore and one headline, no project created. Studio ledger: Luna topics $0.0007229, Sol headlines $0.003468. A full parallel `npm test` hit 5s timeouts; the same files passed alone except `gpu-lock.file.test.ts`, which failed on process start time and was not part of this change.
+- **Next:** owner reviews creative quality of topics and headlines. Do not start hooks or scripts in this change.
 
 ### 2026-12-09 — Cursor (Stage 1 guided topic development)
 

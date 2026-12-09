@@ -5,7 +5,7 @@ Captured execution, not a rerun and not a production protocol.
 | Record | What it is |
 |---|---|
 | `creative-compare-2026-12-09.json` | Stdout of the one completed run. 24 rows, costs, protocol hashes, preflight reserves, and model replies. |
-| `creative-compare-harness-2026-12-09.ts` | The script that produced that run, including the experimental Luna and Sol texts. Frozen. Do not execute it. |
+| `creative-compare-harness-2026-12-09.txt` | The original script bytes, including the experimental Luna and Sol texts. Stored as text so it is not compiled or run. |
 
 The JSON does not contain the full protocol bodies. Those live only in the frozen harness. Hashes below were computed by that harness and stored in the JSON.
 
