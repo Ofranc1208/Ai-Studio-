@@ -1,5 +1,7 @@
 # Architecture audit — responsibilities
 
+**Later the same day:** the uncommitted actor page, cards, GPU file lock, cinema runner, and library scripts named below were committed. The unfinished `library/continue/` folder was not integrated. It was copied to `%LOCALAPPDATA%\AI-Production-Studio-snapshots\2026-12-08-2301` and removed from the tree. `library/continue.ts` remains the only continuation entry. `projects/suggest.ts` remains the only suggestion entry. This audit's findings are otherwise unchanged.
+
 **Date:** 2026-12-08 (America/New_York)
 **HEAD:** `f9d8a80` on `master`
 **Scope:** read of the committed tree, plus the uncommitted actor-page, GPU-lock, cinema-runner, and enrichment files left in the worktree. No production code was changed. No GPU job. No paid call. `.env` was not read.

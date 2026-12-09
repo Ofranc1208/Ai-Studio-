@@ -58,6 +58,8 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 
 Public imports stay `@/lib/projects/suggest`, which is the file `suggest.ts`. That file only re-exports. It does not rank or call the model. The specialist files stay in `suggest/`. There is no second entry.
 
+`library/continue.ts` is the only continuation entry for wardrobe boards, fitted looks, location masters, and prop stills. Callers import that file. An unfinished folder of the same name was removed. A future split should keep `continue.ts` as the public file and must not leave a second copy beside it.
+
 | Module | Responsibility | Calls | Depends on | Does not |
 |---|---|---|---|---|
 | `cast.ts` | Approved actors with a master | `listActors`, then rank and ask | `rules` (none for cut), `rank`, `ask`, `lines` | Approve, or offer an unapproved actor |

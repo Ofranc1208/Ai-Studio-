@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| — | — | — | Writer released 2026-12-08 after the selection rerun. GPU idle. No new pictures. |
+| — | — | — | Writer released 2026-12-08 after consolidation. No GPU and no library writes. |
 
 **Ports (both kept):**
 
@@ -68,7 +68,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | PH1-003 | P2 | Closed | Negatives per recipe capability (D10) | `eb4b876`: the Qwen graph already had a negative encoder (node 9): the composed negative is sent there, no topology change. Z-Image runs at cfg 1, so its negative is zeroed. The 2026-12-07 production correction keeps those bans out of the positive prompt (`compiler.test.ts`). No CFG, sampler or step changes |
 | PH1-004 | P2 | Closed | A validated final render is not re-checked against later input changes | 2026-12-07: `stepsFrom` marks Render blocked when script, claims or shot readiness would refuse a new final (`progress.test.ts`). The encode also re-reads the project before saving and does not register a changed project as the current final (`render.ts`, `render-integrity.test.ts`). A stored final also needs a matching `renderInputsHash` (selected takes, voice, captions, audio, encode, cuts) |
 | PH1-006 | P1 | Closed | A render wrote the project snapshot from before the encode, so a later edit could be discarded; two renders of one project could both pass the running check | 2026-12-07: the running flag is set before any await, the save spreads the project read after the encode, and a second render is refused (`render-integrity.test.ts`) |
-| PH1-007 | P1 | Closed | Keyframe, B-roll, talking-clip, angle and portrait generation checked ComfyUI's queue but did not claim the one GPU lock | 2026-12-07: those entries call `holdGpu` on the same lock as the queues (`gpu-lock.test.ts`). The lock is in-process only (DEBT-002) |
+| PH1-007 | P1 | Closed | Keyframe, B-roll, talking-clip, angle and portrait generation checked ComfyUI's queue but did not claim the one GPU lock | 2026-12-07: those entries call `holdGpu` on the same lock as the queues (`gpu-lock.test.ts`). 2026-12-08: the lock file is shared with the cinema runner (DEBT-002). |
 | PH1-008 | P1 | Closed | Assigning references by candidate index could leave image 1 as the workflow placeholder and write image 2 twice | 2026-12-07: slots are filled in recipe order (`references.test.ts`). No recipe graph, CFG, sampler or step change |
 | PH1-009 | P1 | Closed | A failed intelligence rerun replaced the last successful output; reapplying a plan dropped an unchanged wardrobe photo; a new scene list was rejected because kept shots still named the old scene; a scene location edit did not follow shots that used it; Mode B did not pace | 2026-12-07: the last ok run is kept (`orchestrator.test.ts`); the photo stays when the clothing text is unchanged and a kept shot is unassigned when its scene is gone (`apply.test.ts`); a followed location updates (`plan-edit.test.ts`); paste and Mode B pace inside `importDirectorDoc` |
 | PH1-005 | P3 | Open | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | `story/page.tsx` |
@@ -100,6 +100,12 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (consolidation)
+
+- **Writer:** released. No GPU and no library writes. Nothing approved.
+- **Did:** Committed the GPU file lock, the actor page and cards, prop purpose on the continuity panel, and the library scripts. Removed the inactive `library/continue/` folder. `library/continue.ts` stays the only continuation entry. A copy of the unfinished folder is in `%LOCALAPPDATA%\AI-Production-Studio-snapshots\2026-12-08-2301`. Suggestion stays at `4bf7017`. QA-001 and QA-002 stay open.
+- **Next:** owner reviews this baseline before any push. Do not start another refactor.
+
 ### 2026-12-08 — Cursor (suggestion split)
 
 - **Writer:** not taken. No GPU and no library writes. Nothing approved.
@@ -116,7 +122,7 @@ Move older entries to **§E** below when this list exceeds five.
 
 - **Writer:** released. GPU idle. Nothing approved. Ranker spend about $0.0027 across the three readiness projects.
 - **Did:** Wardrobe suggestions follow the actor's cut unless the brief names another. A named place or object is not replaced when it is missing or unapproved. gpt-6-luna reran the three briefs. The supplement lesson and the food review now land on approved kitchens. The drama stays on the unapproved hotel room, and the planner takes no plate. Render of readiness-food is refused on the pending still. QA-001 and QA-002 stay open.
-- **Left uncommitted:** actor page, cards, GPU file lock, cinema runner, and enrichment scripts. They are in progress, not obsolete.
+- **Left uncommitted at the time:** actor page, cards, GPU file lock, cinema runner, and enrichment scripts. They were committed in the consolidation the same night.
 - **Next:** owner approves the short list for one film (food review or supplement lesson) before any clip or final.
 
 ### 2026-12-08 — Cursor (production readiness)
@@ -124,12 +130,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Writer:** released. GPU idle. Nothing approved.
 - **Did:** Audited actors, wardrobe, locations and props. `suggestProps` ranks generic stills and does not attach them. Keys and the dumbbell were replaced once; both still show stamped marks and stay held. Three dry-run keyframes used only approved masters, plates and full-body angles: `readiness-supplement-s01`, `readiness-food-s01`, `readiness-drama-s01`. 527 tests, typecheck and lint passed.
 - **Next:** owner reviews those three stills, the pending wardrobe, the new location plates and the prop stills. Do not attach a prop until its still is approved. Do not expand Blender.
-
-### 2026-12-08 — Cursor (props and location gaps)
-
-- **Writer:** released. GPU idle. New pictures are pending review.
-- **Did:** twenty-six generic prop stills under `_library/props`, not attached to any project. Ten location plates for gaps that were not already covered. Four defective wardrobe boards are held out of suggestion. SurveyBee is not in this studio and was not added.
-- **Next:** owner reviews the prop stills and the new plates. Do not regenerate wardrobe. Do not build more Blender rooms. The living-room opening is still a pass-through into the kitchen, which is why the earlier edit became a doorway.
 
 *Template:*
 
@@ -148,6 +148,12 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-08 — Cursor (props and location gaps)
+
+- **Writer:** released. GPU idle. New pictures are pending review.
+- **Did:** twenty-six generic prop stills under `_library/props`, not attached to any project. Ten location plates for gaps that were not already covered. Four defective wardrobe boards are held out of suggestion. SurveyBee is not in this studio and was not added.
+- **Next:** owner reviews the prop stills and the new plates. Do not regenerate wardrobe. Do not build more Blender rooms. The living-room opening is still a pass-through into the kitchen, which is why the earlier edit became a doorway.
 
 ### 2026-12-08 — Cursor (overnight wardrobe and generation path)
 
