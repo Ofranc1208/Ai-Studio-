@@ -54,7 +54,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 is retired. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
 | DEBT-006 | P2 | Closed | Legacy `productions/*`, `/lab`, `/productions` | 2026-12-07 `5fe5d9c`: deleted (the productions folder on D: was empty); projects render their own edits |
-| DEBT-007 | P2 | Open | Large `director/parse.ts` | Still one pure parser (2026-12-09). Public: `parseDirector`, `validateDirectorDoc`, `setupKey`. Regression: `parse.test.ts` (SCENE cases and Studio cases, including the Vitamin D fixture). Split only with those tests green and `parse.ts` kept as the entry. Not split with the llm.ts cleanup. |
+| DEBT-007 | P2 | Closed | Large `director/parse.ts` | Closed 2026-12-09. One cohesive parser: `parseDirector`, `validateDirectorDoc`, `setupKey`. Regression: `parse.test.ts`. Length is not a second job. Reopen only if a second responsibility is added. |
 | DEBT-008 | P2 | Mitigated (docs) | Large `docs/` vs code | AGENTS quick nav + DEVELOPER_GUIDE §1a (2026-12-03); still avoid duplicating rules across chapters |
 | DEBT-009 | P3 | Open | Some API routes lack `errorResponse` | CP3b audit |
 | DEBT-010 | P3 | Open | Render progress in-memory per process | `editor/render.ts` |
@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (topic intelligence cleanup)
+
+- **Writer:** none. No GPU. No paid calls. Nothing approved.
+- **Did:** Split Luna and Sol into brief, contract, and scoring specialists. Failed evaluations keep the original topics and no longer look like zero scores. The recommendation text no longer appends a contradictory comparison. Protocol fingerprint is the full SHA-256 of the system message. Removed `scripts/creative-compare.ts` after freezing the 24-call evidence. `05` drops the duplicated pattern list. `12` requires per-criterion notes and a per-topic assessment. DEBT-007 closed: `parse.ts` stays one parser.
+- **Verified:** `npm test` **565/565**, `tsc`, `lint`, `next build` clean. No paid calls.
+- **Next:** owner reviews topics in the browser. No headlines in this change.
+
 ### 2026-12-09 — Cursor (Director LLM split)
 
 - **Writer:** none. No GPU. No D: writes. Nothing approved. No paid calls.
@@ -129,13 +136,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Verified:** typecheck and lint clean. Creative tests pass. Browser on 5000: one explore and one headline, no project created. Studio ledger: Luna topics $0.0007229, Sol headlines $0.003468. A full parallel `npm test` hit 5s timeouts; the same files passed alone except `gpu-lock.file.test.ts`, which failed on process start time and was not part of this change.
 - **Next:** owner reviews creative quality of topics and headlines. Do not start hooks or scripts in this change.
 
-### 2026-12-09 — Cursor (Stage 1 guided topic development)
-
-- **Writer:** dev server on **5000** for browser QA only. One explore call during validation (~$0.00043 studio ledger); no project created on D:. Nothing approved.
-- **Did:** Creative home (`/`) = `StartProject` explore → confirm; `/projects` = `ProjectLibrary`. `exploreTopic` + `POST /api/projects/explore`; `startProject` accepts `displayName`/`explored` to skip redundant title Luna. Per-brand `topic-history.json` on confirm. Removed `POST /api/projects/ideas`; `/projects/new` → `/`; advanced at `/projects/new/advanced`.
-- **Verified:** `npm test` **540/540**, `tsc`, lint, `next build` clean. Browser: vague topic “vitamins” → revise + 3 alternatives + working title; confirm stays disabled until explore; `/projects` list empty.
-- **Next:** owner reviews **local commit only** (no push). Confirm one real project when ready; then Cast → Story. Do not start screenplay/storyboard automation in the same effort.
-
 *Template:*
 
 ```markdown
@@ -153,6 +153,13 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-09 — Cursor (Stage 1 guided topic development)
+
+- **Writer:** dev server on **5000** for browser QA only. One explore call during validation (~$0.00043 studio ledger); no project created on D:. Nothing approved.
+- **Did:** Creative home (`/`) = `StartProject` explore → confirm; `/projects` = `ProjectLibrary`. `exploreTopic` + `POST /api/projects/explore`; `startProject` accepts `displayName`/`explored` to skip redundant title Luna. Per-brand `topic-history.json` on confirm. Removed `POST /api/projects/ideas`; `/projects/new` → `/`; advanced at `/projects/new/advanced`.
+- **Verified:** `npm test` **540/540**, `tsc`, lint, `next build` clean. Browser: vague topic “vitamins” → revise + 3 alternatives + working title; confirm stays disabled until explore; `/projects` list empty.
+- **Next:** owner reviews **local commit only** (no push). Confirm one real project when ready; then Cast → Story. Do not start screenplay/storyboard automation in the same effort.
 
 ### 2026-12-09 — Cursor (production slate cleanup)
 
