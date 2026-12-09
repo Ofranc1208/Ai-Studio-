@@ -1,13 +1,14 @@
 # Current state
 
-Updated: 2026-12-09 (production slate cleanup). Git baseline `ed05398` / tag `baseline-2026-12-08` unchanged.
+Updated: 2026-12-09 (Stage 1 guided topic development + production slate cleanup). Git baseline `ed05398` / tag `baseline-2026-12-08` unchanged; Stage 1 checkpoint is local until owner review (no push).
 
 ## Production slate (2026-12-09, VERIFIED LOCALLY)
 
 - **Retired productions removed from D:** **24** project folders, **3** drafts, **120** project scene folders, **52** UGC folders, **293** retired provenance job records, **`writer-bakeoff`**, and matching **ComfyUI** `output\studio\projects\<id>` trees. **~2.13 GB** mirrored in `D:\AI-Movie-Studio\_snapshots\retired-productions-2026-12-09\backup\` (verified: **2125** files, exact byte total, **6** sample SHA256 matches). **No** second drive was available; net D: space is unchanged until that snapshot is moved or dropped.
 - **Active library:** **0** projects, **0** project scenes, **3** UGC packs (`avery-quinn-talking-01`, `-02-app`, `-03-app`). Protected unchanged: **39** actors, **8** wardrobe roots (30 outfit boards per prior audit), **52** location sets (`scenes-bg`), **26** props, **1** brand, **84** voices. Reference planner, approvals, GPU lock, recipes and models untouched.
 - **Repo:** removed `public/little-things-review.html` and `scripts/readiness-dry-run.ts`. Vitamin D helper scripts under `scripts/make_vitd_*` retained (optional tooling, not wired to tests).
-- **Next action:** **new owner-directed production** — create a project, pick brand, develop story, storyboard — using the existing foundation. No further cleanup development. QA-001 and QA-002 remain open. Nothing approved on the owner's behalf.
+- **Stage 1 (2026-12-09, VERIFIED LOCALLY by tests + build):** Creative home (`/`) = brand, topic, **Explore this idea**, refinement, **Confirm topic** (`StartProject`, `POST /api/projects/explore`, `start.ts` `exploreTopic`). Project list moved to `/projects`. No project folder until confirm; explore title skips a second Luna title call. Per-brand confirmed topics append to `_library/brands/topic-history.json`. Removed `POST /api/projects/ideas`; `/projects/new` redirects to `/`.
+- **Next action:** **Owner tries the guided topic flow in the browser** (strong/weak topics, brand change, LLM off), then confirm one project and continue Cast → Story. QA-001 and QA-002 remain open. Nothing approved on the owner's behalf.
 
 Prior sections below are historical evidence unless they conflict with the slate above.
 
@@ -86,7 +87,7 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 |---|---|
 | Checkpoint | **Clean production slate (2026-12-09).** No historical projects on disk. Studio architecture frozen; talking clips use LTX-2.5 two-stage unless a shot overrides. |
 | Production method | **Hybrid, scene by scene (D-025).** Five gates: master → scene image → dialogue audio → clip → project Render ([APPROVAL_GATES](06-production/APPROVAL_GATES.md)). Review pages: [APPROVAL_UI](06-production/APPROVAL_UI.md) (`/actors`, `/scenes`, `/voices`, `/ugc`, `/projects/<id>/render`). |
-| Next action | **Start a new story and storyboard** in the empty Projects dashboard. Approve script, stills, voice and clips on the owner path only. Mode B is paid and waits for authorisation. Cleanup git checkpoint is local until the owner reviews (do not push without approval). |
+| Next action | **Explore a topic on `/`, confirm a project, then Cast → Story → Storyboard.** Project list is on `/projects`. Approve script, stills, voice and clips on the owner path only. Mode B is paid and waits for authorisation. Stage 1 + cleanup checkpoints are local until reviewed (do not push without approval). |
 | Unrecoverable | ComfyUI /history before the 2026-12-01 6:22 PM ET restart (see `D:\AI-Movie-Studio\03_Workflows\history_live\LOST_HISTORY.json`). |
 
 ## Verified now (VERIFIED LOCALLY)

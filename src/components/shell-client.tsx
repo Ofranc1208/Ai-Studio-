@@ -29,7 +29,7 @@ export function NavLinks() {
   const tab = (active: boolean) => `rounded-lg px-3 py-1.5 text-sm transition ${active ? "bg-ink-800 text-zinc-50" : "text-zinc-400 hover:bg-ink-800/60 hover:text-zinc-100"}`;
   return (
     <nav className="flex items-center gap-1">
-      <Link href="/" className={tab(inProjects)}>Projects</Link>
+      <Link href="/projects" className={tab(inProjects)}>Projects</Link>
       <div ref={ref} className="relative">
         <button type="button" onClick={() => setOpen((o) => !o)} className={tab(inLib)} aria-expanded={open}>
           Libraries <span className="text-zinc-500">▾</span>

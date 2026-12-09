@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (Stage 1 guided topic development)
+
+- **Writer:** dev server on **5000** for browser QA only. One explore call during validation (~$0.00043 studio ledger); no project created on D:. Nothing approved.
+- **Did:** Creative home (`/`) = `StartProject` explore → confirm; `/projects` = `ProjectLibrary`. `exploreTopic` + `POST /api/projects/explore`; `startProject` accepts `displayName`/`explored` to skip redundant title Luna. Per-brand `topic-history.json` on confirm. Removed `POST /api/projects/ideas`; `/projects/new` → `/`; advanced at `/projects/new/advanced`.
+- **Verified:** `npm test` **540/540**, `tsc`, lint, `next build` clean. Browser: vague topic “vitamins” → revise + 3 alternatives + working title; confirm stays disabled until explore; `/projects` list empty.
+- **Next:** owner reviews **local commit only** (no push). Confirm one real project when ready; then Cast → Story. Do not start screenplay/storyboard automation in the same effort.
+
 ### 2026-12-09 — Cursor (production slate cleanup)
 
 - **Writer:** released. D: cleanup only; no GPU. Nothing approved.

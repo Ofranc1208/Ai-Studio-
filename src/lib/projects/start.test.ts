@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cleanTitle, fallbackTitle, ideaReference, parseIdeas, suggestIdeas, suggestTitle } from "./start";
+import { cleanTitle, fallbackTitle, ideaReference, parseExplore, parseIdeas, startProject, suggestIdeas, suggestTitle } from "./start";
+import { useTempLibrary } from "@/lib/testing/library-fixture";
+import { listConfirmedTopics } from "@/lib/brands/topic-history";
 
 describe("start-from-an-idea helpers", () => {
   it("falls back to a trimmed version of the idea", () => {
@@ -34,6 +36,15 @@ describe("start-from-an-idea helpers", () => {
     expect(err.source).toBe("error");
     expect(err.ideas).toEqual([]);
   });
+  it("parses explore JSON and drops alternatives when keeping", () => {
+    const raw = `{"assessment":"Clear and on-brand.","dimensions":{"brandFit":"Strong","clarity":"High"},"recommendation":"keep","alternatives":[{"topic":"ignore me","why":"n/a"}],"suggestedTitle":"Sunny Window Myth"}`;
+    const r = parseExplore(raw);
+    expect(r?.recommendation).toBe("keep");
+    expect(r?.alternatives).toEqual([]);
+    expect(r?.suggestedTitle).toBe("Sunny Window Myth");
+    expect(parseExplore("not json")).toBeNull();
+  });
+
   it("builds idea references from chosen sections, per brand, without a character cut", async () => {
     const z = await ideaReference("zynava");
     const b = await ideaReference("biznuvita");
@@ -46,5 +57,25 @@ describe("start-from-an-idea helpers", () => {
     expect(b.text).not.toMatch(/zynava/i);
     expect(c.profile).toBe("cinematic-short");
     expect(c.text).not.toMatch(/zynava|100Topic|medical advice/i);
+  });
+});
+
+describe("startProject after explore confirm", () => {
+  useTempLibrary();
+
+  it("uses the explore title and records topic history without a second title call", async () => {
+    const chat = async () => {
+      throw new Error("should not ask for title");
+    };
+    const { project, titleSource } = await startProject("Does a sunny window give you vitamin D?", "zynava", "Zynava", {
+      displayName: "Sunny Window Myth",
+      skipTitleLlm: true,
+      chat,
+    });
+    expect(titleSource).toBe("explore");
+    expect(project.displayName).toBe("Sunny Window Myth");
+    expect(project.brief?.topic).toContain("sunny window");
+    const hist = await listConfirmedTopics("zynava");
+    expect(hist.some((h) => h.projectId === project.id)).toBe(true);
   });
 });

@@ -1,11 +1,14 @@
-/** Start a project from one sentence: a short auto title (Luna, cheap) and three topic ideas per brand. */
+/** Guided topic exploration and starting a project (Luna topics job). Public entry for homepage flows. */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { z } from "zod/v4";
 import { StudioError } from "@/lib/comfy/errors";
+import { topicLinesForExplore, appendConfirmedTopic, normalizeTopicText } from "@/lib/brands/topic-history";
 import { chatFor, directorLlm, writerPack, type Chat } from "@/lib/director/llm";
 import { directorContext, mdSection, PROFILE_MAX_CUT_S, resolveProfile } from "@/lib/director/profiles";
 import { brandSlug } from "@/lib/brands/brands";
-import { createProject, projectExists, readProject, writeProject } from "./store";
+import { parseCard } from "@/lib/knowledge/cards";
+import { createProject, listProjects, projectExists, readProject, writeProject } from "./store";
 import type { Project } from "./schema";
 
 const STOP_LEAD = /^(please\s+)?(make|create|write|do|give me|i want|i would like|i'd like|let's make|lets make)?\s*(me\s+)?(a|an|the)?\s*(short\s+|quick\s+|45[- ]second\s+)?(video|clip|reel|short)?\s*(about|on|for|that explains|explaining|showing)?\s*/i;
@@ -45,6 +48,59 @@ export function parseIdeas(raw: string): string[] {
   return raw.split(/\r?\n/).map(clean).filter((s) => s.length > 5).slice(0, 3);
 }
 
+const ExploreSchema = z.object({
+  assessment: z.string().min(1),
+  dimensions: z.object({
+    brandFit: z.string().optional(),
+    audienceFit: z.string().optional(),
+    clarity: z.string().optional(),
+    originality: z.string().optional(),
+    hookPotential: z.string().optional(),
+    visualPotential: z.string().optional(),
+    shortFormFit: z.string().optional(),
+    audienceValue: z.string().optional(),
+  }).optional(),
+  recommendation: z.enum(["keep", "revise"]),
+  alternatives: z.array(z.object({ topic: z.string(), why: z.string() })),
+  suggestedTitle: z.string().min(1),
+});
+
+export type ExploreResult = {
+  assessment: string;
+  dimensions: NonNullable<z.infer<typeof ExploreSchema>["dimensions"]>;
+  recommendation: "keep" | "revise";
+  alternatives: Array<{ topic: string; why: string }>;
+  suggestedTitle: string;
+  source: "luna" | "off" | "error";
+  note?: string;
+};
+
+export function parseExplore(raw: string): ExploreResult | null {
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]) as unknown;
+    const parsed = ExploreSchema.safeParse(j);
+    if (!parsed.success) return null;
+    const o = parsed.data;
+    const alternatives = o.alternatives
+      .map((a) => ({ topic: a.topic.replace(/\s+/g, " ").trim().slice(0, 500), why: a.why.replace(/\s+/g, " ").trim().slice(0, 300) }))
+      .filter((a) => a.topic.length > 5 && a.why.length > 3)
+      .slice(0, 3);
+    const title = cleanTitle(o.suggestedTitle) || fallbackTitle(o.assessment);
+    return {
+      assessment: o.assessment.replace(/\s+/g, " ").trim().slice(0, 1200),
+      dimensions: o.dimensions ?? {},
+      recommendation: o.recommendation,
+      alternatives: o.recommendation === "keep" ? alternatives.slice(0, 0) : alternatives,
+      suggestedTitle: title,
+      source: "luna",
+    };
+  } catch {
+    return null;
+  }
+}
+
 const TITLE_SYSTEM = "You name short vertical videos. Reply with ONLY a title: 2 to 6 words, a natural grammatical headline (for example: The Sunny Window Myth, or Is Fish Oil Worth It), no quotes, no trailing punctuation. Do not include the brand name unless it is the topic.";
 
 export async function suggestTitle(idea: string, brandName: string, chat?: Chat, projectId?: string): Promise<{ title: string; source: "luna" | "fallback" }> {
@@ -70,6 +126,15 @@ async function referenceDoc(rel: string): Promise<string> {
   }
 }
 
+async function topicCardBullets(): Promise<string> {
+  try {
+    const text = await readFile(path.join(process.cwd(), "docs", "knowledge", "cards", "topic.md"), "utf8");
+    return parseCard(text, "topic.md").body;
+  } catch {
+    return "";
+  }
+}
+
 /**
  * The reference text an idea suggester needs, chosen by section (not by a character
  * cut): topic process, patterns and score; the pack's hard rules, short-form
@@ -86,8 +151,10 @@ export async function ideaReference(brandId?: string | null): Promise<{ text: st
     `Score: ${pick(topic, "The 10-point topic score", true)}`,
     ctx.health ? pick(topic, "Oscar's existing topic bank") : "",
   ].filter(Boolean).join("\n\n");
+  const card = await topicCardBullets();
   const parts: [string, string][] = [
     ["TOPIC SELECTION", topicText],
+    ...(card ? [["TOPIC PREMISE (card)", card] as [string, string]] : []),
     ["HARD RULES", pick(pack, "0.", true)],
     ["SHORT-FORM STANDARD", pick(pack, "2.", true)],
     ["HOOKS", pick(pack, "4.", true)],
@@ -98,7 +165,7 @@ export async function ideaReference(brandId?: string | null): Promise<{ text: st
 
 export type IdeasResult = { ideas: string[]; source: "luna" | "off" | "error"; note?: string };
 
-/** Three topic ideas for one brand, from the brand profile, the topic-selection notes, the pack's key sections and the brand's production profile. */
+/** Legacy cold-start helper (tests); homepage uses exploreTopic instead. */
 export async function suggestIdeas(brandName: string, existingTitles: string[], chat?: Chat, brandProfileText = "", brandId?: string | null): Promise<IdeasResult> {
   const llm = directorLlm("topics");
   const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
@@ -119,28 +186,166 @@ ${ref.text}`;
   }
 }
 
-/** Create a project from the idea alone. The title is automatic and can be renamed any time. */
-export async function startProject(idea: string, brandId: string, brandName: string, chat?: Chat): Promise<{ project: Project; titleSource: "luna" | "fallback" }> {
+/** Topics already used for this brand (history file + live projects). */
+export async function usedTopicsForBrand(brandId: string): Promise<string[]> {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const add = (t: string) => {
+    const key = normalizeTopicText(t);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(t.replace(/\s+/g, " ").trim());
+  };
+  for (const line of await topicLinesForExplore(brandId)) add(line);
+  for (const p of await listProjects()) {
+    if (p.brandId !== brandId) continue;
+    if (p.brief?.topic?.trim()) add(p.brief.topic);
+  }
+  return out.slice(0, 24);
+}
+
+/** Evaluate the owner's topic; model advises, owner decides. No project is created. */
+export async function exploreTopic(
+  idea: string,
+  brandName: string,
+  brandId: string,
+  brandProfileText = "",
+  chat?: Chat,
+): Promise<ExploreResult> {
   const text = idea.replace(/\s+/g, " ").trim().slice(0, 500);
   if (text.length < 3) throw new StudioError("validation", "Tell me what the video is about (a few words is enough).");
-  // The project exists before the title call so that call is charged to this video, not to general brainstorming.
-  const base = brandSlug(fallbackTitle(text)).slice(0, 50) || "new-project";
+  const llm = directorLlm("topics");
+  const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
+  if (!ask) {
+    return {
+      assessment: "",
+      dimensions: {},
+      recommendation: "keep",
+      alternatives: [],
+      suggestedTitle: fallbackTitle(text),
+      source: "off",
+      note: "Explore needs the AI writer, which is switched off. You can still confirm with a working title from your words.",
+    };
+  }
+  const used = await usedTopicsForBrand(brandId);
+  const ref = await ideaReference(brandId);
+  const system = `You help an owner pick ONE topic for a short vertical (9:16) video (production profile: ${ref.profile}) for ONE brand. The owner typed a topic. Evaluate it honestly.
+
+Judge: brand relevance, audience relevance, clarity, originality, potential opening hook, visual storytelling opportunities, suitability for a short video, potential audience value.
+
+Reply with JSON only:
+{
+  "assessment": "2-4 concise sentences on the owner's topic",
+  "dimensions": {
+    "brandFit": "one short phrase",
+    "audienceFit": "one short phrase",
+    "clarity": "one short phrase",
+    "originality": "one short phrase",
+    "hookPotential": "one short phrase",
+    "visualPotential": "one short phrase",
+    "shortFormFit": "one short phrase",
+    "audienceValue": "one short phrase"
+  },
+  "recommendation": "keep" or "revise",
+  "alternatives": [{"topic": "full sentence", "why": "one sentence"}],
+  "suggestedTitle": "2-6 word headline for the owner's topic if they keep it"
+}
+
+Rules:
+- If the topic is already strong, set recommendation to "keep" and alternatives to [] (do not invent three).
+- If revise, give 1-3 meaningful alternatives only; each must differ from the owner topic and from used topics.
+- suggestedTitle names the owner's current topic unless they clearly should switch (then name the best alternative).
+- No unsupported medical claims; follow brand rules first.
+
+${brandProfileText ? `BRAND PROFILE (highest priority)\n${brandProfileText}\n` : ""}
+${ref.text}`;
+  const user = `Brand: ${brandName}
+Owner topic: ${text}
+Topics already used for this brand (do not repeat or paraphrase closely):
+${used.length ? used.map((t) => `- ${t}`).join("\n") : "(none yet)"}`;
+  try {
+    const parsed = parseExplore(await ask(system, user));
+    if (!parsed) {
+      return {
+        assessment: "",
+        dimensions: {},
+        recommendation: "keep",
+        alternatives: [],
+        suggestedTitle: fallbackTitle(text),
+        source: "error",
+        note: "Could not read the writer's reply. Try again or confirm with your own title.",
+      };
+    }
+    if (parsed.recommendation === "keep") parsed.alternatives = [];
+    return parsed;
+  } catch {
+    return {
+      assessment: "",
+      dimensions: {},
+      recommendation: "keep",
+      alternatives: [],
+      suggestedTitle: fallbackTitle(text),
+      source: "error",
+      note: "Could not reach the writer just now. Try again or confirm without explore.",
+    };
+  }
+}
+
+export type StartProjectOptions = { chat?: Chat; displayName?: string; skipTitleLlm?: boolean };
+
+/** Create a project after owner confirmation. Title from explore when provided (no second Luna title call). */
+export async function startProject(
+  idea: string,
+  brandId: string,
+  brandName: string,
+  opts: StartProjectOptions = {},
+): Promise<{ project: Project; titleSource: "luna" | "fallback" | "explore" }> {
+  const chat = opts.chat;
+  const text = idea.replace(/\s+/g, " ").trim().slice(0, 500);
+  if (text.length < 3) throw new StudioError("validation", "Tell me what the video is about (a few words is enough).");
+
+  const preset = opts.displayName ? cleanTitle(opts.displayName) : "";
+  const initialTitle = preset || fallbackTitle(text);
+
+  const base = brandSlug(initialTitle).slice(0, 50) || "new-project";
   let id = base;
   for (let n = 2; await projectExists(id); n++) {
     if (n > 50) throw new StudioError("validation", "Too many projects with that name; try different words.");
     id = `${base}-${n}`;
   }
-  const draft = await createProject({
+
+  let titleSource: "luna" | "fallback" | "explore" = preset ? "explore" : "fallback";
+  let displayName = initialTitle;
+
+  if (!preset && !opts.skipTitleLlm) {
+    const draft = await createProject({
+      id,
+      displayName: initialTitle,
+      brandId,
+      format: { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: PROFILE_MAX_CUT_S[resolveProfile({ brandId })] },
+      brief: { topic: text },
+      script: { lines: [] },
+      shots: [],
+    });
+    const { title, source } = await suggestTitle(text, brandName, chat, draft.id);
+    titleSource = source;
+    displayName = title;
+    const project = title === draft.displayName
+      ? draft
+      : await writeProject({ ...(await readProject(draft.id)), displayName: title, updatedAt: new Date().toISOString() });
+    await appendConfirmedTopic(brandId, { topic: text, title: displayName, projectId: project.id });
+    return { project, titleSource };
+  }
+
+  const project = await createProject({
     id,
-    displayName: fallbackTitle(text),
+    displayName,
     brandId,
     format: { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: PROFILE_MAX_CUT_S[resolveProfile({ brandId })] },
     brief: { topic: text },
     script: { lines: [] },
     shots: [],
   });
-  const { title, source } = await suggestTitle(text, brandName, chat, draft.id);
-  if (title === draft.displayName) return { project: draft, titleSource: source };
-  const project = await writeProject({ ...(await readProject(draft.id)), displayName: title, updatedAt: new Date().toISOString() });
-  return { project, titleSource: source };
+  await appendConfirmedTopic(brandId, { topic: text, title: displayName, projectId: project.id });
+  return { project, titleSource };
 }

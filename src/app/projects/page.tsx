@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
+import { ProjectLibrary } from "@/components/project-library";
 
-/** The project list lives on the home page. */
-export default function ProjectsPage() {
-  redirect("/");
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Projects" };
+
+export default function ProjectsPage({ searchParams }: { searchParams: Promise<{ brand?: string; tests?: string }> }) {
+  return <ProjectLibrary searchParams={searchParams} />;
 }
