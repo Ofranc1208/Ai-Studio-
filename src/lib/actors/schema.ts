@@ -79,6 +79,8 @@ export const AngleVersionSchema = z.object({
   sha256: z.string(),
   /** Hash of the master portrait this was made from; a different master makes the angle stale. */
   masterSha256: z.string(),
+  /** Hash of the outfit reference this look was made from. Null when the generation record did not store one. */
+  outfitSha256: z.string().nullable().default(null),
   recipeId: z.string().nullable().default(null),
   recipeFingerprint: z.string().nullable().default(null),
   seed: z.number().nullable().default(null),
@@ -117,6 +119,8 @@ export const ActorSchema = z.object({
     performance: z.record(z.string(), AngleSchema).default({}),
     interaction: z.record(z.string(), AngleSchema).default({}),
     outfit: z.record(z.string(), AngleSchema).default({}),
+    /** Crops of existing angles, plus pending turnaround views that are not part of the eight-angle set. */
+    detail: z.record(z.string(), AngleSchema).default({}),
   }).default({}),
   /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
   sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default(""), review: ApprovalRecordSchema.optional() }).nullable().default(null),

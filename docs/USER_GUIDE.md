@@ -12,6 +12,10 @@ Open **Actors**. It works like HeyGen's avatar picker: tabs at the top, a search
 4. **Production**: listen to the voice lines and approve them, then press the clip button. Clips are made one after another. Watch and approve.
 5. **Render**: check the timeline, make a **Preview**, then the **Final render** once everything is approved.
 
+## Wardrobe
+
+Wardrobe is a shared closet. An actor does not own a set of clothes. Each board is one complete outfit on a plain background, and it stays pending until you approve it. When a production needs that outfit on a person, the studio makes one fitted look for that actor and that outfit. It does not dress the whole cast in advance.
+
 ## Things to know
 - Nothing is ever deleted. New pictures are new versions.
 - Only you approve things; the Studio never approves for you. Changing a picture resets its approval and marks clips made from the old one as "out of date".

@@ -144,10 +144,11 @@ export function summarizeGraph(g: ApiGraph): GraphSummary {
 
 // ------------------------------------------------------------ recipes and roles
 
-export type Kind = "actor-portrait" | "actor-angle" | "scene-plate" | "keyframe" | "broll-clip" | "talking-clip" | "other";
+export type Kind = "actor-portrait" | "actor-angle" | "actor-pack" | "scene-plate" | "keyframe" | "broll-clip" | "talking-clip" | "other";
 export const KIND_LABEL: Record<Kind, string> = {
   "actor-portrait": "Actor master portrait",
   "actor-angle": "Actor reference angle",
+  "actor-pack": "Actor supplemental reference",
   "scene-plate": "Scene plate (location angle)",
   keyframe: "Keyframe",
   "broll-clip": "B-roll clip",
@@ -187,7 +188,7 @@ export function roleLabel(recipeId: string | null, key: string | null, kind: Kin
   }
   if (/^qwen-image-edit-2511/.test(r) && key === "image") {
     if (kind === "scene-plate") return "Master wide plate (the empty room this angle is built from)";
-    if (kind === "actor-angle") return "Identity master portrait (the only identity reference)";
+    if (kind === "actor-angle" || kind === "actor-pack") return "Identity master portrait (the only identity reference)";
     return "Identity master or base image";
   }
   if (/^ltx/.test(r)) {

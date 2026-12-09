@@ -166,6 +166,22 @@ function stable(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/** Default prop fields hash the same as a prop saved before they existed. A real purpose or a branded prop still changes the plan. */
+function continuityPlan(c: unknown): unknown {
+  if (!c || typeof c !== "object" || !Array.isArray((c as { props?: unknown }).props)) return c;
+  const src = c as { props: unknown[] };
+  return {
+    ...src,
+    props: src.props.map((item) => {
+      if (!item || typeof item !== "object") return item;
+      const prop = { ...(item as Record<string, unknown>) };
+      if (typeof prop.purpose !== "string" || !prop.purpose.trim()) delete prop.purpose;
+      if (prop.generic === true) delete prop.generic;
+      return prop;
+    }),
+  };
+}
+
 /** A short hash of the plan as it is now (recorded on every generation; equal plans hash equally). */
 export function contractRevision(p: ContractFields): string {
   const plan = {
@@ -178,7 +194,7 @@ export function contractRevision(p: ContractFields): string {
     storyScenes: p.storyScenes,
     // Empty beats hash the same as a project saved before beats existed.
     ...((Array.isArray(p.beats) && p.beats.length) ? { beats: p.beats } : {}),
-    continuity: p.continuity,
+    continuity: continuityPlan(p.continuity),
     shots: p.shots.map((s) => Object.fromEntries(Object.entries(s).filter(([k, v]) => !SHOT_EXECUTION.has(k) && !(k === "supplement" && v == null)))),
     cuts: p.edit.cuts,
   };

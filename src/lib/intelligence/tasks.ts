@@ -20,9 +20,9 @@ export type TaskId = (typeof TASK_IDS)[number];
 export type PlanContext = {
   brief: { topic: string; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
   format: { durationS: number; maxCutS: number; width: number; height: number };
-  cast: Array<{ id: string; name: string; identity: string; role: string }>;
-  locations: Array<{ id: string; name: string; layout: string; lighting: string }>;
-  props: Array<{ id: string; name: string; note: string }>;
+  cast: Array<{ id: string; name: string; identity: string; role: string; vibe?: string; goodFor?: string; why?: string; avoid?: string; howToUse?: string }>;
+  locations: Array<{ id: string; name: string; layout: string; lighting: string; mood?: string; goodFor?: string; whyItWorks?: string; watchOut?: string }>;
+  props: Array<{ id: string; name: string; note: string; purpose?: string }>;
   /** Profile, subject and brand rules (director/profiles.ts), for the creative and review tasks. */
   rules: string;
   /** Spoken lines the owner has approved. Null until then. A story must copy these exactly. */

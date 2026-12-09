@@ -266,7 +266,7 @@ export const ProjectSchema = z.object({
       /** Wardrobe items a story scene dresses its cast in, each with an optional clothing reference photo. */
       wardrobes: z.array(WardrobeItemSchema).default([]),
       /** Prop lock: name, how it looks, and an optional product sheet (project-relative image: the same product from all angles, several panels). */
-      props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), sheetFile: z.string().nullable().default(null) })).default([]),
+      props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), purpose: z.string().max(200).default(""), /** False when the picture must match one branded product. */ generic: z.boolean().default(true), sheetFile: z.string().nullable().default(null) })).default([]),
       /**
        * Cast lock character sheets per actor id: a project-relative image on flat, shadowless light and a plain gray
        * background with three panels (headless full body for the outfit, back view, tight face close-up), keeping

@@ -25,7 +25,7 @@ describe("ActorSchema", () => {
       productionHistory: [],
     });
     expect(actor.approval.status).toBe("pending_review");
-    expect(actor.packs).toEqual({ expression: {}, performance: {}, interaction: {}, outfit: {} });
+    expect(actor.packs).toEqual({ expression: {}, performance: {}, interaction: {}, outfit: {}, detail: {} });
     expect(actor.casting.categories).toEqual([]);
     expect(actor.casting.profile).toEqual({ height: "", body: "", hair: "", eyes: "", skin: "", style: "", occupation: "" });
   });

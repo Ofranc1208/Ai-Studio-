@@ -11,6 +11,10 @@ import { readBrandProfile } from "@/lib/brands/store";
 import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import type { Location } from "@/lib/locations/store";
 import { listLocations } from "@/lib/locations/store";
+import { noteByRole, readVision, type VisionNote } from "@/lib/library/vision-notes";
+import { wardrobeVisual } from "@/lib/wardrobe/instruction";
+import type { Outfit as OutfitRecord } from "@/lib/wardrobe/schema";
+import { listOutfits } from "@/lib/wardrobe/store";
 import { castOf } from "./cast";
 import type { Project } from "./schema";
 
@@ -39,7 +43,7 @@ export function parsePicks(raw: string, known: Set<string>): Pick3[] {
 }
 
 /** Word-overlap ranking used when the writer is off or fails. */
-export function rankByMatch<T>(items: T[], idOf: (t: T) => string, textOf: (t: T) => string, query: string, brandId: string | null): Pick3[] {
+export function rankByMatch<T>(items: T[], idOf: (t: T) => string, textOf: (t: T) => string, query: string, brandId: string | null, limit = 3): Pick3[] {
   const q = words(query);
   return items
     .map((it) => {
@@ -51,7 +55,7 @@ export function rankByMatch<T>(items: T[], idOf: (t: T) => string, textOf: (t: T
       return { id: idOf(it), score };
     })
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-    .slice(0, 3)
+    .slice(0, limit)
     .map((x) => ({ id: x.id, why: x.score ? "Best word match with the topic and brand (the AI writer was not used)." : "Closest available match (the AI writer was not used)." }));
 }
 
@@ -68,6 +72,16 @@ const locationLine = (l: Location) => {
   return `${p.id}: ${p.displayName} (${p.category}); mood ${p.mood}; good for ${p.goodFor.join("/")}; brand fit ${p.brandFit.join("/")}; ${l.plates.length} approved angles`;
 };
 
+function withNote(line: string, note: VisionNote | null): string {
+  if (!note) return line;
+  const extra = [note.suitability ? `suitability ${note.suitability}` : "", note.seen ? `seen ${note.seen}` : "", note.placement ? `placement ${note.placement}` : ""].filter(Boolean);
+  return extra.length ? `${line}; ${extra.join("; ")}` : line;
+}
+
+async function visionOf(kind: "actor" | "outfit" | "location", id: string, role: VisionNote["role"]): Promise<VisionNote | null> {
+  return noteByRole(await readVision(kind, id), role);
+}
+
 async function ask(projectId: string, system: string, user: string, known: Set<string>, chat: Chat | undefined, fallback: () => Pick3[]): Promise<SuggestResult> {
   const llm = directorLlm("actors");
   const c = chat ?? (llm ? chatFor(llm, "actors", { projectId }) : null);
@@ -82,21 +96,48 @@ async function ask(projectId: string, system: string, user: string, known: Set<s
   return { picks: fallback(), source: "match" };
 }
 
-/** Top 3 actors for this project (only actors with an approved master are offered). */
+const outfitLine = (o: OutfitRecord) => `${o.id}: ${o.name} (${o.cut} ${o.category}); ${wardrobeVisual(o)}; ${o.description}; formality ${o.formality}; season ${o.season}; occasions ${o.occasions.join("/")}; activities ${o.activities.join("/")}; environments ${o.environments.join("/")}; roles ${(o.roles ?? []).join("/")}`;
+
+function poolOf<T>(items: T[], idOf: (t: T) => string, textOf: (t: T) => string, query: string, brandId: string | null, limit = 12): T[] {
+  const ranked = rankByMatch(items, idOf, textOf, query, brandId, limit);
+  const ids = new Set(ranked.map((r) => r.id));
+  return items.filter((it) => ids.has(idOf(it)));
+}
+
+/** Top 3 actors from the whole approved library, not only people already on the project. Luna sees the word-match shortlist. */
 export async function suggestCast(p: Project, chat?: Chat, actors?: Actor[]): Promise<SuggestResult> {
   const all = (actors ?? (await listActors())).filter((a) => a.approval.status === "approved" && a.references.masterPortrait);
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
-  const known = new Set(all.map((a) => a.id));
+  const query = `${p.brief.topic} ${p.objective}`;
+  const notes = new Map(await Promise.all(all.map(async (a) => [a.id, await visionOf("actor", a.id, "master")] as const)));
+  const textOf = (a: Actor) => withNote(actorLine(a), notes.get(a.id) ?? null);
+  const pool = poolOf(all, (a) => a.id, textOf, query, p.brandId);
+  const known = new Set(pool.map((a) => a.id));
   const system = `You cast short vertical videos. From the ACTORS list pick the 3 best presenters for this video, best first, each with one plain sentence on why (fit with the topic, audience and brand tone). Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
-  return ask(p.id, system, `${briefOf(p, brand)}\n\nACTORS\n${all.map(actorLine).join("\n")}`, known, chat, () => rankByMatch(all, (a) => a.id, actorLine, `${p.brief.topic} ${p.objective}`, p.brandId));
+  return ask(p.id, system, `${briefOf(p, brand)}\n\nACTORS\n${pool.map(textOf).join("\n")}`, known, chat, () => rankByMatch(all, (a) => a.id, textOf, query, p.brandId));
 }
 
-/** Top 3 locations for this project, given its cast (only locations with approved plates). */
+/** Top 3 locations from the whole library, not only places already on the project. */
 export async function suggestLocations(p: Project, chat?: Chat, locations?: Location[], castNotes?: string): Promise<SuggestResult> {
   const all = (locations ?? (await listLocations())).filter((l) => l.plates.length);
   const brand = p.brandId ? await readBrandProfile(p.brandId).catch(() => null) : null;
-  const known = new Set(all.map((l) => l.profile.id));
+  const query = `${p.brief.topic} ${p.objective}`;
+  const notes = new Map(await Promise.all(all.map(async (l) => [l.profile.id, await visionOf("location", l.profile.id, "plate")] as const)));
+  const textOf = (l: Location) => withNote(locationLine(l), notes.get(l.profile.id) ?? null);
+  const pool = poolOf(all, (l) => l.profile.id, textOf, query, p.brandId);
+  const known = new Set(pool.map((l) => l.profile.id));
   const cast = castNotes ?? castOf(p).map((c) => c.actorId).join(", ");
   const system = `You pick filming locations for short vertical videos. From the LOCATIONS list pick the 3 best sets for this video, best first (the first is the main set), each with one plain sentence on why. Prefer sets that look natural for the cast and the brand. Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
-  return ask(p.id, system, `${briefOf(p, brand)}\nCAST: ${cast || "not chosen yet"}\n\nLOCATIONS\n${all.map(locationLine).join("\n")}`, known, chat, () => rankByMatch(all, (l) => l.profile.id, locationLine, `${p.brief.topic} ${p.objective}`, p.brandId));
+  return ask(p.id, system, `${briefOf(p, brand)}\nCAST: ${cast || "not chosen yet"}\n\nLOCATIONS\n${pool.map(textOf).join("\n")}`, known, chat, () => rankByMatch(all, (l) => l.profile.id, textOf, query, p.brandId));
+}
+
+/** Top 3 outfits from the wardrobe library. An outfit is not tied to an actor or a project. */
+export async function suggestOutfits(query: string, chat?: Chat, outfits?: OutfitRecord[]): Promise<SuggestResult> {
+  const all = outfits ?? (await listOutfits());
+  const notes = new Map(await Promise.all(all.map(async (o) => [o.id, await visionOf("outfit", o.id, "board")] as const)));
+  const textOf = (o: OutfitRecord) => withNote(outfitLine(o), notes.get(o.id) ?? null);
+  const pool = poolOf(all, (o) => o.id, textOf, query, null);
+  const known = new Set(pool.map((o) => o.id));
+  const system = `You choose one wardrobe outfit for a short video. From the OUTFITS list pick the 3 best, best first, each with one plain sentence on why (occasion, formality, activity and place). Do not assign an outfit to a named actor. Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
+  return ask("wardrobe", system, `TOPIC: ${query}\n\nOUTFITS\n${pool.map(textOf).join("\n")}`, known, chat, () => rankByMatch(all, (o) => o.id, textOf, query, null));
 }

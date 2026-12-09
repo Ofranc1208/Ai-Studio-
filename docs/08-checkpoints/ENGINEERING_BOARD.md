@@ -1,6 +1,6 @@
 # Engineering board (live)
 
-Updated: 2026-12-07 · **Authority:** active work, writer instance, debt status, recent handovers.  
+Updated: 2026-12-08 · **Authority:** active work, writer instance, debt status, recent handovers.  
 **Current audit:** [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md) · [ARCHITECTURE_REPORT_2026-12-07.md](./ARCHITECTURE_REPORT_2026-12-07.md). Open quality debt from the 2026-12-03 maturity audit remains in §B (QA-001, QA-002).
 
 Edit this file when you start or finish work. **Claims are temporary** — they prevent overlap, not permanent ownership. Remove rows when done.
@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| 5000 | Cursor (production correction) | 2026-12-07 20:21 ET | Code only. No GPU and no paid planning. Little Things clips still wait for the owner. |
+| — | none | 2026-12-08 night | Overnight wardrobe, the generation-path corrections, and the one Blender comparison are pending review. The GPU is idle. |
 
 **Ports (both kept):**
 
@@ -33,6 +33,7 @@ Run one dev server only. `npm test`, `typecheck` and `lint` need no server.
 
 | Agent | Since | Task | Paths (globs) | Avoid touching |
 |---|---|---|---|---|
+| — | — | none | — | — |
 
 **Default avoid** (unless your row says otherwise): `src/lib/projects/schema.ts`, `store.ts`, `generate.ts`, `quality/approval.ts`, `gpu-lock.ts`, `package.json`, `docs/01-foundation/DECISIONS.md`.
 
@@ -48,7 +49,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | ID | Sev | Status | Summary | Primary location / evidence |
 |---|---|---|---|---|
 | DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes | `store.ts`; single writer rule §A |
-| DEBT-002 | P1 | Mitigated (ops) | GPU / queue locks are in-process only | `gpu-lock.ts`, `storyboard.ts`, `clip-queue.ts`; single writer §A |
+| DEBT-002 | P1 | Closed | GPU lock was in-process only | 2026-12-07: one file, `%TEMP%\mm-decision\gpu.lock`, shared with `scripts/scenes-bg/gpu_lock.py`. Owner-only release. A dead pid is cleared only when ComfyUI's queue is empty. `gpu-lock.file.test.ts` (two processes). |
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
 | DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 is retired. |
 | DEBT-005 | P2 | Closed | `eslint` scanned `.next-4000` | 2026-12-04: `.next-*/**` added to `eslint.config.mjs` ignores; `npm run lint` clean |
@@ -99,6 +100,14 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (overnight wardrobe and generation path)
+
+- **Writer:** released. GPU idle. New pictures are pending review. Nothing was approved.
+- **Assets:** thirty outfit boards and a contact sheet. Forty attempts, three seeds each. Four boards still fail and are recorded in CURRENT_STATE. Three fitted looks, one person each. One 9:16 Blender still. The text-only room plate beat the blockout-guided edit, so no further rooms were built. Prop sheets were not attached.
+- **Code:** editorial must-keep stays out of image and motion prompts. A scene master is not footage. A shot list may be shorter than the format and must not be longer. The reference planner was not changed. Contract hashes are unchanged.
+- **Removed:** `scripts/wardrobe-collection.ts`, `scripts/repair-wardrobe.ts`, `scripts/retire-actor-wardrobe.ts`. The wardrobe snapshot on D: stays.
+- **Next:** owner reviews the contact sheet and the three looks. Do not start another wardrobe seed. Do not build more Blender rooms until the blockout itself is a real room.
+
 ### 2026-12-07 — Cursor (production correction)
 
 - **Writer:** 5000, code only. No GPU and no paid planning.
@@ -125,13 +134,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Generated:** one still, `s01-wrong-handle`, seed 11, 752×1392, `pending_review`, not experimental. Identity check advisory ok. Scene master and the other five shots were not generated. No clip.
 - **Next:** owner approves or rejects `s01` before any clip. No auto-regenerate.
 
-### 2026-12-07 — Cursor (Wrong Car Mode B repair)
-
-- **Writer:** 5000 Cursor until owner Apply/reject of repaired `wrong-car-exp`. No GPU. Revised plan **not** applied (`project.json` shots still empty). Original run kept at `intelligence/run-1/`.
-- **Did:** one paid repair cycle (concept→review). Props `car-a`, `car-b`, `fob` registered. Dry-run apply `ok`. No source, models, or GPU.
-- **Spend:** this cycle **$0.0614**; cumulative **$0.1071** / $0.50 target / $1.00 max. Luna 82/100, **5 critical**. Hook vs spoken line still mismatch (chosen hook 1, story used hook 2).
-- **Next:** owner reviews the revised plan. No second repair unless authorized. Inspector dry-runs only after Apply.
-
 *Template:*
 
 ```markdown
@@ -149,6 +151,13 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-07 — Cursor (Wrong Car Mode B repair)
+
+- **Writer:** 5000 Cursor until owner Apply/reject of repaired `wrong-car-exp`. No GPU. Revised plan **not** applied (`project.json` shots still empty). Original run kept at `intelligence/run-1/`.
+- **Did:** one paid repair cycle (concept→review). Props `car-a`, `car-b`, `fob` registered. Dry-run apply `ok`. No source, models, or GPU.
+- **Spend:** this cycle **$0.0614**; cumulative **$0.1071** / $0.50 target / $1.00 max. Luna 82/100, **5 critical**. Hook vs spoken line still mismatch (chosen hook 1, story used hook 2).
+- **Next:** owner reviews the revised plan. No second repair unless authorized. Inspector dry-runs only after Apply.
 
 ### 2026-12-07 — Cursor (Wrong Car Mode B preview)
 

@@ -1,0 +1,9 @@
+{
+  "set": "living-room",
+  "engine": "eevee",
+  "size": [1280, 720],
+  "samples": 16,
+  "cameras": ["wide", "ots", "mcu"],
+  "lights": ["day-window", "practical-lamp"],
+  "position": "sofa-left"
+}

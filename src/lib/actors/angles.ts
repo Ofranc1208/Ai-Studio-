@@ -83,7 +83,7 @@ export async function addAngleVersion(actorId: string, angle: Angle, image: { by
   const version = (rec.versions.at(-1)?.version ?? 0) + 1;
   const file = `angle_${angle}_v${version}${image.ext}`;
   await writeBufferExclusive(path.join(actorDir(actor.id), file), image.bytes);
-  const v: AngleVersion = { version, file, sha256: sha256(image.bytes), masterSha256: master.sha, recipeId: null, recipeFingerprint: null, seed: null, promptId: null, prompt: "", at, ...meta };
+  const v: AngleVersion = { version, file, sha256: sha256(image.bytes), masterSha256: master.sha, outfitSha256: null, recipeId: null, recipeFingerprint: null, seed: null, promptId: null, prompt: "", at, ...meta };
   const retired = rec.versions.map((x) => (x.superseded ? x : { ...x, superseded: { at, reason: `replaced by v${version}` } }));
   const next: AngleRecord = { versions: [...retired, v], current: version, approval: pendingApproval() };
   return writeActor({ ...actor, angles: { ...actor.angles, [angle]: next }, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "angle_added", detail: `${angle} v${version}${v.recipeId ? ` (${v.recipeId})` : " (upload)"}` }] });

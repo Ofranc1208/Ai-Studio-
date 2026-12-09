@@ -96,6 +96,11 @@ async function laterFailure(projectId: string, id: TaskId, run: TaskRun): Promis
   }
 }
 
+/** Keep a note only when it says something. An empty note must not change an older plan's size. */
+function noted(fields: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v.trim().length > 0));
+}
+
 /** What the tasks read from the project (cast, locations, props, brief, format, rules). */
 export async function planContext(p: Project): Promise<PlanContext> {
   const facts = await loadFacts(p);
@@ -104,9 +109,9 @@ export async function planContext(p: Project): Promise<PlanContext> {
   return {
     brief: { topic: p.brief.topic, audience: p.brief.audience, objective: p.objective, takeaway: p.brief.takeaway, cta: p.brief.cta, disclaimer: p.brief.disclaimer, facts: p.brief.claims.map((c) => ({ id: c.id ?? "", text: c.text, source: c.source, verified: c.verified })) },
     format: { durationS: p.format.durationS, maxCutS: p.format.maxCutS, width: p.format.width, height: p.format.height },
-    cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "" })),
-    locations: facts.locations.map((l) => ({ id: l.profile.id, name: l.profile.displayName, layout: l.profile.layoutNote, lighting: l.profile.lighting })),
-    props: p.continuity.props.map((x) => ({ id: x.id, name: x.name, note: x.note })),
+    cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "", ...noted({ vibe: a.casting.vibe, goodFor: a.casting.goodFor, why: a.casting.why, avoid: a.casting.avoid, howToUse: a.casting.howToUse }) })),
+    locations: facts.locations.map((l) => ({ id: l.profile.id, name: l.profile.displayName, layout: l.profile.layoutNote, lighting: l.profile.lighting, ...noted({ mood: l.profile.mood, goodFor: l.profile.goodFor.join(", "), whyItWorks: l.profile.whyItWorks, watchOut: l.profile.watchOut }) })),
+    props: p.continuity.props.map((x) => ({ id: x.id, name: x.name, note: x.note, ...noted({ purpose: x.purpose }) })),
     rules: modeBRules(rules.text),
     lockedLines: effectiveApproval(p.script.approval, scriptPins(p)).status === "approved"
       ? p.script.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }))

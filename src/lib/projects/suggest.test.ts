@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
-import { parsePicks, rankByMatch, suggestCast } from "./suggest";
+import { parsePicks, rankByMatch, suggestCast, suggestOutfits } from "./suggest";
+import type { Outfit } from "@/lib/wardrobe/schema";
 import { createProject, readProject } from "./store";
 
 describe("top-3 suggestions", () => {
@@ -31,5 +32,15 @@ describe("top-3 suggestions", () => {
     const off = await suggestCast(await readProject("p1"), async () => { throw new Error("down"); });
     expect(off.source).toBe("match");
     expect(off.picks.length).toBe(2);
+  });
+
+  it("can shortlist an outfit before any project has chosen it", async () => {
+    const outfits = [
+      { schema: "studio.outfit.v1", id: "formal", category: "formal", cut: "masculine", name: "Dinner suit", description: "A black dinner suit for a ceremony.", formality: "formal", season: "all", occasions: ["dinner"], activities: ["standing"], environments: ["dining room"], roles: ["a guest"], pieces: [], colors: [], materials: [], footwear: "black shoes", accessories: [], characterStyles: [], file: null, sha256: null, version: 1, approval: { status: "pending_review", by: null, at: null } },
+      { schema: "studio.outfit.v1", id: "fitness", category: "fitness", cut: "unisex", name: "Training set", description: "Gym clothes for a workout.", formality: "athletic", season: "all", occasions: ["workout"], activities: ["training"], environments: ["gym"], roles: ["a trainer"], pieces: [], colors: [], materials: [], footwear: "sneakers", accessories: [], characterStyles: [], file: null, sha256: null, version: 1, approval: { status: "pending_review", by: null, at: null } },
+    ] as Outfit[];
+    const r = await suggestOutfits("a formal dinner", async () => '{"picks":[{"id":"formal","why":"a ceremony"},{"id":"missing","why":"no"}]}', outfits);
+    expect(r.picks.map((p) => p.id)).toEqual(["formal"]);
+    expect(r.picks[0]!.why).toMatch(/ceremony/);
   });
 });

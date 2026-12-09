@@ -10,6 +10,7 @@ const LIBRARIES = [
   { href: "/actors", label: "Actors", hint: "Your presenters: faces, voices, samples" },
   { href: "/voices", label: "Voices", hint: "Voice profiles and their takes" },
   { href: "/scenes", label: "Scenes", hint: "Places to set a video in, and scene stills" },
+  { href: "/wardrobe", label: "Wardrobe", hint: "Outfits any actor can wear" },
   { href: "/ugc", label: "Talking clips", hint: "Lip-synced clips of your actors" },
   { href: "/assets", label: "Asset library", hint: "Where everything is saved (D:)" },
 ];
