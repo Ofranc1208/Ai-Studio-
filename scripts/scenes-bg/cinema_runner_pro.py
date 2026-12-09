@@ -9,21 +9,28 @@ HERE = os.path.dirname(os.path.abspath(__file__)); LOG = os.path.join(HERE, "cin
 def rec(i): return (json.load(open(os.path.join(REPO, "recipes", i, "manifest.json"))), json.load(open(os.path.join(REPO, "recipes", i, "workflow.api.json"))))
 ZM, ZW = rec("z-image-turbo-portrait"); QM, QW = rec("qwen-image-edit-2511-reference")
 def log(s): open(LOG, "a", encoding="utf-8").write(f"{datetime.datetime.now().strftime('%H:%M:%S')} {s}\n")
-LOCK = r"C:\Users\oscar\AppData\Local\Temp\mm-decision\gpu.lock"
+from gpu_lock import acquire as acquire_gpu, release as release_gpu
 def busy():
     q = json.load(urllib.request.urlopen(C_URL + "/queue")); return len(q["queue_running"]) + len(q["queue_pending"]) > 0
 def run(w, node):
-    t_lock = time.time()
-    while os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 4 * 3600: time.sleep(10)  # CU-24 holds the GPU first; a lock older than 4 h is treated as stale
-    while busy(): time.sleep(3)
-    pid = json.load(urllib.request.urlopen(urllib.request.Request(C_URL + "/prompt", json.dumps({"prompt": w, "client_id": "scenes-cinema"}).encode(), {"Content-Type": "application/json"})))["prompt_id"]
     while True:
-        h = json.load(urllib.request.urlopen(C_URL + "/history/" + pid))
-        if pid in h and h[pid].get("outputs"): break
-        if pid in h and h[pid].get("status", {}).get("status_str") == "error": raise RuntimeError(json.dumps(h[pid]["status"])[:300])
-        time.sleep(2)
-    o = h[pid]["outputs"][node]["images"][0]
-    return pid, urllib.request.urlopen(f"{C_URL}/view?filename={urllib.parse.quote(o['filename'])}&subfolder={urllib.parse.quote(o['subfolder'])}&type=output").read()
+        try:
+            acquire_gpu("cinema")
+            break
+        except RuntimeError:
+            time.sleep(10)
+    try:
+        while busy(): time.sleep(3)
+        pid = json.load(urllib.request.urlopen(urllib.request.Request(C_URL + "/prompt", json.dumps({"prompt": w, "client_id": "scenes-cinema"}).encode(), {"Content-Type": "application/json"})))["prompt_id"]
+        while True:
+            h = json.load(urllib.request.urlopen(C_URL + "/history/" + pid))
+            if pid in h and h[pid].get("outputs"): break
+            if pid in h and h[pid].get("status", {}).get("status_str") == "error": raise RuntimeError(json.dumps(h[pid]["status"])[:300])
+            time.sleep(2)
+        o = h[pid]["outputs"][node]["images"][0]
+        return pid, urllib.request.urlopen(f"{C_URL}/view?filename={urllib.parse.quote(o['filename'])}&subfolder={urllib.parse.quote(o['subfolder'])}&type=output").read()
+    finally:
+        release_gpu("cinema")
 def upload(b, name):
     bd = uuid.uuid4().hex
     body = (f"--{bd}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\nContent-Type: image/png\r\n\r\n").encode() + b + f"\r\n--{bd}\r\nContent-Disposition: form-data; name=\"subfolder\"\r\n\r\nstudio/scenes-bg\r\n--{bd}\r\nContent-Disposition: form-data; name=\"overwrite\"\r\n\r\nfalse\r\n--{bd}--\r\n".encode()
