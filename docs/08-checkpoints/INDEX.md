@@ -7,7 +7,7 @@
 - [Architecture report: Phases 2 to 7](ARCHITECTURE_REPORT_2026-12-07.md): contract, references, compiler, Inspector, knowledge, modular tasks, cost, timeline, benchmark readiness
 - [Phase 0 and Phase 1 report](PHASE1_REPORT_2026-12-07.md) and its [baseline](baseline-2026-12-07/README.md)
 
-**Current audit (2026-12-07):** [ARCHITECTURE_AUDIT_2026-12-07.md](ARCHITECTURE_AUDIT_2026-12-07.md)
+**Current audit (2026-12-08):** [ARCHITECTURE_AUDIT_2026-12-08.md](ARCHITECTURE_AUDIT_2026-12-08.md) (responsibilities; the 2026-12-07 audit remains the generation-path record)
 
 **Historical checkpoints** (point-in-time evidence; dev URLs may say `:3000` from that day — do not treat as current port policy):
 

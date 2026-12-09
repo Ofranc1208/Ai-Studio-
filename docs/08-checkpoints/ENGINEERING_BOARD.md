@@ -1,7 +1,7 @@
 # Engineering board (live)
 
 Updated: 2026-12-08 · **Authority:** active work, writer instance, debt status, recent handovers.  
-**Current audit:** [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md) · [ARCHITECTURE_REPORT_2026-12-07.md](./ARCHITECTURE_REPORT_2026-12-07.md). Open quality debt from the 2026-12-03 maturity audit remains in §B (QA-001, QA-002).
+**Current audit:** [ARCHITECTURE_AUDIT_2026-12-08.md](./ARCHITECTURE_AUDIT_2026-12-08.md) (responsibilities) · [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md) · [ARCHITECTURE_REPORT_2026-12-07.md](./ARCHITECTURE_REPORT_2026-12-07.md). Open quality debt from the 2026-12-03 maturity audit remains in §B (QA-001, QA-002).
 
 Edit this file when you start or finish work. **Claims are temporary** — they prevent overlap, not permanent ownership. Remove rows when done.
 
@@ -100,6 +100,12 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (responsibility audit)
+
+- **Writer:** not taken. No GPU and no library writes.
+- **Did:** Read-only audit at `f9d8a80`. Eight confirmed defects in `suggest.ts` (shortlist order, zero-score fillers, short words, held props, the word formal, double brand score, silent fallback, a location prompt that overclaims). RepoBrain had no pattern to import. The next code change, after review, is a split of suggestion only. The reference planner was not edited.
+- **Next:** review [ARCHITECTURE_AUDIT_2026-12-08.md](./ARCHITECTURE_AUDIT_2026-12-08.md). Do not start `continue.ts` or `parse.ts` in that same change.
+
 ### 2026-12-08 — Cursor (selection correction)
 
 - **Writer:** released. GPU idle. Nothing approved. Ranker spend about $0.0027 across the three readiness projects.
@@ -127,12 +133,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Removed:** `scripts/wardrobe-collection.ts`, `scripts/repair-wardrobe.ts`, `scripts/retire-actor-wardrobe.ts`. The wardrobe snapshot on D: stays.
 - **Next:** owner reviews the contact sheet and the three looks. Do not start another wardrobe seed. Do not build more Blender rooms until the blockout itself is a real room.
 
-### 2026-12-07 — Cursor (production correction)
-
-- **Writer:** 5000, code only. No GPU and no paid planning.
-- **Did:** Approved screenplay kept on apply. People-free prompts drop inherited people and contradictory scene geography, and keep the set the camera is on. CFG-1 bans stay out of the positive. "Beside" is not a side profile. Speaking directions survive. An ambience bed keeps the dialogue. Beats are stored on the project and shown on the Story sheet. 502/502 tests. Architectural development is frozen.
-- **Next:** one human-reviewed screenplay, then one finished video through the existing gates. Little Things clips and script stay unapproved.
-
 *Template:*
 
 ```markdown
@@ -150,6 +150,12 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-07 — Cursor (production correction)
+
+- **Writer:** 5000, code only. No GPU and no paid planning.
+- **Did:** Approved screenplay kept on apply. People-free prompts drop inherited people and contradictory scene geography, and keep the set the camera is on. CFG-1 bans stay out of the positive. "Beside" is not a side profile. Speaking directions survive. An ambience bed keeps the dialogue. Beats are stored on the project and shown on the Story sheet. 502/502 tests. Architectural development is frozen.
+- **Next:** one human-reviewed screenplay, then one finished video through the existing gates. Little Things clips and script stay unapproved.
 
 ### 2026-12-07 — Cursor (Little Things production)
 
