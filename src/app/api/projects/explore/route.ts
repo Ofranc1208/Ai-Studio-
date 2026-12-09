@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const brand = brands.find((b) => b.id === brandId);
     if (!brand) return NextResponse.json({ error: "Pick a brand." }, { status: 400 });
     const profile = brandId ? await readBrandProfile(brandId).catch(() => null) : null;
-    if (brandId) await installBrandTopicEditorialSeedIfMissing(brandId).catch(() => false);
+    if (brandId) await installBrandTopicEditorialSeedIfMissing(brandId);
     const result = await exploreTopic(
       idea ?? "",
       brandName(brands, brand.id),
