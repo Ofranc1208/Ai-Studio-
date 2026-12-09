@@ -1,6 +1,6 @@
 # Model evidence (what our own footage proved)
 
-Updated: 2026-12-06 · One entry per graded take, newest first. This is the studio's production knowledge: which model, prompt and references worked on **our** hardware, and what to change next. An agent grade is never owner approval.
+Updated: 2026-12-09 · One entry per graded take, newest first. **Archive note:** H3 T1/T2 clip files were removed from active D: during the 2026-12-09 production slate cleanup; copies, if needed, live under `D:\AI-Movie-Studio\_snapshots\retired-productions-2026-12-09\backup\`. This is the studio's production knowledge: which model, prompt and references worked on **our** hardware, and what to change next. An agent grade is never owner approval.
 
 Evidence classes used in the reference docs: **official docs** · **film principle** (standard practice) · **community** (others' tested advice, e.g. shot-director on Kling) · **hypothesis** (untested here) · **preliminary local** (one graded take) · **validated local** (repeated takes, owner-approved use).
 

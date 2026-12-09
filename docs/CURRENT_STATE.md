@@ -1,6 +1,15 @@
 # Current state
 
-Updated: 2026-12-08 (consolidation baseline). Product snapshot still reflects 2026-12-02 owner checkpoint unless noted below.
+Updated: 2026-12-09 (production slate cleanup). Git baseline `ed05398` / tag `baseline-2026-12-08` unchanged.
+
+## Production slate (2026-12-09, VERIFIED LOCALLY)
+
+- **Retired productions removed from D:** **24** project folders, **3** drafts, **120** project scene folders, **52** UGC folders, **293** retired provenance job records, **`writer-bakeoff`**, and matching **ComfyUI** `output\studio\projects\<id>` trees. **~2.13 GB** mirrored in `D:\AI-Movie-Studio\_snapshots\retired-productions-2026-12-09\backup\` (verified: **2125** files, exact byte total, **6** sample SHA256 matches). **No** second drive was available; net D: space is unchanged until that snapshot is moved or dropped.
+- **Active library:** **0** projects, **0** project scenes, **3** UGC packs (`avery-quinn-talking-01`, `-02-app`, `-03-app`). Protected unchanged: **39** actors, **8** wardrobe roots (30 outfit boards per prior audit), **52** location sets (`scenes-bg`), **26** props, **1** brand, **84** voices. Reference planner, approvals, GPU lock, recipes and models untouched.
+- **Repo:** removed `public/little-things-review.html` and `scripts/readiness-dry-run.ts`. Vitamin D helper scripts under `scripts/make_vitd_*` retained (optional tooling, not wired to tests).
+- **Next action:** **new owner-directed production** — create a project, pick brand, develop story, storyboard — using the existing foundation. No further cleanup development. QA-001 and QA-002 remain open. Nothing approved on the owner's behalf.
+
+Prior sections below are historical evidence unless they conflict with the slate above.
 
 **Workspace (2026-12-02, t74u):** open `C:\Users\oscar\OneDrive\Desktop\Projects\AI-Production-Studio` (a junction). The real files are at `%LOCALAPPDATA%\AI-Production-Studio\`. `C:\Projects\AI-Production-Studio` is a second junction to the same folder. The desktop **AI Production Studio** shortcut starts the app. The old desktop docs folder was outdated and was deleted (t73u).
 
@@ -75,9 +84,9 @@ Full report: [ARCHITECTURE_REPORT_2026-12-07](08-checkpoints/ARCHITECTURE_REPORT
 
 | | |
 |---|---|
-| Checkpoint | **Architectural development frozen after the 2026-12-07 production correction.** Talking clips still use the LTX-2.5 two-stage recipe from Checkpoint 3b. Picture, motion and voice quality of a new film are untested. |
+| Checkpoint | **Clean production slate (2026-12-09).** No historical projects on disk. Studio architecture frozen; talking clips use LTX-2.5 two-stage unless a shot overrides. |
 | Production method | **Hybrid, scene by scene (D-025).** Five gates: master → scene image → dialogue audio → clip → project Render ([APPROVAL_GATES](06-production/APPROVAL_GATES.md)). Review pages: [APPROVAL_UI](06-production/APPROVAL_UI.md) (`/actors`, `/scenes`, `/voices`, `/ugc`, `/projects/<id>/render`). |
-| Next action | **One human-reviewed screenplay, then one finished video.** Approve the script on the Story step, preview the plan, apply it, then use the existing image, voice, talking-clip, B-roll and render gates. No further architecture work. Mode B is paid and waits for authorisation. No push until the owner confirms privacy and authorises sync. |
+| Next action | **Start a new story and storyboard** in the empty Projects dashboard. Approve script, stills, voice and clips on the owner path only. Mode B is paid and waits for authorisation. Cleanup git checkpoint is local until the owner reviews (do not push without approval). |
 | Unrecoverable | ComfyUI /history before the 2026-12-01 6:22 PM ET restart (see `D:\AI-Movie-Studio\03_Workflows\history_live\LOST_HISTORY.json`). |
 
 ## Verified now (VERIFIED LOCALLY)

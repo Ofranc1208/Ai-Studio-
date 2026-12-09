@@ -1,6 +1,6 @@
 # Engineering board (live)
 
-Updated: 2026-12-08 · **Authority:** active work, writer instance, debt status, recent handovers.  
+Updated: 2026-12-09 · **Authority:** active work, writer instance, debt status, recent handovers.  
 **Current audit:** [ARCHITECTURE_AUDIT_2026-12-08.md](./ARCHITECTURE_AUDIT_2026-12-08.md) (responsibilities) · [ARCHITECTURE_AUDIT_2026-12-07.md](./ARCHITECTURE_AUDIT_2026-12-07.md) · [ARCHITECTURE_REPORT_2026-12-07.md](./ARCHITECTURE_REPORT_2026-12-07.md). Open quality debt from the 2026-12-03 maturity audit remains in §B (QA-001, QA-002).
 
 Edit this file when you start or finish work. **Claims are temporary** — they prevent overlap, not permanent ownership. Remove rows when done.
@@ -99,6 +99,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-09 — Cursor (production slate cleanup)
+
+- **Writer:** released. D: cleanup only; no GPU. Nothing approved.
+- **Did:** Removed 24 projects, drafts, 120 project `scenes/`, 52 retired `ugc/` (kept 3 `avery-quinn-talking-*`), `writer-bakeoff`, 293 retired `provenance/jobs`, and Comfy `output\studio\projects\<id>`. Verified backup: `D:\AI-Movie-Studio\_snapshots\retired-productions-2026-12-09\` (2125 files, exact bytes, 6 SHA256 samples). Repo: deleted `little-things-review.html`, `readiness-dry-run.ts`; updated CURRENT_STATE and MODEL_EVIDENCE archive note.
+- **Verified:** `npm test` 534/534, `tsc`, lint, `next build` clean; disposable project create/list/delete on D:.
+- **Next:** owner reviews local cleanup commit before push. Start new storyboard; no further cleanup dev.
 
 ### 2026-12-08 — Cursor (consolidation)
 
