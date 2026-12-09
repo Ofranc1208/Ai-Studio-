@@ -3,7 +3,7 @@ import type { Actor, AngleRecord } from "./schema";
 import { currentVersion } from "./angles";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { sha256FileOrMissing } from "@/lib/media/hash";
-import { COLLECTION } from "@/lib/wardrobe/collection";
+import { COLLECTION, HELD_OUTFITS } from "@/lib/wardrobe/collection";
 import { lookState } from "@/lib/wardrobe/looks";
 import { outfitFile, readOutfit } from "@/lib/wardrobe/store";
 import { actorDir } from "./store";
@@ -79,7 +79,7 @@ for (const item of COLLECTION) {
   (OUTFIT_KITS[item.category] ??= []).push({ id: item.id, label: item.name });
 }
 
-/** Which shared outfits fit the production notes. A plain everyday set is always available. */
+/** Which shared outfits fit the production notes. A plain everyday set is always available. A held board is left out. */
 export function wardrobeIdsFor(notes: string[]): string[] {
   const hay = notes.join(" ").toLowerCase();
   const ids = ["everyday-unisex"];
@@ -90,7 +90,7 @@ export function wardrobeIdsFor(notes: string[]): string[] {
   if (/outdoor|eco|hike|trail|commute/.test(hay)) ids.push("outdoor-unisex", "outdoor-masculine", "outdoor-feminine");
   if (/home|cozy|kitchen|family|food|cook|recipe/.test(hay)) ids.push("home-masculine", "home-feminine", "home-unisex");
   if (/sleep|pajama|morning in bed|bedroom/.test(hay)) ids.push("sleep-masculine", "sleep-feminine");
-  return [...new Set(ids)];
+  return [...new Set(ids)].filter((id) => !HELD_OUTFITS[id]);
 }
 
 const KEEP = "Keep exactly the same person: same face, skin, hair and plain light-grey studio background, same soft even lighting. Keep the real skin texture, pores, freckles, age lines and under-eye shadows exactly as in the reference; do not smooth, retouch, de-age or beautify. Photorealistic, no text, no logos.";

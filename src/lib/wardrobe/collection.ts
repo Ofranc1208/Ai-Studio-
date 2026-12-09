@@ -3,10 +3,40 @@ import type { Outfit } from "./schema";
 
 export type CollectionItem = Omit<Outfit, "schema" | "file" | "sha256" | "approval"> & { prompt: string };
 
-type Draft = Omit<CollectionItem, "prompt" | "version">;
+type Draft = Omit<CollectionItem, "prompt" | "version" | "fit" | "limitation" | "hold">;
+
+/** Boards that are not offered for production. The files stay. */
+export const HELD_OUTFITS: Record<string, string> = {
+  "everyday-masculine": "The current board dropped the belt. Use everyday-masculine-knit.",
+  "fitness-masculine": "The current board still shows a brand mark. Use fitness-unisex.",
+  "professional-masculine": "The current board has two pairs of shoes. Use professional-masculine-charcoal.",
+  "formal-tuxedo": "The current board has two pairs of shoes. Use formal-evening-suit.",
+};
+
+function fitFor(formality: string): string {
+  if (formality === "athletic") return "close training fit";
+  if (formality === "professional" || formality === "black tie" || formality === "evening") return "tailored";
+  if (formality === "smart casual") return "neat, not tight";
+  if (formality === "relaxed" || formality === "private") return "loose";
+  return "relaxed everyday fit";
+}
+
+function limitFor(id: string, category: string): string {
+  if (HELD_OUTFITS[id]) return HELD_OUTFITS[id];
+  if (id === "formal-evening" || id === "formal-gown") return "The picture is midi, not floor-length.";
+  if (id === "everyday-feminine-dress") return "The current board is missing the small gold studs.";
+  if (category === "sleepwear" || category === "home") return "Not for a public or office scene.";
+  if (category === "fitness") return "Not for an office or an evening scene.";
+  if (category === "formal") return "Not for a workout, a kitchen demonstration, or a casual daytime scene.";
+  if (category === "professional") return "Not for a workout or sleep.";
+  return "Not for black tie.";
+}
 
 function item(partial: Draft): CollectionItem {
-  return { ...partial, version: 1, prompt: boardPrompt(partial) };
+  const fit = fitFor(partial.formality);
+  const limitation = limitFor(partial.id, partial.category);
+  const hold = HELD_OUTFITS[partial.id] ?? "";
+  return { ...partial, fit, limitation, hold, version: 1, prompt: boardPrompt(partial) };
 }
 
 /**

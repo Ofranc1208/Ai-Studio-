@@ -188,7 +188,7 @@ export function looksFor(notes: string[]): string[] {
 }
 
 /** A new master plate. Refuses to write into a location that already has a master file. */
-export async function generateLocationMaster(spec: { id: string; name: string; category: string; prompt: string }, seed = 43001, dryRun = false) {
+export async function generateLocationMaster(spec: { id: string; name: string; category: string; prompt: string; lighting?: string; layoutNote?: string; goodFor?: string[]; watchOut?: string }, seed = 43001, dryRun = false) {
   const dir = path.join(managedLibraryRoot(), "scenes-bg", spec.id, "cinematic");
   const file = path.join(dir, `${spec.id}_master_wide_v1.png`);
   const r = loadRecipe(BOARD_RECIPE);
@@ -207,7 +207,7 @@ export async function generateLocationMaster(spec: { id: string; name: string; c
     await writeBufferExclusive(file, run.bytes);
     const sidecar = { schema: "studio.scene-bg.v1", location: spec.id, angle: "master_wide", file: path.basename(file), version: 1, sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt: spec.prompt, approval: { status: "pending_review", by: null, at: null } };
     await writeFile(file.replace(/\.png$/, ".json"), JSON.stringify(sidecar, null, 2), { flag: "wx" });
-    const profile = { schema: "studio.location.v1", id: spec.id, displayName: spec.name, category: spec.category, mood: "bright, spacious", goodFor: ["talking-head", "lifestyle"], bestFormats: ["UGC"], lighting: "Bright midday sun through large glass.", layoutNote: spec.prompt, palette: "white, pale oak, daylight", atmosphere: "clear air", tags: [spec.category.toLowerCase()], whyItWorks: "A bright room with a clear view, kept as its own place so existing plates stay as they are.", brandFit: [], angleGuide: { master_wide: "The establishing view." }, watchOut: "Pending review. Not approved.", elements: {}, updatedAt: new Date().toISOString() };
+    const profile = { schema: "studio.location.v1", id: spec.id, displayName: spec.name, category: spec.category, mood: "bright, spacious", goodFor: spec.goodFor ?? ["talking-head", "lifestyle"], bestFormats: ["UGC"], lighting: spec.lighting ?? "Bright midday sun through large glass.", layoutNote: spec.layoutNote ?? spec.prompt, palette: "white, pale oak, daylight", atmosphere: "clear air", tags: [spec.category.toLowerCase()], whyItWorks: "Kept as its own place so existing plates stay as they are.", brandFit: [], angleGuide: { master_wide: "The establishing view. One person can stand in the open floor." }, watchOut: spec.watchOut ?? "Pending review. Not approved.", elements: {}, updatedAt: new Date().toISOString() };
     await writeFile(path.join(dir, "..", "location.json"), JSON.stringify(profile, null, 2), { flag: "wx" });
     return { dryRun: false as const, skipped: false as const, id: spec.id };
   } finally { release(); }
@@ -237,5 +237,59 @@ export async function regenerateRejectedMaster(id: string, prompt: string, seed 
     await writeBufferExclusive(file, run.bytes);
     await writeFile(file.replace(/\.png$/, ".json"), JSON.stringify({ schema: "studio.scene-bg.v1", location: id, angle: "master_wide", file: path.basename(file), version: next, sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
     return { dryRun: false as const, skipped: false as const, id, version: next };
+  } finally { release(); }
+}
+
+/** One generic object, staged for review. It is not attached to a project and it does not set sheetFile. */
+export async function generatePropReference(spec: { id: string; name: string; prompt: string }, seed = 44001, dryRun = false) {
+  const dir = path.join(managedLibraryRoot(), "props", spec.id);
+  const file = path.join(dir, "ref_v1.png");
+  const r = loadRecipe(BOARD_RECIPE);
+  assertRecipeActive(r.manifest);
+  r.manifest.modelIds.forEach(assertLicensed);
+  const filenamePrefix = `studio/props/${spec.id}/ref`;
+  if (dryRun) return { dryRun: true as const, id: spec.id, graph: patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }) };
+  try {
+    await readFile(file);
+    return { dryRun: false as const, skipped: true as const, id: spec.id };
+  } catch { /* not made yet */ }
+  await assertModelFiles(r.manifest.requiredModels);
+  const release = holdGpu(`pack prop ${spec.id}`);
+  try {
+    await assertQueueIdle();
+    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `prop ${spec.id}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-prop-${spec.id}`, record: { kind: "other", label: `Prop reference: ${spec.name}`, subject: { type: "prop", id: spec.id, detail: spec.name }, manifest: r.manifest } });
+    await mkdir(dir, { recursive: true });
+    await writeBufferExclusive(file, run.bytes);
+    await writeFile(path.join(dir, "prop.json"), JSON.stringify({ schema: "studio.prop-ref.v1", id: spec.id, name: spec.name, file: "ref_v1.png", sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt: spec.prompt, generic: true, hold: "", approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
+    return { dryRun: false as const, skipped: false as const, id: spec.id };
+  } finally { release(); }
+}
+
+/** A later still beside the first. The first file stays. sheetFile is not set. */
+export async function replacePropReference(spec: { id: string; name: string; prompt: string; hold?: string }, seed = 44002) {
+  const dir = path.join(managedLibraryRoot(), "props", spec.id);
+  let version = 2;
+  for (;;) {
+    try {
+      await readFile(path.join(dir, `ref_v${version}.png`));
+      version += 1;
+    } catch {
+      break;
+    }
+  }
+  const file = `ref_v${version}.png`;
+  const r = loadRecipe(BOARD_RECIPE);
+  assertRecipeActive(r.manifest);
+  r.manifest.modelIds.forEach(assertLicensed);
+  await assertModelFiles(r.manifest.requiredModels);
+  const filenamePrefix = `studio/props/${spec.id}/ref-v${version}`;
+  const release = holdGpu(`pack prop ${spec.id} v${version}`);
+  try {
+    await assertQueueIdle();
+    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `prop ${spec.id} v${version}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-prop-${spec.id}-v${version}`, record: { kind: "other", label: `Prop reference: ${spec.name} v${version}`, subject: { type: "prop", id: spec.id, detail: spec.name }, manifest: r.manifest } });
+    await writeBufferExclusive(path.join(dir, file), run.bytes);
+    const current = JSON.parse(await readFile(path.join(dir, "prop.json"), "utf8")) as Record<string, unknown>;
+    await writeJsonAtomic(path.join(dir, "prop.json"), { ...current, file, sha256: sha256(run.bytes), seed, promptId: run.promptId, prompt: spec.prompt, hold: spec.hold ?? current.hold ?? "", approval: { status: "pending_review", by: null, at: null } });
+    return { id: spec.id, file };
   } finally { release(); }
 }

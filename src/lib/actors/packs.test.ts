@@ -20,7 +20,9 @@ describe("supplemental pack definitions", () => {
   });
 
   it("picks wardrobe from the work, and everyday is always there", () => {
-    expect(wardrobeIdsFor(["fitness how-to"])).toEqual(["everyday-unisex", "fitness-masculine", "fitness-feminine", "fitness-unisex"]);
+    expect(wardrobeIdsFor(["fitness how-to"])).toEqual(["everyday-unisex", "fitness-feminine", "fitness-unisex"]);
+    expect(wardrobeIdsFor(["black tie ceremony"])).not.toContain("formal-tuxedo");
+    expect(wardrobeIdsFor(["business presentation"])).not.toContain("professional-masculine");
     expect(wardrobeIdsFor(["talking-head product"])).toEqual(["everyday-unisex"]);
     expect(packPrompt("outfit", "formal-tuxedo")).toMatch(/formal tuxedo outfit/);
     expect(packPrompt("detail", "three-quarter-back-left")).toMatch(/three-quarter back/);

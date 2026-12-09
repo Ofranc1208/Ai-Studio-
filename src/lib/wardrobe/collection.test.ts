@@ -20,8 +20,13 @@ describe("wardrobe collection", () => {
       expect(item.prompt).toBe(boardPrompt(item));
       expect(item.prompt).toMatch(/exactly \d+ items/);
       expect(item.prompt).toContain("Clothing only");
+      expect(item.pieces.length).toBeGreaterThan(0);
+      expect(item.fit.length).toBeGreaterThan(0);
+      expect(item.occasions.length).toBeGreaterThan(0);
+      expect(item.limitation.length).toBeGreaterThan(0);
       expect(wardrobeVisual(item)).toContain(item.pieces[0]!);
     }
+    expect(COLLECTION.filter((item) => item.hold).map((item) => item.id).sort()).toEqual(["everyday-masculine", "fitness-masculine", "formal-tuxedo", "professional-masculine"]);
   });
 
   it("ranks a workout toward training clothes and a presentation toward a suit", () => {

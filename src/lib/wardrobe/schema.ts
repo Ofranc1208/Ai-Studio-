@@ -21,6 +21,12 @@ export const OutfitSchema = z.object({
   materials: z.array(z.string().max(40)).max(8).default([]),
   footwear: z.string().max(80).default(""),
   accessories: z.array(z.string().max(80)).max(8).default([]),
+  /** How the clothes sit. A cut, not a fact about an actor. */
+  fit: z.string().max(80).default(""),
+  /** Where this outfit should not be used, or what the current board gets wrong. */
+  limitation: z.string().max(240).default(""),
+  /** When set, suggestion skips this board. The file stays. */
+  hold: z.string().max(240).default(""),
   formality: z.string().max(40).default(""),
   season: z.string().max(40).default(""),
   occasions: z.array(z.string().max(60)).max(8).default([]),

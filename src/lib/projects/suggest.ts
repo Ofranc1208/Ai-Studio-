@@ -14,6 +14,7 @@ import { listLocations } from "@/lib/locations/store";
 import { noteByRole, readVision, type VisionNote } from "@/lib/library/vision-notes";
 import { wardrobeVisual } from "@/lib/wardrobe/instruction";
 import type { Outfit as OutfitRecord } from "@/lib/wardrobe/schema";
+import { listPropRefs, type PropRef } from "@/lib/library/prop-refs";
 import { listOutfits } from "@/lib/wardrobe/store";
 import { castOf } from "./cast";
 import type { Project } from "./schema";
@@ -69,7 +70,8 @@ const actorLine = (a: Actor) => {
 };
 const locationLine = (l: Location) => {
   const p = l.profile;
-  return `${p.id}: ${p.displayName} (${p.category}); mood ${p.mood}; good for ${p.goodFor.join("/")}; brand fit ${p.brandFit.join("/")}; ${l.plates.length} approved angles`;
+  const states = [...new Set(l.plates.map((plate) => plate.status))].join("/");
+  return `${p.id}: ${p.displayName} (${p.category}); mood ${p.mood}; good for ${p.goodFor.join("/")}; brand fit ${p.brandFit.join("/")}; lighting ${p.lighting}; layout ${p.layoutNote}; watch ${p.watchOut}; ${l.plates.length} plates (${states})`;
 };
 
 function withNote(line: string, note: VisionNote | null): string {
@@ -96,7 +98,7 @@ async function ask(projectId: string, system: string, user: string, known: Set<s
   return { picks: fallback(), source: "match" };
 }
 
-const outfitLine = (o: OutfitRecord) => `${o.id}: ${o.name} (${o.cut} ${o.category}); ${wardrobeVisual(o)}; ${o.description}; formality ${o.formality}; season ${o.season}; occasions ${o.occasions.join("/")}; activities ${o.activities.join("/")}; environments ${o.environments.join("/")}; roles ${(o.roles ?? []).join("/")}`;
+const outfitLine = (o: OutfitRecord) => `${o.id}: ${o.name} (${o.cut} ${o.category}); ${wardrobeVisual(o)}; fit ${o.fit}; ${o.description}; limitation ${o.limitation}; formality ${o.formality}; season ${o.season}; occasions ${o.occasions.join("/")}; activities ${o.activities.join("/")}; environments ${o.environments.join("/")}; roles ${(o.roles ?? []).join("/")}`;
 
 function poolOf<T>(items: T[], idOf: (t: T) => string, textOf: (t: T) => string, query: string, brandId: string | null, limit = 12): T[] {
   const ranked = rankByMatch(items, idOf, textOf, query, brandId, limit);
@@ -133,11 +135,25 @@ export async function suggestLocations(p: Project, chat?: Chat, locations?: Loca
 
 /** Top 3 outfits from the wardrobe library. An outfit is not tied to an actor or a project. */
 export async function suggestOutfits(query: string, chat?: Chat, outfits?: OutfitRecord[]): Promise<SuggestResult> {
-  const all = outfits ?? (await listOutfits());
+  const all = (outfits ?? (await listOutfits())).filter((o) => !o.hold);
   const notes = new Map(await Promise.all(all.map(async (o) => [o.id, await visionOf("outfit", o.id, "board")] as const)));
   const textOf = (o: OutfitRecord) => withNote(outfitLine(o), notes.get(o.id) ?? null);
   const pool = poolOf(all, (o) => o.id, textOf, query, null);
   const known = new Set(pool.map((o) => o.id));
   const system = `You choose one wardrobe outfit for a short video. From the OUTFITS list pick the 3 best, best first, each with one plain sentence on why (occasion, formality, activity and place). Do not assign an outfit to a named actor. Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
   return ask("wardrobe", system, `TOPIC: ${query}\n\nOUTFITS\n${pool.map(textOf).join("\n")}`, known, chat, () => rankByMatch(all, (o) => o.id, textOf, query, null));
+}
+
+const propLine = (p: PropRef) => `${p.id}: ${p.name}; ${p.prompt}; status ${p.status}`;
+
+/**
+ * Top 3 generic prop stills. A held still is left out. This does not write a
+ * project and it does not set sheetFile, so an unapproved still cannot enter the planner.
+ */
+export async function suggestProps(query: string, chat?: Chat, props?: PropRef[]): Promise<SuggestResult> {
+  const all = (props ?? (await listPropRefs())).filter((prop) => !prop.hold && prop.status !== "rejected");
+  const pool = poolOf(all, (prop) => prop.id, propLine, query, null);
+  const known = new Set(pool.map((prop) => prop.id));
+  const system = `You choose generic objects for a short video. From the PROPS list pick the 3 best, best first, each with one plain sentence on why. Do not invent a branded product. Only use ids from the list. Reply with JSON only: {"picks":[{"id":"...","why":"..."}]}`;
+  return ask("props", system, `TOPIC: ${query}\n\nPROPS\n${pool.map(propLine).join("\n")}`, known, chat, () => rankByMatch(all, (prop) => prop.id, propLine, query, null));
 }

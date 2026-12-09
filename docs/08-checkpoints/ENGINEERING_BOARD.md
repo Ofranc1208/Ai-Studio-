@@ -18,7 +18,7 @@ Only **one** dev server at a time may:
 
 | Writer port | Agent | Since (ET) | Cleared when |
 |---|---|---|---|
-| — | none | 2026-12-08 night | Overnight wardrobe, the generation-path corrections, and the one Blender comparison are pending review. The GPU is idle. |
+| — | — | — | Writer released 2026-12-08. GPU idle after the three readiness keyframes. |
 
 **Ports (both kept):**
 
@@ -33,7 +33,7 @@ Run one dev server only. `npm test`, `typecheck` and `lint` need no server.
 
 | Agent | Since | Task | Paths (globs) | Avoid touching |
 |---|---|---|---|---|
-| — | — | none | — | — |
+| — | — | — | — | — |
 
 **Default avoid** (unless your row says otherwise): `src/lib/projects/schema.ts`, `store.ts`, `generate.ts`, `quality/approval.ts`, `gpu-lock.ts`, `package.json`, `docs/01-foundation/DECISIONS.md`.
 
@@ -100,6 +100,18 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-08 — Cursor (production readiness)
+
+- **Writer:** released. GPU idle. Nothing approved.
+- **Did:** Audited actors, wardrobe, locations and props. `suggestProps` ranks generic stills and does not attach them. Keys and the dumbbell were replaced once; both still show stamped marks and stay held. Three dry-run keyframes used only approved masters, plates and full-body angles: `readiness-supplement-s01`, `readiness-food-s01`, `readiness-drama-s01`. 527 tests, typecheck and lint passed.
+- **Next:** owner reviews those three stills, the pending wardrobe, the new location plates and the prop stills. Do not attach a prop until its still is approved. Do not expand Blender.
+
+### 2026-12-08 — Cursor (props and location gaps)
+
+- **Writer:** released. GPU idle. New pictures are pending review.
+- **Did:** twenty-six generic prop stills under `_library/props`, not attached to any project. Ten location plates for gaps that were not already covered. Four defective wardrobe boards are held out of suggestion. SurveyBee is not in this studio and was not added.
+- **Next:** owner reviews the prop stills and the new plates. Do not regenerate wardrobe. Do not build more Blender rooms. The living-room opening is still a pass-through into the kitchen, which is why the earlier edit became a doorway.
+
 ### 2026-12-08 — Cursor (overnight wardrobe and generation path)
 
 - **Writer:** released. GPU idle. New pictures are pending review. Nothing was approved.
@@ -120,20 +132,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Did:** Oscar approved the three Gemini Kore takes. Two talking clips use those files as LoadAudio and mux the trimmed waveform. Four B-roll shots made. Park-walk take-1 reused. Voice-over placement has no end, so the 3.14 s line continues across the 3 s walk cut. Preview `renders/render_v1_preview.mp4`, 21.083 s, validation passed. Ending mouth check flagged. Clips and script are not approved.
 - **Next:** owner watches the preview and the clips. A production final waits on those approvals. Retry the ending mouth when the GPU is free.
 
-### 2026-12-07 — Cursor (Hannah Park Walk clip)
-
-- **Writer:** released. GPU idle.
-- **Did:** Oscar approved still `hannah-park-walk-s01-park-walk`. One non-experimental LTX 2.5 clip, seed 11, from that exact `scene_v1.png`. `take-1.mp4`, 1088×1920, 121 frames, 5.04 s, 79 s. Clip not approved.
-- **Next:** owner reviews the clip. Do not regenerate the still. Wrong Car stays as left.
-
-### 2026-12-07 — Cursor (Wrong Car plan applied, first still)
-
-- **Writer:** 5000 Cursor until the owner reviews the `s01` still. No further GPU.
-- **Applied:** revised Mode B plan, then production corrections only (hook = spoken line, fob in the right hand, one `parking-aisle` scene, `s00-aisle` environment master off the edit, played shots kept, 15 s). No source change.
-- **Inspected:** `s00-aisle` dry run is Z-Image Turbo, no image input. `s01` routed to Qwen Image Edit multiref; image 1 is Hannah's approved master.
-- **Generated:** one still, `s01-wrong-handle`, seed 11, 752×1392, `pending_review`, not experimental. Identity check advisory ok. Scene master and the other five shots were not generated. No clip.
-- **Next:** owner approves or rejects `s01` before any clip. No auto-regenerate.
-
 *Template:*
 
 ```markdown
@@ -151,6 +149,20 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-07 — Cursor (Hannah Park Walk clip)
+
+- **Writer:** released. GPU idle.
+- **Did:** Oscar approved still `hannah-park-walk-s01-park-walk`. One non-experimental LTX 2.5 clip, seed 11, from that exact `scene_v1.png`. `take-1.mp4`, 1088×1920, 121 frames, 5.04 s, 79 s. Clip not approved.
+- **Next:** owner reviews the clip. Do not regenerate the still. Wrong Car stays as left.
+
+### 2026-12-07 — Cursor (Wrong Car plan applied, first still)
+
+- **Writer:** 5000 Cursor until the owner reviews the `s01` still. No further GPU.
+- **Applied:** revised Mode B plan, then production corrections only (hook = spoken line, fob in the right hand, one `parking-aisle` scene, `s00-aisle` environment master off the edit, played shots kept, 15 s). No source change.
+- **Inspected:** `s00-aisle` dry run is Z-Image Turbo, no image input. `s01` routed to Qwen Image Edit multiref; image 1 is Hannah's approved master.
+- **Generated:** one still, `s01-wrong-handle`, seed 11, 752×1392, `pending_review`, not experimental. Identity check advisory ok. Scene master and the other five shots were not generated. No clip.
+- **Next:** owner approves or rejects `s01` before any clip. No auto-regenerate.
 
 ### 2026-12-07 — Cursor (Wrong Car Mode B repair)
 
