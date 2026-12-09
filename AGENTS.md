@@ -100,7 +100,7 @@ The desktop shortcut **AI Production Studio** runs `scripts/launch-studio.ps1` (
 
 ## Coding conventions (short)
 
-Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/05-engineering/STANDARDS.md). Thin orchestrators ([AUDIT_CP3B](docs/05-engineering/AUDIT_CP3B.md)): API routes stay thin; logic in `src/lib/*`; `StudioError` + `errorResponse`; Zod at boundaries; tests use `library-fixture` (never production D:). Before handover: board §C checklist.
+Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/05-engineering/STANDARDS.md). Thin orchestrators ([AUDIT_CP3B](docs/05-engineering/AUDIT_CP3B.md)): API routes stay thin; logic in `src/lib/*`; `StudioError` + `errorResponse`; Zod at boundaries; tests use `library-fixture` (never production D:). When a module is split, keep its original file as the public entry and put specialists in a folder of the same name. Callers import the entry. Do not add a second barrel or a framework. Before handover: board §C checklist.
 
 ## Multi-agent safety (Grok, Cursor, Claude Code, Codex)
 

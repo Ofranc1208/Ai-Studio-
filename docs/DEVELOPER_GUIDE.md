@@ -56,7 +56,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 
 ### Suggestion (`src/lib/projects/suggest/`)
 
-Public imports stay `@/lib/projects/suggest`. The entry `index.ts` only re-exports. It does not rank or call the model.
+Public imports stay `@/lib/projects/suggest`, which is the file `suggest.ts`. That file only re-exports. It does not rank or call the model. The specialist files stay in `suggest/`. There is no second entry.
 
 | Module | Responsibility | Calls | Depends on | Does not |
 |---|---|---|---|---|

@@ -103,8 +103,8 @@ Move older entries to **§E** below when this list exceeds five.
 ### 2026-12-08 — Cursor (suggestion split)
 
 - **Writer:** not taken. No GPU and no library writes. Nothing approved.
-- **Did:** Split `suggest.ts` into `projects/suggest/`. Shortlist order, zero scores, short prop names, held props, the word formal, one brand boost, the location prompt, and one clothing table are corrected. A model failure is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply`. The call still goes through `chatFor`. 534 tests, typecheck and lint passed.
-- **Next:** split `library/continue.ts` by asset. Do not regenerate pictures. Leave `director/parse.ts` until that split is checkpointed.
+- **Did:** Split suggestion into `projects/suggest/`. `projects/suggest.ts` is the only public entry and only re-exports. An untracked copy of the old monolith was replaced by that entry, so it no longer shadows the specialists. Shortlist order, zero scores, short prop names, held props, the word formal, one brand boost, the location prompt, and one clothing table are corrected. A model failure is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply`. The call still goes through `chatFor`. 534 tests, typecheck and lint passed. The live cast and location routes on port 5000 returned ready flags and kitchen plates for the supplement brief.
+- **Next:** leave suggestion alone. Do not start another subsystem until the owner asks.
 
 ### 2026-12-08 — Cursor (responsibility audit)
 
