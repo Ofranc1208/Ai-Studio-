@@ -1,4 +1,5 @@
 import Link from "next/link";
+import path from "node:path";
 import { notFound } from "next/navigation";
 import { ActorActions } from "@/components/actor-actions";
 import { ReferenceSet, type Tile } from "@/components/reference-set";
@@ -6,11 +7,16 @@ import { ReferenceVideoUpload } from "@/components/reference-video-upload";
 import { Chip, Panel } from "@/components/ui";
 import { actorReferencePins } from "@/lib/actors/approval";
 import { angleStatus, currentVersion } from "@/lib/actors/angles";
-import { EXPRESSION_IDS, INTERACTION_IDS, OUTFIT_KITS, PACK_LABEL, PERFORMANCE_IDS, type PackName } from "@/lib/actors/packs";
+import { EXPRESSION_IDS, GENERATED_DETAIL_IDS, INTERACTION_IDS, PACK_LABEL, PERFORMANCE_IDS, type PackName } from "@/lib/actors/packs";
+import { recordedProfile } from "@/lib/actors/profile-facts";
 import { ANGLES, ANGLE_LABEL, type Actor } from "@/lib/actors/schema";
-import { readActor } from "@/lib/actors/store";
+import { actorDir, readActor } from "@/lib/actors/store";
+import { sha256FileOrMissing } from "@/lib/media/hash";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { readVoice } from "@/lib/voices/store";
+import { noteByRole, readVision } from "@/lib/library/vision-notes";
+import { lookCaption, lookState } from "@/lib/wardrobe/looks";
+import { outfitFile, readOutfit } from "@/lib/wardrobe/store";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +33,19 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
   const effective = effectiveApproval(actor.approval, await actorReferencePins(actor));
   const voice = actor.references.voiceProfile ? await readVoice(actor.references.voiceProfile).catch(() => null) : null;
   const localVoice = actor.references.localVoiceProfile ? await readVoice(actor.references.localVoiceProfile).catch(() => null) : null;
+  const recorded = recordedProfile(actor);
+  const seen = noteByRole(await readVision("actor", actor.id), "master");
+  const lookNotes: Record<string, string> = {};
+  const masterSha = portrait ? await sha256FileOrMissing(path.join(actorDir(actor.id), portrait)) : "missing";
+  for (const id of Object.keys(actor.packs?.outfit ?? {})) {
+    const cur = currentVersion(actor.packs?.outfit?.[id]);
+    if (!cur) continue;
+    const outfit = await readOutfit(id);
+    const clothes = outfit ? outfitFile(outfit) : null;
+    const outfitSha = clothes ? await sha256FileOrMissing(clothes) : "missing";
+    lookNotes[id] = lookCaption(lookState(cur, masterSha === "missing" ? null : masterSha, outfitSha === "missing" ? null : outfitSha));
+  }
+  const sheet = (key: keyof typeof recorded) => actor.casting.profile[key] || (recorded[key] ? `${recorded[key]} (from the existing text)` : "Not recorded");
   const tiles: Tile[] = await Promise.all(
     ANGLES.map(async (a) => {
       const st = await angleStatus(actor, a);
@@ -101,38 +120,42 @@ export default async function ActorDetailPage({ params }: { params: Promise<{ id
         <ReferenceSet actorId={actor.id} master={portrait ? media(portrait) : null} masterFile={portrait} tiles={tiles} />
       </Panel>
 
+      <Panel title="Facial expressions" subtitle="Pictures made from this actor's master. Pending review means you can look at them here. They are not approved.">
+        <PackPictures actor={actor} pack="expression" ids={EXPRESSION_IDS} media={media} />
+      </Panel>
+
+      <Panel title="Face and hair" subtitle="Close-ups cut from the existing front, side and back angles. Three-quarter back views are separate stills and stay pending review.">
+        <PackPictures actor={actor} pack="detail" ids={["face-front", "face-side", "eyes", "eyebrows", "nose", "lips", "skin"]} media={media} title="Face" />
+        <PackPictures actor={actor} pack="detail" ids={["hairline", "hair-front", "hair-side", "hair-back", "hair-texture"]} media={media} title="Hair" />
+        <PackPictures actor={actor} pack="detail" ids={GENERATED_DETAIL_IDS} media={media} title="Three-quarter back" />
+      </Panel>
+
+      <Panel title="Performance and interactions" subtitle="Poses and plain unbranded objects. Pending review is not approval.">
+        <PackPictures actor={actor} pack="performance" ids={PERFORMANCE_IDS} media={media} />
+        <PackPictures actor={actor} pack="interaction" ids={INTERACTION_IDS} media={media} />
+      </Panel>
+
       <Panel title="Character profile" subtitle="Sheet facts for this person. Empty until filled. They describe the actor; they do not replace the master portrait.">
         <dl className="grid gap-3 text-sm md:grid-cols-2">
-          <Item label="Height" value={actor.casting.profile.height || "—"} />
-          <Item label="Body" value={actor.casting.profile.body || "—"} />
-          <Item label="Hair" value={actor.casting.profile.hair || "—"} />
-          <Item label="Eyes" value={actor.casting.profile.eyes || "—"} />
-          <Item label="Skin" value={actor.casting.profile.skin || "—"} />
-          <Item label="Style" value={actor.casting.profile.style || "—"} />
-          <Item label="Occupation" value={actor.casting.profile.occupation || "—"} />
+          <Item label="Height" value={sheet("height")} />
+          <Item label="Body" value={sheet("body")} />
+          <Item label="Hair" value={sheet("hair")} />
+          <Item label="Eyes" value={sheet("eyes")} />
+          <Item label="Skin" value={sheet("skin")} />
+          <Item label="Style" value={sheet("style")} />
+          <Item label="Occupation" value={sheet("occupation")} />
+          <Item label="Personality" value={actor.personality || "Not recorded"} />
         </dl>
+        {seen ? <div className="mt-3 space-y-1 text-sm text-zinc-300"><p><span className="text-zinc-500">Seen in the portrait: </span>{seen.seen || "Not recorded"}</p><p><span className="text-zinc-500">Suitability from the record: </span>{seen.suitability || "Not recorded"}</p>{seen.limits ? <p><span className="text-zinc-500">Limits: </span>{seen.limits}</p> : null}</div> : null}
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {actor.casting.categories.length ? actor.casting.categories.map((c) => <Chip key={c} tone="info">{c}</Chip>) : <p className="text-sm text-zinc-500">No role category yet. Fitness uses the training kit. Everyday uses the daily kit.</p>}
+          {actor.casting.categories.length ? actor.casting.categories.map((c) => <Chip key={c} tone="info">{c}</Chip>) : <p className="text-sm text-zinc-500">No role category yet. Outfits are chosen in Wardrobe.</p>}
         </div>
       </Panel>
 
-      <Panel title="Supplemental references" subtitle="Thirteen optional tiles. Standing is already the full-body angle. Nothing here is generated until a tile is made and you approve it.">
-        <PackList actor={actor} pack="expression" ids={EXPRESSION_IDS} />
-        <PackList actor={actor} pack="performance" ids={PERFORMANCE_IDS} />
-        <PackList actor={actor} pack="interaction" ids={INTERACTION_IDS} />
-      </Panel>
-
-      <Panel title="Outfit and accessories" subtitle="Kits follow the role category. A fitness actor gets the training kit. Clothes are not generated with the identity set.">
-        <div className="grid gap-4 md:grid-cols-2">
-          {Object.entries(OUTFIT_KITS).map(([category, items]) => (
-            <div key={category}>
-              <p className="text-sm font-semibold capitalize text-zinc-100">{category}{actor.casting.categories.includes(category) ? " · this actor" : ""}</p>
-              <ul className="mt-1 space-y-1 text-sm text-zinc-300">
-                {items.map((item) => <li key={item.id}>{item.label} — {tileState(actor, "outfit", item.id)}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
+      <Panel title="Fitted looks" subtitle="Made when this actor needs an outfit. Wardrobe keeps the clothes. A look here is for this production, and it stays pending until you review it.">
+        {Object.keys(actor.packs?.outfit ?? {}).length ? (
+          <PackPictures actor={actor} pack="outfit" ids={Object.keys(actor.packs?.outfit ?? {})} media={media} title="On demand" notes={lookNotes} />
+        ) : <p className="text-sm text-zinc-500">No fitted look yet. Choose an outfit in Wardrobe.</p>}
       </Panel>
 
       <details className="panel p-5">
@@ -154,13 +177,28 @@ function tileState(actor: Actor, pack: PackName, id: string): string {
   return rec?.approval.status === "approved" ? `Approved v${cur.version}` : `${(rec?.approval.status ?? "pending_review").replaceAll("_", " ")} v${cur.version}`;
 }
 
-function PackList({ actor, pack, ids }: { actor: Actor; pack: PackName; ids: readonly string[] }) {
+function PackPictures({ actor, pack, ids, media, title, notes }: { actor: Actor; pack: PackName; ids: readonly string[]; media: (file: string) => string; title?: string; notes?: Record<string, string> }) {
   return (
-    <div className="mb-3 last:mb-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{pack}</p>
-      <ul className="mt-1 grid gap-1 text-sm text-zinc-300 sm:grid-cols-2">
-        {ids.map((id) => <li key={id}>{PACK_LABEL[id] ?? id} — {tileState(actor, pack, id)}</li>)}
-      </ul>
+    <div className="mb-4 last:mb-0">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{title ?? pack}</p>
+      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {ids.map((id) => {
+          const cur = currentVersion(actor.packs?.[pack]?.[id]);
+          const label = PACK_LABEL[id] ?? id;
+          return (
+            <div key={id}>
+              {cur ? (
+                <a href={media(cur.file)} target="_blank" rel="noreferrer" title={`${label}, pending review`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={media(cur.file)} alt={label} className="aspect-[3/4] w-full rounded-lg border border-ink-700 object-cover" />
+                </a>
+              ) : <div className="flex aspect-[3/4] items-center justify-center rounded-lg border border-dashed border-ink-700 px-1 text-center text-[10px] text-zinc-500">Not made yet</div>}
+              <p className="mt-1 text-xs text-zinc-200">{label}</p>
+              <p className="text-[10px] text-zinc-500">{[cur ? tileState(actor, pack, id) : "", notes?.[id]].filter(Boolean).join(" · ")}</p>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

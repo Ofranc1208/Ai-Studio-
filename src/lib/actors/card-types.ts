@@ -24,5 +24,8 @@ export type ActorCardData = {
   ageRange: string;
   gender: string;
   ethnicity: string;
+  personality: string;
+  profile: { height: string; body: string; hair: string; eyes: string; skin: string; style: string; occupation: string };
   looks: ActorLook[];
+  refs: { id: string; label: string; have: number; total: number; pending: number; items: ActorLook[] }[];
 };

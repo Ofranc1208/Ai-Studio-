@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ANGLES, ANGLE_LABEL, ANGLE_USE } from "@/lib/actors/schema";
 import { currentVersion } from "@/lib/actors/angles";
+import { castingProfile } from "@/lib/actors/casting-profile";
 import { listActors } from "@/lib/actors/store";
 
 export const runtime = "nodejs";
@@ -31,6 +32,7 @@ export async function GET() {
       ethnicity: a.casting.ethnicity,
       vibe: a.casting.vibe,
       bio: a.casting.bio,
+      profile: castingProfile(a),
       promptIdentity: a.casting.promptIdentity,
       voice: { profile: a.references.voiceProfile, local: a.references.localVoiceProfile, recommended: a.casting.voice },
       approval: a.approval.status,

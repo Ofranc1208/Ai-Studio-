@@ -60,18 +60,24 @@ export function ActorDetail({ a, children }: { a: ActorCardData; children?: Reac
       <ActorProfile a={a} />
       {a.looks.length ? (
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Looks ({a.looks.length}/{a.angleTotal} angles)</p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {a.looks.map((l) => (
-              <a key={l.angle} href={l.src} target="_blank" rel="noreferrer" title={`${l.label}${l.approved ? " (approved)" : l.stale ? " (made from an older master)" : " (not approved yet)"}`} className={`relative aspect-[9/16] overflow-hidden rounded-md border ${l.approved ? "border-emerald-500/60" : "border-ink-700"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={withWidth(l.src, 360) ?? l.src} alt={l.label} loading="lazy" className={`h-full w-full object-cover ${l.stale ? "opacity-40" : ""}`} />
-                {l.approved ? <span className="absolute right-0.5 top-0.5 text-[10px] text-emerald-300">✓</span> : null}
-              </a>
-            ))}
-          </div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Angles ({a.looks.length}/{a.angleTotal})</p>
+          <LookGrid looks={a.looks} />
         </div>
       ) : <p className="text-xs text-zinc-500">No reference angles yet.</p>}
+      {(a.refs ?? []).map((group) => (
+        <div key={group.id}>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{group.label} ({group.have}/{group.total}{group.pending ? `, ${group.pending} pending review` : ""})</p>
+          {group.items.length ? <LookGrid looks={group.items} /> : <p className="text-xs text-zinc-500">Not made yet.</p>}
+        </div>
+      ))}
+      <dl className="grid grid-cols-2 gap-1 text-xs text-zinc-300">
+        <Sheet label="Height" value={a.profile?.height} />
+        <Sheet label="Body" value={a.profile?.body} />
+        <Sheet label="Hair" value={a.profile?.hair} />
+        <Sheet label="Eyes" value={a.profile?.eyes} />
+        <Sheet label="Skin" value={a.profile?.skin} />
+        <Sheet label="Style" value={a.profile?.style} />
+      </dl>
       <div className="flex flex-wrap gap-1.5">
         <Chip tone={TONE[a.status]}>{LABEL[a.status]}</Chip>
         <Chip tone={a.angles >= a.angleTotal ? "ok" : "muted"}>{a.angles}/{a.angleTotal} angles approved</Chip>
@@ -95,6 +101,24 @@ export function ActorProfile({ a }: { a: Pick<ActorCardData, "bio" | "goodFor" |
       {a.tags.length ? <div className="flex flex-wrap gap-1">{a.tags.map((t) => <span key={t} className="rounded bg-ink-800 px-1.5 py-0.5 text-[10px] text-zinc-400">{t}</span>)}</div> : null}
     </dl>
   );
+}
+
+function LookGrid({ looks }: { looks: ActorLook[] }) {
+  return (
+    <div className="grid grid-cols-4 gap-1.5">
+      {looks.map((l) => (
+        <a key={l.angle} href={l.src} target="_blank" rel="noreferrer" title={`${l.label}${l.approved ? " (approved)" : " (pending review)"}`} className={`relative aspect-[9/16] overflow-hidden rounded-md border ${l.approved ? "border-emerald-500/60" : "border-ink-700"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={withWidth(l.src, 360) ?? l.src} alt={l.label} loading="lazy" className="h-full w-full object-cover" />
+          {l.approved ? <span className="absolute right-0.5 top-0.5 text-[10px] text-emerald-300">✓</span> : null}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Sheet({ label, value }: { label: string; value?: string }) {
+  return <div><dt className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</dt><dd>{value || "Not recorded"}</dd></div>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
