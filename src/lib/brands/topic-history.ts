@@ -14,6 +14,10 @@ const EntrySchema = z.object({
   title: z.string().min(1),
   confirmedAt: z.string(),
   projectId: z.string().min(1),
+  /** Owner's typed or uploaded text when it differs from the chosen direction. */
+  originalTopic: z.string().optional(),
+  /** Approved public YouTube Shorts title. Not the internal project name. */
+  youtubeHeadline: z.string().optional(),
   source: z.literal("owner-confirmed"),
 });
 
@@ -58,30 +62,40 @@ export async function topicLinesForExplore(brandId: string, limit = 20): Promise
     if (!key || seen.has(key)) continue;
     seen.add(key);
     lines.push(r.topic);
+    const original = r.originalTopic?.replace(/\s+/g, " ").trim();
+    const originalKey = original ? normalizeTopicText(original) : "";
+    if (original && originalKey && !seen.has(originalKey)) {
+      seen.add(originalKey);
+      lines.push(original);
+    }
   }
   return lines;
 }
 
 export async function appendConfirmedTopic(
   brandId: string,
-  input: { topic: string; title: string; projectId: string },
+  input: { topic: string; title: string; projectId: string; originalTopic?: string; youtubeHeadline?: string },
   at = new Date().toISOString(),
 ): Promise<TopicHistoryEntry> {
-  const topic = input.topic.replace(/\s+/g, " ").trim().slice(0, 500);
+  const topic = input.topic.replace(/\s+/g, " ").trim().slice(0, 12000);
   const title = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
+  const original = input.originalTopic?.replace(/\s+/g, " ").trim().slice(0, 12000);
+  const youtubeHeadline = input.youtubeHeadline?.replace(/\s+/g, " ").trim().slice(0, 100);
   if (!topic || !title || !input.projectId) throw new StudioError("validation", "Topic history needs a topic, title and project id.");
+  const key = normalizeTopicText(topic);
   const entry: TopicHistoryEntry = {
     id: `${input.projectId}-${Date.now()}`,
     topic,
     title,
     confirmedAt: at,
     projectId: input.projectId,
+    ...(original && normalizeTopicText(original) !== key ? { originalTopic: original } : {}),
+    ...(youtubeHeadline ? { youtubeHeadline } : {}),
     source: "owner-confirmed",
   };
   const cur = await readRaw();
   const list = cur.brands[brandId] ?? [];
-  const key = normalizeTopicText(topic);
-  if (!list.some((e) => normalizeTopicText(e.topic) === key)) {
+  if (!list.some((e) => e.projectId === input.projectId || normalizeTopicText(e.topic) === key)) {
     cur.brands[brandId] = [entry, ...list].slice(0, 200);
   }
   cur.updatedAt = at;

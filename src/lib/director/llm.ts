@@ -10,7 +10,8 @@
  * prompt (no actor media).
  *
  * Per-job models (OpenAI): writer = gpt-6.1-terra; scoring, red-team, topics,
- * brand extraction and actor ranking = gpt-6-luna; each can be overridden by its
+ * brand extraction and actor ranking = gpt-6-luna; YouTube headlines = gpt-6.2-sol;
+ * each can be overridden by its
  * STUDIO_DIRECTOR_*_MODEL variable. Gemini fallback, when that path is enabled,
  * is gemini-3.5-flash-lite. Every call is budget-guarded (src/lib/cost).
  *
@@ -27,7 +28,7 @@ import { isOpenAiEnabled } from "@/lib/openai";
 import { parseDirector } from "./parse";
 import { directorContext, type DirectorContext } from "./profiles";
 
-export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors";
+export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors" | "headlines";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Scores = { scores: Record<string, number>; total: number; criticalFailures: string[]; fixes: string[] };
 export type DirectorDraft = {
@@ -46,7 +47,7 @@ export type DirectorDraft = {
   costUsd: number | null;
 };
 
-export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors"];
+export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors", "headlines"];
 
 const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   writer: "gpt-6.1-terra",
@@ -54,6 +55,7 @@ const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   topics: "gpt-6-luna",
   brand: "gpt-6-luna",
   actors: "gpt-6-luna",
+  headlines: "gpt-6.2-sol",
 };
 
 const OPENAI_ENV: Record<DirectorJob, string> = {
@@ -62,6 +64,7 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   topics: "STUDIO_DIRECTOR_TOPICS_MODEL",
   brand: "STUDIO_DIRECTOR_BRAND_MODEL",
   actors: "STUDIO_DIRECTOR_ACTORS_MODEL",
+  headlines: "STUDIO_DIRECTOR_HEADLINES_MODEL",
 };
 
 /** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
@@ -71,6 +74,7 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   topics: { maxOutputTokens: 6_000, effort: "low" },
   brand: { maxOutputTokens: 6_000, effort: "low" },
   actors: { maxOutputTokens: 6_000, effort: "low" },
+  headlines: { maxOutputTokens: 2_000, effort: "low" },
 };
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -87,6 +91,7 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
     topics: modelForJob("topics", provider),
     brand: modelForJob("brand", provider),
     actors: modelForJob("actors", provider),
+    headlines: modelForJob("headlines", provider),
   };
 }
 

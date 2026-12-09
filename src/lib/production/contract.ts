@@ -182,12 +182,21 @@ function continuityPlan(c: unknown): unknown {
   };
 }
 
+/** An empty YouTube title is not part of the shot plan. A real title still changes the hash. */
+function briefPlan(brief: unknown): unknown {
+  if (!brief || typeof brief !== "object") return brief;
+  const copy = { ...(brief as Record<string, unknown>) };
+  if (typeof copy.youtubeHeadline !== "string" || !copy.youtubeHeadline.trim()) delete copy.youtubeHeadline;
+  return copy;
+}
+
 /** A short hash of the plan as it is now (recorded on every generation; equal plans hash equally). */
 export function contractRevision(p: ContractFields): string {
   const plan = {
     v: CONTRACT_VERSION,
     format: p.format,
-    brief: p.brief,
+    // An empty public title hashes the same as a project saved before the field existed.
+    brief: briefPlan(p.brief),
     lines: p.script.lines,
     cast: p.cast,
     locations: p.locations,

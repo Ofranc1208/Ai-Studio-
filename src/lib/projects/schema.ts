@@ -220,6 +220,8 @@ export const ProjectSchema = z.object({
   brief: z
     .object({
       topic: z.string().default(""),
+      /** Public YouTube Shorts title. Not the project name and not the spoken hook. */
+      youtubeHeadline: z.string().max(100).default(""),
       audience: z.string().default(""),
       hook: z.string().default(""),
       /** Hook candidates from the Director (the chosen one is `hook`). */

@@ -24,6 +24,7 @@ One independent, local-first AI Production Studio for Zynava, Biznuvita and Smar
 | Need | Open |
 |---|---|
 | Code location, APIs, recipes, tests | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) |
+| Topic quality, YouTube headline quality, or a topics/headlines model failure | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) §1a Creative Studio. Protocols: [05-topic-selection](docs/reference/05-topic-selection.md), [11-youtube-shorts-headlines](docs/reference/11-youtube-shorts-headlines.md) |
 | Owner-facing how-to | [USER_GUIDE.md](docs/USER_GUIDE.md) |
 | Chapter pick-list | [docs/INDEX.md](docs/INDEX.md) |
 | Paths, env names, standards | [05-engineering/](docs/05-engineering/INDEX.md) |

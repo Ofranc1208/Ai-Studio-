@@ -10,7 +10,8 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 
 | Job | Read | Why |
 |---|---|---|
-| Pick or sharpen a topic | [05-topic-selection](05-topic-selection.md) | Candidate generation and the 10-point topic score |
+| Pick or sharpen a topic | [05-topic-selection](05-topic-selection.md) | Candidate generation and the 10-point topic score. Creative Studio discovery loads this, not the writer pack. |
+| Write a public YouTube Shorts title | [11-youtube-shorts-headlines](11-youtube-shorts-headlines.md) | One headline. Not a spoken hook and not a script. |
 | Write the first line and first frame | [01-hooks](01-hooks.md) | Hook types, first-frame test, banned openers |
 | Build the story spine | [02-story-structure](02-story-structure.md) | But/therefore, open loops, reveal types, five structures, UGC formats |
 | Pace the edit, set text | [03-retention-pacing](03-retention-pacing.md) | 3 s rule, pattern interrupts, on-screen text, safe zones |

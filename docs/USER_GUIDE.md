@@ -7,7 +7,7 @@ Open **Actors**. It works like HeyGen's avatar picker: tabs at the top, a search
 
 ## Start a project (creative home)
 
-On the home screen (`/`), pick the **brand**, type your **topic or story**, and press **Explore this idea**. The writer evaluates fit for that brand (and may suggest up to three alternatives only when your topic needs work). You can keep your words, pick an alternative, edit the topic, or adjust the **working title**. Nothing is saved until you press **Confirm topic →**; then you land on **Cast**. Your confirmed topics are listed on D: per brand so explore does not keep suggesting the same angles. The full project list lives under **Projects** in the top bar (`/projects`). Advanced starts (Director paste or JSON) are under `/projects/new/advanced`.
+The top bar has **Creative Studio** (`/`) and **Productions** (`/projects`). On Creative Studio, pick the brand, type a topic, paste a story, or upload a `.txt` or `.md` file, then press **Explore topic**. You get a short read and up to three different directions. Keep yours or pick one. That choice does not call the model again. Then generate a **YouTube Shorts** headline, edit it if you want, and press **Approve headline**. That is when the production is created. The story is not written for you. Other platforms on that list are not available yet. A source longer than 12,000 characters is refused. A YouTube title longer than 100 characters is refused. Advanced starts stay at `/projects/new/advanced`.
 
 ## Make a video
 1. **Cast**: tick one or more actors, press **Use in this project**. The first one is the lead. Their picture and voice are used automatically.

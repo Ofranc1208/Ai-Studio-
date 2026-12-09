@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (topic discovery and YouTube headlines)
+
+- **Writer:** dev server on 5000 for browser check. No GPU. Nothing approved for the owner.
+- **Did:** `start.ts` coordinates. `start/discover.ts` (Luna topics) and `start/headline.ts` (Sol headlines) are the specialists. Project folder is created only on headline approval, with idempotent retry. Protocols: `05-topic-selection.md` and `11-youtube-shorts-headlines.md`. An empty `youtubeHeadline` is left out of the production contract hash.
+- **Verified:** typecheck and lint clean. Creative tests pass. Browser on 5000: one explore and one headline, no project created. Studio ledger: Luna topics $0.0007229, Sol headlines $0.003468. A full parallel `npm test` hit 5s timeouts; the same files passed alone except `gpu-lock.file.test.ts`, which failed on process start time and was not part of this change.
+- **Next:** owner reviews creative quality of topics and headlines. Do not start hooks or scripts in this change.
+
 ### 2026-12-09 — Cursor (Stage 1 guided topic development)
 
 - **Writer:** dev server on **5000** for browser QA only. One explore call during validation (~$0.00043 studio ledger); no project created on D:. Nothing approved.
@@ -126,6 +133,24 @@ Move older entries to **§E** below when this list exceeds five.
 - **Did:** Split suggestion into `projects/suggest/`. `projects/suggest.ts` is the only public entry and only re-exports. An untracked copy of the old monolith was replaced by that entry, so it no longer shadows the specialists. Shortlist order, zero scores, short prop names, held props, the word formal, one brand boost, the location prompt, and one clothing table are corrected. A model failure is `model-off`, `provider-error`, `budget-refusal`, or `unusable-reply`. The call still goes through `chatFor`. 534 tests, typecheck and lint passed. The live cast and location routes on port 5000 returned ready flags and kitchen plates for the supplement brief.
 - **Next:** leave suggestion alone. Do not start another subsystem until the owner asks.
 
+*Template:*
+
+```markdown
+### YYYY-MM-DD — Agent name
+
+- **What / why:**
+- **Files:**
+- **Tests:** (test / typecheck / lint — result)
+- **Debt / quality:** (new issues or items closed)
+- **Unresolved:**
+- **Decisions:** (D-xxx or none)
+- **Writer released:** (yes/no; port)
+```
+
+---
+
+## E. Handover archive (append-only)
+
 ### 2026-12-08 — Cursor (responsibility audit)
 
 - **Writer:** not taken. No GPU and no library writes.
@@ -144,24 +169,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Writer:** released. GPU idle. Nothing approved.
 - **Did:** Audited actors, wardrobe, locations and props. `suggestProps` ranks generic stills and does not attach them. Keys and the dumbbell were replaced once; both still show stamped marks and stay held. Three dry-run keyframes used only approved masters, plates and full-body angles: `readiness-supplement-s01`, `readiness-food-s01`, `readiness-drama-s01`. 527 tests, typecheck and lint passed.
 - **Next:** owner reviews those three stills, the pending wardrobe, the new location plates and the prop stills. Do not attach a prop until its still is approved. Do not expand Blender.
-
-*Template:*
-
-```markdown
-### YYYY-MM-DD — Agent name
-
-- **What / why:**
-- **Files:**
-- **Tests:** (test / typecheck / lint — result)
-- **Debt / quality:** (new issues or items closed)
-- **Unresolved:**
-- **Decisions:** (D-xxx or none)
-- **Writer released:** (yes/no; port)
-```
-
----
-
-## E. Handover archive (append-only)
 
 ### 2026-12-08 — Cursor (props and location gaps)
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { StartProject } from "@/components/start-project";
 import { listBrands } from "@/lib/brands/store";
 import { defaultBrandId, isHiddenProject, LAST_BRAND_COOKIE } from "@/lib/projects/home";
@@ -7,7 +6,7 @@ import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
-/** Creative home: brand, topic, explore, confirm — no project list here. */
+/** Creative Studio: topic development only. Productions live at /projects. */
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ brand?: string }> }) {
   const sp = await searchParams;
   const projects = await listProjects().catch(() => []);
@@ -21,18 +20,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-5">
       <header>
-        <p className="eyebrow">Creative studio</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50">What are we making?</h1>
-        <p className="mt-2 text-sm text-zinc-400">Explore your idea with the brand in mind, refine the topic, then confirm to start production.</p>
+        <h1 className="text-xl font-medium tracking-tight text-zinc-100">What story are we telling today?</h1>
       </header>
-
       <StartProject brands={brands} initialBrand={startBrand} />
-
-      <p className="text-center text-sm text-zinc-500">
-        <Link href="/projects" className="text-brass-400 hover:text-brass-300">All projects →</Link>
-      </p>
     </div>
   );
 }
