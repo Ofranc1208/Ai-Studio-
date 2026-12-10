@@ -205,6 +205,20 @@ export const ProjectSchema = z.object({
   id: ID,
   displayName: z.string().min(1).max(120),
   brandId: z.string().nullable().default(null),
+  /**
+   * One owner topic confirmation. The id is the project identity for retries.
+   * The same topic sentence may exist on another project with a different id.
+   */
+  topicDecision: z.object({
+    decisionId: z.string().min(8).max(80),
+    originalTopic: z.string().default(""),
+    lunaTopics: z.array(z.string()).max(3).default([]),
+    solRecommendedId: z.string().nullable().default(null),
+    selectedTopic: z.string(),
+    at: z.string(),
+  }).optional(),
+  /** When true, import must not replace the approved topic, audience, takeaway, objective, or owner-approved claims. */
+  briefLocked: z.boolean().optional(),
   /** Hidden from the home screen when true; shown when false; null/absent = hidden only if it looks like a test project. Never deletes anything. */
   archived: z.boolean().optional(),
   objective: z.string().default(""),
@@ -227,7 +241,15 @@ export const ProjectSchema = z.object({
       /** Hook candidates from the Director (the chosen one is `hook`). */
       hookOptions: z.array(z.string()).default([]),
       takeaway: z.string().default(""),
-      claims: z.array(z.object({ id: z.string().default(""), text: z.string(), source: z.string().default(""), verified: z.boolean().default(false), note: z.string().default("") })).default([]),
+      claims: z.array(z.object({
+        id: z.string().default(""),
+        text: z.string(),
+        source: z.string().default(""),
+        verified: z.boolean().default(false),
+        note: z.string().default(""),
+        /** owner = allowed in our videos. proposed = not yet. legacy-unprovenanced = an older verified flag with no owner record. */
+        provenance: z.enum(["owner", "proposed", "legacy-unprovenanced"]).optional(),
+      })).default([]),
       disclaimer: z.string().default(""),
       cta: z.string().default(""),
     })

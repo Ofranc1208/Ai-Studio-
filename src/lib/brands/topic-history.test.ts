@@ -18,16 +18,18 @@ describe("brand topic history", () => {
     expect(rows[0]!.source).toBe("owner-confirmed");
   });
 
-  it("does not duplicate the same normalized topic", async () => {
+  it("keeps two productions that share a topic, and does not add a second row for the same project", async () => {
     await appendConfirmedTopic("zynava", { topic: "Topic A", title: "One", projectId: "p1" });
     await appendConfirmedTopic("zynava", { topic: "  topic   a ", title: "Two", projectId: "p2" });
-    expect(await listConfirmedTopics("zynava")).toHaveLength(1);
+    await appendConfirmedTopic("zynava", { topic: "Topic A again", title: "One more", projectId: "p1" });
+    const rows = await listConfirmedTopics("zynava");
+    expect(rows.map((r) => r.projectId).sort()).toEqual(["p1", "p2"]);
   });
 
   it("feeds explore lines without duplicate normalized topics", async () => {
     await appendConfirmedTopic("zynava", { topic: "First idea", title: "First", projectId: "p1" });
     await appendConfirmedTopic("zynava", { topic: "first  idea", title: "Dup", projectId: "p2" });
     await appendConfirmedTopic("zynava", { topic: "Second idea", title: "Second", projectId: "p3" });
-    expect(await topicLinesForExplore("zynava")).toEqual(["Second idea", "First idea"]);
+    expect(await topicLinesForExplore("zynava")).toEqual(["Second idea", "first idea"]);
   });
 });

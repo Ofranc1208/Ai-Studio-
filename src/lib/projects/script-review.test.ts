@@ -26,11 +26,16 @@ describe("D15: script approval and claims gate the final render", () => {
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", claimIds: ["C1", "C2"] }, { id: "s2", order: 2, durationS: 3, technique: "still-motion", claimIds: ["C9"] }, { id: "s3", order: 3, durationS: 3, technique: "still-motion", claimIds: ["C2"] }],
     });
     expect(claimChecks(p, ["s1", "s2"])).toEqual([
-      { label: "claim C1", ok: true },
+      { label: "claim C1", ok: false, reason: "verified without owner approval" },
       { label: "claim C2", ok: false, reason: "not verified (UNVERIFIED); no source" },
       { label: "claim C9", ok: false, reason: "shot s2 states a claim that is not in the brief" },
     ]);
-    expect(claimChecks(p, ["s1"]).filter((c) => !c.ok)).toHaveLength(1);
+    const owned = project({
+      brief: { claims: [{ id: "C1", text: "Magnesium supports sleep", source: "NIH", verified: true, provenance: "owner" }] },
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", claimIds: ["C1"] }],
+    });
+    expect(claimChecks(owned, ["s1"])).toEqual([{ label: "claim C1", ok: true }]);
+    expect(claimChecks(p, ["s1"]).filter((c) => !c.ok)).toHaveLength(2);
     // the dashboard's Render step says what blocks the final render
     const render = stepsFrom(p, []).find((s) => s.id === "render")!;
     expect(render.blockers).toContain("Approve the script (Story step)");

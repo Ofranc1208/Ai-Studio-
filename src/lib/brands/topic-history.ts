@@ -95,11 +95,26 @@ export async function appendConfirmedTopic(
   };
   const cur = await readRaw();
   const list = cur.brands[brandId] ?? [];
-  if (!list.some((e) => e.projectId === input.projectId || normalizeTopicText(e.topic) === key)) {
+  // Same wording may belong to two productions. Only the same project id is a duplicate row.
+  if (!list.some((e) => e.projectId === input.projectId)) {
     cur.brands[brandId] = [entry, ...list].slice(0, 200);
   }
   cur.updatedAt = at;
   await mkdir(brandsRoot(), { recursive: true });
   await writeJsonAtomic(file(), cur);
   return entry;
+}
+
+/** Put a later headline on the history row for this project. Does not add a row. */
+export async function recordHeadline(brandId: string, projectId: string, youtubeHeadline: string, at = new Date().toISOString()): Promise<void> {
+  const headline = youtubeHeadline.replace(/\s+/g, " ").trim().slice(0, 100);
+  if (!headline) return;
+  const cur = await readRaw();
+  const list = cur.brands[brandId] ?? [];
+  const i = list.findIndex((e) => e.projectId === projectId);
+  if (i < 0) return;
+  list[i] = { ...list[i]!, youtubeHeadline: headline };
+  cur.brands[brandId] = list;
+  cur.updatedAt = at;
+  await writeJsonAtomic(file(), cur);
 }

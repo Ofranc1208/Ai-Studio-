@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listConfirmedTopics } from "@/lib/brands/topic-history";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
-import { startProject, suggestTitle } from "./start";
+import { setProjectHeadline, startProject, suggestTitle } from "./start";
 
 describe("internal project names", () => {
   it("uses the model name when it works and the trimmed idea when it fails", async () => {
@@ -49,6 +49,31 @@ describe("startProject after headline approval", () => {
     });
     expect(second.project.id).toBe(first.project.id);
     expect(await listConfirmedTopics("zynava")).toHaveLength(1);
+  });
+
+  it("keeps one project for one decision id, and a second project when the same words are a new decision", async () => {
+    const topic = "How can serving size make capsule and powder labels harder to compare?";
+    const opts = {
+      displayName: "Capsule Powder",
+      skipTitleLlm: true,
+      originalTopic: "Capsules vs Powders: Does It Matter?",
+      lunaTopics: ["one", "two", "three"],
+      solRecommendedId: "02",
+    };
+    const first = await startProject(topic, "zynava", "Zynava", { ...opts, decisionId: "decision-aaaabbbb" });
+    const retry = await startProject(topic, "zynava", "Zynava", { ...opts, decisionId: "decision-aaaabbbb" });
+    const other = await startProject(topic, "zynava", "Zynava", { ...opts, displayName: "Capsule Powder Again", decisionId: "decision-ccccdddd" });
+    expect(retry.project.id).toBe(first.project.id);
+    expect(other.project.id).not.toBe(first.project.id);
+    expect(first.project.topicDecision?.lunaTopics).toEqual(["one", "two", "three"]);
+    expect(first.project.topicDecision?.solRecommendedId).toBe("02");
+    expect(first.project.brief.youtubeHeadline).toBe("");
+    const headlined = await setProjectHeadline(first.project.id, "The front of the label is not the comparison");
+    expect(headlined.id).toBe(first.project.id);
+    expect(headlined.brief.youtubeHeadline).toBe("The front of the label is not the comparison");
+    const rows = (await listConfirmedTopics("zynava")).filter((h) => h.topic === topic);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((h) => h.projectId === first.project.id)?.youtubeHeadline).toBe("The front of the label is not the comparison");
   });
 
   it("refuses a headline over the YouTube limit", async () => {

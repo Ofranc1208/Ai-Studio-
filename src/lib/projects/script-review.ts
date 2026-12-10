@@ -30,7 +30,13 @@ export function claimChecks(p: Pick<Project, "brief" | "shots">, shotIds: Iterab
       if (seen.has(id)) continue;
       seen.add(id);
       const c = byId.get(id);
-      out.push(!c ? { label: `claim ${id}`, ok: false, reason: `shot ${s.id} states a claim that is not in the brief` } : c.verified ? { label: `claim ${id}`, ok: true } : { label: `claim ${id}`, ok: false, reason: `not verified${c.note ? ` (${c.note})` : ""}${c.source ? "" : "; no source"}` });
+      const authorized = Boolean(c && c.verified && c.provenance === "owner");
+      const legacy = Boolean(c && c.verified && c.provenance !== "owner");
+      out.push(!c
+        ? { label: `claim ${id}`, ok: false, reason: `shot ${s.id} states a claim that is not in the brief` }
+        : authorized
+          ? { label: `claim ${id}`, ok: true }
+          : { label: `claim ${id}`, ok: false, reason: legacy ? "verified without owner approval" : `not verified${c.note ? ` (${c.note})` : ""}${c.source ? "" : "; no source"}` });
     }
   }
   return out;

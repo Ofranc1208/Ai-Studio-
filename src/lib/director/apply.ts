@@ -117,13 +117,25 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
   const id = current?.id ?? d.id;
   if (!id) throw new StudioError("validation", "PROJECT needs an ID for a new project.");
   const brief = current?.brief ?? ProjectInputSchema.shape.brief.parse(undefined);
-  const claims = doc.claims.length
-    ? doc.claims.map((c) => ({ id: c.id, text: c.text, source: c.source, verified: c.status === "VERIFIED", note: c.status === "VERIFIED" ? "" : c.status }))
-    : brief.claims;
+  const pastedClaims = doc.claims.map((c) => ({
+    id: c.id,
+    text: c.text,
+    source: c.source,
+    verified: false,
+    provenance: "proposed" as const,
+    note: `model-status:${c.status}`,
+  }));
+  const briefLocked = Boolean(current?.briefLocked);
+  const ownerClaims = brief.claims.filter((c) => c.provenance === "owner");
+  const claims = !doc.claims.length
+    ? brief.claims
+    : briefLocked
+      ? [...ownerClaims, ...pastedClaims.filter((c) => !ownerClaims.some((k) => k.id === c.id))]
+      : pastedClaims;
   const lines = doc.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }));
-  const locked = Boolean(current && current.script.lines.some((l) => l.narration.trim()) && effectiveApproval(current.script.approval, scriptPins(current)).status === "approved");
+  const scriptLocked = Boolean(current && current.script.lines.some((l) => l.narration.trim()) && effectiveApproval(current.script.approval, scriptPins(current)).status === "approved");
   const incomingDiffers = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
-  const screenplayKept = locked && incomingDiffers;
+  const screenplayKept = scriptLocked && incomingDiffers;
   if (screenplayKept) doc.warnings.push("Approved screenplay kept. The plan did not change the spoken lines.");
   const script = screenplayKept
     ? current!.script
@@ -166,7 +178,9 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     id,
     displayName: d.displayName ?? current?.displayName ?? id,
     brandId: d.brandId ?? current?.brandId ?? null,
-    objective: d.objective ?? current?.objective ?? "",
+    objective: briefLocked && current ? current.objective : d.objective ?? current?.objective ?? "",
+    topicDecision: current?.topicDecision,
+    briefLocked: current?.briefLocked,
     format: {
       ...(current?.format ?? DEFAULT_FORMAT),
       ...(d.durationS ? { durationS: d.durationS } : {}),
@@ -177,7 +191,7 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     style: current?.style ?? {},
     brief: {
       ...brief,
-      ...Object.fromEntries((["topic", "audience", "hook", "takeaway", "cta", "disclaimer"] as const).filter((k) => d[k]).map((k) => [k, d[k]])),
+      ...Object.fromEntries((["topic", "audience", "hook", "takeaway", "cta", "disclaimer"] as const).filter((k) => d[k] && !(briefLocked && (k === "topic" || k === "audience" || k === "takeaway"))).map((k) => [k, d[k]])),
       hook: resolveHook(d.hook, doc.hookOptions) ?? brief.hook,
       hookOptions: doc.hookOptions.length ? doc.hookOptions : brief.hookOptions,
       claims,

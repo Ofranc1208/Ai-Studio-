@@ -59,7 +59,7 @@ describe("Director import into project.json", () => {
     const p = await readProject("vd-test");
     expect(p.brief.hook).toBe("Three");
     expect(p.brief.hookOptions).toEqual(["One", "Two", "Three"]);
-    expect(p.brief.claims).toEqual([{ id: "C1", text: "UVB does not pass through glass.", source: "NIH ODS", verified: true, note: "" }]);
+    expect(p.brief.claims).toEqual([{ id: "C1", text: "UVB does not pass through glass.", source: "NIH ODS", verified: false, provenance: "proposed", note: "model-status:VERIFIED" }]);
     expect(p.script.lines).toEqual([{ id: "L1", speaker: null, narration: "Sunny window. Making any?", voiceDirection: "" }]);
     expect(p.shots.map((s) => [s.id, s.technique, s.durationS, s.refs.characterId])).toEqual([["s01-hook", "talking", 3, "p4"], ["s02-window", "still-motion", 2, null]]);
     expect(p.shots[0]!.claimIds).toEqual(["C1"]);
@@ -252,6 +252,36 @@ STORY SCENE lot
     const bad4 = await importDirector(null, PASTE.replace("CHARACTER: p4", "CHARACTER: p4\nSTORY SCENE: lot"), { dryRun: true });
     expect(bad4.ok).toBe(false);
     expect(bad4.doc.errors.join()).toMatch(/Shot s01-hook names scene lot, which is not in the plan/);
+  });
+
+  it("keeps an approved topic and owner claim when a later paste tries to replace them", async () => {
+    await importDirector(null, PASTE, { at: "2026-12-02T00:00:00Z" });
+    const current = await readProject("vd-test");
+    await writeProject({
+      ...current,
+      briefLocked: true,
+      objective: "owner objective",
+      brief: {
+        ...current.brief,
+        topic: "The approved topic",
+        audience: "Shoppers",
+        takeaway: "Compare the serving line",
+        claims: [{ id: "C1", text: "UVB does not pass through glass.", source: "NIH ODS", verified: true, provenance: "owner", note: "approve by Owner" }],
+      },
+    });
+    const again = PASTE.replace("ID: vd-test", "ID: vd-test\nTOPIC: A different topic\nAUDIENCE: Someone else\nTAKEAWAY: A different message\nOBJECTIVE: replaced").replace(
+      "TEXT: UVB does not pass through glass.",
+      "TEXT: A replacement claim the model marked verified.",
+    );
+    const r = await importDirector("vd-test", again);
+    expect(r.ok, r.doc.errors.join(" ")).toBe(true);
+    const p = await readProject("vd-test");
+    expect(p.brief.topic).toBe("The approved topic");
+    expect(p.brief.audience).toBe("Shoppers");
+    expect(p.brief.takeaway).toBe("Compare the serving line");
+    expect(p.objective).toBe("owner objective");
+    expect(p.brief.claims.find((c) => c.id === "C1")).toMatchObject({ verified: true, provenance: "owner", text: "UVB does not pass through glass." });
+    expect(p.brief.claims.some((c) => c.verified && c.provenance !== "owner")).toBe(false);
   });
 
   it("a paste is paced to format.maxCutS on import, including a dry run", async () => {
