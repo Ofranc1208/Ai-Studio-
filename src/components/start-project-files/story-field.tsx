@@ -40,7 +40,7 @@ export function StoryField({
         value={source}
         onChange={(e) => onSource(e.target.value)}
         className="w-full resize-y bg-transparent px-2 py-1.5 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
-        placeholder={intelApproved ? "Optional — a story concept, or leave empty to explore from approved company intelligence." : "A story concept, or a short direction."}
+        placeholder="A story. Write one, paste one, or create one."
         autoFocus
         autoComplete="off"
       />
@@ -54,14 +54,14 @@ export function StoryField({
           type="button"
           onClick={onInspire}
           disabled={inspireBusy || busy || saving || !intelApproved}
-          title={intelApproved ? "Write one story concept from approved company intelligence" : "Approve business intelligence for this brand first"}
+          title={intelApproved ? "Write one story from approved company intelligence" : "Approve business intelligence for this brand first"}
           className="btn-secondary ml-auto h-9 px-3 text-sm disabled:opacity-50"
         >
-          {inspireBusy ? "Inspiring…" : "✨ Inspire me"}
+          {inspireBusy ? "Writing…" : "Create a story"}
         </button>
         {children}
-        <button type="button" onClick={onExplore} disabled={busy || saving} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
-          {busy ? "Exploring…" : "Explore topics"}
+        <button type="button" onClick={onExplore} disabled={busy || saving || source.trim().length < 3} title={source.trim().length < 3 ? "Write or paste a story first" : "Three titles for this story"} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
+          {busy ? "Writing titles…" : "Generate story titles"}
         </button>
       </div>
     </section>

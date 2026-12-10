@@ -9,10 +9,9 @@
  * Tests: evaluate.test.ts.
  * A failure here is a Sol brief, budget, provider, or score-sheet problem. A Luna failure starts in discover.ts.
  */
-import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { assembleEvalBrief } from "./evaluate-files/brief";
-import { DEFAULT_COMPANY_TOPIC_ASSIGNMENT, resolveExploreSource } from "./explore-source";
+import { resolveExploreSource } from "./explore-source";
 import { unevaluatedTopics, type EvalResult } from "./evaluate-files/contract";
 import { scoreTopics } from "./evaluate-files/scoring";
 import { classifyCreativeFailure } from "./failure";
@@ -49,8 +48,7 @@ export async function evaluateTopics(input: {
   chat?: Chat;
 }): Promise<EvalResult> {
   const topics = input.topics;
-  const knowledge = input.brandId ? await approvedKnowledgeBlock(input.brandId) : null;
-  const idea = resolveExploreSource(input.idea, knowledge ? DEFAULT_COMPANY_TOPIC_ASSIGNMENT : null);
+  const idea = resolveExploreSource(input.idea);
   const llm = directorLlm("topicEval");
   const ask = input.chat ?? (llm ? chatFor(llm, "topicEval", { studio: "topicEval" }) : null);
   if (!ask) return failed(topics, "off", "off", "Topic evaluation needs the evaluation model, which is switched off.");

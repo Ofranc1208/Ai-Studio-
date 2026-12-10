@@ -6,7 +6,7 @@
 import { writerSystemPrompt } from "@/lib/director/llm";
 import { directorContext } from "@/lib/director/profiles";
 import { readProject } from "./store";
-import { storyFacts } from "./write-story";
+import { productionNarrative, storyFacts } from "./write-story";
 
 export type ManualPromptInput = { projectId?: string; subject?: string; facts?: string; profile?: string | null; brandId?: string | null };
 
@@ -14,7 +14,7 @@ export async function manualDirectorPrompt(input: ManualPromptInput): Promise<{ 
   let { subject = "", facts = "", profile = null, brandId = null } = input;
   if (input.projectId) {
     const p = await readProject(input.projectId);
-    subject = subject.trim() || p.brief.topic;
+    subject = subject.trim() || productionNarrative(p).subject;
     facts = [facts.trim(), await storyFacts(p.id)].filter(Boolean).join("\n\n");
     profile = profile ?? p.style?.profile ?? null;
     brandId = brandId ?? p.brandId ?? null;

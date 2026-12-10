@@ -177,7 +177,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
 
   async function runInspire() {
     if (!intelApproved) {
-      setErr("Approve business intelligence for this brand before using Inspire me.");
+      setErr("Approve business intelligence for this brand before creating a story.");
       return;
     }
     if (source.trim().length > 0) {
@@ -209,8 +209,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   }
 
   async function runExplore() {
-    if (source.trim().length < 3 && !intelApproved) {
-      setErr("Enter a topic, paste a story, upload a file, or approve business intelligence for this brand.");
+    if (source.trim().length < 3) {
+      setErr("Write or paste a story before generating titles.");
       box.current?.focus();
       return;
     }

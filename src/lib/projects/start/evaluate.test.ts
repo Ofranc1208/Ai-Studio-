@@ -66,7 +66,7 @@ describe("topic evaluation scoring", () => {
     });
     const scored = scoreTopics(topics, raw);
     expect(scored?.recommendedId).toBeNull();
-    expect(scored?.explanation).toBe("None of the three topics met the credibility requirements.");
+    expect(scored?.explanation).toContain("None of the three titles qualified.");
     expect(scored?.explanation).not.toContain("01");
     expect(scored?.modelComparison).toContain("01 should still win");
   });
@@ -151,7 +151,7 @@ describe("topic evaluation scoring", () => {
       assessment: "This line is not eligible.",
       notes: { curiosity: "c", audience: "a", engagement: "e", novelty: "n", value: "v", brand: "b" },
     }));
-    expect(explanationFor(rows, null)).toBe("None of the three topics met the credibility requirements.");
+    expect(explanationFor(rows, null)).toContain("None of the three titles qualified.");
   });
 });
 
@@ -184,7 +184,7 @@ describe("topic evaluation execution", () => {
     expect(result.protocolSha256).toBe(sha256(system));
     expect(result.protocolSha256).toHaveLength(64);
     expect(system).toContain("You evaluate three existing topic ideas");
-    expect(system).toContain("When the source is a story concept");
+    expect(system).toContain("Judge the story before the titles");
     expect(system).toContain("curiosity");
     expect(result.topics.map((topic) => topic.topic)).toEqual([...topics]);
   });
@@ -232,9 +232,21 @@ describe("topic evaluation execution", () => {
       brandIdentityText: "",
       topics,
     });
-    expect(brief.user).toContain("STORY CONCEPT");
+    expect(brief.user).toContain("STORY (the narrative being judged");
     expect(brief.user).toContain("The late payoff stays in the message.");
     expect(brief.user).not.toContain("SOURCE MATERIAL");
+    expect(brief.system).toContain("reason to keep watching");
+    expect(brief.system).toContain("An interesting fact is not automatically an interesting story");
+    expect(brief.system).toContain("Being educational is not a 5");
+    expect(brief.system).toContain("Usefulness belongs under value");
+    expect(brief.system).not.toContain("repeat or use in a conversation");
+    expect(brief.system).toContain("Creative weakness");
+    expect(brief.system).toContain("Factual credibility");
+    expect(brief.system).toContain("Set `eligible` to false");
+    expect(brief.system).toContain("curiosity (25%)");
+    expect(brief.system).toContain("engagement (20%)");
+    expect(brief.system).toContain("brand (10%)");
+    expect(brief.user).toContain(story);
   });
 
   it("names a knowledge failure when the protocol cannot be read", () => {

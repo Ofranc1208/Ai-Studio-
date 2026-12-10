@@ -9,12 +9,11 @@
  * Tests: discover.test.ts.
  * A failure here is a Luna brief, budget, provider, or three-topic contract problem. A Sol failure starts in evaluate.ts.
  */
-import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 import { usedTopicsForBrand } from "@/lib/brands/used-topics";
 import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { exploreUserMessage, loadTopicBrief } from "./discover-files/brief";
 import { parseExplore, type ExploreResult } from "./discover-files/contract";
-import { DEFAULT_COMPANY_TOPIC_ASSIGNMENT, resolveExploreSource } from "./explore-source";
+import { resolveExploreSource } from "./explore-source";
 import { classifyCreativeFailure } from "./failure";
 
 export { loadSharedCreativeJudgment, loadTopicBrief, loadUniversalTopicGuide } from "./discover-files/brief";
@@ -32,16 +31,15 @@ export async function exploreTopic(
   brandIdentityText = "",
   chat?: Chat,
 ): Promise<ExploreResult> {
-  const knowledge = brandId ? await approvedKnowledgeBlock(brandId) : null;
-  const text = resolveExploreSource(idea, knowledge ? DEFAULT_COMPANY_TOPIC_ASSIGNMENT : null);
+  const text = resolveExploreSource(idea);
   const llm = directorLlm("topics");
   const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
-  if (!ask) return failed("off", "Topic ideas need the topics model, which is switched off. Try again when it is enabled.");
+  if (!ask) return failed("off", "Story titles need the topics model, which is switched off. Try again when it is enabled.");
   try {
     const system = await loadTopicBrief(brandId, brandIdentityText);
     const used = await usedTopicsForBrand(brandId);
     const parsed = parseExplore(await ask(system, exploreUserMessage(brandName, used, text)));
-    if (!parsed) return failed("invalid", "The topics model did not return three usable topic ideas. Try again.");
+    if (!parsed) return failed("invalid", "The topics model did not return three usable titles. Try again.");
     parsed.model = llm?.model;
     return parsed;
   } catch (error) {

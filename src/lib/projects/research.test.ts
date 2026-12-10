@@ -66,6 +66,11 @@ describe("research queries and public addresses", () => {
     expect(fromStory.startsWith(TOPIC)).toBe(true);
     expect(fromStory).toContain("serving line");
     expect(fromStory).not.toContain("rice flour");
+    const titled = "Why fresh pineapple can keep a gelatin dessert from setting";
+    const narrative = `${"Two sisters argued in the kitchen about whose turn it was to wash the dishes. ".repeat(4)}Fresh pineapple contains an enzyme that breaks down gelatin, so one dessert never set.`;
+    const [premise] = researchQueries(titled, narrative);
+    expect(premise).toContain("enzyme");
+    expect(premise).not.toContain("wash the dishes");
     expect(sourceKind("https://www.fda.gov/food/example", "Supplement Facts")).toBe("regulation");
     expect(sourceKind("https://example.com/prices", "Today's price")).toBe("price");
     const until = new Date(NOW);

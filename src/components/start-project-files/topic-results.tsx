@@ -45,7 +45,7 @@ export function TopicResults({
   return (
     <section className="space-y-3" aria-live="polite">
       <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-        Topic ideas{explore.source === "model" ? "" : explore.source === "off" ? " · model off" : " · not from the model"}
+        Suggested story titles{explore.source === "model" ? "" : explore.source === "off" ? " · model off" : " · not from the model"}
       </p>
       {explore.note ? <p className="text-sm text-amber-200/90">{explore.note}</p> : null}
       {explore.topics.length === 3 ? (
@@ -73,7 +73,7 @@ export function TopicResults({
             })}
           </ol>
           <button type="button" onClick={onEvaluate} disabled={evalBusy} className="btn-secondary h-9 px-3 text-sm">
-            {evalBusy ? "Evaluating…" : "Recommend best topic"}
+            {evalBusy ? "Evaluating…" : "Recommend best title"}
           </button>
         </>
       ) : null}
@@ -81,7 +81,7 @@ export function TopicResults({
         <div className="space-y-2 text-sm text-zinc-300">
           {evaluation.source === "model" ? (
             <>
-              <p>{evaluation.recommendedId ? `Recommended ${evaluation.recommendedId}.` : "No topic recommended."} {evaluation.explanation}</p>
+              <p>{evaluation.recommendedId ? `Recommended ${evaluation.recommendedId}.` : "No title recommended."} {evaluation.explanation}</p>
               <button type="button" onClick={() => setOpenCriteria((o) => !o)} className="text-xs text-brass-300">{openCriteria ? "Hide criteria" : "Show criteria"}</button>
               {openCriteria ? (
                 <ul className="space-y-2 text-xs text-zinc-400">
@@ -103,8 +103,8 @@ export function TopicResults({
       ) : null}
       {pick !== null && explore.topics[pick] ? (
         <div className="space-y-2">
-          <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Confirming saves this decision and does not start a headline.</p>
-          <button type="button" onClick={onConfirm} disabled={busy || saving} className="btn-primary h-9 px-3 text-sm">{projectId ? "Topic saved" : saving ? "Saving…" : "Confirm this topic"}</button>
+          <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Confirming keeps this story and saves the title. It does not start a film.</p>
+          <button type="button" onClick={onConfirm} disabled={busy || saving} className="btn-primary h-9 px-3 text-sm">{projectId ? "Story saved" : saving ? "Saving…" : "Confirm story and title"}</button>
           {projectId ? (
             <>
               <button type="button" onClick={() => onResearch(false)} disabled={researchBusy !== null} className="btn-secondary ml-2 h-9 px-3 text-sm">{researchBusy === "knowledge" ? "Writing the brief…" : "Develop brief"}</button>

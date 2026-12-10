@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { listConfirmedTopics } from "@/lib/brands/topic-history";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
+import { manualDirectorPrompt } from "./director-prompt";
 import { setProjectHeadline, startProject, suggestTitle } from "./start";
+import { productionNarrative, storyFacts } from "./write-story";
 
 describe("internal project names", () => {
   it("uses the model name when it works and the trimmed idea when it fails", async () => {
@@ -87,6 +89,14 @@ describe("startProject after headline approval", () => {
     });
     expect(started.project.topicDecision?.originalTopic).toBe(story);
     expect(started.project.brief.topic).toBe("Why the serving line changes the comparison.");
+    expect(productionNarrative(started.project).subject).toBe(story);
+    const facts = await storyFacts(started.project.id);
+    expect(facts).toContain("APPROVED STORY");
+    expect(facts).toContain("The serving line is the comparison.");
+    expect(facts).toContain("TITLE (do not treat this as a new story)");
+    const prompt = await manualDirectorPrompt({ projectId: started.project.id });
+    expect(prompt.text).toContain("The serving line is the comparison.");
+    expect(prompt.text).toContain("SUBJECT: The shopper turns the bottle.");
   });
 
   it("refuses a headline over the YouTube limit", async () => {

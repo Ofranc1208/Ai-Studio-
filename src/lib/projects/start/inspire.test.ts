@@ -127,6 +127,17 @@ describe("topic inspire", () => {
     expect(result.source).toBe("model");
     const sent = spy.mock.calls[0]?.[0] as { instructions: string; text: string };
     expect(sent.instructions).toContain("Story treatment");
+    expect(sent.instructions).toContain("worth producing on its own");
+    expect(sent.instructions).not.toContain("several different invitations");
+    expect(sent.text).not.toContain("several different invitations");
+    expect(sent.instructions).toContain("These tools are not required steps");
+    expect(sent.instructions).toContain("Is this only an explanation with a decorative human scene?");
+    expect(sent.instructions).toContain("An interesting fact is not automatically an interesting story");
+    expect(sent.instructions).not.toMatch(/pineapple|sisters|nine-step|eleven-step/i);
+    expect(sent.instructions).toContain("more than the first obvious reading");
+    expect(sent.instructions).toContain("Why might they remember it");
+    expect(sent.instructions).toContain("The feeling should come out of the events");
+    expect(sent.instructions).toContain("Lasting value");
     expect(sent.instructions).toContain("CREATIVE JUDGMENT");
     expect(sent.instructions).toContain("FACTUAL RESPONSIBILITY");
     expect(sent.instructions).toContain("Education, entertainment, and brand awareness");
@@ -135,6 +146,9 @@ describe("topic inspire", () => {
     expect(sent.instructions).not.toContain("overlooked food or lifestyle route");
     expect(sent.instructions).not.toContain("Three picks must contrast");
     expect(sent.text).toContain("A recent inspire direction about unlikely ingredient origins.");
+    expect(sent.text).toContain("repeated subjects, discoveries, perspectives");
+    expect(sent.instructions).not.toContain("Story telling rference");
+    expect(sent.instructions).not.toContain("MAX CUT");
     const brief = await loadInspireBrief("zynava", "Calm brand voice.");
     const user = await inspireUserMessage("Zynava", "zynava");
     expect(brief).toBe(sent.instructions);

@@ -36,13 +36,28 @@ describe("topic discovery", () => {
   it("loads universal guide without topic card or legacy 05 sections", async () => {
     const g = await loadUniversalTopicGuide();
     expect(g).toMatch(/Illusion of novelty|novelty/i);
-    expect(g).toContain("overlooked food or lifestyle route");
-    expect(g).toContain("experiment or tracking approach");
-    expect(g.match(/overlooked food or lifestyle route/g)).toHaveLength(1);
+    expect(g).toContain("three titles for one story");
+    expect(g).not.toContain("overlooked food or lifestyle route");
+    expect(g).not.toContain("experiment or tracking approach");
+    expect(g).not.toContain("several different invitations");
     expect(g).not.toMatch(/Angle families/);
     expect(g).not.toMatch(/10-point topic score/i);
     expect(g).not.toContain("TOPIC CARD");
     expect(g).not.toMatch(/shown visually/i);
+    expect(g).toContain("These tools are not required steps");
+    expect(g).toContain("promise of an interesting experience");
+    expect(g).toContain("Do not give away the payoff");
+    expect(g).not.toContain("No reasoning, scores, headlines");
+    expect(g).not.toMatch(/vitamin B|B12|B7/i);
+    expect(g).not.toContain("Story telling rference");
+    expect(g).not.toContain("WRITER_PACK");
+    const { readFile } = await import("node:fs/promises");
+    const pack = await readFile("docs/reference/WRITER_PACK.md", "utf8");
+    const story = await readFile("docs/reference/02-story-structure.md", "utf8");
+    const hooked = await readFile("docs/reference/04-hooked-model.md", "utf8");
+    for (const text of [pack, story, hooked]) {
+      expect(text).not.toContain("These tools are not required steps");
+    }
   });
 
   it("isolates brand editorial by brandId", async () => {
@@ -104,8 +119,8 @@ describe("topic discovery", () => {
     );
     expect(r.topics).toHaveLength(3);
     expect(seen).toContain("Vitamin D supplements.");
-    expect(seen).toContain("OWNER CREATIVE DIRECTION");
-    expect(seen).not.toContain("STORY CONCEPT");
+    expect(seen).toContain("STORY (the complete narrative");
+    expect(seen).not.toContain("OWNER CREATIVE DIRECTION");
     expect(seen).toContain("SOURCE MATERIAL");
     expect(seen).not.toMatch(/reads a label, compares/);
   });
@@ -123,36 +138,16 @@ describe("topic discovery", () => {
         ],
       });
     });
-    expect(seen).toContain("STORY CONCEPT");
+    expect(seen).toContain("STORY (the complete narrative");
     expect(seen).toContain(story);
     expect(seen).not.toContain("OWNER CREATIVE DIRECTION");
   });
 
-  it("explores with empty owner input when approved business knowledge exists", async () => {
-    const { savePendingResearch, approvePendingResearch } = await import("@/lib/brands/business-knowledge");
-    const { saveBrandProfile } = await import("@/lib/brands/store");
-    await saveBrandProfile("zynava", { website: "https://zynava.com" });
-    const pad = "x ".repeat(300);
-    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nCOMPANY_HANDOFF.\n### D.2 Audience segments and motivations\nShoppers.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm.\n### D.5 Creative and educational opportunities\nCREATIVE_TERRITORIES.\n### D.6 Content pillars\nCONTENT_PILLARS.\n### D.7 Editorial restrictions and verification rules\nNo fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
-    await savePendingResearch("zynava", md);
-    await approvePendingResearch("zynava", "Owner");
-
-    let seen = "";
-    const r = await exploreTopic("", "Zynava", "zynava", brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!)), async (system, user) => {
-      seen = `${system}\n---\n${user}`;
-      return JSON.stringify({
-        topics: [
-          "Why two supplement bottles with the same front claim can disagree once you read the serving size.",
-          "What a facts panel shows that the front label leaves out when you compare products.",
-          "How unit wording on a label can make amounts harder to compare at a glance.",
-        ],
-      });
-    });
-    expect(r.topics).toHaveLength(3);
-    expect(seen).toContain("APPROVED BUSINESS KNOWLEDGE");
-    expect(seen).toContain("CREATIVE_TERRITORIES");
-    expect(seen).toContain("approved business knowledge");
-    expect(seen).not.toContain('"""\n\n"""');
+  it("refuses titles when the story field is empty", async () => {
+    const chat = async () => {
+      throw new Error("titles must not be requested without a story");
+    };
+    await expect(exploreTopic("", "Zynava", "zynava", "Name: Zynava", chat)).rejects.toThrow(/story/i);
   });
 
   it("reports a budget refusal instead of an unreachable model", async () => {

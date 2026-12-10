@@ -11,24 +11,48 @@
  */
 import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
-import { STORY_CONCEPT_MIN } from "@/lib/projects/start/text";
 
 export type SourceKind = "price" | "regulation" | "general";
 
 const FRESH_DAYS: Record<SourceKind, number> = { price: 30, regulation: 180, general: 365 };
 
+const QUERY_STOP = new Set(["a", "an", "the", "of", "and", "or", "to", "for", "from", "in", "on", "with", "how", "why", "what", "can", "that", "this", "into", "over", "about", "when", "your", "their", "does", "make"]);
+
+function contentWords(text: string): Set<string> {
+  return new Set(
+    text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((word) => word.length > 3 && !QUERY_STOP.has(word)),
+  );
+}
+
+function clipQuery(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= 180) return clean;
+  const cut = clean.slice(0, 180);
+  const space = cut.lastIndexOf(" ");
+  return (space > 80 ? cut.slice(0, space) : cut).trim();
+}
+
+/** The sentence that shares the title's subject. Not the opening line, and not a trailing aside that does not. */
 function premiseSentence(story: string, headline: string): string {
   const head = headline.replace(/\s+/g, " ").trim().toLowerCase();
+  const keys = contentWords(headline);
   const sentences = story
     .replace(/\s+/g, " ")
     .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 40 && s.toLowerCase() !== head);
-  const picked = sentences[0] ?? "";
-  if (picked.length <= 180) return picked;
-  const cut = picked.slice(0, 180);
-  const space = cut.lastIndexOf(" ");
-  return (space > 80 ? cut.slice(0, space) : cut).trim();
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length >= 40 && sentence.toLowerCase() !== head);
+  let best = "";
+  let bestScore = 0;
+  for (const sentence of sentences) {
+    const score = [...contentWords(sentence)].filter((word) => keys.has(word)).length;
+    if (score > bestScore) {
+      best = sentence;
+      bestScore = score;
+    }
+  }
+  if (best) return clipQuery(best);
+  if (sentences.length <= 2) return clipQuery(sentences[0] ?? story);
+  return clipQuery(sentences[1] ?? sentences[0] ?? story);
 }
 
 /** Two searches, built before any request. The first is the subject. The second is the audience. */
@@ -36,7 +60,7 @@ export function researchQueries(topic: string, original: string): [string, strin
   const headline = topic.replace(/\s+/g, " ").trim();
   const story = original.replace(/\s+/g, " ").trim();
   const extra = story && story.toLowerCase() !== headline.toLowerCase()
-    ? (story.length >= STORY_CONCEPT_MIN ? premiseSentence(story, headline) : story)
+    ? (story.length > 180 ? premiseSentence(story, headline) : story)
     : "";
   const subject = [headline, extra].filter(Boolean).join(". ").slice(0, 240);
   if (subject.length < 12) throw new StudioError("validation", "The approved topic is too short to research.");

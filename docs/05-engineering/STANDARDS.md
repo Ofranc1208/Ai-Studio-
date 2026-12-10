@@ -1,12 +1,12 @@
 # Engineering Standards
 
-Updated: 2026-11-30 · APPROVED with the architecture (D-009); applies from step 9 (automation). Until then, the only "code" is ComfyUI workflows, and the rules in §5–§7 already apply.
+Updated: 2026-12-10. The local Next.js app is the production UI (D-018). ComfyUI remains the generation engine. These standards still apply: small, local, typed, fail-closed, tested, bound to 127.0.0.1, and no secrets in the repo.
 
 **Summary:** Small, boring, local. One CLI, plain files, typed code, fail-closed workflow patching, tests for everything that touches inputs or metadata, nothing listening beyond localhost, nothing secret in the repo.
 
 ## 1. Scope limits
 
-- Build only what a validated recipe needs. No web app, database, auth, queue service or cloud (D-003).
+- The approved interface is the local Next.js app (D-018). Do not add a database, an auth service, a queue service, or a cloud backend (D-003).
 - Prefer an official ComfyUI capability (App Mode, templates, comfy-mcp, `/api` endpoints) over writing our own.
 - New dependency → note why in the PR/commit and in DECISIONS.md if it is architectural.
 

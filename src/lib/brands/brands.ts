@@ -74,7 +74,7 @@ export const DEFAULT_PROFILES: Record<string, BrandProfile> = {
     ...blank("zynava", "Zynava"),
     // Refined from zynava.com (read 2026-12-03): "Compare supplement prices before you buy".
     whatItIs: "A free price-comparison site, focused today on supplements: one search shows listed and sale prices, per-serving prices and published coupons from multiple retailers side by side, plus label guides and goal pages (Energy, Calm, Sleep & Rest, Active Years, Outdoors and more). No sign-up, no sponsored rankings. Zynava never sells anything itself; you buy from the retailer.",
-    audience: "US adults who already take or plan to buy supplements and want to pay less and read labels with confidence; busy, practical, value-minded shoppers.",
+    audience: "Stories are for people who enjoy discovering something new. Adults who compare supplements on the site are the shoppers; they are not the only audience for a story.",
     tone: "Friendly, clear and calm; label-first and practical, like a smart friend who checks the fine print. Short plain sentences, no hype, no fear.",
     doRules: [
       "Describe Zynava only as a free way to compare prices and offers across retailers",

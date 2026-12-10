@@ -112,6 +112,7 @@ Updated: 2026-12-07. One flat list so an agent or LLM can pick the right file in
 | [08-checkpoints/CP3B_EXPERIMENTS.md](08-checkpoints/CP3B_EXPERIMENTS.md) | **Checkpoint 3b — experiments, failures and lessons**. Times America/New_York, 2026-12-01/02. All runs sequential on the RTX 5090, fixed portrait master_portrait_pending.png (sha… | history |
 | [08-checkpoints/D3_FACE_DRIFT.md](08-checkpoints/D3_FACE_DRIFT.md) | **D3 promo face drift: root cause (2026-12-02)**. Corrected workflow: approved master → scene stills (no blend, face unchanged) compared at full resolution → owner approval →… | history |
 | [08-checkpoints/ENGINEERING_BOARD.md](08-checkpoints/ENGINEERING_BOARD.md) | **Engineering board (live)**. Writer, debt, handovers | **live** |
+| [08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md](08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md) | **Engineering board archive**. Former §E and closed-debt paragraphs | history |
 | [08-checkpoints/INDEX.md](08-checkpoints/INDEX.md) | **08 — Checkpoints**. Live coordination (not a snapshot): ENGINEERING_BOARD.md | history |
 | [08-checkpoints/PRODUCT_MATURITY_AUDIT.md](08-checkpoints/PRODUCT_MATURITY_AUDIT.md) | **AI Production Studio — Product Maturity, Functional Readiness and Production Quality Audit (Supplementary)**. Date: 2026-12-03 (America/New_York) | history |
 

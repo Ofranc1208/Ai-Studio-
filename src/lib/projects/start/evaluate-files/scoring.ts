@@ -59,7 +59,11 @@ export function endorsedOther(text: string, ownId: TopicId): TopicId | null {
 
 /** The sentence shown for the calculated winner. Comparison text is not included. */
 export function explanationFor(rows: TopicScore[], recommendedId: TopicId | null): string | null {
-  if (!recommendedId) return "None of the three topics met the credibility requirements.";
+  if (!recommendedId) {
+    const notes = rows.map((row) => row.credibilityNote.trim()).filter(Boolean);
+    const lead = "None of the three titles qualified.";
+    return notes.length ? `${lead} ${notes.join(" ")}` : lead;
+  }
   const winner = rows.find((row) => row.id === recommendedId);
   const own = winner?.assessment.trim() ?? "";
   if (!own || endorsedOther(own, recommendedId)) return null;

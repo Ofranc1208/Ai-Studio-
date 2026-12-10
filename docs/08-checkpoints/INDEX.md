@@ -2,6 +2,8 @@
 
 **Live coordination (not a snapshot):** [ENGINEERING_BOARD.md](ENGINEERING_BOARD.md)
 
+**Handover archive:** [ENGINEERING_BOARD_ARCHIVE.md](ENGINEERING_BOARD_ARCHIVE.md) — former board §E and the closed-debt paragraphs. Not a second board.
+
 **Reports (2026-12-07):**
 
 - [Architecture report: Phases 2 to 7](ARCHITECTURE_REPORT_2026-12-07.md): contract, references, compiler, Inspector, knowledge, modular tasks, cost, timeline, benchmark readiness
