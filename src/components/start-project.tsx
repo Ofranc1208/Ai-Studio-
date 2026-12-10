@@ -6,6 +6,7 @@ import type { ExploreResult } from "@/lib/projects/start/discover";
 import type { EvalResult } from "@/lib/projects/start/evaluate";
 import { TOPIC_TEXT_MAX } from "@/lib/projects/start/text";
 import { LAST_BRAND_COOKIE } from "@/lib/projects/home";
+import { ResearchBrief, type BriefView } from "./research-brief";
 
 function remember(id: string) {
   document.cookie = `${LAST_BRAND_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; SameSite=Lax`;
@@ -33,6 +34,11 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [adding, setAdding] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [brief, setBrief] = useState<BriefView | null>(null);
+  const [draft, setDraft] = useState<BriefView | null>(null);
+  const [researchBusy, setResearchBusy] = useState(false);
+  const decisionRef = useRef<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -124,6 +130,63 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
   }
 
+  function choose(index: number) {
+    setPick(index);
+    decisionRef.current = null;
+    setProjectId(null);
+    setBrief(null);
+    setDraft(null);
+  }
+
+  async function confirmTopic() {
+    if (pick === null || !explore?.topics[pick]) return;
+    const decisionId = decisionRef.current ?? crypto.randomUUID();
+    decisionRef.current = decisionId;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch("/api/projects/confirm-topic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idea: explore.topics[pick],
+          brandId: brand,
+          decisionId,
+          displayName: explore.topics[pick].slice(0, 80),
+          originalTopic: source,
+          lunaTopics: explore.topics,
+          solRecommendedId: evalFresh ? evaluation?.recommendedId ?? null : null,
+        }),
+      });
+      const j = (await r.json()) as { id?: string; error?: string };
+      if (!r.ok || !j.id) { setErr(j.error ?? "Could not save this topic."); return; }
+      setProjectId(j.id);
+    } catch {
+      setErr("Could not save this topic.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function researchTopic() {
+    if (!projectId) return;
+    setResearchBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/projects/${projectId}/research`, { method: "POST" });
+      const j = (await r.json()) as { brief?: BriefView; error?: string };
+      if (!r.ok || !j.brief) { setErr(j.error ?? "Research did not finish."); return; }
+      const saved = await fetch(`/api/projects/${projectId}/research`);
+      const both = (await saved.json()) as { current: BriefView | null; draft: BriefView | null };
+      setBrief(both.current);
+      setDraft(both.draft);
+    } catch {
+      setErr("Research did not finish.");
+    } finally {
+      setResearchBusy(false);
+    }
+  }
+
   async function runEval() {
     if (!exploreFresh || !explore || explore.topics.length !== 3 || !topicKey) return;
     const mine = exploreReq.current;
@@ -208,7 +271,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
                     <li key={`${i}-${topic.slice(0, 40)}`}>
                       <button
                         type="button"
-                        onClick={() => setPick(i)}
+                        onClick={() => choose(i)}
                         className={`w-full rounded-lg border px-3 py-2.5 text-left text-sm leading-relaxed text-zinc-100 ${pick === i ? "border-brass-500 bg-brass-500/10" : recommended ? "border-brass-500/70" : "border-ink-700 hover:border-brass-500/60"}`}
                       >
                         <span className="flex items-center justify-between gap-2">
@@ -251,8 +314,15 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
             </div>
           ) : null}
           {pick !== null && explore.topics[pick] ? (
-            <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Headlines and production will come in a later step.</p>
+            <div className="space-y-2">
+              <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Confirming saves this decision and does not start a headline.</p>
+              <button type="button" onClick={() => void confirmTopic()} disabled={busy} className="btn-primary h-9 px-3 text-sm">{projectId ? "Topic saved" : busy ? "Saving…" : "Confirm this topic"}</button>
+              {projectId ? (
+                <button type="button" onClick={() => void researchTopic()} disabled={researchBusy} className="btn-secondary ml-2 h-9 px-3 text-sm">{researchBusy ? "Researching…" : "Research & develop brief"}</button>
+              ) : null}
+            </div>
           ) : null}
+          {projectId ? <ResearchBrief projectId={projectId} brief={brief} draft={draft} onChange={(next) => { setBrief(next.current); setDraft(next.draft); }} /> : null}
         </section>
       ) : null}
 

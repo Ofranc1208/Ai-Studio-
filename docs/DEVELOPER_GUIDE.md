@@ -33,6 +33,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 |---|---|---|---|---|
 | **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
 | **Creative Studio** | Luna `exploreTopic` (one `topics` call) and Sol `evaluateTopics` (one `topicEval` call). See the specialist map below. | `/`, `POST …/explore`, `POST …/evaluate` | `discover.test.ts`, `evaluate.test.ts` | [05](reference/05-topic-selection.md), [12](reference/12-topic-evaluation.md) |
+| **Research brief** | `projects/research.ts` coordinates two searches, at most four pages, and one `briefSynth` call. | `POST …/confirm-topic`, `POST …/[id]/research`, `POST …/[id]/brief`, `POST …/[id]/claims` | `research.test.ts`, `claims.test.ts` | [13](reference/13-research-brief.md) |
 | **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
 | **Suggestions** | `projects/suggest/` (see the contract below) | `api/projects/[id]/cast`, `api/projects/[id]/locations`; draft uses cast and locations | `projects/suggest.test.ts`, `wardrobe/collection.test.ts`, `actors/packs.test.ts` | This section |
 | **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts`, `profiles.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
@@ -72,6 +73,14 @@ Luna generates three topics. Sol evaluates those three. The owner chooses. Neith
 A completed evaluation has `source: "model"` and numeric scores. A failed or switched-off evaluation keeps the original sentences, sets `evaluated: false`, and leaves scores null. `reason` is `off`, `config`, `knowledge`, `budget`, `provider`, `invalid`, or `internal`. The displayed explanation is the calculated winner's assessment. When nothing is eligible it is only "None of the three topics met the credibility requirements." `modelComparison` stays on the result and is not shown as the recommendation. A trace write that fails is returned as `traceError` and does not hide the result.
 
 Troubleshooting: a missing `05` section or `12` file is `reason: "knowledge"`. A budget refusal names the budget. An unusable sheet is `reason: "invalid"`, not a row of zeros. A wrong storyboard field is `parse.ts`. A wrong model or a budget refusal on the Director writer starts in `llm.ts` / `src/lib/cost`.
+
+### Research brief (`src/lib/projects/research.ts`)
+
+Confirming a topic creates one project, identified by `topicDecision.decisionId`. The same sentence with a new id is a second project. A headline update uses `setProjectHeadline` and does not create a project. `05` and `12` are unchanged. Sol's research job is `briefSynth`, and its instructions are only [13-research-brief](reference/13-research-brief.md).
+
+The coordinator builds two queries, asks Tavily only when `TAVILY_API_KEY` is set and the route passes `allowLive`, stores sources on `master-brief.v1.json`, and checks that a quotation occurs in the stored excerpt. A match does not set `verified`. Owner approval of a claim sets `provenance: "owner"`. Render still requires that. A model `STATUS: VERIFIED` is stored as `verified: false` and `note: model-status:VERIFIED`. An approved brief is kept when research runs again; the new result is `master-brief.draft.json`. Research spend for `research-search`, `research-extract`, and `briefSynth` stops at $0.20 inside the existing $1 video cap. Basic search is 1 credit and basic extract is 1 credit per five URLs, at $0.008 a credit on Tavily's published pay-as-you-go rate. The studio does not turn pay-as-you-go on. Prices, regulations, and general pages stay fresh for 30, 180, and 365 days.
+
+Troubleshooting: "Tavily is not configured" means the key is absent and no brief was invented. "quotation not in the retrieved text" means the sentence was kept as unsupported. A private or rebinding URL is skipped. A budget stop leaves status `incomplete`.
 
 ### Suggestion (`src/lib/projects/suggest/`)
 

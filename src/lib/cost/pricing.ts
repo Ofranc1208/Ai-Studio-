@@ -10,7 +10,7 @@
  * usage counts reasoning inside output_tokens).
  */
 
-export type Provider = "openai" | "gemini";
+export type Provider = "openai" | "gemini" | "tavily";
 export type ModelPrice = {
   /** USD per 1M input tokens (text and image). */
   input: number;
@@ -27,6 +27,13 @@ export const PRICES: Record<Provider, Record<string, ModelPrice>> = {
     "gpt-6.2-sol": { input: 2, cachedInput: 0.1, output: 10, verifiedOn: "2026-12-07" },
     "gpt-6.1-terra": { input: 1, cachedInput: 0.05, output: 5, verifiedOn: "2026-12-07" },
     "gpt-6-luna": { input: 0.1, cachedInput: 0.01, output: 0.5, verifiedOn: "2026-12-07" },
+  },
+  tavily: {
+    // docs.tavily.com credits page, read 2026-12-09. Basic search is 1 credit. Basic extract is 1 credit per 5 successful URLs.
+    // One credit is $0.008 on pay-as-you-go. The studio records that price and does not turn pay-as-you-go on.
+    // Reserved as one output token so the existing guard can price a flat credit.
+    "search-basic": { input: 0, cachedInput: null, output: 8_000, verifiedOn: "2026-12-09", note: "1 credit = $0.008" },
+    "extract-basic": { input: 0, cachedInput: null, output: 8_000, verifiedOn: "2026-12-09", note: "1 credit per 5 basic extracts = $0.008" },
   },
   gemini: {
     "gemini-3.5-flash-lite": { input: 0.3, cachedInput: 0.03, output: 2.5, verifiedOn: "2026-12-07" },

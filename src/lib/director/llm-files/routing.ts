@@ -6,7 +6,7 @@
  * Dependencies: cost/providers.ts (openAiResponse, geminiGenerate), openai enablement. No pricing math here.
  * Side effects: chatFor records one ledger row per call through the existing guard.
  * Consumers: llm.ts (public entry), story.ts (A1 calls).
- * Must not: assemble creative prompts, parse replies, or add a job.
+ * Must not: assemble creative prompts or parse replies. A new job needs its own protocol and limits.
  * Tests: llm.test.ts.
  */
 import { geminiGenerate, openAiResponse, type Effort } from "@/lib/cost/providers";
@@ -14,11 +14,11 @@ import type { Scope } from "@/lib/cost/ledger";
 import type { Usage } from "@/lib/cost/pricing";
 import { isOpenAiEnabled } from "@/lib/openai";
 
-export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors" | "headlines" | "topicEval";
+export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Chat = (system: string, user: string) => Promise<string>;
 
-export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors", "headlines", "topicEval"];
+export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors", "headlines", "topicEval", "briefSynth"];
 
 const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   writer: "gpt-6.1-terra",
@@ -28,6 +28,7 @@ const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   actors: "gpt-6-luna",
   headlines: "gpt-6.2-sol",
   topicEval: "gpt-6.2-sol",
+  briefSynth: "gpt-6.2-sol",
 };
 
 const OPENAI_ENV: Record<DirectorJob, string> = {
@@ -38,6 +39,7 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   actors: "STUDIO_DIRECTOR_ACTORS_MODEL",
   headlines: "STUDIO_DIRECTOR_HEADLINES_MODEL",
   topicEval: "STUDIO_DIRECTOR_TOPIC_EVAL_MODEL",
+  briefSynth: "STUDIO_DIRECTOR_BRIEF_MODEL",
 };
 
 /** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
@@ -49,6 +51,7 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   actors: { maxOutputTokens: 6_000, effort: "low" },
   headlines: { maxOutputTokens: 2_000, effort: "low" },
   topicEval: { maxOutputTokens: 4_000, effort: "low" },
+  briefSynth: { maxOutputTokens: 8_000, effort: "low" },
 };
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -67,6 +70,7 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
     actors: modelForJob("actors", provider),
     headlines: modelForJob("headlines", provider),
     topicEval: modelForJob("topicEval", provider),
+    briefSynth: modelForJob("briefSynth", provider),
   };
 }
 

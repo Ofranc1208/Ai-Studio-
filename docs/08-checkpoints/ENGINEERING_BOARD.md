@@ -71,7 +71,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | PH1-007 | P1 | Closed | Keyframe, B-roll, talking-clip, angle and portrait generation checked ComfyUI's queue but did not claim the one GPU lock | 2026-12-07: those entries call `holdGpu` on the same lock as the queues (`gpu-lock.test.ts`). 2026-12-08: the lock file is shared with the cinema runner (DEBT-002). |
 | PH1-008 | P1 | Closed | Assigning references by candidate index could leave image 1 as the workflow placeholder and write image 2 twice | 2026-12-07: slots are filled in recipe order (`references.test.ts`). No recipe graph, CFG, sampler or step change |
 | PH1-009 | P1 | Closed | A failed intelligence rerun replaced the last successful output; reapplying a plan dropped an unchanged wardrobe photo; a new scene list was rejected because kept shots still named the old scene; a scene location edit did not follow shots that used it; Mode B did not pace | 2026-12-07: the last ok run is kept (`orchestrator.test.ts`); the photo stays when the clothing text is unchanged and a kept shot is unassigned when its scene is gone (`apply.test.ts`); a followed location updates (`plan-edit.test.ts`); paste and Mode B pace inside `importDirectorDoc` |
-| PH1-005 | P3 | Open | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | `story/page.tsx` |
+| PH1-005 | P3 | Closed | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | Closed 2026-12-09. `reviewClaim` sets `provenance: "owner"`. Render refuses `verified: true` without that provenance. The brief screen has Allow / Reject. `claims.test.ts`, `script-review.test.ts`. |
 | ARCH-001 | P3 | Open | Brand defaults in code: `HEALTH_BRANDS` and `BRAND_DEFAULT_PROFILE` name brand ids in `director/profiles.ts` | Belongs in the brand profile (fields plus form); not moved, to avoid editing runtime instructions for a non-creative reason |
 | ARCH-002 | P2 | Open (expected) | Media made before 2026-12-07 reads as stale: the compiled prompts and fingerprints changed | Owner regenerates or accepts per shot; the Inspector shows what changed |
 | ARCH-003 | P3 | Open | Versions made before generation records have none; the Inspector shows the historical provenance graph instead and never reconstructs | `production/inspect.ts` |
@@ -99,6 +99,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-09 — Cursor (creative research brief)
+
+- **Writer:** none. No GPU. No paid model or Tavily call. Nothing approved. `05` and `12` unchanged.
+- **Did:** A topic decision id creates one project and a retry returns it. The same wording with a new id is a second project. Director import no longer treats `STATUS: VERIFIED` as approval, and a locked brief keeps the approved topic, audience, takeaway, objective, and owner claims. Research is `research.ts`: two built queries, a public-URL check, Tavily search and extract behind the ledger, one `briefSynth` call, and `master-brief.v1.json`. An approved brief is kept when research runs again.
+- **Verified:** full `npm test`, `tsc`, `lint`, and `next build` after this handover's commit. Frozen benchmark included. No live research.
+- **Next:** owner reviews confirm and brief on `/`. Do not enable Tavily pay-as-you-go. No headlines. No push.
 
 ### 2026-12-09 — Cursor (comparison evidence is text)
 
@@ -129,13 +136,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Verified:** D: listing confirmed `zynava/` without prior `topic-editorial.md`; `npm test` **551/551**, `tsc`, `lint`, `next build` clean.
 - **Next:** owner browser creative quality on `/`; pick still not persisted to topic-history.
 
-### 2026-12-09 — Cursor (topic intelligence simplification)
-
-- **Writer:** none (tests only). No GPU. No D: writes. Nothing approved.
-- **Did:** Topic-only Creative Studio on `/`: `exploreTopic` returns three topic strings; `topicProtocol` loads `05` Creative Studio + factual sections and topic card only (no `directorContext`). `brandTopicRulesText` for explore API. `StartProject` UI: explore → pick → stop. Docs: CURRENT_STATE, USER_GUIDE, DEVELOPER_GUIDE §1a, `05-topic-selection.md`, topic card.
-- **Verified:** `tsc`, `lint`, `next build` clean; `npm test` **546/547** (only `benchmark/harness.test.ts` doors-open cost snapshot off by $0.0001 — unrelated to topic path). `discover.test.ts`, `brands.test.ts`, `home.test.ts` pass.
-- **Next:** owner reviews topic creative quality in browser; headline/project create intentionally not on `/`.
-
 *Template:*
 
 ```markdown
@@ -153,6 +153,13 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-09 — Cursor (topic intelligence simplification)
+
+- **Writer:** none (tests only). No GPU. No D: writes. Nothing approved.
+- **Did:** Topic-only Creative Studio on `/`: `exploreTopic` returns three topic strings; `topicProtocol` loads `05` Creative Studio + factual sections and topic card only (no `directorContext`). `brandTopicRulesText` for explore API. `StartProject` UI: explore → pick → stop. Docs: CURRENT_STATE, USER_GUIDE, DEVELOPER_GUIDE §1a, `05-topic-selection.md`, topic card.
+- **Verified:** `tsc`, `lint`, `next build` clean; `npm test` **546/547** (only `benchmark/harness.test.ts` doors-open cost snapshot off by $0.0001 — unrelated to topic path). `discover.test.ts`, `brands.test.ts`, `home.test.ts` pass.
+- **Next:** owner reviews topic creative quality in browser; headline/project create intentionally not on `/`.
 
 ### 2026-12-09 — Cursor (topic discovery and YouTube headlines)
 

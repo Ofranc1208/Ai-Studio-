@@ -12,6 +12,7 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 |---|---|---|
 | Pick or sharpen a topic | [05-topic-selection](05-topic-selection.md) | Creative Studio (`loadTopicBrief`) loads § Creative Studio, factual responsibility, and candidate patterns only — not `topic.md`. Mode B concept still uses the `topic` knowledge card. Per-brand editorial: `D:\AI-Movie-Studio\_library\brands\<id>\topic-editorial.md`. |
 | Judge three existing topics | [12-topic-evaluation](12-topic-evaluation.md) | Sol scores Luna's three topics. Not a writing guide and not a headline. |
+| Research an approved topic | [13-research-brief](13-research-brief.md) | Sol's research-director brief. Not topic scoring, and not a headline or a script. |
 | Write a public YouTube Shorts title | [11-youtube-shorts-headlines](11-youtube-shorts-headlines.md) | One headline. Not a spoken hook and not a script. |
 | Write the first line and first frame | [01-hooks](01-hooks.md) | Hook types, first-frame test, banned openers |
 | Build the story spine | [02-story-structure](02-story-structure.md) | But/therefore, open loops, reveal types, five structures, UGC formats |

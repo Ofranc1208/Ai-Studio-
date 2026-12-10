@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /** Every paid AI endpoint must be called only from the budget-guarded modules. */
 const GUARDED = new Set(["src/lib/cost/providers.ts", "src/lib/voices/gemini-tts.ts"]);
-const ENDPOINTS = /api\.openai\.com|generativelanguage\.googleapis\.com|api\.anthropic\.com|api\.elevenlabs\.io/;
+const ENDPOINTS = /api\.openai\.com|generativelanguage\.googleapis\.com|api\.anthropic\.com|api\.elevenlabs\.io|api\.tavily\.com/;
 
 async function sources(dir: string): Promise<string[]> {
   const out: string[] = [];

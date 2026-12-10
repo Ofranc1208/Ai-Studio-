@@ -154,6 +154,58 @@ export async function geminiGenerate(r: GeminiRequest, doFetch: typeof fetch = f
   });
 }
 
+export type TavilyHit = { url: string; title: string; content: string; publishedAt: string | null };
+
+type TavilySearchJson = { results?: { url?: string; title?: string; content?: string; published_date?: string }[]; detail?: { error?: string }; error?: string };
+type TavilyExtractJson = { results?: { url?: string; raw_content?: string }[]; failed_results?: { url?: string }[]; detail?: { error?: string }; error?: string };
+
+/** One basic Tavily search. One credit. The key is not logged. Pay-as-you-go is not enabled here. */
+export async function tavilySearch(scope: Scope, query: string, doFetch: typeof fetch = fetch): Promise<TavilyHit[]> {
+  const key = process.env.TAVILY_API_KEY;
+  if (!key) throw new StudioError("validation", "Tavily is not configured.");
+  return guardedCall({ scope, task: "research-search", provider: "tavily", model: "search-basic", inputTokens: 0, maxOutputTokens: 1 }, async () => {
+    const res = await doFetch("https://api.tavily.com/search", {
+      method: "POST",
+      signal: AbortSignal.timeout(20_000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query, search_depth: "basic", max_results: 3, include_answer: false }),
+    });
+    const j = (await res.json().catch(() => ({}))) as TavilySearchJson;
+    if (!res.ok) await rejectOrThrow("Tavily", res.status, j.detail?.error ?? j.error);
+    const hits = (j.results ?? []).flatMap((r) => {
+      const url = r.url?.trim() ?? "";
+      const content = r.content?.trim() ?? "";
+      if (!url || !content) return [];
+      return [{ url, title: r.title?.trim() || url, content: content.slice(0, 8_000), publishedAt: r.published_date?.trim() || null }];
+    });
+    return { value: hits, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 1, reasoningTokens: 0 } };
+  });
+}
+
+/** Basic extract of up to five public URLs. One credit for the batch. Failed URLs are omitted. */
+export async function tavilyExtract(scope: Scope, urls: string[], doFetch: typeof fetch = fetch): Promise<{ url: string; text: string }[]> {
+  const key = process.env.TAVILY_API_KEY;
+  if (!key) throw new StudioError("validation", "Tavily is not configured.");
+  if (!urls.length) return [];
+  return guardedCall({ scope, task: "research-extract", provider: "tavily", model: "extract-basic", inputTokens: 0, maxOutputTokens: 1 }, async () => {
+    const res = await doFetch("https://api.tavily.com/extract", {
+      method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ urls: urls.slice(0, 5), extract_depth: "basic", format: "text" }),
+    });
+    const j = (await res.json().catch(() => ({}))) as TavilyExtractJson;
+    if (!res.ok) await rejectOrThrow("Tavily", res.status, j.detail?.error ?? j.error);
+    const pages = (j.results ?? []).flatMap((r) => {
+      const url = r.url?.trim() ?? "";
+      const text = r.raw_content?.trim() ?? "";
+      if (!url || !text) return [];
+      return [{ url, text: text.slice(0, 8_000) }];
+    });
+    return { value: pages, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 1, reasoningTokens: 0 } };
+  });
+}
+
 /** A 768-px-tall JPEG of an image file, the size the vision checks send. */
 export async function visionJpeg(file: string): Promise<Buffer> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "studio-vision-"));
