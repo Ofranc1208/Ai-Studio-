@@ -5,7 +5,10 @@ import {
   approvePendingResearch,
   readApprovedResearch,
   readPendingResearch,
+  readPreviousResearch,
   rejectPendingResearch,
+  removeApprovedResearch,
+  restorePreviousToPending,
   savePendingResearch,
 } from "@/lib/brands/business-knowledge";
 import { extractSectionD } from "@/lib/brands/business-knowledge/parse";
@@ -19,6 +22,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
     const profile = await readBrandProfile(id);
     const pending = await readPendingResearch(id);
     const approved = await readApprovedResearch(id);
+    const previous = await readPreviousResearch(id);
     let sectionDPreview: string | null = null;
     if (pending) {
       try { sectionDPreview = extractSectionD(pending).slice(0, 2000); } catch { /* invalid until fixed */ }
@@ -31,6 +35,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       approvedAt: profile.businessResearch?.approvedAt ?? null,
       hasPending: Boolean(pending),
       hasApproved: Boolean(approved),
+      hasPrevious: Boolean(previous?.trim()),
       sectionDPreview,
     });
   } catch (error) {
@@ -50,7 +55,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 }
 
-const Review = z.object({ action: z.enum(["approve", "reject"]), by: z.string().max(80).optional() });
+const Review = z.object({
+  action: z.enum(["approve", "reject", "remove", "restorePrevious"]),
+  by: z.string().max(80).optional(),
+  replacePending: z.boolean().optional(),
+});
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -59,7 +68,13 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     if (body.action === "approve") {
       return NextResponse.json({ profile: await approvePendingResearch(id, body.by ?? "Owner") });
     }
-    return NextResponse.json({ profile: await rejectPendingResearch(id) });
+    if (body.action === "reject") {
+      return NextResponse.json({ profile: await rejectPendingResearch(id) });
+    }
+    if (body.action === "remove") {
+      return NextResponse.json({ profile: await removeApprovedResearch(id) });
+    }
+    return NextResponse.json({ profile: await restorePreviousToPending(id, body.replacePending === true) });
   } catch (error) {
     return errorResponse(error);
   }

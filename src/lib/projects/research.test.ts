@@ -59,7 +59,13 @@ describe("research queries and public addresses", () => {
     const [subject, audience] = researchQueries(TOPIC, "Capsules vs Powders: Does It Matter?");
     expect(subject).toContain("serving size");
     expect(subject).toContain("Capsules vs Powders");
+    expect(subject.length).toBeLessThanOrEqual(240);
     expect(audience.toLowerCase()).toContain("misconceptions");
+    const story = `${"The shopper turns the bottle and finds a serving line that does not match the front. ".repeat(8)}The late detail about rice flour must not become the search.`;
+    const [fromStory] = researchQueries(TOPIC, story);
+    expect(fromStory.startsWith(TOPIC)).toBe(true);
+    expect(fromStory).toContain("serving line");
+    expect(fromStory).not.toContain("rice flour");
     expect(sourceKind("https://www.fda.gov/food/example", "Supplement Facts")).toBe("regulation");
     expect(sourceKind("https://example.com/prices", "Today's price")).toBe("price");
     const until = new Date(NOW);
@@ -176,6 +182,32 @@ describe("master brief", () => {
     expect(project.briefLocked).toBeUndefined();
     expect(project.brief.claims.length).toBeGreaterThan(0);
     expect(project.brief.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
+  });
+
+  it("passes full approved knowledge into brief restrictions without a 5k cap", async () => {
+    const { savePendingResearch, approvePendingResearch } = await import("@/lib/brands/business-knowledge");
+    const { saveBrandProfile } = await import("@/lib/brands/store");
+    await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
+    const pad = "x ".repeat(300);
+    const pillar = `PILLAR_MARKER_${"long ".repeat(1500)}`;
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nid.\n### D.2 Audience segments and motivations\naud.\n### D.3 Customer journey and objections\nj.\n### D.4 Brand voice and positioning\nv.\n### D.5 Creative and educational opportunities\nterritories.\n### D.6 Content pillars\n${pillar}\n### D.7 Editorial restrictions and verification rules\nNo fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    await savePendingResearch("zynava", md);
+    await approvePendingResearch("zynava", "Owner");
+
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Knowledge handoff",
+      skipTitleLlm: true,
+      decisionId: "decision-full-knowledge",
+      originalTopic: TOPIC,
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      chat: async () => creativeReply(),
+    });
+    expect(brief.restrictions).toContain("PILLAR_MARKER_");
+    expect(brief.restrictions).toContain("No fake prices");
+    expect((brief.restrictions ?? "").length).toBeGreaterThan(6000);
   });
 
   it("reports a requested search that fails and does not replace it with a model brief", async () => {

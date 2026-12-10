@@ -28,11 +28,11 @@ Version 2026-12-06. Universal rules for every production. The studio appends one
 1. Topic or premise: narrow to one question or one story for one audience. Prefer what can be shown.
 2. Ending first: the realisation or change, the final image, and (if natural) a loop to the first frame.
 3. Hook: draft 10 across 4+ types; keep the best 3; mark one.
-4. Scene cards (section 7), then link beats with BUT / THEREFORE, never "and then". One job per scene; delete a scene that repeats.
+4. Scene cards (section 7), then link beats with BUT / THEREFORE, never "and then". One job per scene; delete a scene that repeats. A line of discovery (connection, curiosity, discovery, a mistaken assumption, a reframe, a payoff) is a lens, not a required scene count.
 5. Shots, performance, camera and prompts; then claims; then score (section 11).
 
 ## 4. HOOKS [D]
-- The hook is first frame + first line + first text, one promise. Subject clear in 1 s; tension visible in the frame (not a person sitting neutrally); no greeting or logo sting; hook line about 4-8 words.
+- The hook is first frame + first line + first text, one promise. Name the subject before the surprise, so the viewer knows what they are looking at. Subject clear in 1 s; tension visible in the frame (not a person sitting neutrally); no greeting or logo sting; hook line about 4-8 words.
 - Types: belief challenge, surprising contrast, failed assumption, specific question, visual contradiction, practical consequence, guess prompt, countdown, myth buster, mistake callout, story open. Vary the type.
 - Banned: "Wait until you see this", "You won't believe this", "Watch until the end", "This changes everything", fake urgency.
 - Numbers only if VERIFIED. Never give the whole answer in the hook; pay it off by the end.

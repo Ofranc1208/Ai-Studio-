@@ -18,15 +18,17 @@ import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { PROFILE_MAX_CUT_S, resolveProfile } from "@/lib/director/profiles";
 import { createProject, listProjects, projectExists, readProject, writeProject } from "./store";
 import type { Project } from "./schema";
-import { acceptSource, cleanTitle, fallbackTitle, youtubeHeadlineError } from "./start/text";
+import { TOPIC_TEXT_MAX, acceptSource, cleanTitle, fallbackTitle, youtubeHeadlineError } from "./start/text";
 
 export { TOPIC_TEXT_MAX, YOUTUBE_TITLE_MAX, acceptSource, cleanTitle, fallbackTitle, youtubeHeadlineError } from "./start/text";
-export { distinctTopics, exploreTopic, loadTopicBrief, loadUniversalTopicGuide, parseExplore, tooSimilar } from "./start/discover";
+export { distinctTopics, exploreTopic, loadSharedCreativeJudgment, loadTopicBrief, loadUniversalTopicGuide, parseExplore, tooSimilar } from "./start/discover";
 export type { ExploreResult } from "./start/discover";
 export { evaluateTopics, pickRecommendation, weightedOverall } from "./start/evaluate";
 export type { EvalResult, TopicScore } from "./start/evaluate";
 export { parseHeadline, suggestYoutubeHeadline } from "./start/headline";
 export type { HeadlineResult } from "./start/headline";
+export { inspireTopic, parseInspire } from "./start/inspire";
+export type { InspireResult } from "./start/inspire";
 
 const TITLE_SYSTEM = "You name short vertical videos. Reply with ONLY an internal project name: 2 to 6 words, a natural grammatical headline, no quotes, no trailing punctuation. This is not the public YouTube title. Do not include the brand name unless it is the topic.";
 
@@ -164,7 +166,7 @@ async function createOnce(
   const brief = { topic: text, youtubeHeadline: headline };
   const lunaTopics = (opts.lunaTopics ?? []).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3);
   const topicDecision = opts.decisionId
-    ? { decisionId: opts.decisionId, originalTopic: (opts.originalTopic ?? "").replace(/\s+/g, " ").trim(), lunaTopics, solRecommendedId: opts.solRecommendedId ?? null, selectedTopic: text, at: new Date().toISOString() }
+    ? { decisionId: opts.decisionId, originalTopic: (opts.originalTopic ?? "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TOPIC_TEXT_MAX), lunaTopics, solRecommendedId: opts.solRecommendedId ?? null, selectedTopic: text, at: new Date().toISOString() }
     : undefined;
 
   if (!preset && !opts.skipTitleLlm) {

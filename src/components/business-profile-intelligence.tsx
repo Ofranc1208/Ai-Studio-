@@ -9,6 +9,7 @@ export type ResearchMeta = {
   status: string;
   hasPending: boolean;
   hasApproved: boolean;
+  hasPrevious: boolean;
   sectionDPreview: string | null;
   approvedAt: string | null;
 };
@@ -31,6 +32,8 @@ export function BusinessProfileIntelligence({
   const [err, setErr] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [ownerNotes, setOwnerNotes] = useState(profile.ownerNotes ?? "");
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmRestoreReplace, setConfirmRestoreReplace] = useState(false);
 
   async function saveOwnerNotes() {
     const r = await fetch(`/api/brands/${profile.id}`, {
@@ -118,6 +121,40 @@ export function BusinessProfileIntelligence({
     } finally {
       setBusy(null);
       if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function researchAction(action: "remove" | "restorePrevious", replacePending = false) {
+    setBusy(action);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/brands/${profile.id}/research`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, replacePending }),
+      });
+      const j = (await r.json()) as { error?: string };
+      if (!r.ok) {
+        if (action === "restorePrevious" && j.error?.includes("already pending")) {
+          setConfirmRestoreReplace(true);
+          return;
+        }
+        setErr(j.error ?? "Could not update research.");
+        return;
+      }
+      setMsg(
+        action === "remove"
+          ? "Approved intelligence removed. A copy was saved as the previous report for recovery. Creative Studio will not use section D until you approve research again."
+          : "Previous report copied to pending — review section D and approve to activate.",
+      );
+      setConfirmRemove(false);
+      setConfirmRestoreReplace(false);
+      await refreshMeta();
+      router.refresh();
+    } catch {
+      setErr("Could not update research.");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -227,6 +264,59 @@ export function BusinessProfileIntelligence({
           ) : null}
         </li>
       </ol>
+
+      {meta.hasApproved ? (
+        <div className="rounded-lg border border-ink-700 p-4">
+          <p className="text-sm font-semibold text-zinc-200">Active intelligence</p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Approved section D powers Creative Studio and Master Content Briefs. Removing it archives the current report to <span className="text-zinc-400">business-research.previous.md</span> for recovery.
+          </p>
+          {!confirmRemove ? (
+            <button type="button" disabled={busy !== null} onClick={() => setConfirmRemove(true)} className="btn-ghost mt-3 h-9 px-3 text-sm text-red-300">
+              Remove approved research…
+            </button>
+          ) : (
+            <div className="mt-3 space-y-2 rounded border border-red-900/50 bg-red-950/20 p-3">
+              <p className="text-sm text-zinc-200">Remove approved business intelligence for {profile.name}?</p>
+              <p className="text-xs text-zinc-400">
+                The confirmed company profile and topic editorial stay. Topic discovery will require a custom prompt until you approve research again. The current report will be kept as the previous file for recovery.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy !== null} onClick={() => void researchAction("remove")} className="btn-primary h-9 bg-red-800 px-3 text-sm hover:bg-red-700">
+                  {busy === "remove" ? "Removing…" : "Confirm removal"}
+                </button>
+                <button type="button" disabled={busy !== null} onClick={() => setConfirmRemove(false)} className="btn-ghost h-9 px-3 text-sm">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {meta.hasPrevious ? (
+        <div className="rounded-lg border border-ink-700 p-4">
+          <p className="text-sm font-semibold text-zinc-200">Recover previous report</p>
+          <p className="mt-1 text-xs text-zinc-500">Copy the archived previous report into pending for review. It does not replace active intelligence until you approve.</p>
+          {!confirmRestoreReplace ? (
+            <button type="button" disabled={busy !== null} onClick={() => void researchAction("restorePrevious")} className="btn-secondary mt-3 h-9 px-3 text-sm">
+              {busy === "restorePrevious" ? "Restoring…" : "Restore previous to pending"}
+            </button>
+          ) : (
+            <div className="mt-3 space-y-2 rounded border border-amber-900/50 bg-amber-950/20 p-3">
+              <p className="text-sm text-zinc-200">A replacement report is already pending. Replace it with the previous version?</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy !== null} onClick={() => void researchAction("restorePrevious", true)} className="btn-primary h-9 px-3 text-sm">
+                  Replace pending with previous
+                </button>
+                <button type="button" disabled={busy !== null} onClick={() => setConfirmRestoreReplace(false)} className="btn-ghost h-9 px-3 text-sm">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {meta.sectionDPreview && (showPreview || meta.hasPending || meta.hasApproved) ? (
         <div className="rounded-lg border border-ink-700 p-4">

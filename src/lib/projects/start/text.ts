@@ -9,6 +9,9 @@ import { StudioError } from "@/lib/comfy/errors";
 /** Character limit for typed, pasted, or uploaded source. Over this, the call is refused. */
 export const TOPIC_TEXT_MAX = 12_000;
 
+/** A model story concept shorter than this is not a narrative treatment. Owner-typed notes are not held to it. */
+export const STORY_CONCEPT_MIN = 400;
+
 /** YouTube's title limit. Applies to model output and to an owner edit. */
 export const YOUTUBE_TITLE_MAX = 100;
 

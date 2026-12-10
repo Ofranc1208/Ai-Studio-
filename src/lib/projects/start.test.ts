@@ -65,6 +65,7 @@ describe("startProject after headline approval", () => {
     const other = await startProject(topic, "zynava", "Zynava", { ...opts, displayName: "Capsule Powder Again", decisionId: "decision-ccccdddd" });
     expect(retry.project.id).toBe(first.project.id);
     expect(other.project.id).not.toBe(first.project.id);
+    expect(first.project.topicDecision?.originalTopic).toBe("Capsules vs Powders: Does It Matter?");
     expect(first.project.topicDecision?.lunaTopics).toEqual(["one", "two", "three"]);
     expect(first.project.topicDecision?.solRecommendedId).toBe("02");
     expect(first.project.brief.youtubeHeadline).toBe("");
@@ -74,6 +75,18 @@ describe("startProject after headline approval", () => {
     const rows = (await listConfirmedTopics("zynava")).filter((h) => h.topic === topic);
     expect(rows).toHaveLength(2);
     expect(rows.find((h) => h.projectId === first.project.id)?.youtubeHeadline).toBe("The front of the label is not the comparison");
+  });
+
+  it("keeps paragraph breaks in the stored story concept", async () => {
+    const story = "The shopper turns the bottle.\n\nThe serving line is the comparison.";
+    const started = await startProject("Why the serving line changes the comparison.", "zynava", "Zynava", {
+      displayName: "Serving Line",
+      skipTitleLlm: true,
+      decisionId: "decision-storypara",
+      originalTopic: story,
+    });
+    expect(started.project.topicDecision?.originalTopic).toBe(story);
+    expect(started.project.brief.topic).toBe("Why the serving line changes the comparison.");
   });
 
   it("refuses a headline over the YouTube limit", async () => {

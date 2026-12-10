@@ -8,8 +8,11 @@ export {
   savePendingResearch,
   readPendingResearch,
   readApprovedResearch,
+  readPreviousResearch,
   approvePendingResearch,
   rejectPendingResearch,
+  removeApprovedResearch,
+  restorePreviousToPending,
   researchStatus,
   approvedKnowledgeSectionD,
 } from "./business-knowledge/store";

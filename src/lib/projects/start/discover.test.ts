@@ -105,8 +105,54 @@ describe("topic discovery", () => {
     expect(r.topics).toHaveLength(3);
     expect(seen).toContain("Vitamin D supplements.");
     expect(seen).toContain("OWNER CREATIVE DIRECTION");
+    expect(seen).not.toContain("STORY CONCEPT");
     expect(seen).toContain("SOURCE MATERIAL");
     expect(seen).not.toMatch(/reads a label, compares/);
+  });
+
+  it("sends a long story as the concept to mine, not a short direction", async () => {
+    const story = `${"A shopper compares two bottles that make the same promise. ".repeat(12)}The discovery is the serving line, not a new ingredient.`;
+    let seen = "";
+    await exploreTopic(story, "Zynava", "zynava", "Name: Zynava", async (_system, user) => {
+      seen = user;
+      return JSON.stringify({
+        topics: [
+          "Why two bottles with the same promise disagree once the serving line is visible.",
+          "What the serving line changes about a comparison that started on the front label.",
+          "How a familiar bottle can hide the real comparison until it is turned over.",
+        ],
+      });
+    });
+    expect(seen).toContain("STORY CONCEPT");
+    expect(seen).toContain(story);
+    expect(seen).not.toContain("OWNER CREATIVE DIRECTION");
+  });
+
+  it("explores with empty owner input when approved business knowledge exists", async () => {
+    const { savePendingResearch, approvePendingResearch } = await import("@/lib/brands/business-knowledge");
+    const { saveBrandProfile } = await import("@/lib/brands/store");
+    await saveBrandProfile("zynava", { website: "https://zynava.com" });
+    const pad = "x ".repeat(300);
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nCOMPANY_HANDOFF.\n### D.2 Audience segments and motivations\nShoppers.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm.\n### D.5 Creative and educational opportunities\nCREATIVE_TERRITORIES.\n### D.6 Content pillars\nCONTENT_PILLARS.\n### D.7 Editorial restrictions and verification rules\nNo fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    await savePendingResearch("zynava", md);
+    await approvePendingResearch("zynava", "Owner");
+
+    let seen = "";
+    const r = await exploreTopic("", "Zynava", "zynava", brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!)), async (system, user) => {
+      seen = `${system}\n---\n${user}`;
+      return JSON.stringify({
+        topics: [
+          "Why two supplement bottles with the same front claim can disagree once you read the serving size.",
+          "What a facts panel shows that the front label leaves out when you compare products.",
+          "How unit wording on a label can make amounts harder to compare at a glance.",
+        ],
+      });
+    });
+    expect(r.topics).toHaveLength(3);
+    expect(seen).toContain("APPROVED BUSINESS KNOWLEDGE");
+    expect(seen).toContain("CREATIVE_TERRITORIES");
+    expect(seen).toContain("approved business knowledge");
+    expect(seen).not.toContain('"""\n\n"""');
   });
 
   it("reports a budget refusal instead of an unreachable model", async () => {

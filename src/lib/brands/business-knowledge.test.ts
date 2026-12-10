@@ -6,7 +6,11 @@ import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge/loader";
 import {
   approvePendingResearch,
   readApprovedResearch,
+  readPendingResearch,
+  readPreviousResearch,
   rejectPendingResearch,
+  removeApprovedResearch,
+  restorePreviousToPending,
   savePendingResearch,
 } from "@/lib/brands/business-knowledge/store";
 import { saveBrandProfile } from "@/lib/brands/store";
@@ -257,5 +261,49 @@ No medical claims. No fake prices. No implied Zynava sells products.
     expect(evalBrief.user).toContain("Entertainment:");
     expect(evalBrief.user).toContain("Diverse territories");
     expect(evalBrief.user).toContain("No fake prices");
+  });
+
+  it("keeps approved status when a replacement upload is pending", async () => {
+    await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
+    const v1 = fixtureReport("Zynava", "zynava.com");
+    const v2 = v1.replace("myth vs fact", "new territory");
+    await savePendingResearch("zynava", v1);
+    const approvedProfile = await approvePendingResearch("zynava", "Owner");
+    expect(approvedProfile.businessResearch?.status).toBe("approved");
+
+    const pendingProfile = await savePendingResearch("zynava", v2);
+    expect(pendingProfile.businessResearch?.status).toBe("approved");
+    expect(pendingProfile.businessResearch?.approvedAt).toBeTruthy();
+    expect(await approvedKnowledgeBlock("zynava")).toContain("myth vs fact");
+  });
+
+  it("archives approved to previous on removal and supports restore to pending", async () => {
+    await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
+    const report = fixtureReport("Zynava", "zynava.com");
+    await savePendingResearch("zynava", report);
+    await approvePendingResearch("zynava", "Owner");
+
+    await removeApprovedResearch("zynava");
+    expect(await readApprovedResearch("zynava")).toBeNull();
+    expect(await approvedKnowledgeBlock("zynava")).toBeNull();
+    expect(await readPreviousResearch("zynava")).toContain("myth vs fact");
+
+    await restorePreviousToPending("zynava");
+    expect(await readPreviousResearch("zynava")).toContain("myth vs fact");
+    const reApproved = await approvePendingResearch("zynava", "Owner");
+    expect(reApproved.businessResearch?.status).toBe("approved");
+    expect(await readApprovedResearch("zynava")).toContain("myth vs fact");
+  });
+
+  it("refuses restore into pending without confirmation when pending exists", async () => {
+    await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
+    const report = fixtureReport("Zynava", "zynava.com");
+    await savePendingResearch("zynava", report);
+    await approvePendingResearch("zynava", "Owner");
+    await removeApprovedResearch("zynava");
+    await savePendingResearch("zynava", report.replace("myth vs fact", "blocking pending"));
+    await expect(restorePreviousToPending("zynava", false)).rejects.toThrow(/already pending/i);
+    await restorePreviousToPending("zynava", true);
+    expect((await readPendingResearch("zynava"))).toContain("myth vs fact");
   });
 });

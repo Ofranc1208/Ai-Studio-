@@ -3,6 +3,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { sha256 } from "@/lib/media/hash";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { evaluateTopics, explanationFor, pickRecommendation, scoreTopics, weightedOverall, type TopicScore } from "./evaluate";
+import { assembleEvalBrief } from "./evaluate-files/brief";
 import { classifyCreativeFailure } from "./failure";
 
 const topics = [
@@ -183,6 +184,7 @@ describe("topic evaluation execution", () => {
     expect(result.protocolSha256).toBe(sha256(system));
     expect(result.protocolSha256).toHaveLength(64);
     expect(system).toContain("You evaluate three existing topic ideas");
+    expect(system).toContain("When the source is a story concept");
     expect(system).toContain("curiosity");
     expect(result.topics.map((topic) => topic.topic)).toEqual([...topics]);
   });
@@ -219,6 +221,20 @@ describe("topic evaluation execution", () => {
     expect(result.note).not.toMatch(/could not be reached/);
     expect(result.topics[0]?.topic).toBe(topics[0]);
     expect(result.topics[0]?.scores).toBeNull();
+  });
+
+  it("passes the whole story to Sol as unverified guidance", async () => {
+    const story = `${"A shopper compares two bottles that make the same promise. ".repeat(12)}The late payoff stays in the message.`;
+    const brief = await assembleEvalBrief({
+      idea: story,
+      brandName: "Zynava",
+      brandId: "zynava",
+      brandIdentityText: "",
+      topics,
+    });
+    expect(brief.user).toContain("STORY CONCEPT");
+    expect(brief.user).toContain("The late payoff stays in the message.");
+    expect(brief.user).not.toContain("SOURCE MATERIAL");
   });
 
   it("names a knowledge failure when the protocol cannot be read", () => {

@@ -35,7 +35,7 @@ const DRAFT = "master-brief.draft.json";
 const PREVIOUS = "master-brief.v1.previous.json";
 
 const held = new Map<string, number>();
-const MODEL_NOTE = "Written from the approved topic, the owner's words, the brand file, and the model's knowledge. No external pages were read. Factual claims are not verified.";
+const MODEL_NOTE = "Written from the approved headline, the story concept as creative guidance, the brand file, and the model's knowledge. No external pages were read. Factual claims are not verified.";
 const EXTERNAL_OFF = "External research was requested, but Tavily is not configured. No pages were read, and a model-only brief was not substituted.";
 
 export type Retriever = {
@@ -212,9 +212,9 @@ async function synthesize(
   now: string,
   chat: Chat | null | undefined,
 ): Promise<MasterBrief> {
-  const editorial = (await readBrandTopicEditorial(project.brandId ?? "")).slice(0, 2000);
+  const editorial = (await readBrandTopicEditorial(project.brandId ?? "")).trim();
   const knowledge = project.brandId ? await approvedKnowledgeBlock(project.brandId) : null;
-  const restrictions = [editorial, knowledge].filter(Boolean).join("\n\n").slice(0, 5000);
+  const restrictions = [editorial ? `BRAND TOPIC EDITORIAL\n${editorial}` : "", knowledge ? knowledge.trim() : ""].filter(Boolean).join("\n\n");
   const protocol = await loadResearchProtocol();
   const messages = researchMessages({
     protocol,

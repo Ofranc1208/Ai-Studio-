@@ -4,8 +4,8 @@
  * Inputs: the JSON string from sessionStorage.
  * Outputs: the decision, or null when the string is missing or not this shape.
  * Dependencies: none.
- * Side effects: none. The component writes sessionStorage.
- * Consumers: start-project.tsx.
+ * Side effects: none. decision-session.ts writes sessionStorage.
+ * Consumers: start-project.tsx, start-project-files/decision-session.ts.
  * Must not: create a project, or treat the same topic words as the same decision.
  * Tests: decision-memory.test.ts.
  */

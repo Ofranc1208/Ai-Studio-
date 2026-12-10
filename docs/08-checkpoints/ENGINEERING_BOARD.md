@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-10 — Cursor (structural cleanup closure)
+
+- **Writer:** dev on **5000** restarted for smoke only. No GPU. No paid model call. Nothing approved.
+- **Did:** Closed Start Project structural cleanup: kept `start-project.tsx` as the orchestrator; added `confirmReq` / `workflow-guards.ts` so late confirm-topic responses cannot restore a superseded decision; new explore clears in-flight evaluation busy state; removed pre-await session write on confirm. Fourteen regression tests (mocked delayed fetch). Story-first inspire/explore/eval paths and `start-project-files/` presentational split included in this checkpoint.
+- **Verified:** `npm test` **635** passed, **1** skipped (`business-onboarding.live.test.ts`). `typecheck` clean. `lint` one pre-existing warning (`business-profiles-workspace.tsx` `<img>`). `http://127.0.0.1:5000/` **200**; one listener on port **5000**.
+- **Next:** owner returns to creative production. No push.
+
 ### 2026-12-09 — Cursor (optional pages, stable decision)
 
 - **Writer:** none. No GPU. No paid model or Tavily call. Nothing approved. `05` and `12` unchanged.

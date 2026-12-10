@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { brandName, brandTopicRulesText } from "@/lib/brands/brands";
 import { listBrands, readBrandProfile } from "@/lib/brands/store";
 import { errorResponse } from "@/lib/http/responses";
-import { acceptSource } from "@/lib/projects/start";
 import { evaluateTopics } from "@/lib/projects/start/evaluate";
 import { appendCreativeTrace } from "@/lib/projects/start/trace";
 
@@ -20,7 +19,7 @@ export async function POST(request: Request) {
     if (!topics || topics.length !== 3 || topics.some((t) => typeof t !== "string" || t.trim().length < 12)) {
       return NextResponse.json({ error: "Evaluation needs the three topics from Explore topics." }, { status: 400 });
     }
-    const idea = acceptSource(body.idea ?? "");
+    const idea = body.idea ?? "";
     const profile = await readBrandProfile(brand.id).catch(() => null);
     const result = await evaluateTopics({
       idea,

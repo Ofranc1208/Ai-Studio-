@@ -87,9 +87,19 @@ export function BusinessProfilesWorkspace({
     );
   }
 
-  const research = profile.businessResearch?.status ?? "none";
-  const intelligenceChip =
-    research === "approved" ? <Chip tone="ok">Intelligence approved</Chip> : research === "pending" ? <Chip tone="warn">Pending review</Chip> : null;
+  const intelligenceChips = researchMeta ? (
+    <>
+      {researchMeta.hasApproved ? <Chip tone="ok">Intelligence approved</Chip> : null}
+      {researchMeta.hasPending ? <Chip tone="warn">Replacement pending review</Chip> : null}
+      {!researchMeta.hasApproved && !researchMeta.hasPending && profile.businessResearch?.status === "pending" ? (
+        <Chip tone="warn">Pending review</Chip>
+      ) : null}
+    </>
+  ) : profile.businessResearch?.status === "approved" ? (
+    <Chip tone="ok">Intelligence approved</Chip>
+  ) : profile.businessResearch?.status === "pending" ? (
+    <Chip tone="warn">Pending review</Chip>
+  ) : null;
 
   return (
     <div className="space-y-6">
@@ -132,7 +142,7 @@ export function BusinessProfilesWorkspace({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold text-zinc-50">{profile.name}</h2>
               <Chip tone={profile.status === "confirmed" ? "ok" : "warn"}>{profile.status === "confirmed" ? "Confirmed profile" : "Draft profile"}</Chip>
-              {intelligenceChip}
+              {intelligenceChips}
             </div>
             <p className="mt-1 text-sm text-zinc-400">{tagline(profile)}</p>
             {profile.website?.trim() ? (

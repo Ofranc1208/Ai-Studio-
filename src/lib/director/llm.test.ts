@@ -75,6 +75,7 @@ describe("Director LLM draft", () => {
     expect(directorLlm("writer")?.model).toBe("gpt-6.1-terra");
     expect(directorLlm("scoring")?.model).toBe("gpt-6-luna");
     expect(directorLlm("topics")?.model).toBe("gpt-6-luna");
+    expect(directorLlm("topicInspire")?.model).toBe("gpt-6-luna");
     expect(directorLlm("brand")?.model).toBe("gpt-6-luna");
     expect(directorLlm("actors")?.model).toBe("gpt-6-luna");
     expect(directorLlm("headlines")?.model).toBe("gpt-6.2-sol");
@@ -86,6 +87,7 @@ describe("Director LLM draft", () => {
       writer: "gpt-6.1-terra",
       scoring: "gpt-6-luna",
       topics: "gpt-6-luna",
+      topicInspire: "gpt-6-luna",
       brand: "gpt-6-luna",
       actors: "gpt-6-luna",
       headlines: "gpt-6.2-sol",

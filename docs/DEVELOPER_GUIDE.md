@@ -23,7 +23,7 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `inputs` (keep compatible keys on a recipe switch; refuse unexpected leftovers), `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
 | `src/lib/media/` | `hash.ts`, `normalize.ts` (image sniff/size/fit via ffmpeg) |
 | `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects), `shots/[shotId]/inspect` (Generation Inspector). `src/app/actors/` actor pages |
-| `src/components/` | UI. Creative Studio: `start-project.tsx` and `research-brief.tsx`. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
+| `src/components/` | UI. Creative Studio: `start-project.tsx` (workflow state), `start-project-files/` (sections + `workflow-guards.ts`), and `research-brief.tsx`. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
 
 ### How to navigate
 
@@ -47,6 +47,7 @@ Each job has its own knowledge file, listed below. There is not one shared creat
 | Job | Model | Override | Prompt assembly | Knowledge | Entry | Scope | Check | If it fails | Test |
 |---|---|---|---|---|---|---|---|---|---|
 | `topics` | `gpt-6-luna` (this machine: `gpt-6.2-astra` via env) | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/discover-files/brief.ts` | [05](reference/05-topic-selection.md) Creative Studio and factual sections | `exploreTopic` | `{ studio: "topics" }` | three distinct strings | `start/failure.ts` | `discover.test.ts` |
+| `topicInspire` | same as `topics` | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/inspire-files/brief.ts` | [05](reference/05-topic-selection.md) creative judgment (including the story treatment) and factual sections only | `inspireTopic` | `{ studio: "topicInspire" }` | one story `concept`, stored as `direction` | `start/failure.ts` | `inspire.test.ts` |
 | `topicEval` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL` | `start/evaluate-files/brief.ts` | [12](reference/12-topic-evaluation.md) | `evaluateTopics` | `{ studio: "topicEval" }` | sheet schema, then code weights | original topics, null scores | `evaluate.test.ts` |
 | `briefSynth` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_BRIEF_MODEL` | `research-files/brief.ts` | [13](reference/13-research-brief.md) | `developBrief` | `{ projectId }`, also $0.20 | JSON schema, then quote check | a failed reply stays `incomplete`; no pages still completes | `research.test.ts` |
 | `researchAssign` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_RESEARCH_ASSIGN_MODEL` | `brands/business-onboarding/research-assign.ts` | [business-deep-research-prompt](reference/prompts/business-deep-research-prompt.md) | `generateResearchAssignment` | `{ studio: "onboarding" }` | JSON + required section A | template fallback when LLM off | `business-onboarding.test.ts` |
@@ -66,7 +67,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | Subsystem | Primary lib | UI / routes | Tests | Handbook |
 |---|---|---|---|---|
 | **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
-| **Creative Studio** | Luna `exploreTopic` (one `topics` call) and Sol `evaluateTopics` (one `topicEval` call). See the specialist map below. | `/`, `POST …/explore`, `POST …/evaluate` | `discover.test.ts`, `evaluate.test.ts` | [05](reference/05-topic-selection.md), [12](reference/12-topic-evaluation.md) |
+| **Creative Studio** | Optional `inspireTopic` (one `topicInspire` call), Luna `exploreTopic` (one `topics` call), Sol `evaluateTopics` (one `topicEval` call). See the specialist map below. | `/`, `POST …/inspire`, `POST …/explore`, `POST …/evaluate` | `inspire.test.ts`, `discover.test.ts`, `evaluate.test.ts` | [05](reference/05-topic-selection.md), [12](reference/12-topic-evaluation.md) |
 | **Research brief** | `projects/research.ts` coordinates one `briefSynth` call. Pages are optional. | `POST …/confirm-topic`, `POST …/[id]/research`, `POST …/[id]/brief`, `POST …/[id]/claims` | `research.test.ts`, `claims.test.ts`, `decision-memory.test.ts` | [13](reference/13-research-brief.md) |
 | **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
 | **Suggestions** | `projects/suggest/` (see the contract below) | `api/projects/[id]/cast`, `api/projects/[id]/locations`; draft uses cast and locations | `projects/suggest.test.ts`, `wardrobe/collection.test.ts`, `actors/packs.test.ts` | This section |
@@ -93,10 +94,13 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 
 ### Creative Studio (`src/lib/projects/start/`)
 
-Luna generates three topics. Sol evaluates those three. The owner chooses. Neither specialist imports the other. Shared history is `brands/used-topics.ts`. Shared failure wording is `start/failure.ts`.
+Optional **Inspire me** (`inspire.ts`) fills the Topic field with one story concept when approved business intelligence exists; it does not explore or create a project. A short note the owner types is still valid. Luna then writes three headlines from that story, or from a short direction, or from approved company intelligence when the field is empty. Sol evaluates those three against the full story. The owner chooses. Neither specialist imports the other. Shared history is `brands/used-topics.ts` (`usedTopicsForBrand`, `inspireHistoryBlock`, `recentExploreTopicSets`). Shared failure wording is `start/failure.ts`.
 
 | Module | Owns | Does not |
 |---|---|---|
+| `inspire.ts` | One optional `topicInspire` call | Explore, evaluate, or create a project |
+| `inspire-files/brief.ts` | Inspire system and user messages (Protocol 05 layers + history block) | A second methodology file |
+| `inspire-files/contract.ts` | Story-concept JSON parse (`concept`, kept as `direction`) | Call a model |
 | `discover.ts` | One Luna call | Evaluate, or accept another protocol |
 | `discover-files/brief.ts` | The Luna system and user messages. Loads the Creative Studio and factual sections of `05` once. Optional `APPROVED BUSINESS KNOWLEDGE` from `approvedKnowledgeBlock(brandId)` (bounded Section D of `brands/<id>/business-research.approved.md`). | Load `topic.md`, `12`, or a second pattern list |
 | `discover-files/contract.ts` | Three-topic JSON, length, near-duplicates | Call a model |

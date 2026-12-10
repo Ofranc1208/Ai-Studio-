@@ -9,21 +9,35 @@
  * Must not: assemble creative prompts or parse replies. A new job needs its own protocol and limits.
  * Tests: llm.test.ts.
  */
+import { StudioError } from "@/lib/comfy/errors";
 import { geminiGenerate, openAiResponse, type Effort } from "@/lib/cost/providers";
 import type { Scope } from "@/lib/cost/ledger";
 import type { Usage } from "@/lib/cost/pricing";
 import { isOpenAiEnabled } from "@/lib/openai";
 
-export type DirectorJob = "writer" | "scoring" | "topics" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign";
+export type DirectorJob = "writer" | "scoring" | "topics" | "topicInspire" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Chat = (system: string, user: string) => Promise<string>;
 
-export const DIRECTOR_JOBS: DirectorJob[] = ["writer", "scoring", "topics", "brand", "actors", "headlines", "topicEval", "briefSynth"];
+/** Every DirectorJob that may call chatFor — must stay aligned with JOB_LIMITS, OPENAI_DEFAULTS, and OPENAI_ENV. */
+export const DIRECTOR_JOBS: DirectorJob[] = [
+  "writer",
+  "scoring",
+  "topics",
+  "topicInspire",
+  "brand",
+  "actors",
+  "headlines",
+  "topicEval",
+  "briefSynth",
+  "researchAssign",
+];
 
 const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   writer: "gpt-6.1-terra",
   scoring: "gpt-6-luna",
   topics: "gpt-6-luna",
+  topicInspire: "gpt-6-luna",
   brand: "gpt-6-luna",
   actors: "gpt-6-luna",
   headlines: "gpt-6.2-sol",
@@ -36,6 +50,7 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   writer: "STUDIO_DIRECTOR_MODEL",
   scoring: "STUDIO_DIRECTOR_SCORE_MODEL",
   topics: "STUDIO_DIRECTOR_TOPICS_MODEL",
+  topicInspire: "STUDIO_DIRECTOR_TOPICS_MODEL",
   brand: "STUDIO_DIRECTOR_BRAND_MODEL",
   actors: "STUDIO_DIRECTOR_ACTORS_MODEL",
   headlines: "STUDIO_DIRECTOR_HEADLINES_MODEL",
@@ -49,6 +64,7 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   writer: { maxOutputTokens: 32_000, effort: "medium" },
   scoring: { maxOutputTokens: 6_000, effort: "low" },
   topics: { maxOutputTokens: 6_000, effort: "low" },
+  topicInspire: { maxOutputTokens: 2_000, effort: "low" },
   brand: { maxOutputTokens: 6_000, effort: "low" },
   actors: { maxOutputTokens: 6_000, effort: "low" },
   headlines: { maxOutputTokens: 2_000, effort: "low" },
@@ -56,6 +72,12 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   briefSynth: { maxOutputTokens: 8_000, effort: "low" },
   researchAssign: { maxOutputTokens: 12_000, effort: "low" },
 };
+
+for (const job of DIRECTOR_JOBS) {
+  if (!JOB_LIMITS[job] || !OPENAI_DEFAULTS[job] || !OPENAI_ENV[job]) {
+    throw new Error(`Director routing incomplete for job "${job}". Add defaults, env, and JOB_LIMITS together.`);
+  }
+}
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
@@ -69,6 +91,7 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
     writer: modelForJob("writer", provider),
     scoring: modelForJob("scoring", provider),
     topics: modelForJob("topics", provider),
+    topicInspire: modelForJob("topicInspire", provider),
     brand: modelForJob("brand", provider),
     actors: modelForJob("actors", provider),
     headlines: modelForJob("headlines", provider),
@@ -91,12 +114,15 @@ export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
  * `scope` (the project, or the studio ledger when there is no project yet).
  */
 export function chatFor(llm: DirectorLlm, job: DirectorJob, scope: Scope, onUsage?: (u: Usage | null) => void): Chat {
-  const { maxOutputTokens, effort } = JOB_LIMITS[job];
+  const limits = JOB_LIMITS[job];
+  if (!limits) {
+    throw new StudioError("validation", `Director job "${job}" has no JOB_LIMITS entry. Add limits in llm-files/routing.ts and restart the dev server.`);
+  }
+  const { maxOutputTokens, effort } = limits;
   return async (system, user) => {
-    const reply =
-      llm.provider === "openai"
-        ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })
-        : await geminiGenerate({ scope, task: job, model: llm.model, system, user, maxOutputTokens });
+    const reply = llm.provider === "openai"
+      ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })
+      : await geminiGenerate({ scope, task: job, model: llm.model, system, user, maxOutputTokens });
     onUsage?.(reply.usage);
     return reply.text;
   };

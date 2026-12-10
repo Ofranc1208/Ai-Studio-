@@ -31,8 +31,16 @@ export async function savePendingResearch(brandId: string, markdown: string): Pr
   await mkdir(brandDir(brandId), { recursive: true });
   await writeFile(pendingPath(brandId), markdown.replace(/^\uFEFF/, "").trim(), "utf8");
   const at = new Date().toISOString();
+  const hadApproved = Boolean(profile.businessResearch?.approvedAt);
   return saveBrandProfile(brandId, {
-    businessResearch: { status: "pending", uploadedAt: at, approvedAt: profile.businessResearch?.approvedAt },
+    businessResearch: {
+      status: hadApproved ? "approved" : "pending",
+      uploadedAt: at,
+      pendingUploadedAt: at,
+      approvedAt: profile.businessResearch?.approvedAt,
+      approvedBy: profile.businessResearch?.approvedBy,
+      reportSha256: profile.businessResearch?.reportSha256,
+    },
   }, at);
 }
 
@@ -73,6 +81,7 @@ export async function approvePendingResearch(brandId: string, by: string): Promi
     businessResearch: {
       status: "approved",
       uploadedAt: profile.businessResearch?.uploadedAt ?? at,
+      pendingUploadedAt: undefined,
       approvedAt: at,
       approvedBy: reviewer,
       reportSha256: sha256(pending),
@@ -89,11 +98,71 @@ export async function rejectPendingResearch(brandId: string): Promise<BrandProfi
     businessResearch: {
       status,
       uploadedAt: profile.businessResearch?.uploadedAt,
+      pendingUploadedAt: undefined,
       approvedAt: profile.businessResearch?.approvedAt,
       approvedBy: profile.businessResearch?.approvedBy,
       reportSha256: profile.businessResearch?.reportSha256,
     },
   });
+}
+
+export async function readPreviousResearch(brandId: string): Promise<string | null> {
+  try {
+    return await readFile(previousPath(brandId), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/** Archive current approved to previous, then deactivate approved knowledge. Profile and editorial stay. */
+export async function removeApprovedResearch(brandId: string): Promise<BrandProfile> {
+  const profile = await readBrandProfile(brandId);
+  if (!profile.businessResearch?.approvedAt) {
+    throw new StudioError("validation", "There is no approved research to remove.");
+  }
+  const approved = await readApprovedResearch(brandId);
+  if (!approved) throw new StudioError("validation", "Approved research file is missing.");
+  await mkdir(brandDir(brandId), { recursive: true });
+  await writeFile(previousPath(brandId), approved.trim(), "utf8");
+  await unlink(approvedPath(brandId)).catch(() => undefined);
+  return saveBrandProfile(brandId, {
+    businessResearch: {
+      status: (await exists(pendingPath(brandId))) ? "pending" : "none",
+      uploadedAt: profile.businessResearch?.uploadedAt,
+      pendingUploadedAt: profile.businessResearch?.pendingUploadedAt,
+      approvedAt: undefined,
+      approvedBy: undefined,
+      reportSha256: undefined,
+    },
+  });
+}
+
+/**
+ * Copy previous.md into pending for owner review. Does not change approved until they approve.
+ * @param replacePending When false and pending exists, throws so the UI can confirm overwrite.
+ */
+export async function restorePreviousToPending(brandId: string, replacePending = false): Promise<BrandProfile> {
+  const previous = await readPreviousResearch(brandId);
+  if (!previous?.trim()) throw new StudioError("validation", "There is no previous report to restore.");
+  const profile = await readBrandProfile(brandId);
+  validateResearchMarkdown(previous, profile);
+  if ((await exists(pendingPath(brandId))) && !replacePending) {
+    throw new StudioError("validation", "A replacement report is already pending. Confirm to replace it with the previous version.");
+  }
+  await mkdir(brandDir(brandId), { recursive: true });
+  await writeFile(pendingPath(brandId), previous.trim(), "utf8");
+  const at = new Date().toISOString();
+  const hadApproved = Boolean(profile.businessResearch?.approvedAt);
+  return saveBrandProfile(brandId, {
+    businessResearch: {
+      status: hadApproved ? "approved" : "pending",
+      uploadedAt: at,
+      pendingUploadedAt: at,
+      approvedAt: profile.businessResearch?.approvedAt,
+      approvedBy: profile.businessResearch?.approvedBy,
+      reportSha256: profile.businessResearch?.reportSha256,
+    },
+  }, at);
 }
 
 export async function approvedKnowledgeSectionD(brandId: string): Promise<string | null> {

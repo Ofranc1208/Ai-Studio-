@@ -144,7 +144,7 @@
     },
     "A1": {
       "model": "gpt-6.1-terra (writer) + gpt-6-luna (scoring)",
-      "worstUsd": 0.3792,
+      "worstUsd": 0.3793,
       "note": "Two writer calls (draft and one revision, the revision carrying the draft) and two scoring calls, every output at its cap."
     },
     "B": {

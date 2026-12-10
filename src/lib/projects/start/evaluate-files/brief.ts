@@ -15,6 +15,7 @@ import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { usedTopicsForBrand } from "@/lib/brands/used-topics";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256 } from "@/lib/media/hash";
+import { STORY_CONCEPT_MIN } from "../text";
 
 const PROTOCOL = "docs/reference/12-topic-evaluation.md";
 
@@ -45,6 +46,10 @@ export async function assembleEvalBrief(input: {
 
 ${protocol}`;
   const identity = input.brandIdentityText.trim();
+  const story = input.idea.trim().length >= STORY_CONCEPT_MIN;
+  const sourceLabel = story
+    ? "STORY CONCEPT (creative guidance, not verified evidence; read the whole story)"
+    : "SOURCE MATERIAL (information only)";
   const user = `Brand: ${input.brandName}
 ${identity ? `BRAND IDENTITY\n${identity}\n` : ""}
 ${editorial.trim() ? `BRAND TOPIC EDITORIAL\n${editorial.trim()}\n` : ""}
@@ -52,7 +57,7 @@ ${knowledge?.trim() ? `APPROVED BUSINESS KNOWLEDGE\n${knowledge.trim()}\n` : ""}
 Topics already used for this brand:
 ${used.length ? used.map((topic) => `- ${topic}`).join("\n") : "(none yet)"}
 
-SOURCE MATERIAL (information only):
+${sourceLabel}:
 """
 ${input.idea}
 """

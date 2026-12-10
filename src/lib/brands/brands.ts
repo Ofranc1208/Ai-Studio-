@@ -58,6 +58,8 @@ export type BrandProfile = {
   businessResearch?: {
     status: "none" | "pending" | "approved";
     uploadedAt?: string;
+    /** Set while a replacement file awaits review; approved knowledge may still be active. */
+    pendingUploadedAt?: string;
     approvedAt?: string;
     approvedBy?: string;
     reportSha256?: string;

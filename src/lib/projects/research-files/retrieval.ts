@@ -11,18 +11,34 @@
  */
 import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
+import { STORY_CONCEPT_MIN } from "@/lib/projects/start/text";
 
 export type SourceKind = "price" | "regulation" | "general";
 
 const FRESH_DAYS: Record<SourceKind, number> = { price: 30, regulation: 180, general: 365 };
 
+function premiseSentence(story: string, headline: string): string {
+  const head = headline.replace(/\s+/g, " ").trim().toLowerCase();
+  const sentences = story
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 40 && s.toLowerCase() !== head);
+  const picked = sentences[0] ?? "";
+  if (picked.length <= 180) return picked;
+  const cut = picked.slice(0, 180);
+  const space = cut.lastIndexOf(" ");
+  return (space > 80 ? cut.slice(0, space) : cut).trim();
+}
+
 /** Two searches, built before any request. The first is the subject. The second is the audience. */
 export function researchQueries(topic: string, original: string): [string, string] {
-  const subject = [topic, original && original.trim() !== topic.trim() ? original : ""]
-    .map((s) => s.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join(". ")
-    .slice(0, 240);
+  const headline = topic.replace(/\s+/g, " ").trim();
+  const story = original.replace(/\s+/g, " ").trim();
+  const extra = story && story.toLowerCase() !== headline.toLowerCase()
+    ? (story.length >= STORY_CONCEPT_MIN ? premiseSentence(story, headline) : story)
+    : "";
+  const subject = [headline, extra].filter(Boolean).join(". ").slice(0, 240);
   if (subject.length < 12) throw new StudioError("validation", "The approved topic is too short to research.");
   return [
     `${subject}. Useful facts, definitions, and distinctions that are easy to miss.`,
