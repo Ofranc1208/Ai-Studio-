@@ -5,7 +5,7 @@
  * Outputs: model id, DirectorLlm, or Chat.
  * Dependencies: cost/providers.ts (openAiResponse, geminiGenerate), openai enablement. No pricing math here.
  * Side effects: chatFor records one ledger row per call through the existing guard.
- * Consumers: llm.ts (public entry), story.ts (A1 calls).
+ * Consumers: llm.ts (public entry), story.ts (A1), research.ts (briefSynth).
  * Must not: assemble creative prompts or parse replies. A new job needs its own protocol and limits.
  * Tests: llm.test.ts.
  */

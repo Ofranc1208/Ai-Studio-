@@ -4,7 +4,7 @@
  * Inputs: a project that already has an owner topic decision. Optional search and chat stand-ins for tests.
  * Outputs: the Master Content Brief. Incomplete research stays incomplete.
  * Dependencies: retrieval, contract, brief, Tavily through cost/providers, briefSynth through director/llm, the ledger.
- * Side effects: master-brief JSON in the project folder, and ledger rows only when the live provider runs.
+ * Side effects: master-brief JSON in the project folder, and ledger rows only when the live provider runs. The $0.20 hold is one process.
  * Consumers: the research and brief routes.
  * Must not: overwrite an approved brief, approve a claim, write a headline, or loop back for more searches.
  * Tests: research.test.ts.
@@ -230,6 +230,17 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
   return saved;
 }
 
+function proposedClaim(c: MasterBrief["claims"][number]) {
+  return {
+    id: c.id,
+    text: c.text,
+    source: c.sourceId,
+    verified: false,
+    provenance: "proposed" as const,
+    note: c.quoteMatched ? `support:${c.support}` : "quotation not in the retrieved text",
+  };
+}
+
 /** Puts proposed claims on the project so the owner can review them. Does not lock the brief or verify anything. */
 async function stageClaims(projectId: string, brief: MasterBrief): Promise<void> {
   const project = await readProject(projectId);
@@ -238,14 +249,7 @@ async function stageClaims(projectId: string, brief: MasterBrief): Promise<void>
     ...project,
     brief: {
       ...project.brief,
-      claims: brief.claims.map((c) => ({
-        id: c.id,
-        text: c.text,
-        source: c.sourceId,
-        verified: false,
-        provenance: "proposed" as const,
-        note: c.quoteMatched ? `support:${c.support}` : "quotation not in the retrieved text",
-      })),
+      claims: brief.claims.map(proposedClaim),
     },
     updatedAt: brief.sources[0]?.retrievedAt ?? new Date().toISOString(),
   });
@@ -275,7 +279,7 @@ export async function reviewBrief(projectId: string, input: { decision: "approve
     let id = c.id;
     while (used.has(id)) id = `${id}-b`;
     used.add(id);
-    return [{ id, text: c.text, source: c.sourceId, verified: false, provenance: "proposed" as const, note: c.quoteMatched ? `support:${c.support}` : "quotation not in the retrieved text" }];
+    return [{ ...proposedClaim(c), id }];
   });
   await writeProject({
     ...project,

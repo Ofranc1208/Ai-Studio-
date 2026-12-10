@@ -17,13 +17,46 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/knowledge/` | `cards.ts`: knowledge cards in `docs/knowledge/cards/`, selected per layer and task within a character budget, with a sha256 manifest |
 | `src/lib/benchmark/` | `harness.ts`: benchmark briefs (`docs/benchmark/briefs`) to frozen dry-run reports; no story-specific code |
 | `src/lib/director/` | `parse.ts` (paste format), `apply.ts` (import into project), `llm.ts` (public entry only), `llm-files/routing.ts` (job models and budget-guarded `chatFor`), `llm-files/story.ts` (writer prompt, red-team rubric, A1 `generateDirector`), `profiles.ts` (production profile, MAX CUT, which PROFILES.md sections apply) |
-| `src/lib/cost/` | `pricing.ts` (verified per-model prices, cached and output rates), `ledger.ts` (append-only AI usage ledger and budget guard: `guardedCall` estimate → reserve → reconcile), `providers.ts` (the only OpenAI/Gemini text and vision calls: `openAiResponse`, `openAiStructured`, `openAiModelIds`, `geminiGenerate`, `visionJpeg`) |
+| `src/lib/cost/` | `pricing.ts` (verified per-model prices, including Tavily credits), `ledger.ts` (`guardedCall`), `providers.ts` (the only OpenAI, Gemini, and Tavily calls) |
 | `src/lib/editor/` | `edl.ts` (cut list; audio from `projects/shots.ts` `voicePlacements`, the one timeline rule the captions also use), `ffmpeg.ts` (args), `render.ts` (render + validation), `media.ts` (probe, `resolveFfmpeg`) |
 | `src/lib/quality/` | `approval.ts` (decide, pins, gates), `gates.ts`, `validator.ts`, `promotion.ts` |
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `inputs` (keep compatible keys on a recipe switch; refuse unexpected leftovers), `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
 | `src/lib/media/` | `hash.ts`, `normalize.ts` (image sniff/size/fit via ffmpeg) |
 | `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects), `shots/[shotId]/inspect` (Generation Inspector). `src/app/actors/` actor pages |
-| `src/components/` | UI. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
+| `src/components/` | UI. Creative Studio: `start-project.tsx` and `research-brief.tsx`. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
+
+### How to navigate
+
+Start here, then open one linked file. Do not read the production or render modules for a Creative Studio change.
+
+1. The studio turns an owner's idea into a local video project. ComfyUI renders. This guide is the code map. Creative instructions live only in the files named below.
+2. Built on `/`: Luna topics, Sol scores, owner confirmation, optional Tavily research, one Sol brief, owner claim review, owner brief approval.
+3. Deferred on `/`: YouTube headlines, hooks, scripts, and storyboards generated from the brief. The `headlines` job and its route exist and are not wired to that screen. Mode B story planning and the render pipeline already exist and are separate.
+4. Flow: `/` → `POST /api/projects/explore` → `POST /api/projects/evaluate` → `POST /api/projects/confirm-topic` → `POST /api/projects/[id]/research` → `POST /api/projects/[id]/claims` and `POST /api/projects/[id]/brief`.
+5. Coordinators: `start.ts` (create), `discover.ts` and `evaluate.ts` (one model call each), `research.ts` (search, one synthesis, save). Specialists live in the matching `*-files/` folder. Routes stay thin.
+6. Authoritative records: `project.json` for the production, `topicDecision` for the confirmation, `master-brief.v1.json` for the brief. An approved brief is not replaced; a later run writes `master-brief.draft.json`.
+7. Claim publication is `brief.claims` with `verified: true` and `provenance: "owner"`, written only by `claims.ts`. Render checks that in `script-review.ts`. A quotation match and a model `STATUS: VERIFIED` do not set it.
+8. Do not edit `05`, `12`, or `13` for an engineering change. Do not split `parse.ts`. Do not edit frozen benchmark JSON. Do not write the real D: library from a test.
+
+The $0.20 research hold is inside one Node process. Two processes can still race. That is DEBT-001, not a system-wide lock.
+
+### 1b. Model assignments
+
+Each job has its own knowledge file, listed below. There is not one shared creative file. Brand limits for topics and research come from `brands/<id>/topic-editorial.md` at call time. They are not copied into `05`, `12`, or `13`. Mode B brand text comes from `director/profiles.ts` reading `PROFILES.md`. Gemini is a fallback for Director jobs when OpenAI is off (`STUDIO_DIRECTOR_GEMINI_MODEL`, default `gemini-3.5-flash-lite`). Prices and the $1 video cap live in `src/lib/cost`. A missing price refuses the call.
+
+| Job | Model | Override | Prompt assembly | Knowledge | Entry | Scope | Check | If it fails | Test |
+|---|---|---|---|---|---|---|---|---|---|
+| `topics` | `gpt-6-luna` | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/discover-files/brief.ts` | [05](reference/05-topic-selection.md) Creative Studio and factual sections | `exploreTopic` | `{ studio: "topics" }` | three distinct strings | `start/failure.ts` | `discover.test.ts` |
+| `topicEval` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL` | `start/evaluate-files/brief.ts` | [12](reference/12-topic-evaluation.md) | `evaluateTopics` | `{ studio: "topicEval" }` | sheet schema, then code weights | original topics, null scores | `evaluate.test.ts` |
+| `briefSynth` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_BRIEF_MODEL` | `research-files/brief.ts` | [13](reference/13-research-brief.md) | `developBrief` | `{ projectId }`, also $0.20 | JSON schema, then quote check | brief stays `incomplete` | `research.test.ts` |
+| `writer` | `gpt-6.1-terra` | `STUDIO_DIRECTOR_MODEL` | `llm-files/story.ts` `writerSystemPrompt` | `DIRECTOR_PROMPT.md`, `WRITER_PACK.md`, one profile | `generateDirector` | `{ projectId }` | `parseDirector` | one rewrite if the score is under 90 | `llm.test.ts` |
+| `scoring` | `gpt-6-luna` | `STUDIO_DIRECTOR_SCORE_MODEL` | `llm-files/story.ts` `scoreSystem` | same pack and profile, brand-neutral rubric | inside `generateDirector` | `{ projectId }` | score JSON | no second rewrite | `llm.test.ts` |
+| `headlines` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_HEADLINES_MODEL` | `start/headline.ts` | [11](reference/11-youtube-shorts-headlines.md) | `suggestYoutubeHeadline` | project or studio | one title, 100 characters | not on `/` yet | `headline.test.ts` |
+| `brand`, `actors` | `gpt-6-luna` | `STUDIO_DIRECTOR_BRAND_MODEL`, `STUDIO_DIRECTOR_ACTORS_MODEL` | the cast and brand callers | brand profile | those callers | project | their own schemas | the caller surfaces the error | nearby tests |
+
+Mode B does not use those jobs and has no per-layer environment override. `intelligence/models.ts` `LAYER_MODEL` assigns concept and story to `gpt-6.2-sol`, scenes and shots to `gpt-6.1-terra`, and review to `gpt-6-luna`. `intelligence/tasks.ts` owns each output schema. `intelligence/orchestrator.ts` runs them and applies the result through `director/apply.ts`. Knowledge cards are `docs/knowledge/cards`, selected by `knowledge/cards.ts`. A layer does not run until `verifyModels` has seen that model on the key.
+
+`briefSynth` output tokens are capped at 8,000 with low effort. `topicEval` is 4,000. `topics` is 6,000. The research cap is separate from the output cap and is enforced in `research.ts` before the call.
 
 ### 1a. Task → code (subsystem map)
 
@@ -194,7 +227,7 @@ Spec: [06-production/DIRECTOR_PROMPT.md](06-production/DIRECTOR_PROMPT.md). `dir
 
 ## 9. Environment variables (names only; never print or read values)
 
-`STUDIO_LIBRARY_ROOT`, `STUDIO_APP_ROOT`, `STUDIO_COMFY_URL`, `STUDIO_COMFY_DESKTOP_ROOT`, `STUDIO_FFMPEG`, `STUDIO_BROLL_RECIPE`, `STUDIO_TTS_PYTHON`, `STUDIO_VALIDATOR_PYTHON`, `STUDIO_HISTORY_PRESERVE`, `STUDIO_GEMINI_ENABLED`, `STUDIO_OPENAI_ENABLED`, `STUDIO_DIRECTOR_MODEL`, `STUDIO_DIRECTOR_SCORE_MODEL`, `STUDIO_DIRECTOR_TOPICS_MODEL`, `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL`, `STUDIO_DIRECTOR_BRAND_MODEL`, `STUDIO_DIRECTOR_ACTORS_MODEL`, `STUDIO_DIRECTOR_GEMINI_MODEL`, `STUDIO_GEMINI_TTS`, `STUDIO_GEMINI_TTS_MODEL`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. Machine-specific values live in `.env.local` (gitignored). Roots are resolved in `src/lib/storage/roots.ts`.
+`STUDIO_LIBRARY_ROOT`, `STUDIO_APP_ROOT`, `STUDIO_COMFY_URL`, `STUDIO_COMFY_DESKTOP_ROOT`, `STUDIO_FFMPEG`, `STUDIO_BROLL_RECIPE`, `STUDIO_TTS_PYTHON`, `STUDIO_VALIDATOR_PYTHON`, `STUDIO_HISTORY_PRESERVE`, `STUDIO_GEMINI_ENABLED`, `STUDIO_OPENAI_ENABLED`, `STUDIO_DIRECTOR_MODEL`, `STUDIO_DIRECTOR_SCORE_MODEL`, `STUDIO_DIRECTOR_TOPICS_MODEL`, `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL`, `STUDIO_DIRECTOR_BRIEF_MODEL`, `STUDIO_DIRECTOR_HEADLINES_MODEL`, `STUDIO_DIRECTOR_BRAND_MODEL`, `STUDIO_DIRECTOR_ACTORS_MODEL`, `STUDIO_DIRECTOR_GEMINI_MODEL`, `TAVILY_API_KEY`, `STUDIO_GEMINI_TTS`, `STUDIO_GEMINI_TTS_MODEL`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. Machine-specific values live in `.env.local` (gitignored). Roots are resolved in `src/lib/storage/roots.ts`.
 
 ## 10. Run and test
 

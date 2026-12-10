@@ -1,8 +1,7 @@
 /**
- * The only code that calls paid AI providers for text and vision. Each call is
- * wrapped in the budget guard (ledger.ts), so reservations, retries, failures
- * and reasoning tokens are all recorded against the same project allowance.
- * Keys are read from the environment and never logged.
+ * The only code that calls paid providers: OpenAI and Gemini for text and vision, and Tavily for search and extract.
+ * Each call is wrapped in the budget guard (ledger.ts). Keys are read from the environment and never logged.
+ * Tavily pay-as-you-go is not turned on here. A missing TAVILY_API_KEY throws before any request.
  */
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";

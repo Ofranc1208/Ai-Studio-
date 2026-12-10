@@ -48,7 +48,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 
 | ID | Sev | Status | Summary | Primary location / evidence |
 |---|---|---|---|---|
-| DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes | `store.ts`; single writer rule §A |
+| DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes. The research $0.20 hold is also one Node process, not a cross-process lock. | `store.ts`; `research.ts` `holdResearchBudget`; single writer rule §A |
 | DEBT-002 | P1 | Closed | GPU lock was in-process only | 2026-12-07: one file, `%TEMP%\mm-decision\gpu.lock`, shared with `scripts/scenes-bg/gpu_lock.py`. Owner-only release. A dead pid is cleared only when ComfyUI's queue is empty. `gpu-lock.file.test.ts` (two processes). |
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
 | DEBT-004 | P2 | Closed | Dual-port dev (4000 / 5000 / 3000) | 2026-12-06: one dev port, **5000** (`npm run dev`, launcher, shortcut); **3000** = `npm start`. 4000 is retired. |
@@ -56,7 +56,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | DEBT-006 | P2 | Closed | Legacy `productions/*`, `/lab`, `/productions` | 2026-12-07 `5fe5d9c`: deleted (the productions folder on D: was empty); projects render their own edits |
 | DEBT-007 | P2 | Closed | Large `director/parse.ts` | Closed 2026-12-09. One cohesive parser: `parseDirector`, `validateDirectorDoc`, `setupKey`. Regression: `parse.test.ts`. Length is not a second job. Reopen only if a second responsibility is added. |
 | DEBT-008 | P2 | Mitigated (docs) | Large `docs/` vs code | AGENTS quick nav + DEVELOPER_GUIDE §1a (2026-12-03); still avoid duplicating rules across chapters |
-| DEBT-009 | P3 | Open | Some API routes lack `errorResponse` | CP3b audit |
+| DEBT-009 | P3 | Open | Some API routes lack `errorResponse`. Confirmed 2026-12-09: Creative Studio, research, brief, and claims routes use it. Health, portrait generation, and the media-byte routes still catch locally. | `src/app/api/**/route.ts` |
 | DEBT-010 | P3 | Open | Render progress in-memory per process | `editor/render.ts` |
 | UX-001 | P2 | Open | Typed script alone cannot drive talking shots | DEVELOPER_GUIDE §12 |
 | UX-002 | P2 | Open | Storyboard/clip queue status lost on dev restart | DEVELOPER_GUIDE §12 |
@@ -71,7 +71,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 | PH1-007 | P1 | Closed | Keyframe, B-roll, talking-clip, angle and portrait generation checked ComfyUI's queue but did not claim the one GPU lock | 2026-12-07: those entries call `holdGpu` on the same lock as the queues (`gpu-lock.test.ts`). 2026-12-08: the lock file is shared with the cinema runner (DEBT-002). |
 | PH1-008 | P1 | Closed | Assigning references by candidate index could leave image 1 as the workflow placeholder and write image 2 twice | 2026-12-07: slots are filled in recipe order (`references.test.ts`). No recipe graph, CFG, sampler or step change |
 | PH1-009 | P1 | Closed | A failed intelligence rerun replaced the last successful output; reapplying a plan dropped an unchanged wardrobe photo; a new scene list was rejected because kept shots still named the old scene; a scene location edit did not follow shots that used it; Mode B did not pace | 2026-12-07: the last ok run is kept (`orchestrator.test.ts`); the photo stays when the clothing text is unchanged and a kept shot is unassigned when its scene is gone (`apply.test.ts`); a followed location updates (`plan-edit.test.ts`); paste and Mode B pace inside `importDirectorDoc` |
-| PH1-005 | P3 | Closed | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | Closed 2026-12-09. `reviewClaim` sets `provenance: "owner"`. Render refuses `verified: true` without that provenance. The brief screen has Allow / Reject. `claims.test.ts`, `script-review.test.ts`. |
+| PH1-005 | P3 | Closed | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | Closed 2026-12-09. `reviewClaim` sets `provenance: "owner"`. Render refuses `verified: true` without that provenance. Allow / Reject is on the research brief, not the story page. `claims.test.ts`, `script-review.test.ts`. |
 | ARCH-001 | P3 | Open | Brand defaults in code: `HEALTH_BRANDS` and `BRAND_DEFAULT_PROFILE` name brand ids in `director/profiles.ts` | Belongs in the brand profile (fields plus form); not moved, to avoid editing runtime instructions for a non-creative reason |
 | ARCH-002 | P2 | Open (expected) | Media made before 2026-12-07 reads as stale: the compiled prompts and fingerprints changed | Owner regenerates or accepts per shot; the Inspector shows what changed |
 | ARCH-003 | P3 | Open | Versions made before generation records have none; the Inspector shows the historical provenance graph instead and never reconstructs | `production/inspect.ts` |
@@ -99,6 +99,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 ## D. Recent handovers (keep newest five)
 
 Move older entries to **§E** below when this list exceeds five.
+
+### 2026-12-09 — Cursor (readability audit)
+
+- **Writer:** none. No GPU. No paid call. `05`, `12`, and `13` unchanged. Tavily behavior unchanged.
+- **Did:** Confirmed the research coordinator still delegates prompts, quote checks, and HTTP. Corrected the provider header, which had omitted Tavily. Added the agent navigation and model map to DEVELOPER_GUIDE. DEBT-009 stays open and now names the routes that still catch locally. DEBT-001 now states the research hold is one process.
+- **Verified:** `npm test` 574/574, including the frozen benchmark. `tsc`, `lint`, and `next build` clean. Browser opened `/` and showed the composer. Explore was not clicked.
+- **Next:** owner reviews the audit and the separate Tavily recommendation. No headlines. No push.
 
 ### 2026-12-09 — Cursor (creative research brief)
 
@@ -129,13 +136,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Debt:** DEBT-007 stays open. The regression map is in DEVELOPER_GUIDE §7.
 - **Next:** owner reviews the creative-research findings. Do not edit `05` or `12` until that review. No headlines. No push.
 
-### 2026-12-09 — Cursor (topic intelligence architecture)
-
-- **Writer:** D: install `zynava/topic-editorial.md` only when missing (seed). No GPU. Nothing approved.
-- **Did:** `loadTopicBrief` + Layer A (`05` runtime §§) + Layer B (`brands/<id>/topic-editorial.md`); removed `topic.md` from explore; slim `brandTopicRulesText`; deleted obsolete `05` sections; harness `worstWithRetriesUsd = round(2*round(worstUsd))`; seeds `docs/reference/seeds/topic-editorial/zynava.md`.
-- **Verified:** D: listing confirmed `zynava/` without prior `topic-editorial.md`; `npm test` **551/551**, `tsc`, `lint`, `next build` clean.
-- **Next:** owner browser creative quality on `/`; pick still not persisted to topic-history.
-
 *Template:*
 
 ```markdown
@@ -153,6 +153,13 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-09 — Cursor (topic intelligence architecture)
+
+- **Writer:** D: install `zynava/topic-editorial.md` only when missing (seed). No GPU. Nothing approved.
+- **Did:** `loadTopicBrief` + Layer A (`05` runtime §§) + Layer B (`brands/<id>/topic-editorial.md`); removed `topic.md` from explore; slim `brandTopicRulesText`; deleted obsolete `05` sections; harness `worstWithRetriesUsd = round(2*round(worstUsd))`; seeds `docs/reference/seeds/topic-editorial/zynava.md`.
+- **Verified:** D: listing confirmed `zynava/` without prior `topic-editorial.md`; `npm test` **551/551**, `tsc`, `lint`, `next build` clean.
+- **Next:** owner browser creative quality on `/`; pick still not persisted to topic-history.
 
 ### 2026-12-09 — Cursor (topic intelligence simplification)
 

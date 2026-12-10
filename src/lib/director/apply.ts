@@ -4,6 +4,8 @@
  * No LLM, no generation. Shots keep their media (candidates, takes, start
  * image, audio, approvals); Director values become the shot's baseline and
  * owner edits survive a re-import (see projects/baseline.ts).
+ * A locked brief keeps the approved topic, audience, takeaway, objective, and owner-approved claims.
+ * A paste status of VERIFIED is stored as verified false and provenance proposed. It is not owner approval.
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { directorFieldsOf, mergeDirector } from "@/lib/projects/baseline";
