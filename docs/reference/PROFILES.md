@@ -4,7 +4,7 @@ Updated: 2026-12-06 · **Runtime file:** the Director prompt builder (`src/lib/d
 
 MAX CUT per profile (`PROFILE_MAX_CUT_S` in profiles.ts; the project's `format.maxCutS` holds the value): 3 s for educational, ugc-ad, business-commercial, product-demo and story-ad; 6 s for cinematic-short, where a held performance may beat a cut. The owner can change a project's value on the Advanced page.
 
-How a project gets its profile: `project.style.profile` when the owner set one, otherwise the brand default (zynava → educational, biznuvita → business-commercial, the-last-guardian → cinematic-short, anything else → ugc-ad). The brand's own rules (what it is, audience, tone, do, don't, CTA) come from its brand profile in the app (Brands screen); this file adds only production rules.
+How a project gets its profile: `project.style.profile` when the owner set one, otherwise the brand default (zynava → educational, biznuvita → business-commercial, the-last-guardian → cinematic-short, anything else → ugc-ad). The brand's own rules (what it is, audience, tone, do, don't, CTA) come from its brand profile in the app (**Business Profiles**); this file adds only production rules. Optional approved Deep Research (section D) supplements those rules via `approvedKnowledgeBlock`; it does not replace them.
 
 Three responsibilities, one authority each:
 - **Creative (what and why):** WRITER_PACK (universal craft, short-form standard) + one PROFILE below + subject RULES and BRAND below + the app's brand profile. This is all the Director receives at runtime.

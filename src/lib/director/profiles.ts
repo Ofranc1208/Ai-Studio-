@@ -6,6 +6,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 
 export const PROFILE_IDS = ["educational", "ugc-ad", "business-commercial", "cinematic-short", "product-demo", "story-ad"] as const;
 export type ProfileId = (typeof PROFILE_IDS)[number];
@@ -75,9 +76,11 @@ export async function directorContext(opts: { profile?: string | null; brandId?:
   const health = healthRulesApply(brandId, opts.topic);
   const healthText = health ? mdSection(doc, "RULES health-and-claims") : null;
   const brandText = brandId ? mdSection(doc, `BRAND ${brandId}`) : null;
+  const supplement = brandId ? await approvedKnowledgeBlock(brandId) : null;
   const brandRules = [
     healthText ? `## SUBJECT RULES: health and claims\n${healthText}` : "",
     brandText ? `## BRAND RULES: ${brandId}\n${brandText}` : brandId ? "" : "## BRAND RULES\nNo brand: no CTA, no logo, no product claims unless the brief supplies them.",
+    supplement ?? "",
   ].filter(Boolean).join("\n\n");
   const text = [
     `## PRODUCTION PROFILE: ${profile}\nMAX CUT for this production: ${maxCutS} s (write "MAX CUT: ${maxCutS}" in the PROJECT block).\n${mdSection(doc, `PROFILE ${profile}`) ?? ""}`,

@@ -51,6 +51,17 @@ export type BrandProfile = {
   /** "confirmed" = the owner checked it; "draft" = filled in by the studio or an AI, please confirm. */
   status: "confirmed" | "draft";
   updatedAt: string;
+  /** For copy-research-prompt only; not invented by the app. */
+  website?: string;
+  ownerNotes?: string;
+  geography?: string;
+  businessResearch?: {
+    status: "none" | "pending" | "approved";
+    uploadedAt?: string;
+    approvedAt?: string;
+    approvedBy?: string;
+    reportSha256?: string;
+  };
 };
 
 const blank = (id: string, name: string): BrandProfile => ({ id, name, whatItIs: "", audience: "", tone: "", doRules: [], dontRules: [], cta: "", colors: "", logoPath: "", status: "draft", updatedAt: "" });
@@ -83,6 +94,8 @@ export const DEFAULT_PROFILES: Record<string, BrandProfile> = {
     colors: "#121e31 ink navy, #65ad16 leaf green, #ff8700 orange, #fffcf7 warm off-white page",
     logoPath: "public/brands/zynava-logo.png",
     pronunciation: "Zy-NAH-va",
+    website: "https://zynava.com",
+    geography: "United States",
     status: "confirmed",
   },
   biznuvita: { ...blank("biznuvita", "Biznuvita"), whatItIs: "Health and wellness education brand (draft, please confirm).", audience: "Adults who want simple, trustworthy health habits (draft, please confirm).", tone: "Warm, calm, evidence-first (draft, please confirm).", doRules: ["Explain one clear idea per video", "Cite only verified facts"], dontRules: ["No medical claims or promises of cures", "No hype"], cta: "" },

@@ -46,9 +46,10 @@ Each job has its own knowledge file, listed below. There is not one shared creat
 
 | Job | Model | Override | Prompt assembly | Knowledge | Entry | Scope | Check | If it fails | Test |
 |---|---|---|---|---|---|---|---|---|---|
-| `topics` | `gpt-6-luna` | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/discover-files/brief.ts` | [05](reference/05-topic-selection.md) Creative Studio and factual sections | `exploreTopic` | `{ studio: "topics" }` | three distinct strings | `start/failure.ts` | `discover.test.ts` |
+| `topics` | `gpt-6-luna` (this machine: `gpt-6.2-astra` via env) | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/discover-files/brief.ts` | [05](reference/05-topic-selection.md) Creative Studio and factual sections | `exploreTopic` | `{ studio: "topics" }` | three distinct strings | `start/failure.ts` | `discover.test.ts` |
 | `topicEval` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL` | `start/evaluate-files/brief.ts` | [12](reference/12-topic-evaluation.md) | `evaluateTopics` | `{ studio: "topicEval" }` | sheet schema, then code weights | original topics, null scores | `evaluate.test.ts` |
 | `briefSynth` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_BRIEF_MODEL` | `research-files/brief.ts` | [13](reference/13-research-brief.md) | `developBrief` | `{ projectId }`, also $0.20 | JSON schema, then quote check | a failed reply stays `incomplete`; no pages still completes | `research.test.ts` |
+| `researchAssign` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_RESEARCH_ASSIGN_MODEL` | `brands/business-onboarding/research-assign.ts` | [business-deep-research-prompt](reference/prompts/business-deep-research-prompt.md) | `generateResearchAssignment` | `{ studio: "onboarding" }` | JSON + required section A | template fallback when LLM off | `business-onboarding.test.ts` |
 | `writer` | `gpt-6.1-terra` | `STUDIO_DIRECTOR_MODEL` | `llm-files/story.ts` `writerSystemPrompt` | `DIRECTOR_PROMPT.md`, `WRITER_PACK.md`, one profile | `generateDirector` | `{ projectId }` | `parseDirector` | one rewrite if the score is under 90 | `llm.test.ts` |
 | `scoring` | `gpt-6-luna` | `STUDIO_DIRECTOR_SCORE_MODEL` | `llm-files/story.ts` `scoreSystem` | same pack and profile, brand-neutral rubric | inside `generateDirector` | `{ projectId }` | score JSON | no second rewrite | `llm.test.ts` |
 | `headlines` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_HEADLINES_MODEL` | `start/headline.ts` | [11](reference/11-youtube-shorts-headlines.md) | `suggestYoutubeHeadline` | project or studio | one title, 100 characters | not on `/` yet | `headline.test.ts` |
@@ -56,7 +57,7 @@ Each job has its own knowledge file, listed below. There is not one shared creat
 
 Mode B does not use those jobs and has no per-layer environment override. `intelligence/models.ts` `LAYER_MODEL` assigns concept and story to `gpt-6.2-sol`, scenes and shots to `gpt-6.1-terra`, and review to `gpt-6-luna`. `intelligence/tasks.ts` owns each output schema. `intelligence/orchestrator.ts` runs them and applies the result through `director/apply.ts`. Knowledge cards are `docs/knowledge/cards`, selected by `knowledge/cards.ts`. A layer does not run until `verifyModels` has seen that model on the key.
 
-`briefSynth` output tokens are capped at 8,000 with low effort. `topicEval` is 4,000. `topics` is 6,000. The research cap is separate from the output cap and is enforced in `research.ts` before the call.
+`briefSynth` output tokens are capped at 8,000 with low effort. `researchAssign` is 12,000. `topicEval` is 4,000. `topics` is 6,000. The research cap is separate from the output cap and is enforced in `research.ts` before the call. Topic discovery and topic evaluation receive approved Section D up to 16,000 characters. The Master Content Brief then slices editorial plus that block to 5,000 characters. A re-upload sets research `status` to `pending` without clearing `approvedAt`; the loader follows `approvedAt`.
 
 ### 1a. Task → code (subsystem map)
 
@@ -85,6 +86,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 | **Contract, references, compiler** | `production/*` | Scenes step (Story scenes), shot page (Scene & continuity), `shots/[shotId]/inspect` | `resolve.test.ts`, `references.test.ts`, `references-flow.test.ts`, `compiler.test.ts`, `inspect.test.ts`, `plan-edit.test.ts` | [ARCHITECTURE_REPORT](08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md) |
 | **Intelligence (mode B)** | `intelligence/*`, `knowledge/cards.ts` | Story step "Plan in steps", `api/projects/[id]/intelligence`, `api/intelligence/models` | `orchestrator.test.ts`, `tasks.test.ts`, `cards.test.ts` | [knowledge README](knowledge/README.md) |
 | **Benchmark** | `benchmark/harness.ts` | none (test-run) | `benchmark/harness.test.ts` (frozen reports) | [benchmark README](benchmark/README.md) |
+| **Business Profiles** | `brands/business-onboarding/*` (discovery + Sol assignment), `brands/business-knowledge/*` (upload/approve/loader), `brands/store.ts` | `/business-profiles`, `…/discover`, `…/research`, `GET|POST …/research-prompt` | `business-onboarding.test.ts`, `business-knowledge.test.ts` | [business-onboarding README](src/lib/brands/business-onboarding/README.md), [business-deep-research-prompt](reference/prompts/business-deep-research-prompt.md) |
 | **Health / roots** | `storage/roots.ts`, `paths.ts` | `api/health` | `roots.test.ts`, `paths.test.ts` | [PATHS](05-engineering/PATHS.md) |
 | **AI usage and budget** | `cost/ledger.ts`, `pricing.ts`, `providers.ts`; Gemini TTS in `voices/gemini-tts.ts` | `GET /api/projects/[id]/ai-usage` (totals by task and model, tokens, retries, latency) | `cost/ledger.test.ts`, `cost/paid-calls.test.ts` | §4a |
 | **History preserve** | `history/preserve.ts` | CLI `npm run preserve-history` | `preserve.test.ts` | [02-engines/history](02-engines/INDEX.md) |
@@ -96,7 +98,7 @@ Luna generates three topics. Sol evaluates those three. The owner chooses. Neith
 | Module | Owns | Does not |
 |---|---|---|
 | `discover.ts` | One Luna call | Evaluate, or accept another protocol |
-| `discover-files/brief.ts` | The Luna system and user messages. Loads the Creative Studio and factual sections of `05` once. | Load `topic.md`, `12`, or a second pattern list |
+| `discover-files/brief.ts` | The Luna system and user messages. Loads the Creative Studio and factual sections of `05` once. Optional `APPROVED BUSINESS KNOWLEDGE` from `approvedKnowledgeBlock(brandId)` (bounded Section D of `brands/<id>/business-research.approved.md`). | Load `topic.md`, `12`, or a second pattern list |
 | `discover-files/contract.ts` | Three-topic JSON, length, near-duplicates | Call a model |
 | `evaluate.ts` | One Sol call | Generate or rewrite topics |
 | `evaluate-files/brief.ts` | The Sol system and user messages, and the full SHA-256 of the system message | Score, or accept a protocol override |

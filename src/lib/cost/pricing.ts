@@ -24,6 +24,7 @@ export type ModelPrice = {
 
 export const PRICES: Record<Provider, Record<string, ModelPrice>> = {
   openai: {
+    "gpt-6.2-astra": { input: 8, cachedInput: 0.4, output: 40, verifiedOn: "2026-12-09", note: "standard API rate, developers.openai.com/api/docs/pricing" },
     "gpt-6.2-sol": { input: 2, cachedInput: 0.1, output: 10, verifiedOn: "2026-12-07" },
     "gpt-6.1-terra": { input: 1, cachedInput: 0.05, output: 5, verifiedOn: "2026-12-07" },
     "gpt-6-luna": { input: 0.1, cachedInput: 0.01, output: 0.5, verifiedOn: "2026-12-07" },

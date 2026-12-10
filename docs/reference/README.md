@@ -22,6 +22,7 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 | Decide the scene, the performance and the cuts | [10-directing-craft](10-directing-craft.md) | Scene card (job, want, obstacle, event, turn), playable verbs for AI actors, shot choice, contrast/affinity, cutting order, multi-shot reference-video prompt template |
 | Pick and describe a location/background | [09-cinematic-backgrounds](09-cinematic-backgrounds.md), [BACKGROUND_REFERENCES](BACKGROUND_REFERENCES.md) | Why plates looked bland, the cinematic recipe, angle packs, scene metadata, free books and reference-image list |
 | Brand voice and claim safety | [07-brand-and-claims](07-brand-and-claims.md) | Zynava rules, health claims, disclosures (background; the runtime rules are in PROFILES) |
+| Onboard company knowledge (one-time, outside the studio) | [prompts/business-deep-research-prompt.md](prompts/business-deep-research-prompt.md) | ChatGPT Deep Research assignment; owner uploads section A–E once on **Business Profiles**; Luna, Sol brief, and Director read bounded **section D** via `approvedKnowledgeBlock` |
 | Make it look filmed, not stock | [08-realistic-short-look](08-realistic-short-look.md) | Film-style prompt ending, motivated light, lived-in sets, every shot moves, H3 for B-roll, grade and grain |
 | Score and red-team the result | [08-checklists](08-checklists.md) | 100-point rubric, critical failures, final checklist |
 | Choose a model for a job | [MODEL_CHOICE](MODEL_CHOICE.md) | Luna and Terra explained, recommendations, cost |

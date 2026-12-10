@@ -15,6 +15,7 @@ import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
 import { ledgerTotals } from "@/lib/cost/ledger";
 import { estimateTokens, priceOf, worstCase } from "@/lib/cost/pricing";
 import { chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
+import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { sha256 } from "@/lib/media/hash";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
@@ -211,7 +212,9 @@ async function synthesize(
   now: string,
   chat: Chat | null | undefined,
 ): Promise<MasterBrief> {
-  const restrictions = (await readBrandTopicEditorial(project.brandId ?? "")).slice(0, 2000);
+  const editorial = (await readBrandTopicEditorial(project.brandId ?? "")).slice(0, 2000);
+  const knowledge = project.brandId ? await approvedKnowledgeBlock(project.brandId) : null;
+  const restrictions = [editorial, knowledge].filter(Boolean).join("\n\n").slice(0, 5000);
   const protocol = await loadResearchProtocol();
   const messages = researchMessages({
     protocol,

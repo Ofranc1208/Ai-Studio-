@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { OpenComfyLink } from "@/components/open-comfy-link";
 
 const LIBRARIES = [
-  { href: "/brands", label: "Brands", hint: "Brand rules every prompt follows" },
   { href: "/actors", label: "Actors", hint: "Your presenters: faces, voices, samples" },
   { href: "/voices", label: "Voices", hint: "Voice profiles and their takes" },
   { href: "/scenes", label: "Scenes", hint: "Places to set a video in, and scene stills" },
@@ -26,12 +25,14 @@ export function NavLinks() {
   }, []);
   const inStudio = path === "/";
   const inProductions = path.startsWith("/projects");
+  const inBusiness = path.startsWith("/business-profiles");
   const inLib = LIBRARIES.some((l) => path.startsWith(l.href));
   const tab = (active: boolean) => `rounded-lg px-3 py-1.5 text-sm transition ${active ? "bg-ink-800 text-zinc-50" : "text-zinc-400 hover:bg-ink-800/60 hover:text-zinc-100"}`;
   return (
     <nav className="flex items-center gap-1">
       <Link href="/" className={tab(inStudio)} aria-current={inStudio ? "page" : undefined}>Creative Studio</Link>
       <Link href="/projects" className={tab(inProductions)} aria-current={inProductions ? "page" : undefined}>Productions</Link>
+      <Link href="/business-profiles" className={tab(inBusiness)} aria-current={inBusiness ? "page" : undefined}>Business Profiles</Link>
       <div ref={ref} className="relative">
         <button type="button" onClick={() => setOpen((o) => !o)} className={tab(inLib)} aria-expanded={open}>
           Libraries <span className="text-zinc-500">▾</span>

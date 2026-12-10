@@ -57,6 +57,21 @@ describe("topic discovery", () => {
     expect(t).not.toContain("ZYNAVA_EDITORIAL_MARKER");
   });
 
+  it("includes approved business knowledge when active", async () => {
+    const { savePendingResearch, approvePendingResearch } = await import("@/lib/brands/business-knowledge");
+    const { saveBrandProfile } = await import("@/lib/brands/store");
+    await saveBrandProfile("zynava", { website: "https://zynava.com" });
+    const pad = "x ".repeat(300);
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nCOMPANY_IDENTITY free comparison.\n### D.2 Audience segments and motivations\nAUDIENCE_PSYCHOLOGY curious adults.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm.\n### D.5 Creative and educational opportunities\nEducation, entertainment, and brand awareness. CREATIVE_TERRITORIES.\n### D.6 Content pillars\nCONTENT_PILLARS science and everyday mysteries.\n### D.7 Editorial restrictions and verification rules\nNo fake prices. MANDATORY_RESTRICTIONS.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    await savePendingResearch("zynava", md);
+    await approvePendingResearch("zynava", "Owner");
+    const brief = await loadTopicBrief("zynava", brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!)));
+    expect(brief).toContain("APPROVED BUSINESS KNOWLEDGE");
+    for (const marker of ["COMPANY_IDENTITY", "AUDIENCE_PSYCHOLOGY", "CREATIVE_TERRITORIES", "CONTENT_PILLARS", "MANDATORY_RESTRICTIONS", "No fake prices"]) {
+      expect(brief).toContain(marker);
+    }
+  });
+
   it("assembles brief in order via loadTopicBrief", async () => {
     const id = brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!));
     const brief = await loadTopicBrief("zynava", id);
@@ -89,6 +104,7 @@ describe("topic discovery", () => {
     );
     expect(r.topics).toHaveLength(3);
     expect(seen).toContain("Vitamin D supplements.");
+    expect(seen).toContain("OWNER CREATIVE DIRECTION");
     expect(seen).toContain("SOURCE MATERIAL");
     expect(seen).not.toMatch(/reads a label, compares/);
   });

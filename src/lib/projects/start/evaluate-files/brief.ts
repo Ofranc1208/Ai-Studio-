@@ -10,6 +10,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { usedTopicsForBrand } from "@/lib/brands/used-topics";
 import { StudioError } from "@/lib/comfy/errors";
@@ -38,6 +39,7 @@ export async function assembleEvalBrief(input: {
 }): Promise<{ system: string; user: string; protocolSha256: string }> {
   const protocol = await loadEvalProtocol();
   const editorial = input.brandId ? await readBrandTopicEditorial(input.brandId) : "";
+  const knowledge = input.brandId ? await approvedKnowledgeBlock(input.brandId) : null;
   const used = await usedTopicsForBrand(input.brandId);
   const system = `You evaluate three existing topic ideas. Do not rewrite them or invent replacements.
 
@@ -46,6 +48,7 @@ ${protocol}`;
   const user = `Brand: ${input.brandName}
 ${identity ? `BRAND IDENTITY\n${identity}\n` : ""}
 ${editorial.trim() ? `BRAND TOPIC EDITORIAL\n${editorial.trim()}\n` : ""}
+${knowledge?.trim() ? `APPROVED BUSINESS KNOWLEDGE\n${knowledge.trim()}\n` : ""}
 Topics already used for this brand:
 ${used.length ? used.map((topic) => `- ${topic}`).join("\n") : "(none yet)"}
 

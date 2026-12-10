@@ -27,12 +27,12 @@ export function BrandStep({ projectId, current, profiles }: { projectId: string;
             {p.name}{p.status === "draft" ? <span className="ml-1.5 text-[10px] uppercase text-amber-300">draft</span> : null}
           </button>
         ))}
-        <Link href="/brands" className="btn-ghost text-xs">+ Add or edit brands</Link>
+        <Link href="/business-profiles" className="btn-ghost text-xs">+ Add or edit business profiles</Link>
       </div>
       {err ? <p className="text-xs text-red-300">{err}</p> : null}
       {chosen ? (
         <div className="panel space-y-2 p-4 text-sm text-zinc-300" data-testid="brand-summary">
-          <p className="flex items-center gap-2"><b className="text-zinc-50">{chosen.name}</b> <span className={`rounded px-2 py-0.5 text-xs ${chosen.status === "confirmed" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{chosen.status === "confirmed" ? "Confirmed" : "Draft, please confirm"}</span> <Link href={`/brands?id=${chosen.id}`} className="ml-auto text-xs text-brass-300">Edit profile →</Link></p>
+          <p className="flex items-center gap-2"><b className="text-zinc-50">{chosen.name}</b> <span className={`rounded px-2 py-0.5 text-xs ${chosen.status === "confirmed" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{chosen.status === "confirmed" ? "Confirmed" : "Draft, please confirm"}</span> <Link href={`/business-profiles?id=${chosen.id}`} className="ml-auto text-xs text-brass-300">Edit profile →</Link></p>
           {chosen.whatItIs ? <p><span className="text-zinc-500">What it is:</span> {chosen.whatItIs}</p> : null}
           {chosen.audience ? <p><span className="text-zinc-500">Audience:</span> {chosen.audience}</p> : null}
           {chosen.tone ? <p><span className="text-zinc-500">Tone:</span> {chosen.tone}</p> : null}

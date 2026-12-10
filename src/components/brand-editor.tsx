@@ -5,12 +5,36 @@ import { useState } from "react";
 import type { BrandProfile } from "@/lib/brands/brands";
 import { useUnsavedGuard } from "@/lib/ui/unsaved";
 
-type Form = { whatItIs: string; audience: string; tone: string; doRules: string; dontRules: string; cta: string; colors: string; logoPath: string };
-const toForm = (p: BrandProfile): Form => ({ whatItIs: p.whatItIs, audience: p.audience, tone: p.tone, doRules: p.doRules.join("\n"), dontRules: p.dontRules.join("\n"), cta: p.cta, colors: p.colors, logoPath: p.logoPath });
+type Form = {
+  website: string;
+  geography: string;
+  ownerNotes: string;
+  whatItIs: string;
+  audience: string;
+  tone: string;
+  doRules: string;
+  dontRules: string;
+  cta: string;
+  colors: string;
+  logoPath: string;
+};
+const toForm = (p: BrandProfile): Form => ({
+  website: p.website ?? "",
+  geography: p.geography ?? "",
+  ownerNotes: p.ownerNotes ?? "",
+  whatItIs: p.whatItIs,
+  audience: p.audience,
+  tone: p.tone,
+  doRules: p.doRules.join("\n"),
+  dontRules: p.dontRules.join("\n"),
+  cta: p.cta,
+  colors: p.colors,
+  logoPath: p.logoPath,
+});
 const lines = (t: string) => t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 /** Edit one brand profile; paste brand notes and let Luna fill the fields, then confirm and save. */
-export function BrandEditor({ profile }: { profile: BrandProfile }) {
+export function BrandEditor({ profile, embedded = false }: { profile: BrandProfile; embedded?: boolean }) {
   const router = useRouter();
   const [f, setF] = useState<Form>(toForm(profile));
   const [saved, setSaved] = useState<Form>(toForm(profile));
@@ -36,7 +60,20 @@ export function BrandEditor({ profile }: { profile: BrandProfile }) {
   async function save(confirm: boolean) {
     setBusy("save");
     setMsg(null);
-    const body = { whatItIs: f.whatItIs, audience: f.audience, tone: f.tone, doRules: lines(f.doRules), dontRules: lines(f.dontRules), cta: f.cta, colors: f.colors, logoPath: f.logoPath, status: confirm ? "confirmed" : status };
+    const body = {
+      website: f.website,
+      geography: f.geography,
+      ownerNotes: f.ownerNotes,
+      whatItIs: f.whatItIs,
+      audience: f.audience,
+      tone: f.tone,
+      doRules: lines(f.doRules),
+      dontRules: lines(f.dontRules),
+      cta: f.cta,
+      colors: f.colors,
+      logoPath: f.logoPath,
+      status: confirm ? "confirmed" : status,
+    };
     const r = await fetch(`/api/brands/${profile.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = (await r.json().catch(() => ({}))) as { profile?: BrandProfile; error?: string };
     setBusy(null);
@@ -55,10 +92,23 @@ export function BrandEditor({ profile }: { profile: BrandProfile }) {
   );
   return (
     <div className="space-y-4" data-testid="brand-editor">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold text-zinc-50">{profile.name}</h3>
-        <span className={`rounded px-2 py-0.5 text-xs font-semibold ${status === "confirmed" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{status === "confirmed" ? "Confirmed" : "Draft, please confirm"}</span>
+      {embedded ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-lg font-semibold text-zinc-50">{profile.name}</h3>
+          <span className={`rounded px-2 py-0.5 text-xs font-semibold ${status === "confirmed" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{status === "confirmed" ? "Confirmed" : "Draft, please confirm"}</span>
+        </div>
+      )}
+      <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Research handoff</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {field("website", "Official website", 1)}
+        {field("geography", "Geographic market (optional)", 1)}
       </div>
+      {field(
+        "ownerNotes",
+        "Additional creative direction for Deep Research (optional)",
+        3,
+        "pasted into the research prompt only; also editable on Business intelligence",
+      )}
       <details className="panel p-3">
         <summary className="cursor-pointer text-sm font-semibold text-zinc-200">Paste brand info and let Luna fill the fields</summary>
         <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={5} className="field mt-2" placeholder="Paste your brand notes, website About text, style guide or rules here." />

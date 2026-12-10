@@ -14,7 +14,7 @@ export function AddBrand() {
     const j = (await r.json().catch(() => ({}))) as { brand?: { id: string }; error?: string };
     if (!r.ok || !j.brand) { setErr(j.error ?? "Could not add."); return; }
     setName("");
-    router.push(`/brands?id=${j.brand.id}`);
+    router.push(`/business-profiles?id=${j.brand.id}`);
     router.refresh();
   }
   return (
