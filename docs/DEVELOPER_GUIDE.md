@@ -30,13 +30,13 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 Start here, then open one linked file. Do not read the production or render modules for a Creative Studio change.
 
 1. The studio turns an owner's idea into a local video project. ComfyUI renders. This guide is the code map. Creative instructions live only in the files named below.
-2. Built on `/`: Luna topics, Sol scores, owner confirmation, optional Tavily research, one Sol brief, owner claim review, owner brief approval.
+2. Built on `/`: Luna topics, Sol scores, owner confirmation, one Sol brief from the topic and the model's knowledge, owner claim review, owner brief approval. Public pages are a separate request.
 3. Deferred on `/`: YouTube headlines, hooks, scripts, and storyboards generated from the brief. The `headlines` job and its route exist and are not wired to that screen. Mode B story planning and the render pipeline already exist and are separate.
 4. Flow: `/` → `POST /api/projects/explore` → `POST /api/projects/evaluate` → `POST /api/projects/confirm-topic` → `POST /api/projects/[id]/research` → `POST /api/projects/[id]/claims` and `POST /api/projects/[id]/brief`.
-5. Coordinators: `start.ts` (create), `discover.ts` and `evaluate.ts` (one model call each), `research.ts` (search, one synthesis, save). Specialists live in the matching `*-files/` folder. Routes stay thin.
+5. Coordinators: `start.ts` (create), `discover.ts` and `evaluate.ts` (one model call each), `research.ts` (one synthesis, and pages only when asked). Specialists live in the matching `*-files/` folder. Routes stay thin. The confirmed decision id is kept in `sessionStorage` by `start/decision-memory.ts`.
 6. Authoritative records: `project.json` for the production, `topicDecision` for the confirmation, `master-brief.v1.json` for the brief. An approved brief is not replaced; a later run writes `master-brief.draft.json`.
 7. Claim publication is `brief.claims` with `verified: true` and `provenance: "owner"`, written only by `claims.ts`. Render checks that in `script-review.ts`. A quotation match and a model `STATUS: VERIFIED` do not set it.
-8. Do not edit `05`, `12`, or `13` for an engineering change. Do not split `parse.ts`. Do not edit frozen benchmark JSON. Do not write the real D: library from a test.
+8. Do not edit `05` or `12` for an engineering change. Edit `13` only to change how a brief treats sources. Do not split `parse.ts`. Do not edit frozen benchmark JSON. Do not write the real D: library from a test.
 
 The $0.20 research hold is inside one Node process. Two processes can still race. That is DEBT-001, not a system-wide lock.
 
@@ -48,7 +48,7 @@ Each job has its own knowledge file, listed below. There is not one shared creat
 |---|---|---|---|---|---|---|---|---|---|
 | `topics` | `gpt-6-luna` | `STUDIO_DIRECTOR_TOPICS_MODEL` | `start/discover-files/brief.ts` | [05](reference/05-topic-selection.md) Creative Studio and factual sections | `exploreTopic` | `{ studio: "topics" }` | three distinct strings | `start/failure.ts` | `discover.test.ts` |
 | `topicEval` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_TOPIC_EVAL_MODEL` | `start/evaluate-files/brief.ts` | [12](reference/12-topic-evaluation.md) | `evaluateTopics` | `{ studio: "topicEval" }` | sheet schema, then code weights | original topics, null scores | `evaluate.test.ts` |
-| `briefSynth` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_BRIEF_MODEL` | `research-files/brief.ts` | [13](reference/13-research-brief.md) | `developBrief` | `{ projectId }`, also $0.20 | JSON schema, then quote check | brief stays `incomplete` | `research.test.ts` |
+| `briefSynth` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_BRIEF_MODEL` | `research-files/brief.ts` | [13](reference/13-research-brief.md) | `developBrief` | `{ projectId }`, also $0.20 | JSON schema, then quote check | a failed reply stays `incomplete`; no pages still completes | `research.test.ts` |
 | `writer` | `gpt-6.1-terra` | `STUDIO_DIRECTOR_MODEL` | `llm-files/story.ts` `writerSystemPrompt` | `DIRECTOR_PROMPT.md`, `WRITER_PACK.md`, one profile | `generateDirector` | `{ projectId }` | `parseDirector` | one rewrite if the score is under 90 | `llm.test.ts` |
 | `scoring` | `gpt-6-luna` | `STUDIO_DIRECTOR_SCORE_MODEL` | `llm-files/story.ts` `scoreSystem` | same pack and profile, brand-neutral rubric | inside `generateDirector` | `{ projectId }` | score JSON | no second rewrite | `llm.test.ts` |
 | `headlines` | `gpt-6.2-sol` | `STUDIO_DIRECTOR_HEADLINES_MODEL` | `start/headline.ts` | [11](reference/11-youtube-shorts-headlines.md) | `suggestYoutubeHeadline` | project or studio | one title, 100 characters | not on `/` yet | `headline.test.ts` |
@@ -66,7 +66,7 @@ Use this table before grepping. Tests live beside `src/lib/<area>/` unless noted
 |---|---|---|---|---|
 | **Projects (schema, store)** | `projects/schema.ts`, `store.ts` | `app/projects/`, `api/projects/` | `projects.test.ts`, `progress.test.ts`, `edit-shot.test.ts` | §2–4; [APPROVAL_GATES](06-production/APPROVAL_GATES.md) |
 | **Creative Studio** | Luna `exploreTopic` (one `topics` call) and Sol `evaluateTopics` (one `topicEval` call). See the specialist map below. | `/`, `POST …/explore`, `POST …/evaluate` | `discover.test.ts`, `evaluate.test.ts` | [05](reference/05-topic-selection.md), [12](reference/12-topic-evaluation.md) |
-| **Research brief** | `projects/research.ts` coordinates two searches, at most four pages, and one `briefSynth` call. | `POST …/confirm-topic`, `POST …/[id]/research`, `POST …/[id]/brief`, `POST …/[id]/claims` | `research.test.ts`, `claims.test.ts` | [13](reference/13-research-brief.md) |
+| **Research brief** | `projects/research.ts` coordinates one `briefSynth` call. Pages are optional. | `POST …/confirm-topic`, `POST …/[id]/research`, `POST …/[id]/brief`, `POST …/[id]/claims` | `research.test.ts`, `claims.test.ts`, `decision-memory.test.ts` | [13](reference/13-research-brief.md) |
 | **Cast step** | `projects/cast.ts` | `projects/[id]/cast`, `api/projects/[id]/cast` | `story-cast.test.ts` | §3 step 1; [USER_GUIDE](USER_GUIDE.md) |
 | **Suggestions** | `projects/suggest/` (see the contract below) | `api/projects/[id]/cast`, `api/projects/[id]/locations`; draft uses cast and locations | `projects/suggest.test.ts`, `wardrobe/collection.test.ts`, `actors/packs.test.ts` | This section |
 | **Story step** | `projects/story.ts`, `director/*` | `story`, `api/projects/[id]/story`, `api/director/generate` | `parse.test.ts`, `apply.test.ts`, `llm.test.ts`, `profiles.test.ts` | §3 step 2; [DIRECTOR_PROMPT](06-production/DIRECTOR_PROMPT.md) |
@@ -109,11 +109,15 @@ Troubleshooting: a missing `05` section or `12` file is `reason: "knowledge"`. A
 
 ### Research brief (`src/lib/projects/research.ts`)
 
-Confirming a topic creates one project, identified by `topicDecision.decisionId`. The same sentence with a new id is a second project. A headline update uses `setProjectHeadline` and does not create a project. `05` and `12` are unchanged. Sol's research job is `briefSynth`, and its instructions are only [13-research-brief](reference/13-research-brief.md).
+Confirming a topic creates one project, identified by `topicDecision.decisionId`. The same sentence with a new id is a second project. The browser stores that id in `sessionStorage` (`start/decision-memory.ts`) until the owner changes the source, picks a different card, or explores again. A refresh sends the same id and opens the same project. A headline update uses `setProjectHeadline` and does not create a project. `05` and `12` are unchanged. Sol's brief job is `briefSynth`, and its instructions are only [13-research-brief](reference/13-research-brief.md).
 
-The coordinator builds two queries, asks Tavily only when `TAVILY_API_KEY` is set and the route passes `allowLive`, stores sources on `master-brief.v1.json`, and checks that a quotation occurs in the stored excerpt. A match does not set `verified`. Owner approval of a claim sets `provenance: "owner"`. Render still requires that. A model `STATUS: VERIFIED` is stored as `verified: false` and `note: model-status:VERIFIED`. An approved brief is kept when research runs again; the new result is `master-brief.draft.json`. Research spend for `research-search`, `research-extract`, and `briefSynth` stops at $0.20 inside the existing $1 video cap. Basic search is 1 credit and basic extract is 1 credit per five URLs, at $0.008 a credit on Tavily's published pay-as-you-go rate. The studio does not turn pay-as-you-go on. Prices, regulations, and general pages stay fresh for 30, 180, and 365 days.
+`POST /api/projects/[id]/research` with no body, or with `external: false`, calls Sol and does not call Tavily, even when `TAVILY_API_KEY` is set. The brief can be `pending_review` with an empty source list. Discoveries that claimed a page become `inference`. Claims that are not a quotation inside a retrieved excerpt stay `unsupported`, `verified: false`, and `provenance: "proposed"`. Approving the brief does not approve those claims.
 
-Troubleshooting: "Tavily is not configured" means the key is absent and no brief was invented. "quotation not in the retrieved text" means the sentence was kept as unsupported. A private or rebinding URL is skipped. A budget stop leaves status `incomplete`.
+`external: true` is the only live page request. It still builds two queries, reads at most four public pages, and then uses the same Sol call. If that request is made and Tavily is missing or the search fails, the result stays `incomplete` when no completed brief exists. A completed brief is left in place and the failure is reported. A key alone does not search.
+
+A quotation match does not set `verified`. Owner approval of a claim sets `provenance: "owner"`. Render still requires that. A model `STATUS: VERIFIED` is stored as `verified: false` and `note: model-status:VERIFIED`. An approved brief is kept when a later run succeeds; the new result is `master-brief.draft.json`. Spend for `research-search`, `research-extract`, and `briefSynth` stops at $0.20 inside the existing $1 video cap. Basic search is 1 credit and basic extract is 1 credit per five URLs, at $0.008 a credit on Tavily's published pay-as-you-go rate. The studio does not turn pay-as-you-go on. Prices, regulations, and general pages stay fresh for 30, 180, and 365 days.
+
+Troubleshooting: "No external pages were read" means the brief is creative and its claims are not checked. "Tavily is not configured" means the owner asked for pages and the key is absent. "quotation not in the retrieved text" means the sentence was kept as unsupported. A private or rebinding URL is skipped. A budget stop leaves status `incomplete`.
 
 ### Suggestion (`src/lib/projects/suggest/`)
 

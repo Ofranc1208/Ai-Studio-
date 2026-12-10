@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Brand } from "@/lib/brands/brands";
 import type { ExploreResult } from "@/lib/projects/start/discover";
 import type { EvalResult } from "@/lib/projects/start/evaluate";
 import { TOPIC_TEXT_MAX } from "@/lib/projects/start/text";
 import { LAST_BRAND_COOKIE } from "@/lib/projects/home";
+import { DECISION_STORAGE_KEY, parseRememberedDecision, type RememberedDecision } from "@/lib/projects/start/decision-memory";
 import { ResearchBrief, type BriefView } from "./research-brief";
 
 function remember(id: string) {
@@ -14,6 +15,20 @@ function remember(id: string) {
 
 function exploreKey(brandId: string, idea: string) {
   return `${brandId}|${idea.replace(/\s+/g, " ").trim().toLowerCase()}`;
+}
+
+function readDecisionRaw(): string {
+  try { return sessionStorage.getItem(DECISION_STORAGE_KEY) ?? ""; }
+  catch { return ""; }
+}
+
+function writeDecision(value: RememberedDecision | null) {
+  try {
+    if (!value) sessionStorage.removeItem(DECISION_STORAGE_KEY);
+    else sessionStorage.setItem(DECISION_STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    /* A private tab still works for this visit. Refresh will not restore it. */
+  }
 }
 
 /**
@@ -37,8 +52,23 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [projectId, setProjectId] = useState<string | null>(null);
   const [brief, setBrief] = useState<BriefView | null>(null);
   const [draft, setDraft] = useState<BriefView | null>(null);
-  const [researchBusy, setResearchBusy] = useState(false);
-  const decisionRef = useRef<string | null>(null);
+  const [researchBusy, setResearchBusy] = useState<"knowledge" | "pages" | null>(null);
+  const [savedDecisionId, setSavedDecisionId] = useState<string | null>(null);
+  const storedRaw = useSyncExternalStore(() => () => {}, readDecisionRaw, () => "");
+  const [appliedStore, setAppliedStore] = useState("");
+  if (storedRaw && storedRaw !== appliedStore) {
+    setAppliedStore(storedRaw);
+    const saved = parseRememberedDecision(storedRaw);
+    if (saved) {
+      setBrand(saved.brandId);
+      setSource(saved.source);
+      setExplore({ topics: saved.topics, source: "model" });
+      setExploredFor(exploreKey(saved.brandId, saved.source));
+      setPick(saved.pick);
+      setSavedDecisionId(saved.decisionId);
+      setProjectId(saved.projectId);
+    }
+  }
   const box = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -56,6 +86,23 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     return () => document.removeEventListener("click", close);
   }, []);
 
+  useEffect(() => {
+    if (!projectId || !appliedStore) return;
+    let gone = false;
+    void fetch(`/api/projects/${projectId}/research`).then(async (r) => {
+      if (gone || !r.ok) return;
+      const both = (await r.json()) as { current: BriefView | null; draft: BriefView | null };
+      setBrief(both.current);
+      setDraft(both.draft);
+    }).catch(() => undefined);
+    return () => { gone = true; };
+  }, [projectId, appliedStore]);
+
+  function forgetDecision() {
+    setSavedDecisionId(null);
+    writeDecision(null);
+  }
+
   function clearExplore() {
     exploreReq.current += 1;
     setExplore(null);
@@ -64,6 +111,10 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setEvaluation(null);
     setEvalFor(null);
     setOpenCriteria(false);
+    setProjectId(null);
+    setBrief(null);
+    setDraft(null);
+    forgetDecision();
   }
 
   function pickBrand(id: string) {
@@ -113,14 +164,18 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     const key = currentKey;
     setBusy(true);
     setErr(null);
-    setPick(null);
-    setEvaluation(null);
-    setEvalFor(null);
     try {
       const r = await fetch("/api/projects/explore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: source, brandId: brand }) });
       const j = (await r.json().catch(() => ({}))) as ExploreResult & { error?: string };
       if (mine !== exploreReq.current) return;
       if (!r.ok) { setErr(j.error ?? "Could not explore topics."); return; }
+      forgetDecision();
+      setPick(null);
+      setProjectId(null);
+      setBrief(null);
+      setDraft(null);
+      setEvaluation(null);
+      setEvalFor(null);
       setExplore(j);
       setExploredFor(key);
     } catch {
@@ -131,17 +186,32 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   }
 
   function choose(index: number) {
+    if (index === pick && savedDecisionId) return;
     setPick(index);
-    decisionRef.current = null;
+    forgetDecision();
     setProjectId(null);
     setBrief(null);
     setDraft(null);
   }
 
+  function storeDecision(decisionId: string, nextProjectId: string | null) {
+    if (pick === null || !explore || explore.topics.length !== 3) return;
+    writeDecision({
+      brandId: brand,
+      source,
+      topics: explore.topics,
+      pick,
+      decisionId,
+      projectId: nextProjectId,
+      solRecommendedId: evalFresh ? evaluation?.recommendedId ?? null : null,
+    });
+  }
+
   async function confirmTopic() {
     if (pick === null || !explore?.topics[pick]) return;
-    const decisionId = decisionRef.current ?? crypto.randomUUID();
-    decisionRef.current = decisionId;
+    const decisionId = savedDecisionId ?? crypto.randomUUID();
+    setSavedDecisionId(decisionId);
+    storeDecision(decisionId, projectId);
     setBusy(true);
     setErr(null);
     try {
@@ -161,6 +231,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       const j = (await r.json()) as { id?: string; error?: string };
       if (!r.ok || !j.id) { setErr(j.error ?? "Could not save this topic."); return; }
       setProjectId(j.id);
+      storeDecision(decisionId, j.id);
     } catch {
       setErr("Could not save this topic.");
     } finally {
@@ -168,22 +239,26 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
   }
 
-  async function researchTopic() {
+  async function researchTopic(external: boolean) {
     if (!projectId) return;
-    setResearchBusy(true);
+    setResearchBusy(external ? "pages" : "knowledge");
     setErr(null);
     try {
-      const r = await fetch(`/api/projects/${projectId}/research`, { method: "POST" });
+      const r = await fetch(`/api/projects/${projectId}/research`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ external }),
+      });
       const j = (await r.json()) as { brief?: BriefView; error?: string };
-      if (!r.ok || !j.brief) { setErr(j.error ?? "Research did not finish."); return; }
+      if (!r.ok || !j.brief) { setErr(j.error ?? "The brief did not finish."); return; }
       const saved = await fetch(`/api/projects/${projectId}/research`);
       const both = (await saved.json()) as { current: BriefView | null; draft: BriefView | null };
       setBrief(both.current);
       setDraft(both.draft);
     } catch {
-      setErr("Research did not finish.");
+      setErr("The brief did not finish.");
     } finally {
-      setResearchBusy(false);
+      setResearchBusy(null);
     }
   }
 
@@ -318,7 +393,10 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
               <p className="text-sm text-emerald-300">Selected {String(pick + 1).padStart(2, "0")}. Confirming saves this decision and does not start a headline.</p>
               <button type="button" onClick={() => void confirmTopic()} disabled={busy} className="btn-primary h-9 px-3 text-sm">{projectId ? "Topic saved" : busy ? "Saving…" : "Confirm this topic"}</button>
               {projectId ? (
-                <button type="button" onClick={() => void researchTopic()} disabled={researchBusy} className="btn-secondary ml-2 h-9 px-3 text-sm">{researchBusy ? "Researching…" : "Research & develop brief"}</button>
+                <>
+                  <button type="button" onClick={() => void researchTopic(false)} disabled={researchBusy !== null} className="btn-secondary ml-2 h-9 px-3 text-sm">{researchBusy === "knowledge" ? "Writing the brief…" : "Develop brief"}</button>
+                  <button type="button" onClick={() => void researchTopic(true)} disabled={researchBusy !== null} className="ml-2 text-sm text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline">{researchBusy === "pages" ? "Reading pages…" : "Also read public pages"}</button>
+                </>
               ) : null}
             </div>
           ) : null}

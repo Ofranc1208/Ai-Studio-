@@ -100,6 +100,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to **§E** below when this list exceeds five.
 
+### 2026-12-09 — Cursor (optional pages, stable decision)
+
+- **Writer:** none. No GPU. No paid model or Tavily call. Nothing approved. `05` and `12` unchanged.
+- **Did:** A Master Content Brief no longer requires Tavily. `POST …/research` calls Sol unless the body says `external: true`. A key alone does not search. A requested search that fails stays honest and does not erase a completed brief. Protocol 13 still hunts curiosity, and it allows a brief with no pages without inventing sources. The confirmed decision id is stored in the browser tab, so a refresh opens the same project. A new explore or a different card can still start a second production with the same wording.
+- **Verified:** `npm test` 580/580, including the frozen benchmark. `tsc`, `lint`, and `next build` clean. No paid calls.
+- **Next:** owner tests Creative Studio on port 5000. Develop brief does not read pages. "Also read public pages" is the only live Tavily request. No headlines. No push.
+
 ### 2026-12-09 — Cursor (readability audit)
 
 - **Writer:** none. No GPU. No paid call. `05`, `12`, and `13` unchanged. Tavily behavior unchanged.
@@ -128,14 +135,6 @@ Move older entries to **§E** below when this list exceeds five.
 - **Verified:** `npm test` **565/565**, `tsc`, `lint`, `next build` clean. No paid calls.
 - **Next:** owner reviews topics in the browser. No headlines in this change.
 
-### 2026-12-09 — Cursor (Director LLM split)
-
-- **Writer:** none. No GPU. No D: writes. Nothing approved. No paid calls.
-- **Did:** `llm.ts` is the public re-export. `llm-files/routing.ts` owns job models and `chatFor`. `llm-files/story.ts` owns the writer prompt, red-team rubric, and A1 (one writer call, scoring, at most one rewrite). `usedTopicsForBrand` moved to `brands/used-topics.ts`, so evaluate no longer imports discover. Removed the `topicProtocol` alias. `parse.ts` was not split.
-- **Verified:** `npm test` **557/557**, `tsc`, `lint`, `next build` clean. Prompts, weights, env names, and the A1 call order were not changed.
-- **Debt:** DEBT-007 stays open. The regression map is in DEVELOPER_GUIDE §7.
-- **Next:** owner reviews the creative-research findings. Do not edit `05` or `12` until that review. No headlines. No push.
-
 *Template:*
 
 ```markdown
@@ -153,6 +152,14 @@ Move older entries to **§E** below when this list exceeds five.
 ---
 
 ## E. Handover archive (append-only)
+
+### 2026-12-09 — Cursor (Director LLM split)
+
+- **Writer:** none. No GPU. No D: writes. Nothing approved. No paid calls.
+- **Did:** `llm.ts` is the public re-export. `llm-files/routing.ts` owns job models and `chatFor`. `llm-files/story.ts` owns the writer prompt, red-team rubric, and A1 (one writer call, scoring, at most one rewrite). `usedTopicsForBrand` moved to `brands/used-topics.ts`, so evaluate no longer imports discover. Removed the `topicProtocol` alias. `parse.ts` was not split.
+- **Verified:** `npm test` **557/557**, `tsc`, `lint`, `next build` clean. Prompts, weights, env names, and the A1 call order were not changed.
+- **Debt:** DEBT-007 stays open. The regression map is in DEVELOPER_GUIDE §7.
+- **Next:** owner reviews the creative-research findings. Do not edit `05` or `12` until that review. No headlines. No push.
 
 ### 2026-12-09 — Cursor (topic intelligence architecture)
 

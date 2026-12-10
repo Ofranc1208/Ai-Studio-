@@ -14,10 +14,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 }
 
-/** Runs the bounded research path. Live Tavily is used only when the server has a key. */
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+/** Writes a Master Content Brief. Public pages are read only when the body says `external: true` and Tavily is configured. */
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const brief = await developBrief((await context.params).id, { allowLive: true });
+    const body = (await request.json().catch(() => ({}))) as { external?: unknown };
+    const brief = await developBrief((await context.params).id, { external: body.external === true });
     return NextResponse.json({ brief });
   } catch (error) {
     return errorResponse(error);

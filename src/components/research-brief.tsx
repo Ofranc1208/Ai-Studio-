@@ -91,6 +91,11 @@ export function ResearchBrief({
   return (
     <div className="space-y-4 rounded-lg border border-ink-700 p-3">
       <p className="text-xs text-zinc-500">{shown.status.replaceAll("_", " ")}{draft?.status === "pending_review" && brief?.status === "approved" ? " · draft, approved brief kept" : ""}</p>
+      {shown.sources.length ? (
+        <p className="text-sm text-zinc-300">Includes public pages retrieved for this brief. A quotation match is not approval.</p>
+      ) : shown.status !== "incomplete" ? (
+        <p className="text-sm text-zinc-300">From the topic and the model&apos;s knowledge. No external pages were read. Claims still need review.</p>
+      ) : null}
       {shown.note ? <p className="text-sm text-amber-200/90">{shown.note}</p> : null}
       {shown.topicReviewRequired ? <p className="text-sm text-amber-200/90">The sources may undermine the approved topic. The topic was not changed.</p> : null}
       <Section title="Approved topic"><p>{shown.topic}</p>{shown.originalTopic ? <p className="text-zinc-400">Original: {shown.originalTopic}</p> : null}</Section>
@@ -113,8 +118,8 @@ export function ResearchBrief({
           {shown.claims.map((c) => (
             <div key={c.id} className="space-y-1 border-t border-ink-700 pt-2">
               <p>{c.id}. {c.text}</p>
-              <p className="text-xs text-zinc-400">Source {c.sourceId}. Quotation {c.quoteMatched ? "found in the page" : "not in the retrieved text"}. Assessment: {c.support}. A match is not proof.</p>
-              <p className="text-xs text-zinc-500">{c.quote}</p>
+              <p className="text-xs text-zinc-400">{c.sourceId ? `Source ${c.sourceId}. Quotation ${c.quoteMatched ? "found in the page" : "not in the retrieved text"}. ` : "No external source. "}Assessment: {c.support}. {c.quoteMatched ? "A match is not proof." : "Not verified."}</p>
+              {c.quote ? <p className="text-xs text-zinc-500">{c.quote}</p> : null}
               {claimsOpen ? (
                 <div className="flex gap-2">
                   <button type="button" disabled={busy} onClick={() => void claim(c.id, "approve")} className="btn-secondary h-8 px-2 text-xs">Allow in our videos</button>

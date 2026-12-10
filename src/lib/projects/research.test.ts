@@ -96,7 +96,7 @@ describe("evidence checks", () => {
 describe("master brief", () => {
   useTempLibrary();
 
-  it("writes one brief from fixture sources and does not call the network when research is not configured", async () => {
+  it("writes one brief from fixture sources, and a requested search without Tavily stays incomplete", async () => {
     const started = await startProject(TOPIC, "zynava", "Zynava", {
       displayName: "Capsule Powder",
       skipTitleLlm: true,
@@ -105,11 +105,27 @@ describe("master brief", () => {
       lunaTopics: ["A different line", TOPIC, "A third line"],
       solRecommendedId: "01",
     });
-    const off = await developBrief(started.project.id, { now: NOW });
+    const key = process.env.TAVILY_API_KEY;
+    delete process.env.TAVILY_API_KEY;
+    let synthesized = false;
+    const off = await developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      chat: async () => {
+        synthesized = true;
+        return creativeReply();
+      },
+    });
+    if (key === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = key;
+    expect(synthesized).toBe(false);
     expect(off.status).toBe("incomplete");
     expect(off.note).toMatch(/not configured/);
+    expect(off.centralMessage).toBe("");
     const protocol = await loadResearchProtocol();
     expect(protocol).toContain("untrusted");
+    expect(protocol).toContain("Curiosity");
+    expect(protocol).toContain("no pages were retrieved");
     expect(protocol).not.toMatch(/YouTube headline/);
     const brief = await developBrief(started.project.id, { retriever: fixtureRetriever(), chat: async (system, user) => {
       expect(system).toContain(protocol.slice(0, 40));
@@ -127,6 +143,85 @@ describe("master brief", () => {
     const project = await readProject(started.project.id);
     expect(project.brief.topic).toBe(TOPIC);
     expect(project.briefLocked).toBeUndefined();
+  });
+
+  it("writes a complete creative brief without reading pages, and does not treat model text as a source", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Capsule Powder Knowledge",
+      skipTitleLlm: true,
+      decisionId: "decision-knowledge",
+      originalTopic: "Capsules vs Powders: Does It Matter?",
+      lunaTopics: ["A different line", TOPIC, "A third line"],
+      solRecommendedId: "01",
+    });
+    const key = process.env.TAVILY_API_KEY;
+    process.env.TAVILY_API_KEY = "present-but-not-a-request";
+    let userSeen = "";
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      chat: async (_system, user) => {
+        userSeen = user;
+        return creativeReply();
+      },
+    });
+    if (key === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = key;
+    expect(userSeen).toContain("NO EXTERNAL PAGES WERE READ");
+    expect(brief.status).toBe("pending_review");
+    expect(brief.sources).toEqual([]);
+    expect(brief.note).toMatch(/No external pages were read/);
+    expect(brief.claims.every((c) => c.support === "unsupported" && c.quoteMatched === false)).toBe(true);
+    expect(brief.discoveries.every((d) => d.type === "inference" && d.sourceIds.length === 0)).toBe(true);
+    const project = await readProject(started.project.id);
+    expect(project.briefLocked).toBeUndefined();
+    expect(project.brief.claims.length).toBeGreaterThan(0);
+    expect(project.brief.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
+  });
+
+  it("reports a requested search that fails and does not replace it with a model brief", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Capsule Powder Failed",
+      skipTitleLlm: true,
+      decisionId: "decision-failed-search",
+      originalTopic: "Capsules vs Powders",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    let synthesized = false;
+    const brief = await developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      retriever: { search: async () => { throw new Error("search down"); }, extract: async () => [] },
+      chat: async () => {
+        synthesized = true;
+        return creativeReply();
+      },
+    });
+    expect(synthesized).toBe(false);
+    expect(brief.status).toBe("incomplete");
+    expect(brief.note).toMatch(/search down/);
+    expect(brief.sources).toEqual([]);
+    expect(brief.centralMessage).toBe("");
+  });
+
+  it("keeps a model brief when a later page request fails", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Capsule Powder Kept",
+      skipTitleLlm: true,
+      decisionId: "decision-kept-brief",
+      originalTopic: "Capsules vs Powders",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const written = await developBrief(started.project.id, { now: NOW, chat: async () => creativeReply() });
+    await expect(developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      retriever: { search: async () => { throw new Error("search down"); }, extract: async () => [] },
+      chat: async () => creativeReply(),
+    })).rejects.toThrow(/search down/);
+    const saved = await readBrief(started.project.id);
+    expect(saved.current?.status).toBe("pending_review");
+    expect(saved.current?.centralMessage).toBe(written.centralMessage);
+    expect(saved.current?.sources).toEqual([]);
   });
 
   it("keeps an approved brief when research runs again, and approval does not verify a claim", async () => {

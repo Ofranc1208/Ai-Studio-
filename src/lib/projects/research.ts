@@ -1,6 +1,6 @@
 /**
  * Creative research coordinator.
- * Purpose: two searches, at most four pages, one Sol synthesis, then one brief on the project.
+ * Purpose: one Sol brief from the approved topic. Public pages are read only when the caller asks, then the same synthesis runs.
  * Inputs: a project that already has an owner topic decision. Optional search and chat stand-ins for tests.
  * Outputs: the Master Content Brief. Incomplete research stays incomplete.
  * Dependencies: retrieval, contract, brief, Tavily through cost/providers, briefSynth through director/llm, the ledger.
@@ -34,6 +34,8 @@ const DRAFT = "master-brief.draft.json";
 const PREVIOUS = "master-brief.v1.previous.json";
 
 const held = new Map<string, number>();
+const MODEL_NOTE = "Written from the approved topic, the owner's words, the brand file, and the model's knowledge. No external pages were read. Factual claims are not verified.";
+const EXTERNAL_OFF = "External research was requested, but Tavily is not configured. No pages were read, and a model-only brief was not substituted.";
 
 export type Retriever = {
   search: (query: string) => Promise<{ url: string; title: string; content: string; publishedAt?: string | null }[]>;
@@ -68,6 +70,11 @@ async function readJson(file: string): Promise<MasterBrief | null> {
 
 export async function readBrief(projectId: string): Promise<{ current: MasterBrief | null; draft: MasterBrief | null }> {
   return { current: await readJson(projectFile(projectId, BRIEF)), draft: await readJson(projectFile(projectId, DRAFT)) };
+}
+
+async function keepCompleted(projectId: string, note: string): Promise<void> {
+  const current = await readJson(projectFile(projectId, BRIEF));
+  if (current && current.status !== "incomplete") throw new StudioError("validation", note);
 }
 
 async function saveBrief(projectId: string, brief: MasterBrief): Promise<MasterBrief> {
@@ -163,14 +170,19 @@ async function pagesFor(projectId: string, queries: [string, string], retriever:
   return { sources, note };
 }
 
-/** Research the approved topic and write a brief. A second run after approval writes a draft. */
-export async function developBrief(projectId: string, deps: { retriever?: Retriever; chat?: Chat; now?: string; allowLive?: boolean } = {}): Promise<MasterBrief> {
+/** Write a brief for the approved topic. A second run after approval writes a draft. Public pages are read only when `external` is set or a retriever is passed. A key alone does not search. */
+export async function developBrief(projectId: string, deps: { retriever?: Retriever; chat?: Chat | null; now?: string; external?: boolean } = {}): Promise<MasterBrief> {
   const project = await readProject(projectId);
-  if (!project.topicDecision) throw new StudioError("validation", "Confirm a topic before researching it.");
+  if (!project.topicDecision) throw new StudioError("validation", "Confirm a topic before developing a brief.");
   const now = deps.now ?? new Date().toISOString();
+  const wantsPages = deps.external === true || Boolean(deps.retriever);
+  if (!wantsPages) return synthesize(project, projectId, ["", ""], [], MODEL_NOTE, now, deps.chat);
   const queries = researchQueries(project.brief.topic, project.topicDecision.originalTopic);
-  const retriever = deps.retriever ?? (deps.allowLive ? liveRetriever(projectId) : null);
-  if (!retriever) return saveBrief(projectId, blank(project, "Tavily is not configured, so research did not run. No brief was invented.", queries));
+  const retriever = deps.retriever ?? liveRetriever(projectId);
+  if (!retriever) {
+    await keepCompleted(projectId, EXTERNAL_OFF);
+    return saveBrief(projectId, blank(project, EXTERNAL_OFF, queries));
+  }
   let sources: ResearchSource[] = [];
   let retrievalNote = "";
   try {
@@ -179,23 +191,43 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
     retrievalNote = found.note;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Research stopped.";
+    await keepCompleted(projectId, message);
     return saveBrief(projectId, { ...blank(project, message, queries), sources });
   }
-  if (!sources.length) return saveBrief(projectId, blank(project, retrievalNote || "No public sources were retrieved.", queries));
+  if (!sources.length) {
+    const message = retrievalNote || "No public sources were retrieved.";
+    await keepCompleted(projectId, message);
+    return saveBrief(projectId, blank(project, message, queries));
+  }
+  return synthesize(project, projectId, queries, sources, retrievalNote, now, deps.chat);
+}
+
+async function synthesize(
+  project: Project,
+  projectId: string,
+  queries: [string, string],
+  sources: ResearchSource[],
+  note: string,
+  now: string,
+  chat: Chat | null | undefined,
+): Promise<MasterBrief> {
   const restrictions = (await readBrandTopicEditorial(project.brandId ?? "")).slice(0, 2000);
   const protocol = await loadResearchProtocol();
   const messages = researchMessages({
     protocol,
     topic: project.brief.topic,
-    original: project.topicDecision.originalTopic,
-    lunaTopics: project.topicDecision.lunaTopics,
-    solRecommendedId: project.topicDecision.solRecommendedId,
+    original: project.topicDecision?.originalTopic ?? "",
+    lunaTopics: project.topicDecision?.lunaTopics ?? [],
+    solRecommendedId: project.topicDecision?.solRecommendedId ?? null,
     restrictions,
     sources,
   });
   const llm = directorLlm("briefSynth");
-  const ask = deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }) : null);
-  if (!ask) return saveBrief(projectId, { ...blank(project, "The research model is off. Sources were saved and nothing was synthesized.", queries), sources, restrictions, protocolSha256: messages.protocolSha256 });
+  const ask = chat === null ? null : chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }) : null);
+  const off = sources.length
+    ? "The brief model is off. Pages were saved and nothing was synthesized."
+    : "The brief model is off, so no brief was written.";
+  if (!ask) return saveBrief(projectId, { ...blank(project, off, queries), sources, restrictions, protocolSha256: messages.protocolSha256 });
   const price = priceOf(llm?.provider ?? "openai", llm?.model ?? "gpt-6.2-sol");
   const solUsd = price ? worstCase(price, estimateTokens(messages.system) + estimateTokens(messages.user), JOB_LIMITS.briefSynth.maxOutputTokens) : RESEARCH_CAP_USD;
   try {
@@ -208,14 +240,14 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
   try {
     creative = CreativeSchema.parse(JSON.parse(await ask(messages.system, messages.user)));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The research reply could not be used.";
+    const message = error instanceof Error ? error.message : "The brief reply could not be used.";
     return saveBrief(projectId, { ...blank(project, message, queries), sources, restrictions, protocolSha256: messages.protocolSha256 });
   }
   const checked = applyEvidence(creative, sources);
-  const recommended = project.topicDecision.solRecommendedId;
-  const recommendedText = recommended ? project.topicDecision.lunaTopics[Number(recommended) - 1] : undefined;
+  const recommended = project.topicDecision?.solRecommendedId;
+  const recommendedText = recommended ? project.topicDecision?.lunaTopics[Number(recommended) - 1] : undefined;
   const brief: MasterBrief = {
-    ...blank(project, retrievalNote, queries),
+    ...blank(project, note, queries),
     status: "pending_review",
     protocolSha256: messages.protocolSha256,
     sources,
@@ -226,7 +258,7 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
     claims: checked.claims.map((c, i) => ({ ...c, id: `C${i + 1}` })),
   };
   const saved = await saveBrief(projectId, brief);
-  if (saved.status === "pending_review") await stageClaims(projectId, saved);
+  if (saved.status === "pending_review") await stageClaims(projectId, saved, now);
   return saved;
 }
 
@@ -237,12 +269,12 @@ function proposedClaim(c: MasterBrief["claims"][number]) {
     source: c.sourceId,
     verified: false,
     provenance: "proposed" as const,
-    note: c.quoteMatched ? `support:${c.support}` : "quotation not in the retrieved text",
+    note: c.quoteMatched ? `support:${c.support}` : c.quote.trim() ? "quotation not in the retrieved text" : "needs verification; no external source",
   };
 }
 
 /** Puts proposed claims on the project so the owner can review them. Does not lock the brief or verify anything. */
-async function stageClaims(projectId: string, brief: MasterBrief): Promise<void> {
+async function stageClaims(projectId: string, brief: MasterBrief, at: string): Promise<void> {
   const project = await readProject(projectId);
   if (project.briefLocked) return;
   await writeProject({
@@ -251,7 +283,7 @@ async function stageClaims(projectId: string, brief: MasterBrief): Promise<void>
       ...project.brief,
       claims: brief.claims.map(proposedClaim),
     },
-    updatedAt: brief.sources[0]?.retrievedAt ?? new Date().toISOString(),
+    updatedAt: at,
   });
 }
 
