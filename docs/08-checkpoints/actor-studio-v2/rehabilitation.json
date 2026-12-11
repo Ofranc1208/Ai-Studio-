@@ -1,0 +1,3096 @@
+{
+ "source": "Read-only casting audit of the 39 actors, 2026-12-11 (ACTOR_LIBRARY_PROFESSIONAL_CASTING_REVIEW.md). Visual observations only; no personality, qualification or experience is inferred.",
+ "actors": {
+  "cast-aiyana-redcloud": {
+   "identity": {
+    "apparentAge": "mid-40s",
+    "face": "medium-warm brown skin with visible freckling and sun spots across cheeks and forehead; fine forehead and under-eye lines",
+    "hair": "straight black hair centre-parted into a single long braid over her left shoulder",
+    "eyes": "fine forehead and under-eye lines",
+    "skin": "medium-warm brown skin with visible freckling and sun spots across cheeks and forehead",
+    "build": "medium build",
+    "distinguishing": [
+     "medium-warm brown skin with visible freckling and sun spots across cheeks and forehead"
+    ],
+    "baseWardrobe": "medium-wash denim jacket over white crew tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Community clinic nurse",
+    "family-drama mother/aunt",
+    "park ranger or naturalist guide",
+    "small-business owner (bakery, craft)",
+    "documentary interviewee",
+    "contemporary nutrition researcher"
+   ],
+   "direction": "Best in MCU/CU with soft natural or window light; warm drama, family and community stories, documentary-style interviews. ECU credible on skin; eyes good. Profile holds for two-shots.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity trousers; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closures in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video expression mismatch in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue object poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "wardrobe-continuity-trousers",
+    "detail-crops-misaligned",
+    "video-eye-closures",
+    "video-expression-mismatch",
+    "catalogue-object-poses",
+    "no-environment-refs"
+   ]
+  },
+  "cast-amara-okafor": {
+   "identity": {
+    "apparentAge": "late 30s to early 40s",
+    "face": "deep brown skin with fine forehead texture",
+    "hair": "shoulder-length black braids/twists with visible parted scalp sections",
+    "eyes": "faint freckling and natural under-eye shadow",
+    "skin": "deep brown skin with fine forehead texture",
+    "build": "average build",
+    "distinguishing": [
+     "faint freckling and natural under-eye shadow",
+     "small stud earring"
+    ],
+    "baseWardrobe": "mustard knit V-neck cardigan over a white tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Parent in a family drama",
+    "school teacher",
+    "pharmacist or community nurse",
+    "small-business owner",
+    "nutrition researcher",
+    "neighbour/friend supporting role"
+   ],
+   "direction": "MCU/CU in warm domestic light; family drama, community stories, testimonial interviews. ECU of eyes credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eyes closed run in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video younger face in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity trousers; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue object poses (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "video-eyes-closed-run",
+    "video-younger-face",
+    "wardrobe-continuity-trousers",
+    "detail-crops-misaligned",
+    "phone-not-in-use",
+    "catalogue-object-poses"
+   ]
+  },
+  "cast-andre-williams": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "oval face; dense full beard with natural patchiness at the cheeks",
+    "hair": "low fade with defined hairline; dense full beard with natural patchiness at the cheeks",
+    "eyes": "",
+    "skin": "deep brown skin",
+    "build": "athletic medium build",
+    "distinguishing": [
+     "dense full beard with natural patchiness at the cheeks"
+    ],
+    "baseWardrobe": "heather-grey crew tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Personal trainer/coach",
+    "firefighter or paramedic",
+    "sports-science researcher",
+    "young father in a family drama",
+    "detective in an ensemble",
+    "small-gym owner"
+   ],
+   "direction": "MCU/CU and full-body in hard side light would suit; sports drama, urban drama, workplace ensemble. Profile and three-quarters are strong for coverage. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "apparent age older than brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "scalp whorl texture (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue object poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video exaggerated brows in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no gym environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no training wear variety (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "apparent-age-older-than-brief",
+    "detail-crops-misaligned",
+    "scalp-whorl-texture",
+    "phone-not-in-use",
+    "catalogue-object-poses",
+    "video-exaggerated-brows",
+    "no-gym-environment-refs",
+    "no-training-wear-variety"
+   ]
+  },
+  "cast-arjun-mehta": {
+   "identity": {
+    "apparentAge": "mid-to-late 20s",
+    "face": "long narrow face; heavy near-joined brows",
+    "hair": "light uneven stubble; messy textured black hair with flyaways",
+    "eyes": "",
+    "skin": "medium-brown skin",
+    "build": "lean build",
+    "distinguishing": [],
+    "baseWardrobe": "plain black crew tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Grad student/lab researcher",
+    "startup developer",
+    "younger brother/friend in family comedy",
+    "delivery rider",
+    "junior journalist",
+    "gamer/streamer"
+   ],
+   "direction": "CU/MCU with motivated side light; coming-of-age, campus, tech-startup and ensemble drama. Black tee on grey is low-contrast for hair; profile is strong.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "outfit identity drift (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three-quarterleft drift; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eyes closed frequent in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video pursed mouth in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "sample superseded voice in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "awkward gesture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "outfit-identity-drift",
+    "threequarterleft-drift",
+    "video-eyes-closed-frequent",
+    "video-pursed-mouth",
+    "sample-superseded-voice",
+    "awkward-gesture",
+    "phone-not-in-use",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-ben-hollis": {
+   "identity": {
+    "apparentAge": "late 20s to early 30s",
+    "face": "fair ruddy skin with heavy freckling and sun-flush on nose and cheeks; narrow long face with high cheekbones",
+    "hair": "sandy-blond messy wet-look hair with darker roots; light stubble",
+    "eyes": "pale blue-grey eyes",
+    "skin": "fair ruddy skin with heavy freckling and sun-flush on nose and cheeks",
+    "build": "athletic neck and shoulders (not thin or wiry)",
+    "distinguishing": [
+     "fair ruddy skin with heavy freckling and sun-flush on nose and cheeks"
+    ],
+    "baseWardrobe": "heather-blue running tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Endurance athlete",
+    "surf/outdoor instructor",
+    "field ecologist",
+    "younger sibling or best friend",
+    "junior doctor",
+    "coffee-shop owner"
+   ],
+   "direction": "Best as frontal MCU/CU in daylight exteriors; sports, coming-of-age, outdoor adventure. Avoid profiles until side angles are fixed. ECU hair may reveal tells.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "side angle hair skin drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "apparent age older than brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "build not wiry: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity shorts; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eyes closed run in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "awkward gesture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no outfits (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "side-angle-hair-skin-drift",
+    "apparent-age-older-than-brief",
+    "build-not-wiry",
+    "wardrobe-continuity-shorts",
+    "video-eyes-closed-run",
+    "awkward-gesture",
+    "phone-not-in-use",
+    "detail-crops-misaligned",
+    "no-outfits",
+    "no-environment-refs"
+   ]
+  },
+  "cast-carlos-mendoza": {
+   "identity": {
+    "apparentAge": "early-to-mid 40s",
+    "face": "sun spots and forehead lines; deep-set dark eyes with crow's feet; a dense black goatee greying at the chin",
+    "hair": "close-shaved head with fine stubble; dense black goatee greying at the chin",
+    "eyes": "deep-set dark eyes with crow's feet",
+    "skin": "warm olive-tan skin with visible pores",
+    "build": "compact sturdy build",
+    "distinguishing": [],
+    "baseWardrobe": "black crew tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Boxing coach/gym owner",
+    "detective or police sergeant",
+    "father in a family drama",
+    "construction foreman",
+    "community youth mentor",
+    "sports-science researcher"
+   ],
+   "direction": "Strong in CU/MCU with hard side or top light; boxing/sports drama, crime, family drama, documentary-style interviews. Avoid back/high angles on the scalp until fixed.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "scalp mesh texture back side (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "scalp mesh texture back side (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video brow warp in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity shorts; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "eyebrow scar absent: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue object poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "awkward gesture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no gym environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "scalp-mesh-texture-back-side",
+    "video-brow-warp",
+    "wardrobe-continuity-shorts",
+    "eyebrow-scar-absent",
+    "catalogue-object-poses",
+    "awkward-gesture",
+    "phone-not-in-use",
+    "detail-crops-misaligned",
+    "no-gym-environment-refs"
+   ]
+  },
+  "cast-diego-ramirez": {
+   "identity": {
+    "apparentAge": "late 30s to early 40s",
+    "face": "sun spots on the forehead and temples; fine forehead lines; angular face with defined cheekbones and a narrow chin",
+    "hair": "short dark hair pushed up and back; light stubble",
+    "eyes": "brown eyes with lower-lid creases",
+    "skin": "light-brown skin with visible pores",
+    "build": "average build",
+    "distinguishing": [],
+    "baseWardrobe": "open red-and-black buffalo-check flannel over a white tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Mechanic or contractor",
+    "father in a family comedy",
+    "high-school teacher",
+    "food-truck owner",
+    "lab technician",
+    "neighbour/best friend"
+   ],
+   "direction": "MCU/CU in warm practical light; family comedy, workplace drama, road movie, documentary interviews. Profile holds well for two-shots. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "apparent age older than brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three-quarterleft hair polish; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closures in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue object poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "awkward gesture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "phone not in use (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no outfits (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "apparent-age-older-than-brief",
+    "threequarterleft-hair-polish",
+    "video-eye-closures",
+    "catalogue-object-poses",
+    "awkward-gesture",
+    "phone-not-in-use",
+    "detail-crops-misaligned",
+    "no-outfits",
+    "no-environment-refs"
+   ]
+  },
+  "cast-emma-novak": {
+   "identity": {
+    "apparentAge": "early-to-mid 20s",
+    "face": "fair skin with dense light freckles across nose/cheeks/forehead; straight brows; narrow chin",
+    "hair": "dark-blonde hair scraped back into a loose low ponytail with flyaways",
+    "eyes": "grey-blue eyes",
+    "skin": "fair skin with dense light freckles across nose/cheeks/forehead",
+    "build": "Slim build",
+    "distinguishing": [
+     "fair skin with dense light freckles across nose/cheeks/forehead",
+     "Close-up is strong: visible pores and freckle variation"
+    ],
+    "baseWardrobe": "plain pink crew-neck knit"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "University student lead",
+    "junior barista/café worker",
+    "intern in a newsroom drama",
+    "younger sister in family drama",
+    "trainee lab technician",
+    "volunteer in a community story"
+   ],
+   "direction": "Best in MCU/CU, soft daylight, frontal or slight 3/4; works for coming-of-age drama, campus stories, romantic comedy. ECU credible on master; avoid strict profile until regenerated.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "profile freckle loss (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity trousers vs jeans; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video frequent eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video pursed mouth shapes in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misregistered",
+    "profile-freckle-loss",
+    "wardrobe-continuity-trousers-vs-jeans",
+    "video-frequent-eye-closure",
+    "video-pursed-mouth-shapes",
+    "catalogue-frontal-object-holds"
+   ]
+  },
+  "cast-erik-lindqvist": {
+   "identity": {
+    "apparentAge": "mid-60s",
+    "face": "fair weathered skin with sun spots on the temple and forehead; deep forehead and crow's-feet lines; long straight nose",
+    "hair": "receding white-grey hair cut short; eyelid laxity and fine stray hairs all read as photographic",
+    "eyes": "pale blue-grey eyes",
+    "skin": "fair weathered skin with sun spots on the temple and forehead",
+    "build": "lean build",
+    "distinguishing": [
+     "Only tells are extremely even studio light and a slightly over-clean collar"
+    ],
+    "baseWardrobe": "navy V-neck cardigan over light-blue oxford shirt"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Retired engineer",
+    "village doctor",
+    "grandfather in family drama",
+    "museum curator",
+    "ship's captain",
+    "university professor"
+   ],
+   "direction": "Strong in CU and MCU, soft key with gentle shadow; suited to family drama, quiet literary film, documentary-style re-enactment, mystery. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity trousers; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video frequent eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three-quarterleft slight smoothing; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misregistered",
+    "wardrobe-continuity-trousers",
+    "video-frequent-eye-closure",
+    "catalogue-frontal-object-holds",
+    "threequarterleft-slight-smoothing"
+   ]
+  },
+  "cast-hannah-schmidt": {
+   "identity": {
+    "apparentAge": "late 20s to early 30s",
+    "face": "round-to-oval face with soft jaw; short wide nose; straight dark brows",
+    "hair": "Tells: hair strands look wet/stringy and over-defined; a dark rectangular block sits in the hair at the crown (visible in `pack_detail_hair-front_v1",
+    "eyes": "brown eyes",
+    "skin": "light olive skin with small moles on neck and cheek",
+    "build": "average/medium (not fuller curvy)",
+    "distinguishing": [
+     "light olive skin with small moles on neck and cheek",
+     "rectangular black glasses with metal rivets",
+     "freckles and moles",
+     "believable lens refraction in the glasses"
+    ],
+    "baseWardrobe": "Mustard crew-neck knit"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Field ecologist",
+    "bicycle-shop owner",
+    "software tester",
+    "school science teacher",
+    "investigative podcaster",
+    "supportive best friend in ensemble comedy"
+   ],
+   "direction": "Best in MCU/CU, soft frontal light (watch lens reflections), indie drama, workplace comedy, ensemble procedurals. ECU acceptable on face, not on hair crown.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "crown hair dark block artifact (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "stringy wet hair texture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "build not curvy as briefed: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity trousers vs jeans; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video lens green glare in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misregistered",
+    "crown-hair-dark-block-artifact",
+    "stringy-wet-hair-texture",
+    "build-not-curvy-as-briefed",
+    "wardrobe-continuity-trousers-vs-jeans",
+    "video-lens-green-glare",
+    "video-eye-closure",
+    "catalogue-frontal-object-holds"
+   ]
+  },
+  "cast-jenna-park": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "oval face with moderate cheekbones; straight brows; small mole on left cheek",
+    "hair": "straight black hair in a shoulder-length bob with a centre part (not chin-length; believable eyes and stray hairs",
+    "eyes": "dark monolid eyes",
+    "skin": "png`): genuinely natural skin",
+    "build": "slim-average, slender arms and neck",
+    "distinguishing": [
+     "small mole on left cheek"
+    ],
+    "baseWardrobe": "Olive heather t-shirt"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Physiotherapist",
+    "data analyst",
+    "detective sergeant",
+    "running-club organiser",
+    "small-business owner",
+    "research scientist"
+   ],
+   "direction": "MCU/CU, soft side light would add shape the flat studio light lacks. Fits indie drama, workplace thriller, procedural, sports drama in a non-elite role. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "build does not match strength casting (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "hair length not as briefed: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:gesturing",
+     "kind": "defect",
+     "note": "gesturing hand cropped at edge (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no gym context (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "build-does-not-match-strength-casting",
+    "hair-length-not-as-briefed",
+    "detail-crops-misregistered",
+    "gesturing-hand-cropped-at-edge",
+    "video-eye-closure",
+    "catalogue-frontal-object-holds",
+    "no-gym-context"
+   ]
+  },
+  "cast-jess-morgan": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "narrow heart-shaped face with pointed chin; strong straight brows; dense freckles across nose",
+    "hair": "dark-blonde highlighted hair pulled up with many flyaways; stray hairs and natural lips",
+    "eyes": "hazel-green eyes",
+    "skin": "dense freckles across nose",
+    "build": "lean, defined athletic shoulders and collarbones",
+    "distinguishing": [
+     "dense freckles across nose",
+     "freckles",
+     "slightly too-uniform freckle density on chest"
+    ],
+    "baseWardrobe": "Black racerback tank"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Group-fitness instructor",
+    "trail runner",
+    "paramedic",
+    "outdoor guide",
+    "physiotherapist",
+    "competitive rower in sports drama"
+   ],
+   "direction": "MCU/CU with hard side light would flatter the athletic definition; sports drama, thriller (runner/athlete), action supporting roles. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "hairstyle drift ponytail vs bun (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe continuity shoes; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video exaggerated mouth in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video frequent eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video hair volume shift in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "hairstyle-drift-ponytail-vs-bun",
+    "detail-crops-misregistered",
+    "wardrobe-continuity-shoes",
+    "video-exaggerated-mouth",
+    "video-frequent-eye-closure",
+    "video-hair-volume-shift",
+    "catalogue-frontal-object-holds"
+   ]
+  },
+  "cast-kai-kealoha": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "wide round face with full cheeks; broad nose; thick straight brows",
+    "hair": "thin moustache and short chin beard; thick wavy black hair to the shoulders with a slightly wet/oily look",
+    "eyes": "dark brown eyes",
+    "skin": "deep warm-brown skin with visible pores and texture",
+    "build": "heavy build",
+    "distinguishing": [
+     "thin moustache and short chin beard",
+     "beard stubble roots and hair flyaways"
+    ],
+    "baseWardrobe": "plain black tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Chef or food-truck owner",
+    "surf/ocean rescue instructor",
+    "high-school coach",
+    "music producer",
+    "marine biologist",
+    "community organiser"
+   ],
+   "direction": "MCU/CU with warm side light; ensemble drama, comedy, crime drama, family film. Wide shots need re-generated bodies before use. ECU credible on face.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:fullBody",
+     "kind": "identity-drift",
+     "note": "fullbody build slimmer than master (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:fullBodyLeft",
+     "kind": "identity-drift",
+     "note": "side fullbody face drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:fullBodyRight",
+     "kind": "identity-drift",
+     "note": "side fullbody face drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video heavy lidded eyes in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "wet look hair (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no outdoor context (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "fullbody-build-slimmer-than-master",
+    "side-fullbody-face-drift",
+    "detail-crops-misregistered",
+    "video-heavy-lidded-eyes",
+    "video-eye-closure",
+    "wet-look-hair",
+    "catalogue-frontal-object-holds",
+    "no-outdoor-context"
+   ]
+  },
+  "cast-katie-brennan": {
+   "identity": {
+    "apparentAge": "late 30s to early 40s",
+    "face": "oval face with defined cheekbones (less round and full-cheeked than the brief describes); hazel eyes with fine crow's feet and slight under-eye shadow; fine lines",
+    "hair": "light-brown hair in a messy updo with loose strands and a low bun; hair strands credible",
+    "eyes": "hazel eyes with fine crow's feet and slight under-eye shadow",
+    "skin": "light freckling",
+    "build": "Average healthy build",
+    "distinguishing": [
+     "light freckling",
+     "small mole near the lip",
+     "a small red earbud/earring in the left ear"
+    ],
+    "baseWardrobe": "heather-grey zip hoodie half open over a teal tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Nurse",
+    "small-business owner",
+    "school administrator",
+    "detective in a cosy mystery",
+    "research technician",
+    "neighbour in suburban drama"
+   ],
+   "direction": "MCU/CU with natural window light; family drama, dramedy, procedural supporting roles, suburban thriller. ECU credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "face less round than briefed: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video overanimated brows and head tilt in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video hand intrusions in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal object holds (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misregistered",
+    "face-less-round-than-briefed",
+    "video-eye-closure",
+    "video-overanimated-brows-and-head-tilt",
+    "video-hand-intrusions",
+    "catalogue-frontal-object-holds"
+   ]
+  },
+  "cast-keisha-brown": {
+   "identity": {
+    "apparentAge": "mid-20s",
+    "face": "heart-shaped face with high cheekbones; small chin; broad nose",
+    "hair": "short tightly coiled black hair cropped close",
+    "eyes": "wide-set dark eyes",
+    "skin": "Very deep brown skin",
+    "build": "slim build",
+    "distinguishing": [],
+    "baseWardrobe": "teal quarter-zip track jacket"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Sprint athlete in a sports drama",
+    "junior research assistant",
+    "delivery cyclist",
+    "university student lead",
+    "fitness coach host",
+    "young paramedic"
+   ],
+   "direction": "Best in MCU/CU, soft frontal or 3/4 key; ECU credible. Fits contemporary drama, sports or urban stories. Needs location/backdrop references for narrative work.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "surprised muted (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "wardrobe drift lower body; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "detail-crops-low-res",
+    "video-closed-eye-frames",
+    "surprised-muted",
+    "wardrobe-drift-lower-body",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-kenji-mori": {
+   "identity": {
+    "apparentAge": "late 40s to early 50s",
+    "face": "long face; straight brows",
+    "hair": "short slightly tousled black hair with flyaways",
+    "eyes": "",
+    "skin": "",
+    "build": "",
+    "distinguishing": [
+     "thin round dark-metal glasses"
+    ],
+    "baseWardrobe": "navy knit quarter-zip over a white tee"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Hospital consultant",
+    "train-station manager in a drama",
+    "architect",
+    "small-business owner father",
+    "detective",
+    "research lab head"
+   ],
+   "direction": "Excellent MCU/CU and ECU; 3/4 key works well with glasses. Suits drama, corporate thriller, procedural, family drama.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "no visible grey temples: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three-quarter left smoother younger; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "glasses perspective 3q left; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video wide eyed frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "no-visible-grey-temples",
+    "threequarter-left-smoother-younger",
+    "glasses-perspective-3q-left",
+    "video-closed-eye-frames",
+    "video-wide-eyed-frames",
+    "detail-crops-misaligned",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-layla-benali": {
+   "identity": {
+    "apparentAge": "late 20s to early 30s",
+    "face": "strong dark straight brows; defined nose",
+    "hair": "long dark-brown spiral curls with warm highlights",
+    "eyes": "almond brown eyes",
+    "skin": "Light olive skin with fine freckles",
+    "build": "",
+    "distinguishing": [
+     "Light olive skin with fine freckles",
+     "small stud earring"
+    ],
+    "baseWardrobe": "cream ribbed turtleneck"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Architect in a romance",
+    "pastry chef",
+    "translator",
+    "museum curator",
+    "junior doctor",
+    "graduate researcher"
+   ],
+   "direction": "Strong for CU/MCU and profile shots; soft window light would suit her. Genres: romance, family drama, literary drama, period-adjacent pieces.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video overanimated pursed mouth in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video head tilt in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "sample file ambiguity in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated trousers swap; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "video-overanimated-pursed-mouth",
+    "video-closed-eye-frames",
+    "video-head-tilt",
+    "sample-file-ambiguity",
+    "detail-crops-misaligned",
+    "seated-trousers-swap",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-linh-nguyen": {
+   "identity": {
+    "apparentAge": "mid-30s",
+    "face": "square face with soft jaw; broad nose; medium tan skin with clear freckles across cheeks and forehead",
+    "hair": "long black hair with centre-ish part (straight with slight flick",
+    "eyes": "monolid eyes",
+    "skin": "medium tan skin with clear freckles across cheeks and forehead",
+    "build": "",
+    "distinguishing": [
+     "medium tan skin with clear freckles across cheeks and forehead"
+    ],
+    "baseWardrobe": "rust linen blouse with crinkle texture"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Small restaurant owner",
+    "school teacher",
+    "hospital administrator",
+    "field ecologist",
+    "accountant in a workplace drama",
+    "working parent lead"
+   ],
+   "direction": "Best in MCU/CU with soft side light; ECU credible on the master. Fits social-realist drama, family drama, workplace stories, documentary-style reconstructions.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video many closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "freckles fade in angles (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "hair straight not wavy: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "outfit build slimmer (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated trousers swap; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "video-many-closed-eye-frames",
+    "freckles-fade-in-angles",
+    "hair-straight-not-wavy",
+    "outfit-build-slimmer",
+    "seated-trousers-swap",
+    "detail-crops-misaligned",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-luca-bianchi": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "Long narrow face; high forehead; straight prominent nose",
+    "hair": "straight chestnut hair to chin/jaw with natural lighter ends; Hair hangs beside the face rather than \"tucked behind ears\"",
+    "eyes": "pale grey-green eyes",
+    "skin": "",
+    "build": "",
+    "distinguishing": [],
+    "baseWardrobe": "navy piqué polo"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Chef in a kitchen drama",
+    "mountain guide",
+    "violinist",
+    "journalist",
+    "graduate physicist",
+    "café owner"
+   ],
+   "direction": "Strong in profile and 3/4 under hard side light (bone structure reads well); CU/ECU credible. Fits period-adjacent drama, romance, indie drama, thriller.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "reads older than brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three-quarter left smoother younger; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video chin up head tilt in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "hair not tucked: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated trousers swap; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "reads-older-than-brief",
+    "threequarter-left-smoother-younger",
+    "video-closed-eye-frames",
+    "video-chin-up-head-tilt",
+    "hair-not-tucked",
+    "seated-trousers-swap",
+    "detail-crops-misaligned",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-lucia-moreno": {
+   "identity": {
+    "apparentAge": "late 40s to early 50s",
+    "face": "oval face; strong straight brows; defined nose",
+    "hair": "shoulder-length wavy dark-brown hair with caramel highlights",
+    "eyes": "warm brown eyes",
+    "skin": "warm tan skin with real forehead lines",
+    "build": "",
+    "distinguishing": [
+     "crow's feet and fine freckling",
+     "small stud earrings"
+    ],
+    "baseWardrobe": "sky-blue crew-neck blouse"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Hospital ward sister",
+    "school principal",
+    "magistrate",
+    "restaurant matriarch",
+    "senior scientist",
+    "mother in a family drama"
+   ],
+   "direction": "Excellent in CU/MCU with soft key; ECU on master holds. Fits medical drama, family drama, legal/political drama, documentary reconstructions.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "reads older than brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "wardrobe-drift",
+     "note": "sleeve length drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated jeans swap; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "performance:gesturing",
+     "kind": "defect",
+     "note": "gesture fingers tangled (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "ring appears once (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "angles smoother younger (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video overanimated pursed mouth in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video closed eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "reads-older-than-brief",
+    "sleeve-length-drift",
+    "seated-jeans-swap",
+    "gesture-fingers-tangled",
+    "ring-appears-once",
+    "angles-smoother-younger",
+    "video-overanimated-pursed-mouth",
+    "video-closed-eye-frames",
+    "detail-crops-misaligned",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-marcus-hayes": {
+   "identity": {
+    "apparentAge": "mid-50s to about 60",
+    "face": "oval face; deep forehead lines; crow's feet",
+    "hair": "short tightly curled hair greying heavily at the front and temples; full salt-and-pepper beard whitest at the chin",
+    "eyes": "",
+    "skin": "Black man with deep brown skin",
+    "build": "",
+    "distinguishing": [
+     "full salt-and-pepper beard whitest at the chin"
+    ],
+    "baseWardrobe": "light-wash denim button-up with chest pocket"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Retired coach mentor",
+    "jazz club owner",
+    "judge",
+    "grandfather lead in a family drama",
+    "senior physician",
+    "master carpenter"
+   ],
+   "direction": "Excellent at every size; CU/ECU strongest. Works with hard or soft light; dramatic side light would flatter. Genres: family drama, sports drama, legal drama, period drama.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "grey distribution drift profile back (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "grey distribution drift profile back (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video squint and wide eye frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated jeans swap; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "denim blotchy wash (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue frontal interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "studio only (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "grey-distribution-drift-profile-back",
+    "video-squint-and-wide-eye-frames",
+    "seated-jeans-swap",
+    "denim-blotchy-wash",
+    "detail-crops-misaligned",
+    "catalogue-frontal-interactions",
+    "studio-only"
+   ]
+  },
+  "cast-margaret-hughes": {
+   "identity": {
+    "apparentAge": "",
+    "face": "round soft face",
+    "hair": "tight white curls",
+    "eyes": "",
+    "skin": "",
+    "build": "plump build",
+    "distinguishing": [
+     "large round tortoiseshell glasses"
+    ],
+    "baseWardrobe": "lavender V-neck cardigan"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Retired schoolteacher narrator",
+    "village shopkeeper",
+    "grandmother in family drama",
+    "hospital volunteer",
+    "amateur gardener in a comedy",
+    "crossword-loving neighbour"
+   ],
+   "direction": "MCU/CU, soft frontal or window light, domestic drama, comedy, warm commercials. Avoid hard raking light and ECU (texture tell).",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "crackle skin texture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "painted cheek blush (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "back hair drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser mismatch; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "wardrobe-drift",
+     "note": "cardigan vs pullover; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "closed eye video frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "crackle-skin-texture",
+    "painted-cheek-blush",
+    "back-hair-drift",
+    "trouser-mismatch",
+    "cardigan-vs-pullover",
+    "catalogue-interactions",
+    "closed-eye-video-frames"
+   ]
+  },
+  "cast-mark-jensen": {
+   "identity": {
+    "apparentAge": "age 50-58",
+    "face": "long face; strong nose",
+    "hair": "spiky salt-and-pepper short hair; grey stubble",
+    "eyes": "pale blue-grey eyes",
+    "skin": "",
+    "build": "",
+    "distinguishing": [],
+    "baseWardrobe": "navy quarter-zip"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Retired athlete turned coach",
+    "sailing instructor",
+    "park ranger",
+    "sports-science lecturer",
+    "small-town sheriff",
+    "father in family drama"
+   ],
+   "direction": "MCU/CU, side or golden-hour light suits the weathered face; outdoor sport, drama, thriller supporting roles.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "side angle age drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "hair colour drift (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "over textured sun damage (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser mismatch; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "closed eye video frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "side-angle-age-drift",
+    "hair-colour-drift",
+    "over-textured-sun-damage",
+    "trouser-mismatch",
+    "catalogue-interactions",
+    "closed-eye-video-frames"
+   ]
+  },
+  "cast-meera-vintage": {
+   "identity": {
+    "apparentAge": "late 20s-early 30s",
+    "face": "",
+    "hair": "curled updo with loose strands",
+    "eyes": "",
+    "skin": "",
+    "build": "",
+    "distinguishing": [
+     "Black-and-white 1950s studio look",
+     "drop earrings"
+    ],
+    "baseWardrobe": "printed sari (black-and-white 1950s studio look)"
+   },
+   "formats": [
+    "cinematic-supporting"
+   ],
+   "potentialRoles": [
+    "1950s radio announcer",
+    "heritage-film narrator",
+    "period schoolteacher",
+    "mid-century journalist",
+    "matriarch in flashback scenes",
+    "classical singer in a period piece"
+   ],
+   "direction": "Period drama, archival-style montage, heritage documentary reconstruction; MCU/CU, hard key with soft fill, B&W only.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "angle face slimming (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "hair style drift (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:fullBody",
+     "kind": "wardrobe-drift",
+     "note": "fullbody wardrobe change (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "anachronistic props (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "pseudo text in print (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "asymmetric lid closure video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "angle-face-slimming",
+    "hair-style-drift",
+    "fullbody-wardrobe-change",
+    "anachronistic-props",
+    "pseudo-text-in-print",
+    "asymmetric-lid-closure-video",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-mei-chen": {
+   "identity": {
+    "apparentAge": "mid-late 20s",
+    "face": "",
+    "hair": "straight black shoulder-length hair parted to one side (not visibly tucked behind an ear as the prompt says)",
+    "eyes": "",
+    "skin": "bare skin",
+    "build": "",
+    "distinguishing": [],
+    "baseWardrobe": "oat-beige oversized hoodie"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Graduate student",
+    "app designer",
+    "barista-artist",
+    "junior doctor in a medical drama",
+    "younger sister in a family comedy",
+    "lab technician"
+   ],
+   "direction": "MCU/CU, soft natural window light; indie drama, rom-com, contemporary workplace.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "yawn frame video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "hand blob video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser mismatch; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "yawn-frame-video",
+    "hand-blob-video",
+    "trouser-mismatch",
+    "catalogue-interactions",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-omar-haddad": {
+   "identity": {
+    "apparentAge": "late 30s",
+    "face": "",
+    "hair": "dark curly/wavy hair; full trimmed beard",
+    "eyes": "",
+    "skin": "olive skin",
+    "build": "lean build",
+    "distinguishing": [
+     "full trimmed beard"
+    ],
+    "baseWardrobe": "olive overshirt over grey tee"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Startup founder",
+    "investigative journalist",
+    "chemistry teacher",
+    "architect",
+    "detective",
+    "older brother in a family drama"
+   ],
+   "direction": "CU to MS, motivated side light, drama, thriller, workplace, documentary-style reenactment.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "profile nose drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three quarter younger; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser mismatch; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "closed eye video frames in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "profile-nose-drift",
+    "three-quarter-younger",
+    "trouser-mismatch",
+    "catalogue-interactions",
+    "closed-eye-video-frames",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-priya-shah": {
+   "identity": {
+    "apparentAge": "late 20s",
+    "face": "thick brows; The brief asks for a mole on the left cheek; the image shows a small mole on the upper left forehead near the hairline",
+    "hair": "high messy bun with flyaways; the image shows a small mole on the upper left forehead near the hairline",
+    "eyes": "",
+    "skin": "warm medium-brown skin",
+    "build": "slim toned build",
+    "distinguishing": [
+     "The brief asks for a mole on the left cheek",
+     "the image shows a small mole on the upper left forehead near the hairline"
+    ],
+    "baseWardrobe": "dusty-rose fitted top"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Physiotherapist",
+    "research assistant",
+    "yoga studio owner",
+    "medical resident",
+    "younger sister in a family drama",
+    "journalist"
+   ],
+   "direction": "MCU/CU and MS; soft daylight; wellness, contemporary drama, workplace.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "mole on forehead not cheek: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "hand intrusion video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "stiff gesture (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [
+    {
+     "actorId": "zynava-p4-presenter",
+     "reason": "very similar look; viewers would read them as one person"
+    }
+   ],
+   "auditFlags": [
+    "mole-on-forehead-not-cheek",
+    "hand-intrusion-video",
+    "stiff-gesture",
+    "catalogue-interactions",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-rafael-santos": {
+   "identity": {
+    "apparentAge": "late 40s-early 50s",
+    "face": "Face reads oval-angular rather than the \"round\" face in the brief",
+    "hair": "short black hair with grey at temples",
+    "eyes": "",
+    "skin": "tan skin",
+    "build": "",
+    "distinguishing": [],
+    "baseWardrobe": "dark-green polo"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Bakery owner",
+    "mechanic",
+    "little-league coach",
+    "school principal",
+    "ship engineer",
+    "father in a family drama"
+   ],
+   "direction": "MCU/CU, warm practical light; family drama, comedy, workplace, community stories.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "angle:threeQuarterLeft",
+     "kind": "identity-drift",
+     "note": "three quarter younger; usable with care (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "profile jaw drift (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video texture oversharpen in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser mismatch; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "hand intrusion video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "three-quarter-younger",
+    "profile-jaw-drift",
+    "video-texture-oversharpen",
+    "trouser-mismatch",
+    "hand-intrusion-video",
+    "catalogue-interactions",
+    "detail-crops-misaligned"
+   ]
+  },
+  "cast-robert-miller": {
+   "identity": {
+    "apparentAge": "early-to-mid 60s",
+    "face": "reads early-to-mid 60s: long heavy face; jowls and double chin; large rounded nose",
+    "hair": "balding crown with short white sides; thick white walrus moustache",
+    "eyes": "brown eyes",
+    "skin": "png`) the skin is convincing: pores",
+    "build": "heavy-set",
+    "distinguishing": [],
+    "baseWardrobe": "tan corduroy jacket over a navy tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Small-town diner owner",
+    "retired union foreman",
+    "gruff newspaper editor",
+    "sea captain or harbour master",
+    "kindly grandfather in a family drama",
+    "county judge"
+   ],
+   "direction": "Best for MCU/CU, front or three-quarter, with soft key light. It suits character drama, comedy and small-town settings. ECU is credible. Profile is weaker.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "eyebrows brown not white vs brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "gentle smile reads neutral: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated wardrobe drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video brow overanimation in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:gesturing",
+     "kind": "defect",
+     "note": "hands younger than face (audit 2026-12-11)",
+     "avoidUse": true
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "eyebrows-brown-not-white-vs-brief",
+    "gentle-smile-reads-neutral",
+    "detail-crops-misframed",
+    "seated-wardrobe-drift",
+    "video-brow-overanimation",
+    "frontal-catalogue-interactions",
+    "hands-younger-than-face"
+   ]
+  },
+  "cast-ryan-kowalski": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "a straight-to-slightly-bent nose; a strong brow ridge and a slightly furrowed forehead; forehead lines",
+    "hair": "a full reddish-brown beard trimmed close; under-eye texture and fine beard strands with natural colour variation",
+    "eyes": "grey-blue eyes",
+    "skin": "png`) the skin shows pores",
+    "build": "average (not thick-necked or powerfully built)",
+    "distinguishing": [
+     "a full reddish-brown beard trimmed close",
+     "under-eye texture and fine beard strands with natural colour variation"
+    ],
+    "baseWardrobe": "charcoal heather tee"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Strength coach",
+    "firefighter",
+    "contractor or carpenter",
+    "detective sergeant",
+    "ex-athlete turned bartender",
+    "young father in a family drama"
+   ],
+   "direction": "Good for MCU/CU and three-quarter, with side light that would carve the brow and beard. Fits sports drama, working-class drama and thriller supporting roles. The `listening` eyeline is usable for reaction coverage. ECU is credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "build leaner than powerlifter brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video pleading brow and head roll in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated wardrobe drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "build-leaner-than-powerlifter-brief",
+    "video-pleading-brow-and-head-roll",
+    "seated-wardrobe-drift",
+    "detail-crops-misframed",
+    "frontal-catalogue-interactions"
+   ]
+  },
+  "cast-sarah-lindgren": {
+   "identity": {
+    "apparentAge": "early-to-mid 40s",
+    "face": "She has a long oval face; a straight nose; freckling and fine lines at the eyes",
+    "hair": "and ash-brown hair with visible grey streaks worn in a loose low braid over her right shoulder with loose flyaways; natural lip texture and individual flyaway hairs all hold up",
+    "eyes": "light grey-green eyes",
+    "skin": "freckling and fine lines at the eyes",
+    "build": "slim",
+    "distinguishing": [
+     "freckling and fine lines at the eyes",
+     "sun freckling on the chest"
+    ],
+    "baseWardrobe": "sage scoop-neck long-sleeve top"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Detective inspector",
+    "rural GP",
+    "university lecturer",
+    "boat-builder's widow in a coastal drama",
+    "museum curator",
+    "yoga teacher"
+   ],
+   "direction": "Strong for CU/ECU in soft window light, three-quarter and profile. Fits literary drama, Nordic-noir-style procedurals, medical and family drama. One of the most cinema-ready faces here.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "performance:gesturing",
+     "kind": "defect",
+     "note": "bottle hand disembodied no sleeve (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "interaction:phone",
+     "kind": "defect",
+     "note": "phone cropped at frame edge (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video frowning squint not calm in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "bottle-hand-disembodied-no-sleeve",
+    "phone-cropped-at-frame-edge",
+    "video-frowning-squint-not-calm",
+    "detail-crops-misframed",
+    "frontal-catalogue-interactions"
+   ]
+  },
+  "cast-siobhan-kelly": {
+   "identity": {
+    "apparentAge": "roughly 60-65",
+    "face": "a straight nose and thin lips; She reads roughly 60–65 rather than the brief's late 60s: the face is lean and firm and the jaw defined; It carries a uniform crazed or crackle micro-texture across the forehead",
+    "hair": "The hair tips are stringy and over-defined",
+    "eyes": "grey-green eyes",
+    "skin": "densely freckled white woman with a short",
+    "build": "",
+    "distinguishing": [
+     "densely freckled white woman with a short"
+    ],
+    "baseWardrobe": "plain burgundy crew-neck"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Village postmistress",
+    "retired schoolteacher turned sleuth",
+    "ferry captain",
+    "hospice nurse",
+    "landlady in a period boarding house",
+    "university emeritus professor"
+   ],
+   "direction": "Good at MCU/CU in soft, diffused light, which would also hide the skin artefact. Front and three-quarter only, until the profile and back hair are fixed. Fits family drama, cosy mystery and rural/coastal drama.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "over rendered crackle skin (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "hair darker smoother in profile back (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "hair darker smoother in profile back (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "performance:gesturing",
+     "kind": "defect",
+     "note": "gesturing hand ambiguous fingers (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "reads younger than late 60s: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "over-rendered-crackle-skin",
+    "hair-darker-smoother-in-profile-back",
+    "gesturing-hand-ambiguous-fingers",
+    "reads-younger-than-late-60s",
+    "detail-crops-misframed",
+    "frontal-catalogue-interactions"
+   ]
+  },
+  "cast-tyler-brooks": {
+   "identity": {
+    "apparentAge": "late 20s to early 30s",
+    "face": "sparse pale brows; a wide face with full cheeks and a square jaw; not early 20s: the face is mature and the temples slightly recessed",
+    "hair": "and a buzz-cut texture that is slightly synthetic at the hairline",
+    "eyes": "small hazel/light-brown eyes",
+    "skin": "densely freckled white man with a copper-red short crop",
+    "build": "average to medium (not broad or heavy-set)",
+    "distinguishing": [
+     "densely freckled white man with a copper-red short crop",
+     "png`) the freckles and pores are convincing"
+    ],
+    "baseWardrobe": "Heather-maroon hoodie"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Sitcom roommate",
+    "warehouse co-worker",
+    "small-town deputy",
+    "junior lab tech",
+    "amateur baker in a competition drama",
+    "football fan in a comedy ensemble"
+   ],
+   "direction": "MCU/CU front or three-quarter only, until the profile hair is fixed. Fits comedy, sitcom-style best-friend roles and workplace drama. ECU is limited by the under-eye patches.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video eyes closed smeared lids in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "reads older than early 20s: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "build not heavy set: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "angle:profile",
+     "kind": "identity-drift",
+     "note": "profile back hair smooth helmet (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "angle:back",
+     "kind": "identity-drift",
+     "note": "profile back hair smooth helmet (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "pale under eye patches (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated wardrobe drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "video-eyes-closed-smeared-lids",
+    "reads-older-than-early-20s",
+    "build-not-heavy-set",
+    "profile-back-hair-smooth-helmet",
+    "pale-under-eye-patches",
+    "seated-wardrobe-drift",
+    "detail-crops-misframed",
+    "frontal-catalogue-interactions"
+   ]
+  },
+  "cast-zara-wilson": {
+   "identity": {
+    "apparentAge": "late 20s to early 30s",
+    "face": "a scatter of freckles across the nose and cheeks; defined straight brows; a narrow straight nose",
+    "hair": "Voluminous shoulder-length curls; and the curls have individual strands with frizz and flyaways",
+    "eyes": "dark brown eyes",
+    "skin": "Light-brown-skinned woman who reads late 20s to early 30s",
+    "build": "slim build",
+    "distinguishing": [
+     "a scatter of freckles across the nose and cheeks",
+     "Freckle distribution is irregular"
+    ],
+    "baseWardrobe": "Heather-grey sweatshirt"
+   },
+   "formats": [
+    "cinematic-lead",
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Junior doctor",
+    "secondary-school teacher",
+    "investigative journalist",
+    "café owner",
+    "lab researcher in a medical drama",
+    "younger sister in a family ensemble"
+   ],
+   "direction": "Strong at CU/ECU and three-quarter in soft natural light. The listening angle suits reaction coverage. Fits contemporary drama, romcom, social-realist drama and thrillers.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "video frequent eye closure in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "sweater knit pattern drift (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "seated wardrobe drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "frontal catalogue interactions (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "video-frequent-eye-closure",
+    "sweater-knit-pattern-drift",
+    "seated-wardrobe-drift",
+    "detail-crops-misframed",
+    "frontal-catalogue-interactions"
+   ]
+  },
+  "zynava-p1-presenter": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "long oval face; high forehead; faint blemishes and forehead texture",
+    "hair": "short natural hair with a soft taper; short full beard with a natural ragged edge",
+    "eyes": "",
+    "skin": "medium-dark brown skin with visible pores",
+    "build": "Lean-average build",
+    "distinguishing": [
+     "short full beard with a natural ragged edge"
+    ],
+    "baseWardrobe": "Dark teal henley with three buttons"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Product explainer host",
+    "hospital or lab researcher",
+    "startup founder in a drama",
+    "podcast co-host",
+    "detective or procedural supporting lead",
+    "supportive friend in a lifestyle spot"
+   ],
+   "direction": "Best in MCU/CU frontal or 3/4 under soft key. ECU holds for eyes and skin; lips are weaker. Suited to drama, workplace or procedural supporting roles. He needs environment plates before narrative use.",
+   "cautions": [
+    "similar look to cast-andre-williams; avoid casting both as unrelated characters in one scene"
+   ],
+   "limitations": [
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser continuity drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interaction poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "exaggerated visemes in video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "possible tooth gap video frame7 in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "master filename differs from brief: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "trouser-continuity-drift",
+    "catalogue-interaction-poses",
+    "exaggerated-visemes-in-video",
+    "possible-tooth-gap-video-frame7",
+    "no-environment-refs",
+    "master-filename-differs-from-brief",
+    "moderate-overlap-cast-andre-williams"
+   ]
+  },
+  "zynava-p2-presenter": {
+   "identity": {
+    "apparentAge": "late 30s to about 40",
+    "face": "because of forehead lines and receding temples; Long narrow face; straight nose",
+    "hair": "short spiky light-brown hair with a receding hairline",
+    "eyes": "light-blue eyes",
+    "skin": "",
+    "build": "Lean build",
+    "distinguishing": [],
+    "baseWardrobe": "Heather-grey crew-neck sweater"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Dad reviewer",
+    "neighbour or coach in a domestic drama",
+    "period lab assistant or scientist (with wardrobe)",
+    "small-business owner",
+    "office middle manager in comedy",
+    "hiking or outdoor guide"
+   ],
+   "direction": "Works in MCU/CU, naturalistic soft light, domestic drama and comedy. ECU needs skin grading at the temples. Best in a frontal or 3/4-left angle.",
+   "cautions": [
+    "similar look to cast-mark-jensen; avoid casting both as unrelated characters in one scene"
+   ],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "sweater texture drift (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser continuity drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "head tilt and half closed eyes in video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interaction poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "sweater-texture-drift",
+    "trouser-continuity-drift",
+    "head-tilt-and-half-closed-eyes-in-video",
+    "catalogue-interaction-poses",
+    "overlaps-cast-mark-jensen",
+    "no-environment-refs"
+   ]
+  },
+  "zynava-p3-presenter": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "Oval face; defined brows; freckles across nose and cheeks",
+    "hair": "Shoulder-length layered hair that reads auburn or copper-chestnut",
+    "eyes": "green-hazel eyes",
+    "skin": "freckles across nose and cheeks",
+    "build": "Slim build",
+    "distinguishing": [
+     "freckles across nose and cheeks"
+    ],
+    "baseWardrobe": "Cream crew-neck knit"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "ugc-storyteller",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Wellness host",
+    "period researcher or assistant (with wardrobe)",
+    "nurse or doctor in a drama",
+    "young mother in a family spot",
+    "bookshop owner",
+    "journalist"
+   ],
+   "direction": "Good in CU/MCU with soft window light. Suited to domestic drama, romance, medical or workplace drama and period pieces. ECU is credible on the eyes and freckles. 3/4 angles are flattering.",
+   "cautions": [
+    "similar look to cast-katie-brennan; avoid casting both as unrelated characters in one scene"
+   ],
+   "limitations": [
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser continuity drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "blink heavy video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interaction poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "no environment refs (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "trouser-continuity-drift",
+    "blink-heavy-video",
+    "catalogue-interaction-poses",
+    "no-environment-refs",
+    "moderate-overlap-cast-katie-brennan"
+   ]
+  },
+  "zynava-p4-presenter": {
+   "identity": {
+    "apparentAge": "early-to-mid 30s",
+    "face": "Long face; strong straight dark brows; straight nose",
+    "hair": "Long straight black hair worn down",
+    "eyes": "dark-brown eyes with visible under-eye shadow",
+    "skin": "",
+    "build": "Slim build",
+    "distinguishing": [],
+    "baseWardrobe": "Deep-green blouse with a band collar"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Health explainer host",
+    "clinic doctor or researcher",
+    "teacher",
+    "young professional in a family drama",
+    "journalist",
+    "customer-support lead in a corporate spot"
+   ],
+   "direction": "Good in CU/MCU in soft natural light. Suited to drama, medical or workplace settings and documentary-style recreation. ECU is credible.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "wardrobe drift blouse vs kurta set (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "barefoot full body; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "performance:seated",
+     "kind": "wardrobe-drift",
+     "note": "trouser continuity drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": true
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "exaggerated open mouth video frame3 in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interaction poses (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [
+    {
+     "actorId": "cast-priya-shah",
+     "reason": "very similar look; viewers would read them as one person"
+    }
+   ],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "wardrobe-drift-blouse-vs-kurta-set",
+    "barefoot-full-body",
+    "trouser-continuity-drift",
+    "exaggerated-open-mouth-video-frame3",
+    "catalogue-interaction-poses",
+    "high-overlap-cast-priya-shah"
+   ]
+  },
+  "zynava-presenter-01": {
+   "identity": {
+    "apparentAge": "about 40-45",
+    "face": "because of pronounced crow's feet and forehead lines; Oval-square face; short textured black hair spiked up at the crown",
+    "hair": "short textured black hair spiked up at the crown",
+    "eyes": "kind narrow eyes",
+    "skin": "warm medium skin",
+    "build": "Average build",
+    "distinguishing": [],
+    "baseWardrobe": "Charcoal heather tee"
+   },
+   "formats": [
+    "cinematic-supporting",
+    "presenter",
+    "educational",
+    "commercial-spokesperson"
+   ],
+   "potentialRoles": [
+    "Brand host",
+    "engineer or researcher",
+    "father in a family drama",
+    "restaurant owner",
+    "doctor",
+    "mentor or manager"
+   ],
+   "direction": "Good in MCU/CU in soft natural or window light. Suited to drama, workplace and family. ECU is credible. 3/4-right is flattering.",
+   "cautions": [],
+   "limitations": [
+    {
+     "ref": "identity",
+     "kind": "wardrobe-drift",
+     "note": "sleeve length drift; the base wardrobe is the master's (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "defect",
+     "note": "master lighting differs from refs (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "evidence-gap",
+     "note": "catalogue interaction poses (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "sample",
+     "kind": "defect",
+     "note": "brow heavy video in the talking sample (audit 2026-12-11)",
+     "avoidUse": false
+    },
+    {
+     "ref": "identity",
+     "kind": "record-mismatch",
+     "note": "casting avoid vs look mismatch: the record was corrected to what the master shows (audit 2026-12-11)",
+     "avoidUse": false
+    }
+   ],
+   "doNotPairWith": [],
+   "auditFlags": [
+    "detail-crops-misaligned",
+    "sleeve-length-drift",
+    "master-lighting-differs-from-refs",
+    "catalogue-interaction-poses",
+    "brow-heavy-video",
+    "casting-avoid-vs-look-mismatch"
+   ]
+  }
+ }
+}

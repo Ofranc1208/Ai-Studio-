@@ -1,0 +1,1836 @@
+{
+ "method": "faster-whisper (CPU int8) transcript and word error rate against the take text; autocorrelation median pitch on voiced 40 ms frames; samples at full scale counted as clipped. Read-only audit, 2026-12-11. Technical measurements only: nobody listened.",
+ "at": "2026-12-11T00:00:00.000Z",
+ "voices": {
+  "cast-aiyana-redcloud-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-38-204Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 139,
+    "medianPitchHz": 172.7,
+    "pitchVariationSemitones": 4.1,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-aiyana-redcloud-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-03-625Z.wav",
+    "text": "My grandmother used to say, take care of your body like it belongs to your family. Because it does.",
+    "wordsPerMinute": 160,
+    "medianPitchHz": 153.8,
+    "pitchVariationSemitones": 2.78,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-03-713Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 178,
+    "medianPitchHz": 167.8,
+    "pitchVariationSemitones": 3.21,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-amara-okafor-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-35-933Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 158,
+    "medianPitchHz": 201.7,
+    "pitchVariationSemitones": 3.85,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-amara-okafor-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-10-286Z.wav",
+    "text": "three kids, one kitchen, and a very strict budget. So when I tell you what I feed them, I've tested it properly.",
+    "wordsPerMinute": 208,
+    "medianPitchHz": 205.1,
+    "pitchVariationSemitones": 4.3,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-10-362Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 202,
+    "medianPitchHz": 247.4,
+    "pitchVariationSemitones": 3.89,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-andre-williams-voice": [
+   {
+    "file": "take_import_2026-12-03T14-50-30-573Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 209,
+    "medianPitchHz": 169.6,
+    "pitchVariationSemitones": 5.29,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-andre-williams-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-00-800Z.wav",
+    "text": "Here's the secret nobody wants to hear. It's not the perfect program. It's showing up three times a week, every week.",
+    "wordsPerMinute": 197,
+    "medianPitchHz": 118.8,
+    "pitchVariationSemitones": 3.87,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-00-901Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 204,
+    "medianPitchHz": 116.5,
+    "pitchVariationSemitones": 3.02,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-arjun-mehta-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-39-705Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 262,
+    "medianPitchHz": 144.1,
+    "pitchVariationSemitones": 5.31,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T14-47-37-955Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 135,
+    "medianPitchHz": 172.7,
+    "pitchVariationSemitones": 6.66,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-arjun-mehta-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-07-326Z.wav",
+    "text": "Everyone says you need the expensive one. I tested the cheap one for a month and honestly, it does 90% of the job.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 109.1,
+    "pitchVariationSemitones": 4.15,
+    "wordErrorRate": 0.083,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-07-431Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 176,
+    "medianPitchHz": 132.6,
+    "pitchVariationSemitones": 5.14,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-ben-hollis-voice": [
+   {
+    "file": "take_import_2026-12-03T15-08-46-511Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 212,
+    "medianPitchHz": 155.8,
+    "pitchVariationSemitones": 4.22,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-ben-hollis-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-02-365Z.wav",
+    "text": "6 miles before work, and my splits were actually even for once. Honestly, I think it's the new shoes. Let me show you.",
+    "wordsPerMinute": 218,
+    "medianPitchHz": 174.5,
+    "pitchVariationSemitones": 4.86,
+    "wordErrorRate": 0.043,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-02-502Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 214,
+    "medianPitchHz": 157.9,
+    "pitchVariationSemitones": 4.7,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-carlos-mendoza-voice": [
+   {
+    "file": "take_import_2026-12-03T15-08-46-997Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 169,
+    "medianPitchHz": 145.9,
+    "pitchVariationSemitones": 4.13,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-carlos-mendoza-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-00-142Z.wav",
+    "text": "Hands up, chin down. I don't care how tired you are, you finish the round. That's how we do it in this gym.",
+    "wordsPerMinute": 220,
+    "medianPitchHz": 131.9,
+    "pitchVariationSemitones": 3.45,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-00-283Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 228,
+    "medianPitchHz": 132.2,
+    "pitchVariationSemitones": 4.27,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-diego-ramirez-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-36-528Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 208,
+    "medianPitchHz": 160.0,
+    "pitchVariationSemitones": 5.87,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-diego-ramirez-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-06-372Z.wav",
+    "text": "So I bought it with my own money, I tried it for a week, and here's the honest answer. It's fine. Just fine.",
+    "wordsPerMinute": 174,
+    "medianPitchHz": 131.1,
+    "pitchVariationSemitones": 4.21,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-06-473Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 195,
+    "medianPitchHz": 130.4,
+    "pitchVariationSemitones": 2.34,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-24-08-126Z.wav",
+    "text": "Is the cheapest air fryer really cheapest? First, pick the model you actually want.",
+    "wordsPerMinute": 163,
+    "medianPitchHz": 150.5,
+    "pitchVariationSemitones": 2.52,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-24-39-644Z.wav",
+    "text": "Now compare that exact model across stores, but the listed price isn't the whole picture. Check the checkout total.",
+    "wordsPerMinute": 157,
+    "medianPitchHz": 133.3,
+    "pitchVariationSemitones": 3.14,
+    "wordErrorRate": 0.1,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-25-02-042Z.wav",
+    "text": "including any shipping or other applicable fees. Those extra charges add to what you pay.",
+    "wordsPerMinute": 151,
+    "medianPitchHz": 136.4,
+    "pitchVariationSemitones": 2.88,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-25-22-290Z.wav",
+    "text": "A lower listed price can still mean a higher total, so double check the model number and compare full totals.",
+    "wordsPerMinute": 208,
+    "medianPitchHz": 123.7,
+    "pitchVariationSemitones": 3.83,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-25-42-419Z.wav",
+    "text": "Same air fryer, same comparison. Look past the sticker. Zenava compares prices across stores. It doesn't sell products itself.",
+    "wordsPerMinute": 124,
+    "medianPitchHz": 127.0,
+    "pitchVariationSemitones": 3.45,
+    "wordErrorRate": 0.15,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T16-26-07-735Z.wav",
+    "text": "Find the best price at ZNava.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 147.7,
+    "pitchVariationSemitones": 4.91,
+    "wordErrorRate": 0.167,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-emma-novak-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-38-655Z.wav",
+    "text": "But before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 234,
+    "medianPitchHz": 285.7,
+    "pitchVariationSemitones": 5.24,
+    "wordErrorRate": 0.091,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-emma-novak-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-04-988Z.wav",
+    "text": "Okay, so I finally tried the viral moisturizer, and you guys, I was not expecting this. Let me show you my skin right now.",
+    "wordsPerMinute": 211,
+    "medianPitchHz": 265.2,
+    "pitchVariationSemitones": 3.34,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-05-054Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 190,
+    "medianPitchHz": 315.8,
+    "pitchVariationSemitones": 3.6,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-erik-lindqvist-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-240Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 149,
+    "medianPitchHz": 153.8,
+    "pitchVariationSemitones": 4.35,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-erik-lindqvist-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-07-003Z.wav",
+    "text": "I walk five kilometers every morning. My grandchildren think it's boring. I think it's the reason I can still keep up with them.",
+    "wordsPerMinute": 171,
+    "medianPitchHz": 84.4,
+    "pitchVariationSemitones": 1.75,
+    "wordErrorRate": 0.043,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-07-125Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 92.1,
+    "pitchVariationSemitones": 2.16,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-hannah-schmidt-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-38-811Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 188,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 4.27,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-20-109Z.wav",
+    "text": "Is the cheapest magnesium really the best value? Not necessarily. The bottle price doesn't tell the whole story.",
+    "wordsPerMinute": 129,
+    "medianPitchHz": 183.2,
+    "pitchVariationSemitones": 4.14,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-27-092Z.wav",
+    "text": "Find servings per container on each supplement facts label. Divide the bottle price by that number.",
+    "wordsPerMinute": 132,
+    "medianPitchHz": 235.3,
+    "pitchVariationSemitones": 4.34,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-32-727Z.wav",
+    "text": "Serving sizes may list different numbers of capsules. Check both labels before comparing costs.",
+    "wordsPerMinute": 131,
+    "medianPitchHz": 198.3,
+    "pitchVariationSemitones": 4.08,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-38-415Z.wav",
+    "text": "Find magnesium per serving on the supplement facts label. That's elemental magnesium, not the whole compound's weight.",
+    "wordsPerMinute": 138,
+    "medianPitchHz": 179.8,
+    "pitchVariationSemitones": 4.84,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-44-204Z.wav",
+    "text": "Check the magnesium form, too. A lower serving cost doesn't tell you everything.",
+    "wordsPerMinute": 139,
+    "medianPitchHz": 203.4,
+    "pitchVariationSemitones": 4.57,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-50-124Z.wav",
+    "text": "Once you've chosen, compare the same product and size across retailers. Check the final checkout total, including shipping.",
+    "wordsPerMinute": 123,
+    "medianPitchHz": 214.3,
+    "pitchVariationSemitones": 4.59,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T17-29-55-203Z.wav",
+    "text": "Find the best price at Zainava.",
+    "wordsPerMinute": 142,
+    "medianPitchHz": 180.5,
+    "pitchVariationSemitones": 3.65,
+    "wordErrorRate": 0.167,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-02-709Z.wav",
+    "text": "If you buy magnesium by the bottle price, you're probably overpaying. The cheaper looking bottle isn't always the better deal.",
+    "wordsPerMinute": 146,
+    "medianPitchHz": 194.3,
+    "pitchVariationSemitones": 5.06,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-08-512Z.wav",
+    "text": "The number that matters is on the back. Servings per container. Divide the price by the servings.",
+    "wordsPerMinute": 161,
+    "medianPitchHz": 187.5,
+    "pitchVariationSemitones": 5.26,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-13-147Z.wav",
+    "text": "That's your price per serving.",
+    "wordsPerMinute": 179,
+    "medianPitchHz": 212.4,
+    "pitchVariationSemitones": 4.64,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-18-731Z.wav",
+    "text": "Here's an example. $12 for 60 servings is 20 cents a serving.",
+    "wordsPerMinute": 120,
+    "medianPitchHz": 222.2,
+    "pitchVariationSemitones": 4.81,
+    "wordErrorRate": 0.308,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-24-288Z.wav",
+    "text": "Here's an example, $12 for 60 servings is 20 cents a serving.",
+    "wordsPerMinute": 112,
+    "medianPitchHz": 203.4,
+    "pitchVariationSemitones": 5.49,
+    "wordErrorRate": 0.308,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-30-236Z.wav",
+    "text": "$18 for 120 servings is 15 cents.",
+    "wordsPerMinute": 88,
+    "medianPitchHz": 169.0,
+    "pitchVariationSemitones": 5.08,
+    "wordErrorRate": 0.6,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-11-35-690Z.wav",
+    "text": "$18 for 120 servings is 15 cents.",
+    "wordsPerMinute": 90,
+    "medianPitchHz": 192.0,
+    "pitchVariationSemitones": 4.72,
+    "wordErrorRate": 0.6,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-19-37-694Z.wav",
+    "text": "$18 for 120 servings is $0.15.",
+    "wordsPerMinute": 102,
+    "medianPitchHz": 193.5,
+    "pitchVariationSemitones": 3.65,
+    "wordErrorRate": 0.7,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T21-19-43-700Z.wav",
+    "text": "So, the bigger price is the better deal. Check the magnesium per serving, too. Find the best price at Zainova.",
+    "wordsPerMinute": 145,
+    "medianPitchHz": 188.2,
+    "pitchVariationSemitones": 4.13,
+    "wordErrorRate": 0.05,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-07T21-59-32-716Z.wav",
+    "text": "I can't stop thinking about tomorrow.",
+    "wordsPerMinute": 182,
+    "medianPitchHz": 148.6,
+    "pitchVariationSemitones": 3.24,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-07T21-59-37-229Z.wav",
+    "text": "I almost missed this.",
+    "wordsPerMinute": 188,
+    "medianPitchHz": 172.7,
+    "pitchVariationSemitones": 3.02,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-07T21-59-42-021Z.wav",
+    "text": "Right, what I have to do tomorrow.",
+    "wordsPerMinute": 172,
+    "medianPitchHz": 172.0,
+    "pitchVariationSemitones": 3.03,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-hannah-schmidt-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-03-311Z.wav",
+    "text": "I read the whole label so you don't have to. Spoiler, the second ingredient is sugar. So not exactly health food.",
+    "wordsPerMinute": 140,
+    "medianPitchHz": 233.0,
+    "pitchVariationSemitones": 3.91,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-03-437Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 192,
+    "medianPitchHz": 248.7,
+    "pitchVariationSemitones": 4.48,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-27-20-009Z.wav",
+    "text": "You take a multivitamin every morning, but some of those vitamins are working against each other.",
+    "wordsPerMinute": 184,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 3.78,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-28-00-988Z.wav",
+    "text": "It starts with two minerals fighting for the same door. Who wins? Hold that. First, look at what you took it with.",
+    "wordsPerMinute": 182,
+    "medianPitchHz": 230.8,
+    "pitchVariationSemitones": 3.72,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-28-21-045Z.wav",
+    "text": "That coffee can block one of those minerals before it gets in, but the other half of your pill has a different problem.",
+    "wordsPerMinute": 220,
+    "medianPitchHz": 242.4,
+    "pitchVariationSemitones": 5.13,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-28-39-684Z.wav",
+    "text": "Vitamins A, D, E, and K need a little fat to absorb. Coffee alone gives them nothing to ride in on.",
+    "wordsPerMinute": 172,
+    "medianPitchHz": 230.8,
+    "pitchVariationSemitones": 3.73,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-28-59-298Z.wav",
+    "text": "Now, the door. Calcium and iron compete to get absorbed, and iron is the one your coffee was blocking.",
+    "wordsPerMinute": 167,
+    "medianPitchHz": 214.3,
+    "pitchVariationSemitones": 3.58,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-29-18-816Z.wav",
+    "text": "And that bright yellow later, extra B vitamins your body didn't need on their way out.",
+    "wordsPerMinute": 157,
+    "medianPitchHz": 214.3,
+    "pitchVariationSemitones": 2.73,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-04T20-29-37-185Z.wav",
+    "text": "So, it's not just what's in the pill, it's when and with what. Find the best price at Cy NH5, because right now, some of your vitamins",
+    "wordsPerMinute": 178,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 2.94,
+    "wordErrorRate": 0.107,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-28-19-151Z.wav",
+    "text": "Six months, one multivitamin, every single morning, and I was still exhausted.",
+    "wordsPerMinute": 130,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 3.46,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-28-53-455Z.wav",
+    "text": "My routine? Big pill. Black coffee. Out the door.",
+    "wordsPerMinute": 121,
+    "medianPitchHz": 252.6,
+    "pitchVariationSemitones": 3.76,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-29-12-573Z.wav",
+    "text": "by three o'clock I was done every day",
+    "wordsPerMinute": 132,
+    "medianPitchHz": 203.4,
+    "pitchVariationSemitones": 3.57,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-29-30-942Z.wav",
+    "text": "So one night, I finally looked it up.",
+    "wordsPerMinute": 190,
+    "medianPitchHz": 222.2,
+    "pitchVariationSemitones": 3.18,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-29-48-264Z.wav",
+    "text": "Turns out coffee can cut the iron you absorb from a supplement.",
+    "wordsPerMinute": 208,
+    "medianPitchHz": 236.5,
+    "pitchVariationSemitones": 3.75,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-30-07-014Z.wav",
+    "text": "And A, D, E, and K are fat soluble. I was taking mine on an empty stomach.",
+    "wordsPerMinute": 150,
+    "medianPitchHz": 235.3,
+    "pitchVariationSemitones": 3.25,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-30-28-788Z.wav",
+    "text": "so now it's pill with breakfast coffee two hours later",
+    "wordsPerMinute": 141,
+    "medianPitchHz": 235.3,
+    "pitchVariationSemitones": 2.99,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-30-47-821Z.wav",
+    "text": "Same pill, it's not just what's in it, it's when, and with what.",
+    "wordsPerMinute": 160,
+    "medianPitchHz": 235.3,
+    "pitchVariationSemitones": 4.59,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-06T22-31-07-510Z.wav",
+    "text": "Find the best price at Zai Naffa.",
+    "wordsPerMinute": 214,
+    "medianPitchHz": 195.1,
+    "pitchVariationSemitones": 3.14,
+    "wordErrorRate": 0.375,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-07T21-43-42-381Z.wav",
+    "text": "I can't stop thinking about tomorrow.",
+    "wordsPerMinute": 186,
+    "medianPitchHz": 195.1,
+    "pitchVariationSemitones": 5.79,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-07T21-44-16-895Z.wav",
+    "text": "I can't stop thinking about tomorrow.",
+    "wordsPerMinute": 234,
+    "medianPitchHz": 208.7,
+    "pitchVariationSemitones": 3.05,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-07T21-44-35-824Z.wav",
+    "text": "I almost missed this.",
+    "wordsPerMinute": 126,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 2.65,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-07T21-45-25-812Z.wav",
+    "text": "Right. What I have to do tomorrow?",
+    "wordsPerMinute": 202,
+    "medianPitchHz": 203.4,
+    "pitchVariationSemitones": 1.62,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-jenna-park-voice": [
+   {
+    "file": "take_import_2026-12-03T14-50-44-043Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 198,
+    "medianPitchHz": 186.0,
+    "pitchVariationSemitones": 3.3,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-jenna-park-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-02-720Z.wav",
+    "text": "I logged every lift for three years. The data says sleep beat every supplement I tried. Sorry supplement aisle.",
+    "wordsPerMinute": 150,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 3.21,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-02-837Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 182,
+    "medianPitchHz": 262.3,
+    "pitchVariationSemitones": 3.08,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-jess-morgan-voice": [
+   {
+    "file": "take_import_2026-12-03T14-50-29-373Z.wav",
+    "text": "Before we begin, I wanna make one thing perfectly clear.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 231.9,
+    "pitchVariationSemitones": 4.13,
+    "wordErrorRate": 0.182,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-jess-morgan-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-01-402Z.wav",
+    "text": "30 seconds on, 15 off. Keep those knees driving, last round, and I want everything you've got left.",
+    "wordsPerMinute": 178,
+    "medianPitchHz": 275.9,
+    "pitchVariationSemitones": 3.44,
+    "wordErrorRate": 0.111,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-01-493Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 223,
+    "medianPitchHz": 296.3,
+    "pitchVariationSemitones": 3.56,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-kai-kealoha-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-984Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 153,
+    "medianPitchHz": 146.3,
+    "pitchVariationSemitones": 4.7,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-kai-kealoha-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-07-589Z.wav",
+    "text": "Best part of my job? Watching someone stand up on a wave for the first time. That big smile every single time.",
+    "wordsPerMinute": 192,
+    "medianPitchHz": 157.4,
+    "pitchVariationSemitones": 3.27,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-07-711Z.wav",
+    "text": "Before we begin I want to make one thing perfectly clear",
+    "wordsPerMinute": 237,
+    "medianPitchHz": 126.3,
+    "pitchVariationSemitones": 2.79,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-katie-brennan-voice": [
+   {
+    "file": "take_import_2026-12-03T14-50-30-326Z.wav",
+    "text": "But before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 202,
+    "medianPitchHz": 180.5,
+    "pitchVariationSemitones": 4.2,
+    "wordErrorRate": 0.091,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-katie-brennan-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-01-153Z.wav",
+    "text": "20 minutes, that's all I've got before school drop off. So if I can do it with two kids yelling for breakfast, so can you.",
+    "wordsPerMinute": 221,
+    "medianPitchHz": 222.2,
+    "pitchVariationSemitones": 3.0,
+    "wordErrorRate": 0.04,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-01-256Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 180,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 3.22,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-keisha-brown-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-36-376Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 198,
+    "medianPitchHz": 246.2,
+    "pitchVariationSemitones": 4.51,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-keisha-brown-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-09-279Z.wav",
+    "text": "Come on, come on, three more. You think sprinters stop when it burns? No way, we go faster.",
+    "wordsPerMinute": 168,
+    "medianPitchHz": 244.9,
+    "pitchVariationSemitones": 3.61,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-09-348Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 221,
+    "medianPitchHz": 369.2,
+    "pitchVariationSemitones": 4.2,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-kenji-mori-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-10-094Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 166,
+    "medianPitchHz": 125.7,
+    "pitchVariationSemitones": 5.6,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-kenji-mori-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-07-814Z.wav",
+    "text": "Let me put it simply. If a fee is hidden in the small print, it's not small. Read it before you sign anything.",
+    "wordsPerMinute": 176,
+    "medianPitchHz": 109.1,
+    "pitchVariationSemitones": 4.55,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-07-888Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 160,
+    "medianPitchHz": 129.0,
+    "pitchVariationSemitones": 4.56,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-layla-benali-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-056Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 185,
+    "medianPitchHz": 189.0,
+    "pitchVariationSemitones": 4.8,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T14-47-38-048Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 144,
+    "medianPitchHz": 200.0,
+    "pitchVariationSemitones": 4.98,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-layla-benali-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-08-080Z.wav",
+    "text": "Mint tea, a tidy kitchen in the morning light. Nothing fancy. Just a quiet start before the day begins.",
+    "wordsPerMinute": 139,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 2.66,
+    "wordErrorRate": 0.053,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-08-225Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 149,
+    "medianPitchHz": 200.0,
+    "pitchVariationSemitones": 2.88,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-linh-nguyen-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-627Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 212,
+    "medianPitchHz": 206.9,
+    "pitchVariationSemitones": 3.75,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-linh-nguyen-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-08-708Z.wav",
+    "text": "Here's my spreadsheet for the whole week. Meals, pickups, bills. If it isn't on the list, it isn't happening.",
+    "wordsPerMinute": 166,
+    "medianPitchHz": 183.2,
+    "pitchVariationSemitones": 4.23,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-08-790Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 200,
+    "medianPitchHz": 224.3,
+    "pitchVariationSemitones": 4.12,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-luca-bianchi-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-38-995Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 153,
+    "medianPitchHz": 135.6,
+    "pitchVariationSemitones": 4.51,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-luca-bianchi-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-03-988Z.wav",
+    "text": "This is the market where I buy my tomatoes. Simple dinner tonight. A little olive oil, some basil, and that's it.",
+    "wordsPerMinute": 164,
+    "medianPitchHz": 103.0,
+    "pitchVariationSemitones": 5.06,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-04-056Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 154,
+    "medianPitchHz": 122.8,
+    "pitchVariationSemitones": 4.52,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-lucia-moreno-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-36-720Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 172,
+    "medianPitchHz": 192.8,
+    "pitchVariationSemitones": 3.43,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-lucia-moreno-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-05-752Z.wav",
+    "text": "Let me explain this the way I would to a patient. Drink water first, rest, and if the fever stays, you call your doctor.",
+    "wordsPerMinute": 168,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 2.79,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-05-828Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 183,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 4.86,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-marcus-hayes-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-36-191Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 143,
+    "medianPitchHz": 119.7,
+    "pitchVariationSemitones": 6.55,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-marcus-hayes-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-09-959Z.wav",
+    "text": "I've seen every fad come and go. Most of them didn't do a thing. This one, I'll tell you straight, actually helped.",
+    "wordsPerMinute": 173,
+    "medianPitchHz": 100.0,
+    "pitchVariationSemitones": 2.41,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-10-037Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 113.2,
+    "pitchVariationSemitones": 2.66,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-margaret-hughes-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-39-501Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 176,
+    "medianPitchHz": 139.1,
+    "pitchVariationSemitones": 3.97,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T14-47-37-669Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 164,
+    "medianPitchHz": 193.5,
+    "pitchVariationSemitones": 4.61,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-margaret-hughes-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-04-577Z.wav",
+    "text": "Ah, now I've grown runner beans in this garden for forty years, and I'll tell you a little secret. It's all in the compost, dear.",
+    "wordsPerMinute": 159,
+    "medianPitchHz": 165.5,
+    "pitchVariationSemitones": 4.74,
+    "wordErrorRate": 0.042,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-04-660Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 152,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 4.38,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-mark-jensen-voice": [
+   {
+    "file": "take_import_2026-12-03T15-08-46-801Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 188,
+    "medianPitchHz": 141.2,
+    "pitchVariationSemitones": 5.0,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-mark-jensen-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-01-724Z.wav",
+    "text": "I started coaching people over 40 because I was one of them. It's never too late. You just have to start a little smarter.",
+    "wordsPerMinute": 182,
+    "medianPitchHz": 100.8,
+    "pitchVariationSemitones": 2.71,
+    "wordErrorRate": 0.042,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-01-836Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 146,
+    "medianPitchHz": 106.7,
+    "pitchVariationSemitones": 3.49,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-meera-vintage-voice": [
+   {
+    "file": "take_import_2026-12-03T04-27-16-603Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 138,
+    "medianPitchHz": 237.6,
+    "pitchVariationSemitones": 3.58,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-meera-vintage-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-04-237Z.wav",
+    "text": "Some evenings feel like an old film, the lights low, the music soft, and every word spoken just a little more slowly.",
+    "wordsPerMinute": 171,
+    "medianPitchHz": 184.6,
+    "pitchVariationSemitones": 4.68,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-04-354Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 200,
+    "medianPitchHz": 204.3,
+    "pitchVariationSemitones": 3.36,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-mei-chen-voice": [
+   {
+    "file": "take_import_2026-12-02T23-35-25-678Z.wav",
+    "text": "Before we begin, I wanna make one thing perfectly clear.",
+    "wordsPerMinute": 169,
+    "medianPitchHz": 233.0,
+    "pitchVariationSemitones": 2.97,
+    "wordErrorRate": 0.182,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-mei-chen-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-10-725Z.wav",
+    "text": "This is my desk setup, and I test everything here first. This little lamp totally changed how my skin looks on camera.",
+    "wordsPerMinute": 173,
+    "medianPitchHz": 292.7,
+    "pitchVariationSemitones": 3.7,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-10-816Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 186,
+    "medianPitchHz": 272.7,
+    "pitchVariationSemitones": 4.22,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-omar-haddad-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-36-896Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 204,
+    "medianPitchHz": 134.1,
+    "pitchVariationSemitones": 5.92,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-omar-haddad-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-06-661Z.wav",
+    "text": "I've built and sold two companies. Here's the one thing I'd do differently. Talk to customers before you write a single line of code.",
+    "wordsPerMinute": 164,
+    "medianPitchHz": 101.9,
+    "pitchVariationSemitones": 3.07,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-06-786Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 168,
+    "medianPitchHz": 88.6,
+    "pitchVariationSemitones": 2.09,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-priya-shah-voice": [
+   {
+    "file": "take_import_2026-12-03T14-50-30-751Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 192,
+    "medianPitchHz": 208.7,
+    "pitchVariationSemitones": 3.96,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-priya-shah-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-38-52-164Z.wav",
+    "text": "Okay, breathe in and as you breathe out, pull your belly button gently toward your spine. Nice and slow, you've got this.",
+    "wordsPerMinute": 170,
+    "medianPitchHz": 251.3,
+    "pitchVariationSemitones": 5.04,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-38-52-827Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 159,
+    "medianPitchHz": 251.3,
+    "pitchVariationSemitones": 4.48,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-rafael-santos-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-819Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 196,
+    "medianPitchHz": 140.4,
+    "pitchVariationSemitones": 5.45,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-rafael-santos-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-08-957Z.wav",
+    "text": "We open the bakery at five every morning. So trust me, when I say this saves you time, I really mean it.",
+    "wordsPerMinute": 155,
+    "medianPitchHz": 117.1,
+    "pitchVariationSemitones": 4.08,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-09-042Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 190,
+    "medianPitchHz": 137.9,
+    "pitchVariationSemitones": 4.97,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-robert-miller-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-39-304Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 151,
+    "medianPitchHz": 137.9,
+    "pitchVariationSemitones": 5.85,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-robert-miller-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-04-817Z.wav",
+    "text": "I've fixed every roof on this street, and I'll tell you what I tell my nephews. Don't pay for what you can do yourself.",
+    "wordsPerMinute": 157,
+    "medianPitchHz": 100.8,
+    "pitchVariationSemitones": 3.32,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-04-865Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 156,
+    "medianPitchHz": 114.8,
+    "pitchVariationSemitones": 3.5,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-ryan-kowalski-voice": [
+   {
+    "file": "take_import_2026-12-03T15-17-34-528Z.wav",
+    "text": "Before we begin, I wanna make one thing perfectly clear.",
+    "wordsPerMinute": 168,
+    "medianPitchHz": 142.0,
+    "pitchVariationSemitones": 5.28,
+    "wordErrorRate": 0.182,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-ryan-kowalski-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-02-082Z.wav",
+    "text": "Feet under the bar, grip it, brace your belly and stand up. That's it. Your first deadlift doesn't need to be heavy.",
+    "wordsPerMinute": 158,
+    "medianPitchHz": 103.0,
+    "pitchVariationSemitones": 2.49,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-02-187Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 210,
+    "medianPitchHz": 114.8,
+    "pitchVariationSemitones": 3.94,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-sarah-lindgren-voice": [
+   {
+    "file": "take_import_2026-12-03T15-08-47-195Z.wav",
+    "text": "Before we begin, I wanna make one thing perfectly clear.",
+    "wordsPerMinute": 148,
+    "medianPitchHz": 183.2,
+    "pitchVariationSemitones": 3.85,
+    "wordErrorRate": 0.182,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-sarah-lindgren-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-00-433Z.wav",
+    "text": "Let your shoulders drop away from your ears. If you've been hunched over a laptop all morning, this one's for you.",
+    "wordsPerMinute": 169,
+    "medianPitchHz": 200.8,
+    "pitchVariationSemitones": 3.27,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-00-550Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 165,
+    "medianPitchHz": 229.7,
+    "pitchVariationSemitones": 3.97,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-siobhan-kelly-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-37-418Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 168,
+    "medianPitchHz": 161.1,
+    "pitchVariationSemitones": 5.77,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-siobhan-kelly-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-08-360Z.wav",
+    "text": "Well now, let me tell you what happened the first time my grandson tried to bake soda bread. Flour everywhere, love.",
+    "wordsPerMinute": 166,
+    "medianPitchHz": 173.9,
+    "pitchVariationSemitones": 3.28,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-08-427Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 169,
+    "medianPitchHz": 193.5,
+    "pitchVariationSemitones": 3.96,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-tyler-brooks-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-39-854Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 212,
+    "medianPitchHz": 156.9,
+    "pitchVariationSemitones": 4.92,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T14-47-37-844Z.wav",
+    "text": "Before we begin, I wanna make one thing perfectly clear.",
+    "wordsPerMinute": 178,
+    "medianPitchHz": 134.5,
+    "pitchVariationSemitones": 3.35,
+    "wordErrorRate": 0.182,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-tyler-brooks-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-05-454Z.wav",
+    "text": "Dude, I've had like four protein shakes today. This one's actually the only one that doesn't taste like chalk.",
+    "wordsPerMinute": 178,
+    "medianPitchHz": 137.9,
+    "pitchVariationSemitones": 4.35,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-05-547Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 201,
+    "medianPitchHz": 164.4,
+    "pitchVariationSemitones": 2.95,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-03T15-39-59-077Z.wav",
+    "text": "Right! Let's get you moving. Three sets of ten, and keep your chest up.",
+    "wordsPerMinute": 151,
+    "medianPitchHz": 176.5,
+    "pitchVariationSemitones": 5.65,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-zara-wilson-voice": [
+   {
+    "file": "take_import_2026-12-03T04-20-38-427Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 189,
+    "medianPitchHz": 217.2,
+    "pitchVariationSemitones": 4.82,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "cast-zara-wilson-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-05-257Z.wav",
+    "text": "Right. Two toddlers, one coffee, and 20 minutes to get out the door. This is what actually helps. No nonsense.",
+    "wordsPerMinute": 169,
+    "medianPitchHz": 218.2,
+    "pitchVariationSemitones": 4.76,
+    "wordErrorRate": 0.05,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-05-301Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 193,
+    "medianPitchHz": 247.4,
+    "pitchVariationSemitones": 3.65,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p1-voice": [
+   {
+    "file": "take_import_2026-12-02T21-59-02-606Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 182,
+    "medianPitchHz": 101.3,
+    "pitchVariationSemitones": 3.51,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T21-59-02-692Z.wav",
+    "text": "Let me show you what makes this different and why it matters.",
+    "wordsPerMinute": 228,
+    "medianPitchHz": 82.8,
+    "pitchVariationSemitones": 4.24,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p1-presenter-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-09-721Z.wav",
+    "text": "Here's what this supplement does. In plain words, and before you buy, find the best price at Zenava.",
+    "wordsPerMinute": 140,
+    "medianPitchHz": 124.4,
+    "pitchVariationSemitones": 5.8,
+    "wordErrorRate": 0.056,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-09-805Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 171,
+    "medianPitchHz": 139.9,
+    "pitchVariationSemitones": 4.86,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p2-voice": [
+   {
+    "file": "take_import_2026-12-02T21-59-03-419Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 179,
+    "medianPitchHz": 135.6,
+    "pitchVariationSemitones": 3.4,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T21-59-03-462Z.wav",
+    "text": "Let me show you what makes this different and why it matters.",
+    "wordsPerMinute": 224,
+    "medianPitchHz": 145.5,
+    "pitchVariationSemitones": 6.03,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p2-presenter-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-10-489Z.wav",
+    "text": "I tried it at home with the kids for a week, honest take, worth it, and find the best price at ZNava.",
+    "wordsPerMinute": 209,
+    "medianPitchHz": 116.5,
+    "pitchVariationSemitones": 4.58,
+    "wordErrorRate": 0.045,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-10-588Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 195,
+    "medianPitchHz": 118.8,
+    "pitchVariationSemitones": 5.28,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p3-voice": [
+   {
+    "file": "take_import_2026-12-02T21-59-03-641Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 156,
+    "medianPitchHz": 208.7,
+    "pitchVariationSemitones": 3.57,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T21-59-03-681Z.wav",
+    "text": "Let me show you what makes this different and why it matters.",
+    "wordsPerMinute": 232,
+    "medianPitchHz": 208.7,
+    "pitchVariationSemitones": 3.59,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p3-presenter-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-06-062Z.wav",
+    "text": "A calmer morning starts with small choices. And when you're ready to buy, find the best price at ZNava.",
+    "wordsPerMinute": 165,
+    "medianPitchHz": 196.7,
+    "pitchVariationSemitones": 2.97,
+    "wordErrorRate": 0.053,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-06-156Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 173,
+    "medianPitchHz": 235.3,
+    "pitchVariationSemitones": 3.3,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p4-vitd-voice": [
+   {
+    "file": "take_import_2026-12-02T18-12-29-501Z.wav",
+    "text": "Vitamin D guessing game. Sunny window all morning. Are you making any?",
+    "wordsPerMinute": 128,
+    "medianPitchHz": 175.2,
+    "pitchVariationSemitones": 6.1,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T18-12-30-659Z.wav",
+    "text": "Nope, UVB makes it and UVB can't pass through glass.",
+    "wordsPerMinute": 110,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 4.48,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T18-12-31-807Z.wav",
+    "text": "Vitamin D guessing game. Sunny window all morning. Are you making any? Nope. UVB makes it. And UVB can't pass through glass.",
+    "wordsPerMinute": 111,
+    "medianPitchHz": 201.7,
+    "pitchVariationSemitones": 5.43,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T18-13-05-523Z.wav",
+    "text": "Vitamin D guessing game. Sunny window all morning. Are you making any?",
+    "wordsPerMinute": 128,
+    "medianPitchHz": 175.2,
+    "pitchVariationSemitones": 6.1,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T18-13-06-712Z.wav",
+    "text": "Nope, UVB makes it and UVB can't pass through glass.",
+    "wordsPerMinute": 110,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 4.48,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T19-20-25-713Z.wav",
+    "text": "How many did you get? Comment your score. Shopping? Find the best price at zainova.com. We never sell supplements.",
+    "wordsPerMinute": 133,
+    "medianPitchHz": 212.4,
+    "pitchVariationSemitones": 4.44,
+    "wordErrorRate": 0.095,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-558Z.wav",
+    "text": "Vitamin D guessing game. Sunny window. All morning. Are you making any? Nope. UVB makes it. And UVB can't pass through glass.",
+    "wordsPerMinute": 142,
+    "medianPitchHz": 203.4,
+    "pitchVariationSemitones": 5.4,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-598Z.wav",
+    "text": "Round 2. In US diets, does most vitamin D come from salmon? Nope. Mostly fortified foods like milk and cereal.",
+    "wordsPerMinute": 107,
+    "medianPitchHz": 222.2,
+    "pitchVariationSemitones": 4.65,
+    "wordErrorRate": 0.143,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-634Z.wav",
+    "text": "Last round, a supplement, empty stomach, or with a meal. With a meal containing some fat, that can help your body absorb vitamin D.",
+    "wordsPerMinute": 152,
+    "medianPitchHz": 206.9,
+    "pitchVariationSemitones": 4.91,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-669Z.wav",
+    "text": "So, that shiny window, lovely view, not vitamin D, almost one in four people in the US has low or inadequate levels.",
+    "wordsPerMinute": 117,
+    "medianPitchHz": 205.1,
+    "pitchVariationSemitones": 5.1,
+    "wordErrorRate": 0.13,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-706Z.wav",
+    "text": "A blood test can check, too much can harm, so ask your clinician.",
+    "wordsPerMinute": 173,
+    "medianPitchHz": 209.6,
+    "pitchVariationSemitones": 5.85,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-07-31-739Z.wav",
+    "text": "How many did you get? Comment your score. Shopping? Find the best price at zainova.com. We never sell supplements.",
+    "wordsPerMinute": 171,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 4.39,
+    "wordErrorRate": 0.095,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-32-15-277Z.wav",
+    "text": "Round 2. In US diets, does most vitamin D come from salmon?",
+    "wordsPerMinute": 124,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 4.38,
+    "wordErrorRate": 0.231,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-32-15-349Z.wav",
+    "text": "Nope, mostly fortified foods like milk and cereal.",
+    "wordsPerMinute": 93,
+    "medianPitchHz": 224.3,
+    "pitchVariationSemitones": 5.01,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-32-15-379Z.wav",
+    "text": "So, that shiny window, lovely view, not vitamin D.",
+    "wordsPerMinute": 112,
+    "medianPitchHz": 189.0,
+    "pitchVariationSemitones": 5.26,
+    "wordErrorRate": 0.111,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-02T20-32-15-409Z.wav",
+    "text": "Almost one in four people in the US has low or inadequate levels.",
+    "wordsPerMinute": 126,
+    "medianPitchHz": 210.5,
+    "pitchVariationSemitones": 4.84,
+    "wordErrorRate": 0.143,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-p4-presenter-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-09-415Z.wav",
+    "text": "Vitamin D matters, but more is not always better. Check with your doctor, then find the best price at Zynova.",
+    "wordsPerMinute": 163,
+    "medianPitchHz": 220.2,
+    "pitchVariationSemitones": 3.93,
+    "wordErrorRate": 0.05,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-09-517Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 176,
+    "medianPitchHz": 247.4,
+    "pitchVariationSemitones": 4.07,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ],
+  "avery-quinn-voice-02": [
+   {
+    "file": "take_2026-12-02T05-03-20-705Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 194,
+    "medianPitchHz": 153.8,
+    "pitchVariationSemitones": 5.97,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_2026-12-02T05-05-19-485Z.wav",
+    "text": "Most people make their mornings far more complicated than they'd to be.",
+    "wordsPerMinute": 151,
+    "medianPitchHz": 125.0,
+    "pitchVariationSemitones": 4.62,
+    "wordErrorRate": 0.154,
+    "clippedSamples": 0
+   }
+  ],
+  "zynava-presenter-01-local-voice": [
+   {
+    "file": "take_import_2026-12-03T15-39-03-029Z.wav",
+    "text": "Welcome to Xenava. Before you buy, we compare prices across the stores you trust, so you always find the best price.",
+    "wordsPerMinute": 186,
+    "medianPitchHz": 98.2,
+    "pitchVariationSemitones": 3.43,
+    "wordErrorRate": 0.048,
+    "clippedSamples": 0
+   },
+   {
+    "file": "take_import_2026-12-03T15-39-03-137Z.wav",
+    "text": "Before we begin, I want to make one thing perfectly clear.",
+    "wordsPerMinute": 188,
+    "medianPitchHz": 104.1,
+    "pitchVariationSemitones": 3.44,
+    "wordErrorRate": 0.0,
+    "clippedSamples": 0
+   }
+  ]
+ }
+}
