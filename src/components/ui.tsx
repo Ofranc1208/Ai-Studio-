@@ -20,11 +20,6 @@ export function Chip({ tone = "muted", children, title }: { tone?: Tone; childre
   );
 }
 
-export function Dot({ tone = "muted" }: { tone?: Tone }) {
-  const c = { ok: "bg-emerald-400", warn: "bg-amber-400", bad: "bg-red-400", info: "bg-sky-400", muted: "bg-zinc-600", brass: "bg-brass-400" }[tone];
-  return <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${c}`} />;
-}
-
 export function Panel({ title, subtitle, actions, children, className = "" }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`panel p-5 ${className}`}>

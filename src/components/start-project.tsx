@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Brand } from "@/lib/brands/brands";
 import type { ExploreResult } from "@/lib/projects/start/discover";
@@ -9,7 +10,17 @@ import { TOPIC_TEXT_MAX } from "@/lib/projects/start/text";
 import { LAST_BRAND_COOKIE } from "@/lib/projects/home";
 import { parseRememberedDecision } from "@/lib/projects/start/decision-memory";
 import type { BriefView } from "./research-brief";
+import { ContentStage } from "./creative-studio/content-stage";
+import { FIRST_PLATFORM, type PlatformSlug } from "./creative-studio/platforms/platform-list";
+import { ReviewStage } from "./creative-studio/review-stage";
+import { StageGate } from "./creative-studio/stage-gate";
+import { StageTabs } from "./creative-studio/stage-tabs";
+import { nextStage, STAGES, stageStates, type StageId } from "./creative-studio/stages";
+import { CONTINUE_PILL, WorkspaceFooter } from "./creative-studio/workspace-footer";
 import { BrandMenu } from "./start-project-files/brand-menu";
+import { BriefWorkspace } from "./start-project-files/brief-workspace";
+import { ContentDevelopment } from "./start-project-files/content-development";
+import { CreativeFoundation } from "./start-project-files/creative-foundation";
 import { readDecisionRaw, writeDecision } from "./start-project-files/decision-session";
 import { StoryField } from "./start-project-files/story-field";
 import { TopicResults } from "./start-project-files/topic-results";
@@ -24,8 +35,10 @@ function exploreKey(brandId: string, idea: string) {
 }
 
 /**
- * Creative Studio: story, three headlines, the owner's choice, then the brief.
- * This file owns the workflow state. The files beside it draw the sections.
+ * Creative Studio: Story → Master Brief → Content → Review.
+ * This file owns the workflow state. start-project-files/ draws the Story and Master Brief
+ * stages; creative-studio/ draws the stage tabs, Content (platform modules), and Review.
+ * See docs/03-studios/creative-studio.md.
  */
 export function StartProject({ brands: initialBrands, initialBrand }: { brands: Brand[]; initialBrand: string }) {
   const [brands, setBrands] = useState(initialBrands);
@@ -36,6 +49,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [explore, setExplore] = useState<ExploreResult | null>(null);
   const [exploredFor, setExploredFor] = useState<string | null>(null);
   const [pick, setPick] = useState<number | null>(null);
+  const [titleViewIndex, setTitleViewIndex] = useState(0);
   const [evaluation, setEvaluation] = useState<EvalResult | null>(null);
   const [evalFor, setEvalFor] = useState<string | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
@@ -48,6 +62,10 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [draft, setDraft] = useState<BriefView | null>(null);
   const [researchBusy, setResearchBusy] = useState<"knowledge" | "pages" | null>(null);
   const [savedDecisionId, setSavedDecisionId] = useState<string | null>(null);
+  /** Presentation only: which stage is in front. Switching never fetches or regenerates. */
+  const [stage, setStage] = useState<StageId>("story");
+  /** Presentation only: the platform shown in the Content stage. */
+  const [platform, setPlatform] = useState<PlatformSlug>(FIRST_PLATFORM);
   const [intel, setIntel] = useState({ brand: initialBrand, approved: false });
   const intelApproved = intel.brand === brand && intel.approved;
   const storedRaw = useSyncExternalStore(() => () => {}, readDecisionRaw, () => "");
@@ -63,6 +81,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       setPick(saved.pick);
       setSavedDecisionId(saved.decisionId);
       setProjectId(saved.projectId);
+      if (saved.projectId) setStage("brief");
     }
   }
   const box = useRef<HTMLTextAreaElement>(null);
@@ -108,6 +127,11 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     return () => { gone = true; };
   }, [projectId, appliedStore]);
 
+  function showStage(next: StageId) {
+    setStage(next);
+    window.scrollTo({ top: 0 });
+  }
+
   function forgetDecision() {
     setSavedDecisionId(null);
     writeDecision(null);
@@ -127,6 +151,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setExplore(null);
     setExploredFor(null);
     setPick(null);
+    setTitleViewIndex(0);
     setEvaluation(null);
     setEvalFor(null);
     setProjectId(null);
@@ -233,6 +258,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       forgetDecision();
       live.current = { ...live.current, projectId: null };
       setPick(null);
+      setTitleViewIndex(0);
       setProjectId(null);
       setBrief(null);
       setDraft(null);
@@ -313,6 +339,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       live.current = { ...live.current, projectId: j.id };
       setProjectId(j.id);
       storeDecision(decisionId, j.id);
+      showStage("brief");
     } catch {
       if (still()) setErr("Could not save this topic.");
     } finally {
@@ -364,6 +391,10 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       if (!r.ok) { setErr(j.error ?? "Could not evaluate topics."); return; }
       setEvaluation(j);
       setEvalFor(key);
+      if (j.recommendedId) {
+        const idx = Number(j.recommendedId) - 1;
+        if (idx >= 0 && idx <= 2) setTitleViewIndex(idx);
+      }
     } catch {
       if (mine === exploreReq.current) setErr("Could not evaluate topics.");
     } finally {
@@ -371,50 +402,154 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
   }
 
+  const confirmedTitle = projectId && pick !== null && exploreFresh ? explore?.topics[pick] : undefined;
+  const errorLine = err ? <p role="alert" className="text-sm text-red-400">{err}</p> : null;
+
+  const storyConfirmed = Boolean(confirmedTitle);
+  const states = stageStates({ storyConfirmed, briefStatus: brief?.status ?? null });
+  const stateOf = (id: StageId) => states.find((x) => x.id === id)!;
+  const following = nextStage(stage);
+  const followingState = following ? stateOf(following) : null;
+  const briefApproved = stateOf("content").open;
+  const gateAction = (id: StageId, label: string) => (
+    <button type="button" onClick={() => showStage(id)} className="btn-secondary h-9 px-4 text-sm">{label}</button>
+  );
+  const panel = (id: StageId) => ({ role: "tabpanel" as const, id: `stage-panel-${id}`, "aria-labelledby": `stage-tab-${id}`, hidden: stage !== id });
+
   return (
-    <div className="space-y-5">
-      <StoryField
-        source={source}
-        direction={direction}
-        storyMarked={storyOrigin === "model" || storyOrigin === "owner"}
-        intelApproved={intelApproved}
-        inspireBusy={inspireBusy}
-        busy={busy}
-        saving={saving}
-        onSource={(next) => applySource(next)}
-        onDirection={setDirection}
-        onMarkStory={(marked) => setStoryOrigin(marked ? (storyOrigin === "model" ? "model" : "owner") : "")}
-        onUpload={(file) => void onUpload(file)}
-        onInspire={() => void runInspire()}
-        onExplore={() => void runExplore()}
-        inputRef={box}
-        fileRef={fileRef}
-      >
-        <BrandMenu brands={brands} brandId={brand} brandName={brandName} onPick={pickBrand} onAdd={addBrand} />
-      </StoryField>
+    <div className="w-full space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Creative Studio</h1>
+        <span className="rounded-full border border-ink-600 px-3 py-1 text-xs font-medium text-zinc-300" title="Company">{brandName}</span>
+      </header>
 
-      {exploreFresh && explore ? (
-        <TopicResults
-          explore={explore}
-          evaluation={evaluation}
-          evalFresh={evalFresh}
-          pick={pick}
-          evalBusy={evalBusy}
-          busy={busy}
-          saving={saving}
-          projectId={projectId}
-          brief={brief}
-          draft={draft}
-          researchBusy={researchBusy}
-          onChoose={choose}
-          onEvaluate={() => void runEval()}
-          onConfirm={() => void confirmTopic()}
-          onResearch={(external) => void researchTopic(external)}
-          onBriefChange={(next) => { setBrief(next.current); setDraft(next.draft); }}
+      <StageTabs active={stage} states={states} onSelect={showStage} />
+
+      <div className="panel space-y-6 p-4 sm:p-6 lg:p-8">
+        <div {...panel("story")}>
+          <div className="space-y-5">
+            <h2 className="text-xl font-medium tracking-tight text-zinc-100">What story are we telling today?</h2>
+            <StoryField
+              source={source}
+              direction={direction}
+              storyMarked={storyOrigin === "model" || storyOrigin === "owner"}
+              storyOrigin={storyOrigin}
+              titlesVisible={exploreFresh}
+              intelApproved={intelApproved}
+              inspireBusy={inspireBusy}
+              busy={busy}
+              saving={saving}
+              onSource={(next) => applySource(next)}
+              onDirection={setDirection}
+              onMarkStory={(marked) => setStoryOrigin(marked ? (storyOrigin === "model" ? "model" : "owner") : "")}
+              onUpload={(file) => void onUpload(file)}
+              onInspire={() => void runInspire()}
+              onExplore={() => void runExplore()}
+              inputRef={box}
+              fileRef={fileRef}
+            >
+              <BrandMenu brands={brands} brandId={brand} brandName={brandName} onPick={pickBrand} onAdd={addBrand} />
+            </StoryField>
+
+            {exploreFresh && explore ? (
+              <TopicResults
+                key={topicKey ?? currentKey}
+                explore={explore}
+                viewIndex={titleViewIndex}
+                onViewChange={setTitleViewIndex}
+                evaluation={evaluation}
+                evalFresh={evalFresh}
+                pick={pick}
+                evalBusy={evalBusy}
+                busy={busy}
+                saving={saving}
+                projectId={projectId}
+                onChoose={choose}
+                onEvaluate={() => void runEval()}
+                onConfirm={() => void confirmTopic()}
+              />
+            ) : null}
+
+            {stage === "story" ? errorLine : null}
+          </div>
+        </div>
+
+        <div {...panel("brief")}>
+          {projectId && pick !== null && confirmedTitle ? (
+            <BriefWorkspace
+              foundation={
+                <CreativeFoundation
+                  title={confirmedTitle}
+                  pick={pick}
+                  story={source}
+                  storyOrigin={storyOrigin}
+                  direction={direction}
+                  brandName={brandName}
+                  evaluation={evaluation}
+                  evalFresh={evalFresh}
+                />
+              }
+              development={
+                <ContentDevelopment
+                  projectId={projectId}
+                  brief={brief}
+                  draft={draft}
+                  researchBusy={researchBusy}
+                  onResearch={(external) => void researchTopic(external)}
+                  onBriefChange={(next) => { setBrief(next.current); setDraft(next.draft); }}
+                  error={err}
+                />
+              }
+            />
+          ) : (
+            <StageGate title="Master Brief" needs={stateOf("brief").needs} action={gateAction("story", "Go to Story")} />
+          )}
+        </div>
+
+        <div {...panel("content")}>
+          {briefApproved && brief && confirmedTitle ? (
+            <ContentStage context={{ title: confirmedTitle, brandName, brief }} platform={platform} onPlatform={setPlatform} />
+          ) : (
+            <StageGate
+              title="Content"
+              needs={stateOf("content").needs}
+              action={storyConfirmed ? gateAction("brief", "Go to Master Brief") : gateAction("story", "Go to Story")}
+            />
+          )}
+        </div>
+
+        <div {...panel("review")}>
+          {projectId && confirmedTitle ? (
+            <ReviewStage
+              title={confirmedTitle}
+              brief={brief}
+              draft={draft}
+              onOpenPlatform={(slug) => { setPlatform(slug); showStage("content"); }}
+            />
+          ) : (
+            <StageGate title="Review" needs={stateOf("review").needs} action={gateAction("story", "Go to Story")} />
+          )}
+        </div>
+
+        <WorkspaceFooter
+          context={STAGES.find((x) => x.id === stage)!.context}
+          hint={followingState && !followingState.open ? followingState.needs : undefined}
+          action={
+            following ? (
+              <button
+                type="button"
+                onClick={() => showStage(following)}
+                disabled={!followingState?.open}
+                className={CONTINUE_PILL}
+              >
+                Continue →
+              </button>
+            ) : briefApproved && projectId ? (
+              <Link href={`/projects/${projectId}`} className={CONTINUE_PILL}>Continue to Productions →</Link>
+            ) : null
+          }
         />
-      ) : null}
-
-      {err ? <p role="alert" className="text-sm text-red-400">{err}</p> : null}
+      </div>
     </div>
   );
 }

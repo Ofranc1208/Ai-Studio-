@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
-/** Creative Studio: topic development only. Productions live at /projects. */
+/** Creative Studio: Story → Master Brief → Content → Review (docs/03-studios/creative-studio.md). Productions live at /projects. */
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ brand?: string }> }) {
   const sp = await searchParams;
   const projects = await listProjects().catch(() => []);
@@ -19,12 +19,5 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     sp.brand && brands.some((b) => b.id === sp.brand) ? sp.brand : visible[0]?.brandId,
   );
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <header>
-        <h1 className="text-xl font-medium tracking-tight text-zinc-100">What story are we telling today?</h1>
-      </header>
-      <StartProject brands={brands} initialBrand={startBrand} />
-    </div>
-  );
+  return <StartProject brands={brands} initialBrand={startBrand} />;
 }

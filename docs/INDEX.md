@@ -46,6 +46,7 @@ Updated: 2026-12-07. One flat list so an agent or LLM can pick the right file in
 | [03-studios/INDEX.md](03-studios/INDEX.md) | **03 — Studios**. Do not hardcode a specific actor, brand, or model into core architecture. | reference |
 | [03-studios/VOICE_IDENTITY.md](03-studios/VOICE_IDENTITY.md) | **Voice identity**. - Engine interface: src/lib/voices/engine.ts (registry, assertSpeaker). Qwen3-TTS implementation:… | reference |
 | [03-studios/actor-studio.md](03-studios/actor-studio.md) | **Actor Studio**. - Create a reusable actor (id, display name, appearance, personality). | reference |
+| [03-studios/creative-studio.md](03-studios/creative-studio.md) | **Creative Studio — permanent workspace and platform module reference**. Four stages (Story → Master Brief → Content → Review), platform-neutral Master Content Brief, nine isolated platform folders, what is and is not built. | **live** |
 | [03-studios/planned.md](03-studios/planned.md) | **Planned modules**. The Dashboard lists these as planned. They are not implemented: | reference |
 | [03-studios/ugc-studio.md](03-studios/ugc-studio.md) | **UGC Studio**. - Generate from UGC Studio (dev; npm start uses :3000) or run controlled experiments in the Production Lab (legacy). | reference |
 | [03-studios/voice-studio.md](03-studios/voice-studio.md) | **Voice Studio**. - Official model: Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice (Apache-2.0). Smallest CustomVoice variant that supports nine timbres… | reference |

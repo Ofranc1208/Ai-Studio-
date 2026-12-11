@@ -23,7 +23,7 @@ One Next.js 16 app (App Router, TypeScript strict, Tailwind 3, Zod, vitest) on `
 | `src/lib/comfy/`, `recipes/` | ComfyUI client/jobs; recipe `load`, `inputs` (keep compatible keys on a recipe switch; refuse unexpected leftovers), `validate` (`patchWorkflow`), `preflight`, `fingerprint` |
 | `src/lib/media/` | `hash.ts`, `normalize.ts` (image sniff/size/fit via ffmpeg) |
 | `src/app/projects/[id]/` | Pages: `cast`, `story`, `storyboard`, `shots/[shotId]`, `production`, `render` (`review` redirects), `shots/[shotId]/inspect` (Generation Inspector). `src/app/actors/` actor pages |
-| `src/components/` | UI. Creative Studio: `start-project.tsx` (workflow state), `start-project-files/` (sections + `workflow-guards.ts`), and `research-brief.tsx`. Step screens: `story-editor`, `storyboard-board`, `shot-card`, `cast-picker`, `reference-set`, `replace-image`, `clip-queue`, `render-controls`; shared `ui.tsx` (`StepIntro`, `Panel`, `Chip`) |
+| `src/components/` | UI. Creative Studio home (`/`): widened in `app/page.tsx` only; `start-project.tsx` (workflow state), `start-project-files/` (Story and Master Brief stages: `story-field`, `title-tabs`, `title-panel`, `eval-summary`, `eval-detail`, `brief-workspace`, `creative-foundation`, `content-development`, `workflow-guards.ts`), `creative-studio/` (stage tabs, Content stage with nine isolated `platforms/<slug>/` modules, Review stage), and `research-brief.tsx`. Layout and platform rules: [03-studios/creative-studio.md](03-studios/creative-studio.md). Step screens: `story-editor`, `storyboard-board`, `shot-card`, …; shared `ui.tsx` (`Chip`, `Panel`). Presentation only — same Inspire/Explore/Evaluate APIs. |
 
 ### How to navigate
 
