@@ -91,13 +91,14 @@ const ownStartPose = (r: ResolvedShot): boolean => Boolean(r.start.action || r.s
 /** What one assigned reference image is for, in the words the edit model reads. */
 function referenceLine(slot: AssignedSlot, n: number, r: ResolvedShot): string {
   const who = r.cast.find((c) => c.actorId === slot.id);
+  const owner = r.cast.find((c) => slot.id.startsWith(`${c.actorId}:`));
   switch (slot.source) {
     case "actor-master":
       return who?.lead
         ? `Image ${n} is the approved portrait of ${who.name}: keep this exact person${who.identity ? ` (${who.identity})` : ""}; ${who.name} appears once.`
         : `Image ${n} is the approved portrait of ${who?.name ?? slot.id}, who is also in the frame: keep that exact person.`;
-    case "actor-angle": return `Image ${n} is another approved view of the same person (${slot.label}).`;
-    case "actor-pack": return `Image ${n} is one approved reference of the same person (${slot.label}). Use it for that detail only; it does not add another person.`;
+    case "actor-angle": return `Image ${n} is another approved view of ${owner?.name ?? "the same person"} (${slot.label}); it does not add another person.`;
+    case "actor-pack": return `Image ${n} is one approved reference of ${owner?.name ?? "the same person"} (${slot.label}). Use it for that detail only; it does not add another person.`;
     case "wardrobe": return `Image ${n} shows the clothing they wear in this scene; dress them in it.`;
     case "prop": return `Image ${n} shows the exact ${r.props.find((p) => p.id === slot.id)?.name ?? slot.id} for its shape and colour only; its size in this shot follows the description, not the photo.`;
     case "location-plate": return `Image ${n} is the empty set: place the action in this room, keeping its layout, furniture and light.`;
