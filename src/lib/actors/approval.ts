@@ -2,7 +2,7 @@
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256FileOrMissing } from "@/lib/media/hash";
-import { approvalCheck, decide, effectiveApproval, type GateCheck, type Pins } from "@/lib/quality/approval";
+import { approvalCheck, decide, reviewable, type DecisionInput, type GateCheck, type Pins } from "@/lib/quality/approval";
 import type { Actor } from "./schema";
 import { actorDir } from "./store";
 
@@ -19,26 +19,18 @@ export function actorReferenceCheck(actor: Actor, current: Pins): GateCheck {
   return approvalCheck(`actor ${actor.id} master portrait`, actor.approval, current);
 }
 
-/** Owner decision on the master reference; approval pins the portrait hash it was judged on. */
-export async function reviewActorReference(
-  actor: Actor,
-  input: { decision: "approved" | "rejected"; by: string; notes?: string },
-  at = new Date().toISOString(),
-): Promise<Actor> {
+/** A decision on the master reference; approval pins the portrait hash it was judged on. The owner may confirm or overturn a delegated decision. */
+export async function reviewActorReference(actor: Actor, input: DecisionInput, at = new Date().toISOString()): Promise<Actor> {
   const pins = await actorReferencePins(actor);
-  // A stored "approved" whose portrait has since changed is effectively invalidated and may be re-reviewed.
-  const status = effectiveApproval(actor.approval, pins).status;
-  if (status !== "pending_review" && status !== "invalidated") {
-    throw new StudioError("validation", "Only pending_review or invalidated actors can be approved or rejected.");
-  }
-  if (input.decision === "approved" && pins[ACTOR_PORTRAIT_PIN] === "missing") {
+  if (!reviewable(actor.approval, pins)) throw new StudioError("validation", "The owner has already decided this master portrait.");
+  if (input.decision === "approve" && pins[ACTOR_PORTRAIT_PIN] === "missing") {
     throw new StudioError("validation", "Cannot approve: the master portrait file is missing.");
   }
-  const approval = decide({ decision: input.decision === "approved" ? "approve" : "reject", by: input.by, notes: input.notes, pins, at });
+  const approval = decide({ ...input, pins, at });
   return {
     ...actor,
     approval,
     updatedAt: at,
-    productionHistory: [...actor.productionHistory, { at, event: input.decision, detail: input.notes }],
+    productionHistory: [...actor.productionHistory, { at, event: input.decision === "approve" ? "approved" : "rejected", detail: [approval.authority, input.notes].filter(Boolean).join(": ") }],
   };
 }

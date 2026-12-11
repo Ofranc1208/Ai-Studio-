@@ -24,8 +24,8 @@ describe("actor reference gate", () => {
   it("refuses to approve a missing portrait and allows re-review of invalidated references", async () => {
     const actor = await seedActor("a1");
     await rm(path.join(actorDir("a1"), actor.references.masterPortrait!));
-    await expect(reviewActorReference(actor, { decision: "approved", by: "Owner" })).rejects.toThrow(/missing/);
-    const reReview = await reviewActorReference({ ...actor, approval: { status: "invalidated", by: null, at: null } }, { decision: "rejected", by: "Owner" });
+    await expect(reviewActorReference(actor, { decision: "approve", by: "Owner" })).rejects.toThrow(/missing/);
+    const reReview = await reviewActorReference({ ...actor, approval: { status: "invalidated", by: null, at: null } }, { decision: "reject", by: "Owner" });
     expect(reReview.approval.status).toBe("rejected");
   });
 });

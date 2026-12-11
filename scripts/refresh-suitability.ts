@@ -3,7 +3,7 @@
  * Seen, placement, limits and the file hash stay as they are. No API call.
  */
 import { listActors } from "../src/lib/actors/store";
-import { actorUse, locationUse, outfitUse } from "../src/lib/library/suitability";
+import { locationUse, outfitUse } from "../src/lib/library/suitability";
 import { readVision, visionPath, type VisionFile, type VisionNote } from "../src/lib/library/vision-notes";
 import { listLocations } from "../src/lib/locations/store";
 import { writeJsonAtomic } from "../src/lib/storage/atomic";
@@ -32,7 +32,6 @@ async function main(): Promise<void> {
     if (!file) continue;
     const notes = file.notes.map((note) => {
       if (note.role === "look") return { ...note, suitability: outfitUse(byId.get(note.outfitId) ?? {}) };
-      if (note.role === "master") return { ...note, suitability: actorUse(actor.casting) };
       return note;
     });
     changed += await save("actor", actor.id, notes);

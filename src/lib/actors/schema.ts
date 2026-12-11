@@ -1,17 +1,12 @@
 import { z } from "zod";
-import { ApprovalRecordSchema, ApprovalStatusSchema } from "@/lib/quality/approval";
+import { ApprovalRecordSchema } from "@/lib/quality/approval";
 
-export const ApprovalStatus = ApprovalStatusSchema;
-
+/** The identity anchor and the actor's voice profiles. Angles and packs hold every other picture. */
 export const ActorReferencesSchema = z.object({
   masterPortrait: z.string().nullable(),
-  front: z.string().nullable(),
-  side: z.string().nullable(),
-  threeQuarter: z.string().nullable(),
-  waistUp: z.string().nullable(),
-  fullBody: z.string().nullable(),
+  /** Primary voice profile (voices library id). */
   voiceProfile: z.string().nullable(),
-  /** Secondary free local voice (e.g. a Qwen3-TTS designed voice) next to the primary voice. */
+  /** Secondary local voice profile. It is a different voice, never a silent stand-in for the primary (see projects/voice-lock.ts). */
   localVoiceProfile: z.string().nullable().default(null),
 });
 
@@ -31,47 +26,86 @@ export const ANGLE_USE: Record<Angle, string> = {
 };
 export const ANGLE_LABEL: Record<Angle, string> = { front: "Front", threeQuarterLeft: "3/4 left", threeQuarterRight: "3/4 right", profile: "Profile", back: "Back", fullBody: "Full body", fullBodyLeft: "Full body, left side", fullBodyRight: "Full body, right side" };
 
-/** Casting notes: what the actor is good for, filter tags, and the recommended voice (a suggestion, not a voice profile). */
-export const CastingSchema = z.object({
-  goodFor: z.string().max(200).default(""),
-  tags: z.array(z.string().min(1).max(40)).max(20).default([]),
-  ethnicity: z.string().max(80).default(""),
-  ageRange: z.string().max(40).default(""),
+/**
+ * What the pictures show. These describe the performer as seen, so a writer or image prompt can
+ * match the master. They say nothing about personality, intelligence, expertise or occupation.
+ * Ethnicity and gender are casting descriptors the owner records; code never chooses wardrobe from them.
+ */
+export const IdentitySchema = z.object({
+  /** Apparent casting age as the master reads, for example "mid-50s to about 60". */
+  apparentAge: z.string().max(60).default(""),
   gender: z.string().max(40).default(""),
-  /** Short persona: who this person is on camera. */
-  bio: z.string().max(600).default(""),
-  /** Two to five words: the feel they bring (e.g. "warm, steady, trustworthy"). */
-  vibe: z.string().max(120).default(""),
-  /** Video formats they suit best (e.g. "UGC testimonial", "explainer", "street interview"). */
-  bestFormats: z.array(z.string().min(1).max(60)).max(10).default([]),
-  /** Why to pick this actor: the reasoning a writer or model can quote when choosing. */
-  why: z.string().max(400).default(""),
-  /** How to use them: framing, settings, delivery, pacing. Read this before writing their lines or prompts. */
-  howToUse: z.string().max(600).default(""),
-  /** When NOT to pick them. */
+  ethnicity: z.string().max(80).default(""),
+  face: z.string().max(300).default(""),
+  hair: z.string().max(200).default(""),
+  eyes: z.string().max(80).default(""),
+  skin: z.string().max(160).default(""),
+  build: z.string().max(120).default(""),
+  height: z.string().max(40).default(""),
+  /** Marks a continuity supervisor checks: moles, scars, glasses, tattoos, beard pattern. */
+  distinguishing: z.array(z.string().min(1).max(120)).max(12).default([]),
+  /** The base look head to toe, lower half included, so seated and full-body frames can be checked against it. */
+  baseWardrobe: z.string().max(300).default(""),
+  /** One sentence for image prompts (look, apparent age, hair, base wardrobe). Never replaces the master portrait. */
+  promptIdentity: z.string().max(500).default(""),
+});
+export type Identity = z.infer<typeof IdentitySchema>;
+
+/** Production formats an actor can be cast in. A format is a casting option, not a demonstrated capability. */
+export const FORMATS = ["cinematic-lead", "cinematic-supporting", "presenter", "ugc-storyteller", "educational", "commercial-spokesperson", "voice-over"] as const;
+export type Format = (typeof FORMATS)[number];
+export const FORMAT_LABEL: Record<Format, string> = {
+  "cinematic-lead": "Cinematic lead",
+  "cinematic-supporting": "Cinematic supporting",
+  presenter: "Presenter",
+  "ugc-storyteller": "UGC-style storyteller",
+  educational: "Educational explainer",
+  "commercial-spokesperson": "Commercial spokesperson",
+  "voice-over": "Voice-over",
+};
+
+/**
+ * Casting options. Potential roles are fictional suggestions, never facts about the performer.
+ * No first-person product experience, credentials or testimonial persona belongs here.
+ */
+export const CastingSchema = z.object({
+  formats: z.array(z.enum(FORMATS)).max(FORMATS.length).default([]),
+  potentialRoles: z.array(z.string().min(1).max(80)).max(12).default([]),
+  /** How to shoot and direct them: framing, light, delivery, pace. */
+  direction: z.string().max(600).default(""),
+  /** Casting cautions. Known defects of a single asset go in limitations instead. */
   avoid: z.string().max(300).default(""),
   /** Location ids (see /api/locations) where they look natural. */
   bestSettings: z.array(z.string().min(1).max(60)).max(10).default([]),
-  /** Role categories such as fitness or everyday. Outfit kits are chosen from these. Empty for existing actors. */
+  /** Wardrobe categories the shared outfit boards are chosen from. */
   categories: z.array(z.string().min(1).max(40)).max(8).default([]),
-  /** Sheet facts. Empty strings until the owner fills them. They do not replace the master portrait. */
-  profile: z.object({
-    height: z.string().max(40).default(""),
-    body: z.string().max(80).default(""),
-    hair: z.string().max(120).default(""),
-    eyes: z.string().max(40).default(""),
-    skin: z.string().max(80).default(""),
-    style: z.string().max(80).default(""),
-    occupation: z.string().max(80).default(""),
-  }).default({}),
-  /** One-line identity phrase to paste into an image prompt (look, age, hair, wardrobe). Never replaces the master portrait reference. */
-  promptIdentity: z.string().max(500).default(""),
-  voice: z
-    .object({ provider: z.string().default("Google Gemini TTS"), voice: z.string().min(1), style: z.string().max(400).default(""), note: z.string().max(400).default("") })
-    .nullable()
-    .default(null),
+  tags: z.array(z.string().min(1).max(40)).max(20).default([]),
 });
 export type Casting = z.infer<typeof CastingSchema>;
+
+/**
+ * A known limitation. `ref` names the asset: "master", "angle:<angle>", "<pack>:<tile>", "sample",
+ * "voice:primary", "voice:local", or "identity" for the actor as a whole. With avoidUse the
+ * reference selector never offers that asset, even when it is approved.
+ */
+export const LIMITATION_KINDS = ["identity-drift", "wardrobe-drift", "defect", "record-mismatch", "evidence-gap"] as const;
+export const LimitationSchema = z.object({
+  ref: z.string().min(1).max(80),
+  kind: z.enum(LIMITATION_KINDS),
+  note: z.string().min(1).max(300),
+  avoidUse: z.boolean().default(false),
+});
+export type Limitation = z.infer<typeof LimitationSchema>;
+
+/** A file kept on disk as history that no production path uses any more, and why. */
+export const RetiredAssetSchema = z.object({
+  file: z.string().min(1),
+  sha256: z.string().nullable(),
+  kind: z.string().min(1).max(40),
+  reason: z.string().min(1).max(300),
+  at: z.string(),
+});
+export type RetiredAsset = z.infer<typeof RetiredAssetSchema>;
 
 export const AngleVersionSchema = z.object({
   version: z.number().int().positive(),
@@ -102,31 +136,31 @@ export const AngleSchema = z.object({
 export type AngleRecord = z.infer<typeof AngleSchema>;
 
 export const ActorSchema = z.object({
-  schema: z.literal("studio.actor.v1"),
+  schema: z.literal("studio.actor.v2"),
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   displayName: z.string().min(1).max(80),
-  appearance: z.string().default(""),
-  personality: z.string().default(""),
   references: ActorReferencesSchema,
+  identity: IdentitySchema.default({}),
   /** Reference-set angles (see ANGLES); empty until generated or uploaded. */
   angles: z.record(z.enum(ANGLES), AngleSchema).default({}),
-  /**
-   * Supplemental tiles (expression, performance, interaction, outfit). Absent on older files.
-   * The eight angles stay the identity set. A tile is used only after the owner approves it.
-   */
+  /** Supplemental tiles. A tile is used only after it is approved (see packs.ts). */
   packs: z.object({
     expression: z.record(z.string(), AngleSchema).default({}),
     performance: z.record(z.string(), AngleSchema).default({}),
     interaction: z.record(z.string(), AngleSchema).default({}),
     outfit: z.record(z.string(), AngleSchema).default({}),
-    /** Crops of existing angles, plus pending turnaround views that are not part of the eight-angle set. */
+    /** Three-quarter back views made from the master. */
     detail: z.record(z.string(), AngleSchema).default({}),
   }).default({}),
-  /** A short talking clip that shows the actor and voice (Cast step plays it on hover). Library-relative to the actor folder. */
+  /** A short talking clip that shows the actor and voice. Library-relative to the actor folder. */
   sample: z.object({ file: z.string(), sha256: z.string(), text: z.string().default(""), note: z.string().default(""), review: ApprovalRecordSchema.optional() }).nullable().default(null),
   /** Optional short reference video of the person (stored and shown; not yet used to drive generation). */
   referenceVideo: z.object({ file: z.string(), sha256: z.string(), note: z.string().default(""), at: z.string() }).nullable().default(null),
   casting: CastingSchema.default({}),
+  limitations: z.array(LimitationSchema).default([]),
+  /** Actors that must not appear in the same production with this one (resemblance), with the reason. */
+  doNotPairWith: z.array(z.object({ actorId: z.string().min(1), reason: z.string().min(1).max(200) })).default([]),
+  retired: z.array(RetiredAssetSchema).default([]),
   /** How prompts refer to this actor (keeps gender/identity out of code). */
   presentation: z
     .object({ subject: z.string().default("presenter"), pronoun: z.enum(["His", "Her", "Their"]).default("Their") })
@@ -164,8 +198,7 @@ export type Actor = z.infer<typeof ActorSchema>;
 export const CreateActorInput = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   displayName: z.string().min(1).max(80),
-  appearance: z.string().default(""),
-  personality: z.string().default(""),
+  identity: IdentitySchema.partial().optional(),
   /** How prompts refer to the actor; defaults to a neutral presenter. */
   presentation: z.object({ subject: z.string().min(1).max(40), pronoun: z.enum(["His", "Her", "Their"]) }).optional(),
   casting: CastingSchema.partial().optional(),

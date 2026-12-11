@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { readActor, updateActorText, updateCasting } from "@/lib/actors/store";
+import { readActor, updateCasting, updateIdentity } from "@/lib/actors/store";
 import { z } from "zod";
-import { CastingSchema } from "@/lib/actors/schema";
+import { CastingSchema, IdentitySchema } from "@/lib/actors/schema";
 import { errorResponse } from "@/lib/http/responses";
 import { StudioError } from "@/lib/comfy/errors";
 
@@ -22,18 +22,16 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 }
 
-const Text = z.object({ displayName: z.string().min(1).max(80).optional(), appearance: z.string().max(2000).optional(), personality: z.string().max(2000).optional() });
+const Body = z.object({ displayName: z.string().min(1).max(80).optional(), identity: IdentitySchema.partial().optional(), casting: CastingSchema.partial().optional() });
 
-/** PATCH {casting?, displayName?, appearance?, personality?}: casting notes and text details (images and approvals are untouched). */
+/** PATCH {displayName?, identity?, casting?}: what the pictures show and the casting options (images and approvals are untouched). */
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as { casting?: unknown };
-    const text = Text.parse(body);
-    if (Object.keys(text).length) await updateActorText(id, text);
-    if (body.casting === undefined) return NextResponse.json({ actor: await readActor(id) });
-    const patch = CastingSchema.partial().parse(body.casting ?? {});
-    return NextResponse.json({ actor: await updateCasting(id, patch) });
+    const body = Body.parse(await request.json());
+    if (body.displayName !== undefined || body.identity) await updateIdentity(id, { displayName: body.displayName, identity: body.identity });
+    if (body.casting) await updateCasting(id, body.casting);
+    return NextResponse.json({ actor: await readActor(id) });
   } catch (error) {
     return errorResponse(error);
   }

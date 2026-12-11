@@ -28,7 +28,7 @@ describe("supplemental pack definitions", () => {
     expect(wardrobeIdsFor(["talking-head product"])).toEqual(["everyday-unisex"]);
     expect(packPrompt("outfit", "formal-tuxedo")).toMatch(/formal tuxedo outfit/);
     expect(packPrompt("detail", "three-quarter-back-left")).toMatch(/three-quarter back/);
-    expect(() => packPrompt("detail", "eyes")).toThrow(/cropped/);
+    expect(() => packPrompt("detail", "eyes")).toThrow(/Unknown detail tile/);
   });
 
   it("leaves an older shot without a supplement on the default path", () => {

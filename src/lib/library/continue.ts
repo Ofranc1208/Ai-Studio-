@@ -52,17 +52,13 @@ export function boardFile(id: string): string {
   return path.join(boardDir(id), "board_v1.png");
 }
 
-/** Recorded manner and role only. Appearance text is left out so ethnicity and the current clothes are not turned into a new outfit. */
-export function lookNote(actor: Pick<Actor, "casting">): string {
-  return [actor.casting.vibe, actor.casting.goodFor, actor.casting.profile.occupation]
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .join(". ")
-    .slice(0, 220);
+/** The recorded build only, so the clothes are fitted to the body that is there. Ethnicity and the current clothes are left out. */
+export function lookNote(actor: Pick<Actor, "identity">): string {
+  return actor.identity.build.trim() ? `${actor.identity.build.trim()} build`.slice(0, 220) : "";
 }
 
 export function lookPrompt(id: string, note = ""): string {
-  const manner = note.trim() ? ` Their recorded manner and role: ${note.trim()}.` : "";
+  const manner = note.trim() ? ` Notes: ${note.trim()}.` : "";
   return `Exactly one person. Image 1 is that person. Image 2 is one complete outfit, ${id}. Put those clothes on this person so they fit the body that is already there.${manner} Keep the same face, hairstyle, age, height, and body proportions. Do not lengthen, shorten, widen, or slim the body to match the clothes. Keep the plain light-grey studio background. Do not invent a different garment, a second outfit, a second person, logos, or readable text. No smoke, no extra shoes, no screens, and no objects that are not part of the clothing.`;
 }
 

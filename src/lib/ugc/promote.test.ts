@@ -37,7 +37,7 @@ async function experimentalClip(overrides: Record<string, unknown> = {}) {
 }
 
 async function approveInputs(file: string) {
-  await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approved", by: "Owner" }));
+  await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approve", by: "Owner" }));
   let voice = await writeVoice(reviewVoiceProfile(await readVoice("v1"), { decision: "approve", by: "Owner" }));
   voice = await writeVoice(await reviewTake(voice, file, { decision: "approve", by: "Owner" }));
   return voice;
@@ -81,7 +81,7 @@ describe("experimental clip promotion", () => {
     const clip = await experimentalClip();
     await approveInputs(clip.takeFile);
     await importMasterReference("a1", { bytes: png(720, 1280, "new"), name: "new.png" }, { by: "Owner", source: { provider: "test", license: "test" } });
-    await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approved", by: "Owner" }));
+    await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approve", by: "Owner" }));
     await expect(promoteClip("c1", { by: "Owner", checks: ownerPass })).rejects.toThrow(/input hashes unchanged \(changed: actor.masterPortrait\)/);
   });
 

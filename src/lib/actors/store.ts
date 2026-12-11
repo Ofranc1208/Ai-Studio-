@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { access, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { ActorSchema, CastingSchema, type Actor } from "./schema";
+import { ActorSchema, CastingSchema, IdentitySchema, type Actor } from "./schema";
 import { actorsRoot, assertSafeId, resolveUnder } from "@/lib/storage/paths";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { StudioError } from "@/lib/comfy/errors";
@@ -62,8 +62,7 @@ export async function writeActor(actor: Actor): Promise<Actor> {
 export async function createActor(input: {
   id: string;
   displayName: string;
-  appearance: string;
-  personality: string;
+  identity?: Partial<z.input<typeof IdentitySchema>>;
   casting?: Partial<z.input<typeof CastingSchema>>;
   presentation?: { subject: string; pronoun: "His" | "Her" | "Their" };
 }): Promise<Actor> {
@@ -80,27 +79,20 @@ export async function createActor(input: {
   }
   const now = new Date().toISOString();
   const actor: Actor = {
-    schema: "studio.actor.v1",
+    schema: "studio.actor.v2",
     id,
     displayName: input.displayName,
-    appearance: input.appearance,
-    personality: input.personality,
     presentation: input.presentation ?? { subject: "presenter", pronoun: "Their" },
-    references: {
-      masterPortrait: null,
-      front: null,
-      side: null,
-      threeQuarter: null,
-      waistUp: null,
-      fullBody: null,
-      voiceProfile: null,
-      localVoiceProfile: null,
-    },
+    references: { masterPortrait: null, voiceProfile: null, localVoiceProfile: null },
+    identity: IdentitySchema.parse(input.identity ?? {}),
     angles: {},
     packs: { expression: {}, performance: {}, interaction: {}, outfit: {}, detail: {} },
     sample: null,
     referenceVideo: null,
     casting: CastingSchema.parse(input.casting ?? {}),
+    limitations: [],
+    doNotPairWith: [],
+    retired: [],
     createdAt: now,
     updatedAt: now,
     license: { model: "unassigned", status: "unknown" },
@@ -110,17 +102,19 @@ export async function createActor(input: {
   return writeActor(actor);
 }
 
-/** Update the casting notes (good for, tags, recommended voice). Merges with what is there. */
+/** Update the casting options. Merges with what is there. */
 export async function updateCasting(id: string, patch: Partial<z.input<typeof CastingSchema>>, at = new Date().toISOString()): Promise<Actor> {
   const actor = await readActor(id);
   const casting = CastingSchema.parse({ ...actor.casting, ...patch });
-  return writeActor({ ...actor, casting, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "casting_updated", detail: casting.goodFor.slice(0, 120) }] });
+  return writeActor({ ...actor, casting, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "casting_updated", detail: Object.keys(patch).join(", ") }] });
 }
 
-/** Rename an actor or rewrite the looks text (no effect on images or approvals). */
-export async function updateActorText(id: string, patch: { displayName?: string; appearance?: string; personality?: string }, at = new Date().toISOString()): Promise<Actor> {
+/** Rename an actor or correct what the pictures show (no effect on images or approvals). */
+export async function updateIdentity(id: string, patch: { displayName?: string; identity?: Partial<z.input<typeof IdentitySchema>> }, at = new Date().toISOString()): Promise<Actor> {
   const actor = await readActor(id);
-  const next = { ...actor, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => typeof v === "string")) };
-  if (next.displayName === actor.displayName && next.appearance === actor.appearance && next.personality === actor.personality) return actor;
-  return writeActor({ ...next, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "details_updated", detail: Object.keys(patch).join(", ") }] });
+  const identity = IdentitySchema.parse({ ...actor.identity, ...(patch.identity ?? {}) });
+  const displayName = patch.displayName ?? actor.displayName;
+  if (displayName === actor.displayName && JSON.stringify(identity) === JSON.stringify(actor.identity)) return actor;
+  const fields = [...(displayName !== actor.displayName ? ["displayName"] : []), ...Object.keys(patch.identity ?? {})];
+  return writeActor({ ...actor, displayName, identity, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: "identity_updated", detail: fields.join(", ") }] });
 }

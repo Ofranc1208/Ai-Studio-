@@ -22,12 +22,23 @@ export type ApprovalStatus = z.infer<typeof ApprovalStatusSchema>;
 export const PinsSchema = z.record(z.string());
 export type Pins = z.infer<typeof PinsSchema>;
 
+/**
+ * Who stands behind a decision. "owner": the owner decided in the studio. "delegated": an agent
+ * decided under a delegation the owner gave, named in `delegation`. "automated": a check measured
+ * something; it never counts as a decision.
+ */
+export const AUTHORITIES = ["owner", "delegated", "automated"] as const;
+export type Authority = (typeof AUTHORITIES)[number];
+
 export const ApprovalRecordSchema = z.object({
   status: ApprovalStatusSchema,
   by: z.string().nullable(),
   at: z.string().nullable(),
   notes: z.string().optional(),
   pins: PinsSchema.optional(),
+  authority: z.enum(AUTHORITIES).optional(),
+  /** The delegation a "delegated" decision was made under (for example the owner's thread reference). */
+  delegation: z.string().optional(),
 });
 export type ApprovalRecord = z.infer<typeof ApprovalRecordSchema>;
 
@@ -41,6 +52,12 @@ export const pendingApproval = (): ApprovalRecord => ({ status: "pending_review"
 export const AUTOMATED_REVIEWER = "Studio auto-check";
 const byAutomation = (by: string | null | undefined) => by?.trim().toLowerCase() === AUTOMATED_REVIEWER.toLowerCase();
 
+/** The recorded authority of a decision. Records written before authority was stored say "unrecorded". */
+export function approvalAuthority(a: { authority?: Authority; by?: string | null }): Authority | "unrecorded" {
+  if (a.authority) return a.authority;
+  return byAutomation(a.by) ? "automated" : "unrecorded";
+}
+
 /** Keys whose current value differs from (or is missing versus) the pinned value. */
 export function changedPins(pinned: Pins | undefined, current: Pins): string[] {
   if (!pinned) return Object.keys(current);
@@ -49,14 +66,15 @@ export function changedPins(pinned: Pins | undefined, current: Pins): string[] {
 }
 
 export type EffectiveApproval = { status: ApprovalStatus; reason?: string };
+type Decided = Pick<ApprovalRecord, "status" | "pins"> & { by?: string | null; authority?: Authority };
 
 /**
  * The status that gates act on. An "approved" record only stays approved while
  * its pins match the current inputs. Approvals recorded before pinning existed
  * carry no pins and must be re-approved.
  */
-export function effectiveApproval(approval: Pick<ApprovalRecord, "status" | "pins"> & { by?: string | null }, current: Pins): EffectiveApproval {
-  if ((approval.status === "approved" || approval.status === "rejected") && byAutomation(approval.by)) return { status: "pending_review", reason: "decided by an automated check, not by a person; review it" };
+export function effectiveApproval(approval: Decided, current: Pins): EffectiveApproval {
+  if ((approval.status === "approved" || approval.status === "rejected") && approvalAuthority(approval) === "automated") return { status: "pending_review", reason: "decided by an automated check, not by a person; review it" };
   if (approval.status !== "approved") return { status: approval.status };
   if (!approval.pins) return { status: "invalidated", reason: "approved before input pinning; re-approve" };
   const changed = changedPins(approval.pins, current);
@@ -65,7 +83,7 @@ export function effectiveApproval(approval: Pick<ApprovalRecord, "status" | "pin
 
 export type GateCheck = { label: string; ok: boolean; reason?: string };
 
-export function approvalCheck(label: string, approval: Pick<ApprovalRecord, "status" | "pins"> & { by?: string | null }, current: Pins): GateCheck {
+export function approvalCheck(label: string, approval: Decided, current: Pins): GateCheck {
   const eff = effectiveApproval(approval, current);
   return eff.status === "approved" ? { label, ok: true } : { label, ok: false, reason: eff.reason ?? eff.status };
 }
@@ -88,13 +106,34 @@ export function enforceGate(stage: string, checks: GateCheck[], opts: { experime
   return { experimental: Boolean(opts.experimental), unapproved };
 }
 
-/** Owner decision on a stage output. Approval pins the inputs it was judged on. */
-export function decide(input: { decision: "approve" | "reject"; by: string; notes?: string; pins: Pins; at: string }): ApprovalRecord {
+/** The body every review route accepts. A decision made in the studio is the owner's; an agent acting under a delegation says so. */
+export const DecisionBodySchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  by: z.string().trim().min(1),
+  notes: z.string().max(1000).optional(),
+  authority: z.enum(["owner", "delegated"]).optional(),
+  delegation: z.string().max(200).optional(),
+});
+export type DecisionInput = z.infer<typeof DecisionBodySchema>;
+
+/** May this record be decided again? Pending, invalidated, and any decision the owner has not made yet (delegated or automated). */
+export function reviewable(approval: Decided, current: Pins): boolean {
+  const status = effectiveApproval(approval, current).status;
+  return status === "pending_review" || status === "invalidated" || status === "draft" || approvalAuthority(approval) !== "owner";
+}
+
+/**
+ * A decision on a stage output. Approval pins the inputs it was judged on. The authority is the
+ * owner unless the caller says the decision is delegated, and a delegated decision names its
+ * delegation. Automated checks cannot decide.
+ */
+export function decide(input: DecisionInput & { pins: Pins; at: string }): ApprovalRecord {
   if (!input.by.trim()) throw new StudioError("validation", "Reviewer name is required.");
-  if (byAutomation(input.by)) throw new StudioError("validation", "Automated checks report; they never approve or reject. A person decides.");
-  return input.decision === "approve"
-    ? { status: "approved", by: input.by, at: input.at, notes: input.notes, pins: input.pins }
-    : { status: "rejected", by: input.by, at: input.at, notes: input.notes };
+  if (byAutomation(input.by) || (input.authority as string | undefined) === "automated") throw new StudioError("validation", "Automated checks report; they never approve or reject. A person decides.");
+  const authority = input.authority ?? "owner";
+  if (authority === "delegated" && !input.delegation?.trim()) throw new StudioError("validation", "A delegated decision must name the delegation it was made under.");
+  const who = { by: input.by, at: input.at, notes: input.notes, authority, ...(authority === "delegated" ? { delegation: input.delegation!.trim() } : {}) };
+  return input.decision === "approve" ? { status: "approved", ...who, pins: input.pins } : { status: "rejected", ...who };
 }
 
 export type OwnerCheckValue = "pass" | "fail" | "not_measured";

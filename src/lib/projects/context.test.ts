@@ -9,7 +9,11 @@ const actor = {
   id: "maya",
   displayName: "Maya",
   angles: { front: { versions: [], current: 1, approval: { status: "approved", by: "o", at: "t" } }, profile: { versions: [], current: 1, approval: { status: "pending_review", by: null, at: null } } },
-  casting: { vibe: "warm, steady", promptIdentity: "woman, 30s, curly hair, denim shirt", howToUse: "medium framing, hands on table", avoid: "fast cuts on her face", bestSettings: ["home-office"], voice: { provider: "Google Gemini TTS", voice: "Aoede", style: "warm", note: "" } },
+  identity: { apparentAge: "30s", promptIdentity: "woman, 30s, curly hair", baseWardrobe: "denim shirt" },
+  casting: { direction: "medium framing, hands on table", avoid: "fast cuts on her face", bestSettings: ["home-office"] },
+  packs: { expression: { "gentle-smile": { versions: [], current: 1, approval: { status: "approved", by: "o", at: "t", authority: "owner" } } }, performance: { talking: { versions: [], current: 1, approval: { status: "approved", by: "Studio auto-check", at: "t", authority: "automated" } } }, interaction: {} },
+  limitations: [{ ref: "angle:back", kind: "defect", note: "hair length differs", avoidUse: true }],
+  sample: null,
 } as unknown as Actor;
 
 const loc = (id: string, name: string): Location => ({
@@ -21,10 +25,12 @@ const loc = (id: string, name: string): Location => ({
 const ctx: ProductionContext = { brand: DEFAULT_PROFILES.zynava!, actors: [actor], locations: [loc("home-office", "Home office"), loc("cafe", "Cafe")] };
 
 describe("production context", () => {
-  it("actor notes carry identity, how to use, avoid, settings, approved angles and voice", () => {
+  it("actor notes carry identity, direction, cautions, limitations, settings and only owner- or delegate-approved references", () => {
     const n = actorNotes(actor, "host");
-    for (const s of ["curly hair", "hands on table", "fast cuts", "home-office", "Master portrait, Front", "Aoede", "role: host"]) expect(n).toContain(s);
+    for (const s of ["curly hair", "denim shirt", "hands on table", "fast cuts", "home-office", "Master portrait, Front", "hair length differs", "playing: host", "No approved video"]) expect(n).toContain(s);
+    expect(n).toContain("Gentle smile");
     expect(n).not.toContain("Profile");
+    expect(n).not.toMatch(/Talking/);
   });
 
   it("writer context has brand rules, cast and location briefs (only approved angles in the guide)", () => {

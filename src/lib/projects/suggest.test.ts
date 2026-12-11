@@ -31,11 +31,11 @@ describe("top-3 suggestions", () => {
     expect(r[0]!.id).toBe("gym");
   });
 
-  it("suggestCast asks Luna with brand rules and offers only approved actors", async () => {
+  it("suggestCast describes the whole approved library to the model, by role, with brand rules", async () => {
     const ann = await seedActor("ann", { approve: true });
     const bob = await seedActor("bob", { approve: true });
-    await writeActor({ ...ann, casting: { ...ann.casting, goodFor: "price check on a blender" } });
-    await writeActor({ ...bob, casting: { ...bob.casting, goodFor: "price check on a blender" } });
+    await writeActor({ ...ann, casting: { ...ann.casting, potentialRoles: ["a shopper doing a price check on a blender"] } });
+    await writeActor({ ...bob, casting: { ...bob.casting, potentialRoles: ["a shopper doing a price check on a blender"] } });
     await seedActor("raw");
     await createProject({ id: "p1", displayName: "P1", brandId: "zynava", format: { durationS: 10, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, brief: { topic: "price check on a blender" } });
     let seen = "";
@@ -44,6 +44,8 @@ describe("top-3 suggestions", () => {
     expect(r.picks.map((p) => p.id)).toEqual(["bob", "ann"]);
     expect(seen).toContain("Find the best price at Zynava");
     expect(seen).not.toContain("raw:");
+    expect(seen).toContain("ACTORS (2, the whole eligible library)");
+    expect(seen).toContain("ROLES\n- lead");
     const off = await suggestCast(await readProject("p1"), async () => { throw new Error("down"); });
     expect(off.source).toBe("match");
     expect(off.fallback).toBe("provider-error");

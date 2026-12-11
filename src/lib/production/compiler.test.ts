@@ -7,7 +7,7 @@ import { compileFor } from "@/lib/testing/compile-fixture";
 import { motionWithoutText, negativeTerms } from "./compiler";
 import type { Candidate } from "./references";
 
-const maya = { id: "maya", displayName: "Maya", angles: {}, casting: { promptIdentity: "woman, 30s, curly hair, denim shirt", avoid: "fast cuts on her face", howToUse: "", bestSettings: [] } } as unknown as Actor;
+const maya = { id: "maya", displayName: "Maya", angles: {}, identity: { promptIdentity: "woman, 30s, curly hair, denim shirt", baseWardrobe: "" }, casting: { avoid: "fast cuts on her face", direction: "", bestSettings: [] }, limitations: [] } as unknown as Actor;
 const cafe: Location = {
   profile: LocationProfileSchema.parse({ id: "cafe", displayName: "Cafe", layoutNote: "Counter left, window right.", lighting: "Soft window light.", palette: "warm wood", angleGuide: { front: "talking head", wide: "establish" }, watchOut: "Keep the menu board blank." }),
   plates: [{ angle: "front", file: "cafe_front_v1.png", version: 1, status: "approved" }, { angle: "master_wide", file: "cafe_master_wide_v1.png", version: 1, status: "approved" }],

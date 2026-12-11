@@ -124,7 +124,7 @@ export async function planContext(p: Project): Promise<PlanContext> {
       facts: p.brief.claims.map((c) => ({ id: c.id ?? "", text: c.text, source: c.source, verified: c.verified })),
     },
     format: { durationS: p.format.durationS, maxCutS: p.format.maxCutS, width: p.format.width, height: p.format.height },
-    cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "", ...noted({ vibe: a.casting.vibe, goodFor: a.casting.goodFor, why: a.casting.why, avoid: a.casting.avoid, howToUse: a.casting.howToUse }) })),
+    cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.identity.promptIdentity, role: role.get(a.id) ?? "", ...noted({ apparentAge: a.identity.apparentAge, baseWardrobe: a.identity.baseWardrobe, direction: a.casting.direction, avoid: a.casting.avoid, limitations: a.limitations.map((l) => `${l.ref}: ${l.note}`).join("; ") }) })),
     locations: facts.locations.map((l) => ({ id: l.profile.id, name: l.profile.displayName, layout: l.profile.layoutNote, lighting: l.profile.lighting, ...noted({ mood: l.profile.mood, goodFor: l.profile.goodFor.join(", "), whyItWorks: l.profile.whyItWorks, watchOut: l.profile.watchOut }) })),
     props: p.continuity.props.map((x) => ({ id: x.id, name: x.name, note: x.note, ...noted({ purpose: x.purpose }) })),
     rules: modeBRules(rules.text),

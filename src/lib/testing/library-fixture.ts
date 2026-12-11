@@ -67,12 +67,12 @@ export function wav(seconds = 2, sampleRate = 24000, salt = 0): Buffer {
 }
 
 export async function seedActor(id = "test-actor", opts: { approve?: boolean } = {}) {
-  await createActor({ id, displayName: "Test Actor", appearance: "", personality: "" });
+  await createActor({ id, displayName: "Test Actor" });
   const file = "master_portrait.png";
   await writeFile(path.join(actorDir(id), file), png(720, 1280, id));
   const actor = await readActor(id);
   await writeActor({ ...actor, references: { ...actor.references, masterPortrait: file }, approval: { status: "pending_review", by: null, at: null } });
-  if (opts.approve) await writeActor(await reviewActorReference(await readActor(id), { decision: "approved", by: "Owner" }));
+  if (opts.approve) await writeActor(await reviewActorReference(await readActor(id), { decision: "approve", by: "Owner" }));
   return readActor(id);
 }
 

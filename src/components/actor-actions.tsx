@@ -11,7 +11,7 @@ export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effecti
   const [by, setBy] = useReviewer();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [prompt, setPrompt] = useState(actor.appearance);
+  const [prompt, setPrompt] = useState(actor.identity.promptIdentity);
 
   async function generate() {
     setPending(true);
@@ -30,7 +30,7 @@ export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effecti
     router.refresh();
   }
 
-  async function decide(decision: "approved" | "rejected") {
+  async function decide(decision: "approve" | "reject") {
     setPending(true);
     setError(null);
     const res = await fetch(`/api/actors/${actor.id}/approve`, {
@@ -67,7 +67,7 @@ export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effecti
         >
           {pending ? "Working…" : "Generate Z-Image portrait"}
         </button>
-        {effectiveStatus === "pending_review" || effectiveStatus === "invalidated" ? (
+        {effectiveStatus !== "approved" || actor.approval.authority !== "owner" ? (
           <>
             <input
               value={by}
@@ -77,7 +77,7 @@ export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effecti
             />
             <button
               type="button"
-              onClick={() => decide("approved")}
+              onClick={() => decide("approve")}
               disabled={pending || !by.trim()}
               className="rounded-md border border-emerald-700 px-3 py-2 text-sm text-emerald-300"
             >
@@ -85,7 +85,7 @@ export function ActorActions({ actor, effectiveStatus }: { actor: Actor; effecti
             </button>
             <button
               type="button"
-              onClick={() => decide("rejected")}
+              onClick={() => decide("reject")}
               disabled={pending || !by.trim()}
               className="rounded-md border border-red-800 px-3 py-2 text-sm text-red-300"
             >

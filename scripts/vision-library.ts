@@ -1,18 +1,17 @@
 /**
  * Library vision notes and a Luna-versus-word-match check.
  * Does not generate pictures and does not approve anything.
- * It can write vision notes, casting.json sidecars, and a prop purpose on a project. It does not write actor.json.
+ * It can write vision notes and a prop purpose on a project. It does not write actor.json.
+ * Actor master portraits get no vision note: the actor record's identity is the one description of the performer.
  * Suitability is copied from the existing record. The picture supplies seen, placement, and limits.
  */
 import path from "node:path";
-import { writeCastingSidecar } from "../src/lib/actors/casting-profile";
 import { currentVersion } from "../src/lib/actors/angles";
 import { listActors, actorDir } from "../src/lib/actors/store";
-import type { Actor } from "../src/lib/actors/schema";
 import { costOf, priceOf } from "../src/lib/cost/pricing";
 import { openAiResponse, visionJpeg } from "../src/lib/cost/providers";
 import { chatFor, directorLlm, modelForJob } from "../src/lib/director/llm";
-import { actorUse, locationUse, outfitUse } from "../src/lib/library/suitability";
+import { locationUse, outfitUse } from "../src/lib/library/suitability";
 import { composeVision, noteForHash, parseVisionReply, readVision, rememberVision, visionAsk, type VisionKind, type VisionNote } from "../src/lib/library/vision-notes";
 import { listLocations, plateFile } from "../src/lib/locations/store";
 import { sha256FileOrMissing } from "../src/lib/media/hash";
@@ -29,16 +28,10 @@ const price = priceOf("openai", "gpt-6-luna");
 
 type Target = { kind: VisionKind; id: string; role: VisionNote["role"]; outfitId: string; file: string; label: string; suitability: string };
 
-function actorSuitability(a: Actor): string {
-  return actorUse(a.casting);
-}
-
 async function targets(): Promise<Target[]> {
   const out: Target[] = [];
   const outfits = await listOutfits();
   for (const a of await listActors()) {
-    const master = a.references.masterPortrait;
-    if (master) out.push({ kind: "actor", id: a.id, role: "master", outfitId: "", file: path.join(actorDir(a.id), master), label: `${a.displayName} portrait`, suitability: actorSuitability(a) });
     for (const o of outfits) {
       const cur = currentVersion(a.packs?.outfit?.[o.id]);
       if (!cur) continue;
@@ -114,16 +107,13 @@ async function briefs(): Promise<void> {
 
 async function main(): Promise<void> {
   if (!price) throw new Error("No price for the vision model.");
-  const actors = await listActors();
-  for (const a of actors) await writeCastingSidecar(a);
-  console.log(`casting sidecars=${actors.length}`);
   await props();
   const jobs = await targets();
   const estimate = visionCostUsd(jobs.length);
   console.log(`vision worst-case for ${jobs.length} images: $${estimate.toFixed(4)} cap=$${CAP.toFixed(2)}`);
   if (estimate > CAP) throw new Error(`Estimate $${estimate.toFixed(4)} is over the $${CAP.toFixed(2)} cap. Nothing was called.`);
   if (!isOpenAiEnabled()) {
-    console.log("BLOCKER OpenAI vision is off. Casting sidecars were written. No picture was sent.");
+    console.log("BLOCKER OpenAI vision is off. No picture was sent.");
     return;
   }
   let spent = 0;

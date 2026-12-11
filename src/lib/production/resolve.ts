@@ -17,7 +17,7 @@ import { actorLockOn, CAMERA_STYLE_LABEL, identityOnly, lockedActorId, type Lock
 import type { Project, Shot } from "@/lib/projects/schema";
 import { CONNECTED_LINKS, emptyState, type ShotLink, type ShotState, type StoryScene, type WardrobeItem } from "./contract";
 
-export type From = "shot" | "scene" | "location" | "project" | "previous-shot" | "none";
+export type From = "shot" | "scene" | "location" | "project" | "actor" | "previous-shot" | "none";
 export type Sourced<T> = { value: T; from: From };
 
 export type ResolvedCast = {
@@ -157,10 +157,11 @@ export function resolveShot(p: ContractProject, shot: Shot, facts: ResolveFacts)
       : item ? { value: item.description, from: "scene" }
       : entry?.wardrobe ? { value: entry.wardrobe, from: "scene" }
       : !scene && p.continuity.wardrobe ? { value: p.continuity.wardrobe, from: "project" }
+      : a?.identity.baseWardrobe ? { value: a.identity.baseWardrobe, from: "actor" }
       : { value: "", from: "none" };
     // a wardrobe photo is only used when it is the wardrobe this shot resolves to (never against a text override)
     const wardrobeItem = item && wardrobe.from === "scene" && wardrobe.value === item.description ? item : null;
-    return { actorId: id, name: a?.displayName ?? id, identity: identityOnly(a?.casting.promptIdentity ?? ""), lead, wardrobe, wardrobeItem, appearance: entry?.appearance ?? "", position: entry?.position ?? "" };
+    return { actorId: id, name: a?.displayName ?? id, identity: identityOnly(a?.identity.promptIdentity ?? ""), lead, wardrobe, wardrobeItem, appearance: entry?.appearance ?? "", position: entry?.position ?? "" };
   });
 
   // props: the ones the shot names, plus any its start or end state places

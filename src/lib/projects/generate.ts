@@ -100,7 +100,7 @@ export async function generateLockedKeyframe(p: Project, shot: Shot, req: Genera
   if (!identityActorId || !judge) return { ...made, identity: null };
   const a = await readActor(identityActorId);
   const portrait = path.join(actorDir(a.id), a.references.masterPortrait ?? "");
-  const expect = identityExpect(a.casting.promptIdentity, shotLocks(p, shot));
+  const expect = identityExpect(a.identity.promptIdentity, shotLocks(p, shot));
   const verdict = await judge(portrait, sceneFile(made.scene.id, made.scene.image.file), expect, p.id).catch((e: unknown): IdentityVerdict => ({ ok: false, error: true, why: `not checked: ${e instanceof Error ? e.message : String(e)}` }));
   await recordIdentity(p.id, shot.id, identityActorId, verdict);
   return { ...made, project: await readProject(p.id), identity: verdict };

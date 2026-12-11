@@ -118,6 +118,7 @@ export async function createVoice(input: CreateVoiceInput): Promise<VoiceProfile
       ...(input.seed !== undefined ? { seed: input.seed } : {}),
     },
     samples: [],
+    measurements: [],
     createdAt: now,
     updatedAt: now,
     approval: { ...pendingApproval(), status: "draft" },

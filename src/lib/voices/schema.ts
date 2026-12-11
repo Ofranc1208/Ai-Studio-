@@ -53,6 +53,23 @@ export const VoiceReferenceSchema = z.object({
 });
 export type VoiceReference = z.infer<typeof VoiceReferenceSchema>;
 
+/**
+ * A technical measurement of one take: pace, pitch, level and words heard by the local recognizer.
+ * It says nothing about naturalness, emotion or quality; those need a person listening.
+ */
+export const VoiceMeasurementSchema = z.object({
+  at: z.string(),
+  method: z.string().min(1),
+  file: z.string().min(1),
+  text: z.string(),
+  wordsPerMinute: z.number().nullable(),
+  medianPitchHz: z.number().nullable(),
+  pitchVariationSemitones: z.number().nullable(),
+  wordErrorRate: z.number().nullable(),
+  clippedSamples: z.number().int().nonnegative().nullable(),
+});
+export type VoiceMeasurement = z.infer<typeof VoiceMeasurementSchema>;
+
 export const VoiceProfileSchema = z.object({
   schema: z.literal("studio.voice.v1"),
   id: z.string(),
@@ -71,6 +88,7 @@ export const VoiceProfileSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   approval: VoiceApprovalSchema,
+  measurements: z.array(VoiceMeasurementSchema).default([]),
 });
 
 export type VoiceProfile = z.infer<typeof VoiceProfileSchema>;

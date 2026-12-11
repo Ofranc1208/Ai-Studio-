@@ -64,7 +64,7 @@ describe("experimental scene promotion", () => {
   it("blocks when the master portrait changed since the still was made", async () => {
     await experimentalScene();
     await importMasterReference("a1", { bytes: png(720, 1280, "m2"), name: "m2.png" }, { by: "Owner", source: { provider: "t", license: "t" } });
-    await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approved", by: "Owner" }));
+    await writeActor(await reviewActorReference(await readActor("a1"), { decision: "approve", by: "Owner" }));
     await expect(promoteScene("s1", { by: "Owner", checks: ALL_PASS(SCENE_CHECK_IDS) })).rejects.toThrow(/made against current master/);
   });
 

@@ -22,10 +22,8 @@ export const EXPRESSION_IDS = ["gentle-smile", "broad-smile", "laughter", "serio
 export const PERFORMANCE_IDS = ["seated", "gesturing", "listening", "talking"] as const;
 export const INTERACTION_IDS = ["bottle", "phone", "mug"] as const;
 
-/** New stills. They are not crops, and they are not part of the eight-angle reference set. */
+/** Three-quarter back views made from the master. They are not part of the eight-angle reference set. */
 export const GENERATED_DETAIL_IDS = ["three-quarter-back-left", "three-quarter-back-right"] as const;
-/** Cut from an existing angle. These are never sent to the image model. */
-export const CROP_DETAIL_IDS = ["face-front", "face-side", "eyes", "eyebrows", "nose", "lips", "skin", "hairline", "hair-front", "hair-side", "hair-back", "hair-texture"] as const;
 
 export const PACK_IDS: Record<Exclude<PackName, "outfit">, readonly string[]> = {
   expression: EXPRESSION_IDS,
@@ -48,18 +46,6 @@ export const PACK_LABEL: Record<string, string> = {
   bottle: "Holding a plain bottle",
   phone: "Holding a phone",
   mug: "Holding a mug",
-  "face-front": "Face, front",
-  "face-side": "Face, side",
-  eyes: "Eyes",
-  eyebrows: "Eyebrows",
-  nose: "Nose",
-  lips: "Lips",
-  skin: "Skin",
-  hairline: "Hairline",
-  "hair-front": "Hair, front",
-  "hair-side": "Hair, side",
-  "hair-back": "Hair, back",
-  "hair-texture": "Hair texture",
   "three-quarter-back-left": "3/4 back, left",
   "three-quarter-back-right": "3/4 back, right",
   everyday: "Everyday",
@@ -101,7 +87,6 @@ const KEEP = "Keep exactly the same person: same face, skin, hair and plain ligh
 /** Prompt for one allowlisted tile. The master image is the only reference. Unknown ids are refused. */
 export function packPrompt(pack: PackName, id: string): string {
   if (pack === "detail") {
-    if ((CROP_DETAIL_IDS as readonly string[]).includes(id)) throw new Error(`Detail ${id} is cropped from an existing angle.`);
     if (!(GENERATED_DETAIL_IDS as readonly string[]).includes(id)) throw new Error(`Unknown detail tile ${id}.`);
     const facing = id.endsWith("left") ? "left" : "right";
     return `Show this person from a three-quarter back view: the body turned about 45 degrees so the back of the head and one shoulder face the camera and the face points toward the ${facing} side of the frame. Head and shoulders. ${KEEP}`;

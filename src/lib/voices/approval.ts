@@ -6,7 +6,7 @@
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
-import { approvalCheck, decide, pendingApproval, type GateCheck, type Pins } from "@/lib/quality/approval";
+import { approvalCheck, decide, pendingApproval, type DecisionInput, type GateCheck, type Pins } from "@/lib/quality/approval";
 import type { VoiceProfile, VoiceSample } from "./schema";
 import { voiceDir } from "./store";
 
@@ -41,7 +41,7 @@ export function dialoguePins(voice: VoiceProfile, currentTakeSha: string): Pins 
   return { [VOICE_PROFILE_PIN]: voiceProfilePin(voice), [VOICE_TAKE_PIN]: currentTakeSha };
 }
 
-type Decision = { decision: "approve" | "reject"; by: string; notes?: string };
+type Decision = DecisionInput;
 
 export function reviewVoiceProfile(voice: VoiceProfile, input: Decision, at = new Date().toISOString()): VoiceProfile {
   const approval = decide({ ...input, pins: { [VOICE_PROFILE_PIN]: voiceProfilePin(voice) }, at });

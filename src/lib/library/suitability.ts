@@ -28,15 +28,6 @@ export function outfitUse(o: { formality?: string; season?: string; occasions?: 
   ]);
 }
 
-export function actorUse(c: { goodFor?: string; why?: string; avoid?: string; howToUse?: string }): string {
-  return sentence([
-    c.goodFor?.trim() ? `Cast this person when the piece needs ${c.goodFor.trim()}` : "",
-    c.why?.trim() ?? "",
-    c.howToUse?.trim() ?? "",
-    c.avoid?.trim() ? `Do not use them for ${c.avoid.trim()}` : "",
-  ]);
-}
-
 export function locationUse(p: { goodFor?: string[]; mood?: string; whyItWorks?: string; watchOut?: string }): string {
   const good = phrase(p.goodFor ?? []);
   return sentence([

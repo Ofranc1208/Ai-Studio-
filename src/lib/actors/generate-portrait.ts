@@ -31,7 +31,7 @@ export async function generateActorPortrait(input: {
   try {
   await assertQueueIdle();
 
-  const prompt = input.prompt?.trim() || actor.appearance.trim() || FALLBACK_PROMPT;
+  const prompt = input.prompt?.trim() || actor.identity.promptIdentity.trim() || FALLBACK_PROMPT;
   const seed = input.seed ?? Math.floor(Math.random() * 2 ** 48);
   const filenamePrefix = `studio/actors/${actor.id}/portrait`;
   const patched = patchWorkflow(workflow, manifest, { prompt, seed, filenamePrefix });

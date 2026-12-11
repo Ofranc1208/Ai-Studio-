@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { png, seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
 import { addAngleVersion, angleStatus, generateAngle, missingAngles, reviewAngle, setAngleVersion } from "./angles";
 import { setActorSample } from "./sample";
-import { actorDir, readActor, updateActorText, updateCasting } from "./store";
+import { actorDir, readActor, updateCasting, updateIdentity } from "./store";
 import { ANGLE_PROMPTS } from "./angles";
 import { ActorSchema } from "./schema";
 
@@ -57,13 +57,16 @@ describe("actor reference set", () => {
     expect(l).toMatchObject({ mirrored: true, prompt: ANGLE_PROMPTS.fullBodyRight }); // left = mirrored master + right-side prompt, mirrored back
   });
 
-  it("stores casting notes and old actor files without them still parse", async () => {
+  it("updates casting and identity separately, and names the changed fields in history", async () => {
     await seedActor("a5");
-    const a = await updateCasting("a5", { goodFor: "warm health explainer", tags: ["health", "presenter"], voice: { provider: "Google Gemini TTS", voice: "Sulafat", style: "warm", note: "" } });
-    expect(a.casting).toMatchObject({ goodFor: "warm health explainer", tags: ["health", "presenter"], voice: { voice: "Sulafat" } });
-    expect((await updateCasting("a5", { ageRange: "30s" })).casting.goodFor).toBe("warm health explainer");
-    const { casting: _c, ...old } = a;
-    expect((await updateActorText("a5", { displayName: "Lucía Moreno" })).displayName).toBe("Lucía Moreno");
-    expect(ActorSchema.parse(old).casting).toEqual({ goodFor: "", tags: [], ethnicity: "", ageRange: "", gender: "", bio: "", vibe: "", bestFormats: [], why: "", howToUse: "", avoid: "", bestSettings: [], categories: [], profile: { height: "", body: "", hair: "", eyes: "", skin: "", style: "", occupation: "" }, promptIdentity: "", voice: null });
+    const a = await updateCasting("a5", { formats: ["presenter"], potentialRoles: ["a pharmacist (fictional)"], tags: ["health"] });
+    expect(a.casting).toMatchObject({ formats: ["presenter"], tags: ["health"] });
+    expect((await updateCasting("a5", { direction: "steady eye line" })).casting.formats).toEqual(["presenter"]);
+    const b = await updateIdentity("a5", { displayName: "Lucía Moreno", identity: { apparentAge: "early 30s" } });
+    expect(b.displayName).toBe("Lucía Moreno");
+    expect(b.identity.apparentAge).toBe("early 30s");
+    expect(b.casting.direction).toBe("steady eye line");
+    expect(b.productionHistory.map((h) => h.event)).toEqual(expect.arrayContaining(["identity_updated"]));
   });
+
 });

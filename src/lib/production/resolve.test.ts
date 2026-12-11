@@ -5,7 +5,7 @@ import { ProjectSchema, type Project } from "@/lib/projects/schema";
 import { contractRevision, renderInputsHash } from "./contract";
 import { lockTagsFromResolved, resolvePlan, resolveShot } from "./resolve";
 
-const actor = (id: string, name: string) => ({ id, displayName: name, angles: {}, casting: { promptIdentity: "woman in her 30s, curly hair, wearing a red coat", avoid: "", howToUse: "", bestSettings: [] } }) as unknown as Actor;
+const actor = (id: string, name: string) => ({ id, displayName: name, angles: {}, identity: { promptIdentity: "woman in her 30s, curly hair, wearing a red coat", baseWardrobe: "" }, casting: { avoid: "", direction: "", bestSettings: [] }, limitations: [] }) as unknown as Actor;
 const facts = { actors: [actor("ana", "Ana"), actor("ben", "Ben")], locations: [] };
 
 function project(o: Record<string, unknown> = {}): Project {

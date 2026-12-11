@@ -37,7 +37,7 @@ export function CreateActorForm() {
     if (mode === "upload" && !by.trim()) { setError("Type your name next to the file chooser (it is recorded on imports)."); return; }
     try {
       setStep("Creating the actor…");
-      await json("/api/actors", "POST", { id, displayName: name.trim(), appearance: looks, personality: "" });
+      await json("/api/actors", "POST", { id, displayName: name.trim(), identity: { promptIdentity: looks.trim().slice(0, 500) } });
       if (mode === "upload" && file) {
         setStep("Saving the picture…");
         const fd = new FormData();

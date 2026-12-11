@@ -1,7 +1,6 @@
 /**
  * One text line per asset, plus an optional vision note. No ranking and no model call.
  */
-import type { Actor } from "@/lib/actors/schema";
 import { brandRulesText, type BrandProfile } from "@/lib/brands/brands";
 import type { Location } from "@/lib/locations/store";
 import { noteByRole, readVision, type VisionNote } from "@/lib/library/vision-notes";
@@ -12,11 +11,6 @@ import type { Project } from "../schema";
 
 export function briefOf(project: Project, brand: BrandProfile | null): string {
   return [`TOPIC: ${project.brief.topic || project.displayName}`, project.objective ? `NOTES: ${project.objective}` : "", brand ? brandRulesText(brand) : ""].filter(Boolean).join("\n");
-}
-
-export function actorLine(actor: Actor): string {
-  const c = actor.casting;
-  return `${actor.id}: ${actor.displayName}; ${[c.gender, c.ageRange, c.ethnicity].filter(Boolean).join(", ")}; vibe ${c.vibe}; good for ${c.goodFor}; formats ${c.bestFormats.join("/")}; why ${c.why}; avoid ${c.avoid}; tags ${c.tags.join(",")}`;
 }
 
 export function locationLine(location: Location): string {
