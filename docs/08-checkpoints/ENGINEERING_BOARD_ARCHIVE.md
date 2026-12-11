@@ -252,6 +252,15 @@ These paragraphs left §B on 2026-12-10. The live board keeps the one-line index
 - **Behaviour the owner will see:** older "Studio auto-check" approvals count as awaiting review (32 in the library at baseline); scripts need the owner's approval for a final render; stale images/clips show as "Stale or blocked".
 - **Verified:** `npm test` 79 files 413/413, typecheck and lint clean. No paid calls, GPU runs, installs or D: writes. Path claim released.
 
+### 2026-12-09 — Cursor (optional pages, stable decision)
+
+Moved here from §D on 2026-12-10 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model or Tavily call. Nothing approved. `05` and `12` unchanged.
+- **Did:** A Master Content Brief no longer requires Tavily. `POST …/research` calls Sol unless the body says `external: true`. A key alone does not search. A requested search that fails stays honest and does not erase a completed brief. Protocol 13 still hunts curiosity, and it allows a brief with no pages without inventing sources. The confirmed decision id is stored in the browser tab, so a refresh opens the same project. A new explore or a different card can still start a second production with the same wording.
+- **Verified:** `npm test` 580/580, including the frozen benchmark. `tsc`, `lint`, and `next build` clean. No paid calls.
+- **Next:** owner tests Creative Studio on port 5000. Develop brief does not read pages. "Also read public pages" is the only live Tavily request. No headlines. No push.
+
 ### 2026-12-09 — Cursor (readability audit)
 
 Moved here from §D on 2026-12-10 so the live board stays at five handovers.
