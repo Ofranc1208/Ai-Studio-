@@ -2,10 +2,10 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { png, seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
-import { addAngleVersion, angleStatus, generateAngle, missingAngles, reviewAngle, setAngleVersion } from "./angles";
+import { addAngleVersion, angleStatus, missingAngles, reviewAngle, setAngleVersion } from "./angles";
+import { ANGLE_PROMPTS, generateAngle } from "./generate-angle";
 import { setActorSample } from "./sample";
 import { actorDir, readActor, updateCasting, updateIdentity } from "./store";
-import { ANGLE_PROMPTS } from "./angles";
 import { ActorSchema } from "./schema";
 
 vi.mock("@/lib/comfy/client", () => ({}));

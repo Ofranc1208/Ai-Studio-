@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ANGLES } from "@/lib/actors/schema";
-import { addAngleVersion, generateAngle, reviewAngle, setAngleVersion } from "@/lib/actors/angles";
+import { addAngleVersion, reviewAngle, setAngleVersion } from "@/lib/actors/angles";
+import { generateAngle } from "@/lib/actors/generate-angle";
 import { StudioError } from "@/lib/comfy/errors";
 import { errorResponse } from "@/lib/http/responses";
 import { sniffImage } from "@/lib/media/normalize";
