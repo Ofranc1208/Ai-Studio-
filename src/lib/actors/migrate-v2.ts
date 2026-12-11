@@ -40,7 +40,7 @@ const OWNER = /^(oscar|owner)$/i;
 const DELEGATION = /\(([^)]*\boscar\b[^)]*)\)/i;
 
 /** The authority a stored reviewer label supports. Never upgrades anything to the owner. */
-export function classifyApproval<T extends ApprovalLike>(rec: T): T {
+export function classifyApproval<T extends ApprovalLike>(rec: T): T & { authority?: string; delegation?: string } {
   if (!rec || rec.authority || rec.status === "pending_review" || rec.status === "draft" || !rec.by) return rec;
   const by = rec.by.trim();
   if (AUTOMATED.some((re) => re.test(by))) return { ...rec, authority: "automated" };
