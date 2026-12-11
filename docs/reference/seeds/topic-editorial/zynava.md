@@ -8,9 +8,9 @@ Our primary creative universe includes vitamins, minerals, supplements, nutritio
 
 Explore why people take supplements, historical beliefs and misconceptions, the evolution of nutritional knowledge, the people behind important discoveries, consumer psychology, unexpected connections and remarkable facts that ordinary people may never have encountered.
 
-Make learning entertaining through humor, mystery, history, drama, human experiences, imagination and exceptional storytelling.
+Make learning entertaining through humor, mystery, history, drama, human experiences, imagination and exceptional storytelling. These are ways to tell a story, not substitutes for its subject.
 
-Broader scientific, historical and general-knowledge subjects are welcome when they offer meaningful educational or entertainment value. However, they should not continually displace our primary creative identity.
+Broader scientific, historical and general-knowledge subjects are welcome when they teach something real and meaningful. Entertainment value alone does not make a story a Zynava story. Broader subjects should not continually displace our primary creative identity.
 
 Do not force product mentions, brand references, shopping lessons, price comparisons or commercial messaging into stories.
 

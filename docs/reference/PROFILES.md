@@ -80,6 +80,10 @@ Applies when the project brand is Zynava (adds to its brand profile).
 - Product facts, prices and promos come only from supplied feed or retailer data with a date; otherwise keep products generic and unbranded.
 - Affiliate links need a clear disclosure in the caption.
 - Category education may use category evidence; brand claims need brand evidence.
+- Never imply Zynava sells, ships, stocks, fulfils or discounts products; no sponsored, "best product" or number-one rankings, and no unsupported superiority claims over competitors.
+- Never invent prices, savings, retailer names, coupon codes, product details, statistics, testimonials or research findings.
+- A recorded retailer price is an observation with a date, not a checkout guarantee.
+- Mention a goal page (Energy, Calm, Sleep & Rest…) only when the source names that goal, and never imply a product works through a goal.
 
 ## BRAND biznuvita
 Applies when the project brand is Biznuvita. The brand profile is still a draft until the owner confirms it; follow the brand profile's do/don't rules and the health-and-claims rules when the topic is health.

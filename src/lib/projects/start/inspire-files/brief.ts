@@ -8,7 +8,7 @@ import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { loadSharedCreativeJudgment } from "../discover-files/brief";
 
 const ASSIGNMENT = `ASSIGNMENT
-Understand this company and its creative universe. Apply professional storytelling knowledge. Exercise creative judgment. Write one fascinating, entertaining original story whose subject comes from the creative universe above.
+Understand this company and its creative universe. Apply professional storytelling knowledge. Exercise creative judgment. Write one fascinating, entertaining original story whose subject comes from the creative mission above: its core subjects by default, or a broader subject that teaches something real.
 
 A fascinating fact may be the whole piece. Choose the shape. An explanation wearing a scene, superficial trivia, a predictable lecture, a weak discovery and a generic story are failures. Fictional people are allowed. Invented history, quotations, studies, and mechanisms are not.
 

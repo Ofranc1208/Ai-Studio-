@@ -74,6 +74,8 @@ export function scoreTopics(topics: [string, string, string], raw: string): Omit
   const parsed = parseEvalSheet(raw);
   if (!parsed) return null;
   const byId = new Map(parsed.evaluations.map((row) => [row.id, row]));
+  // Company fit is judged once for the story: every title carries the lowest brand mark Sol gave.
+  const storyBrand = Math.min(...parsed.evaluations.map((row) => row.brand));
   const rows: TopicScore[] = (["01", "02", "03"] as const).map((id, index) => {
     const row = byId.get(id)!;
     const scores = {
@@ -82,7 +84,7 @@ export function scoreTopics(topics: [string, string, string], raw: string): Omit
       engagement: row.engagement,
       novelty: row.novelty,
       value: row.value,
-      brand: row.brand,
+      brand: storyBrand,
     };
     return {
       id,
@@ -90,7 +92,7 @@ export function scoreTopics(topics: [string, string, string], raw: string): Omit
       evaluated: true,
       scores,
       overall: weightedOverall(scores),
-      eligible: row.eligible && scores.brand >= 3,
+      eligible: row.eligible && storyBrand >= 3,
       credibilityNote: row.credibilityNote.trim(),
       assessment: row.assessment.trim(),
       notes: {

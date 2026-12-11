@@ -7,12 +7,13 @@ import { brandTopicEditorialPath } from "@/lib/brands/topic-editorial";
 import { saveBrandProfile } from "@/lib/brands/store";
 import { appendCreativeTrace } from "@/lib/projects/start/trace";
 import { inspireUserMessage, loadInspireBrief } from "@/lib/projects/start/inspire-files/brief";
-import { loadTopicBrief } from "@/lib/projects/start/discover-files/brief";
+import { exploreUserMessage, loadTopicBrief } from "@/lib/projects/start/discover-files/brief";
 import { assembleEvalBrief, loadEvalProtocol } from "@/lib/projects/start/evaluate-files/brief";
 import { pickRecommendation } from "@/lib/projects/start/evaluate-files/scoring";
 import { scoreTopics } from "@/lib/projects/start/evaluate";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { pendingPath } from "@/lib/brands/business-knowledge/paths";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 
 const MISSION_MARKER = "primary creative universe";
 const MISSION_SNIPPET = "should not continually displace";
@@ -139,9 +140,9 @@ describe("creative mission governance", () => {
     expect(user).not.toMatch(/Recent suggestions/i);
   });
 
-  it("loads Sol rubric with supplement-mention rule and enforces brand floor", async () => {
+  it("loads Sol rubric with the no-mention rule and enforces brand floor", async () => {
     const protocol = await loadEvalProtocol();
-    expect(protocol).toMatch(/supplement mention is not required/i);
+    expect(protocol).toMatch(/brand mention is not required/i);
     const topics = ["One title.", "Two title.", "Three title."] as [string, string, string];
     const row = (brand: number) => ({
       id: "01",
@@ -176,5 +177,138 @@ describe("creative mission governance", () => {
     });
     expect(scoreTopics(topics, ok)?.topics[0]?.eligible).toBe(true);
     expect(pickRecommendation(scoreTopics(topics, ok)!.topics)).toBe("01");
+  });
+
+  /** Phrases from the old creative missions. None may reach a Studio request or a universal protocol again. */
+  const FORBIDDEN = [
+    /may widen/i,
+    /choose a different/i,
+    /Recent suggestions/i,
+    /Pillar/,
+    /### D\.3/,
+    /### D\.5/,
+    /### D\.6/,
+    /\[PROPOSED\]/,
+    /\[INFERENCE\]/,
+    /other channels/i,
+    /recent creative territory/i,
+    /or entertainment value/i,
+    /or entertainment story/i,
+  ];
+  const UNIVERSAL_FILES = [
+    "docs/reference/05-topic-selection.md",
+    "docs/reference/12-topic-evaluation.md",
+    "docs/reference/13-research-brief.md",
+    "docs/reference/WRITER_PACK.md",
+  ];
+
+  async function assembled(brandId: "zynava" | "biznuvita") {
+    const profile = defaultProfile(DEFAULT_BRANDS.find((b) => b.id === brandId)!);
+    const identity = brandTopicRulesText(profile);
+    const story = "STORY_FIXTURE: a short educational story.";
+    const evalBrief = await assembleEvalBrief({
+      idea: story,
+      brandName: profile.name,
+      brandId,
+      brandIdentityText: identity,
+      topics: ["Title one.", "Title two.", "Title three."],
+    });
+    return {
+      inspireSystem: await loadInspireBrief(brandId, identity),
+      inspireUser: await inspireUserMessage(profile.name, brandId),
+      exploreSystem: await loadTopicBrief(brandId, identity),
+      exploreUser: exploreUserMessage(profile.name, [], story),
+      evaluateSystem: evalBrief.system,
+      evaluateUser: evalBrief.user,
+    };
+  }
+
+  it("keeps the assembled Astra and Sol requests identical to the reviewed golden files", async () => {
+    await withFixtureResearch();
+    const requests = await assembled("zynava");
+    for (const [name, text] of Object.entries(requests)) {
+      await expect(text).toMatchFileSnapshot(`./__golden__/zynava.${name}.txt`);
+    }
+  });
+
+  it("blocks every old mission phrase from requests and universal protocols", async () => {
+    await withFixtureResearch();
+    const texts: Array<[string, string]> = [];
+    for (const brandId of ["zynava", "biznuvita"] as const) {
+      for (const [name, text] of Object.entries(await assembled(brandId))) texts.push([`${brandId}.${name}`, text]);
+    }
+    for (const file of UNIVERSAL_FILES) texts.push([file, readFileSync(path.join(process.cwd(), file), "utf8")]);
+    for (const [name, text] of texts) {
+      for (const phrase of FORBIDDEN) expect(text, `${name} contains ${phrase}`).not.toMatch(phrase);
+    }
+  });
+
+  it("keeps company subjects out of universal rules", () => {
+    const companies = DEFAULT_BRANDS.map((b) => new RegExp(b.id, "i"));
+    for (const file of UNIVERSAL_FILES) {
+      const text = readFileSync(path.join(process.cwd(), file), "utf8");
+      for (const word of [...companies, /supplement/i, /vitamin/i]) expect(text, `${file} names ${word}`).not.toMatch(word);
+    }
+  });
+
+  it("isolates the second company: its requests carry its own editorial and nothing of Zynava's", async () => {
+    await withFixtureResearch();
+    const biz = await assembled("biznuvita");
+    const zyn = await assembled("zynava");
+    for (const [name, text] of Object.entries(biz)) {
+      if (name.endsWith("System") || name === "evaluateUser") expect(text, name).toContain(name === "evaluateSystem" ? "brand (25%)" : "BIZNUVITA_UNIQUE_MISSION");
+      expect(text, name).not.toMatch(/Zynava/i);
+      expect(text, name).not.toContain(MISSION_SNIPPET);
+      expect(text, name).not.toContain("ZYNAVA_FIXTURE");
+    }
+    for (const [name, text] of Object.entries(zyn)) expect(text, name).not.toMatch(/BIZNUVITA/i);
+  });
+
+  it("scores company fit once for the story", () => {
+    const topics = ["One title.", "Two title.", "Three title."] as [string, string, string];
+    const row = (id: string, brand: number, eligible = true) => ({
+      id,
+      curiosity: 5,
+      audience: 4,
+      engagement: 4,
+      novelty: 4,
+      value: 4,
+      brand,
+      curiosityNote: "n",
+      audienceNote: "n",
+      engagementNote: "n",
+      noveltyNote: "n",
+      valueNote: "n",
+      brandNote: `brand note ${id}`,
+      eligible,
+      credibilityNote: "ok",
+      assessment: `Assessment for ${id} only.`,
+    });
+    const split = scoreTopics(topics, JSON.stringify({ evaluations: [row("01", 5), row("02", 5), row("03", 2)], comparison: "c" }))!;
+    expect(split.topics.map((t) => t.scores?.brand)).toEqual([2, 2, 2]);
+    expect(split.topics.every((t) => !t.eligible)).toBe(true);
+    expect(split.recommendedId).toBeNull();
+    expect(split.topics[0]?.notes.brand).toBe("brand note 01");
+
+    const titleError = scoreTopics(topics, JSON.stringify({ evaluations: [row("01", 5), row("02", 5, false), row("03", 5)], comparison: "c" }))!;
+    expect(titleError.topics.map((t) => t.eligible)).toEqual([true, false, true]);
+    expect(titleError.recommendedId).not.toBe("02");
+  });
+
+  it("routes approved research through one facts-only loader", () => {
+    const callers: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = path.join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) {
+          const text = readFileSync(full, "utf8");
+          if (/(?<!function )approvedKnowledgeSectionD\(/.test(text)) callers.push(path.relative(process.cwd(), full).replace(/\\/g, "/"));
+          expect(text, full).not.toMatch(/recentInspireDirections|recentExploreTopicSets|KNOWLEDGE_PREAMBLE|boundedKnowledgeText/);
+        }
+      }
+    };
+    walk(path.join(process.cwd(), "src"));
+    expect(callers.sort()).toEqual(["src/lib/brands/business-knowledge/loader.ts"]);
   });
 });

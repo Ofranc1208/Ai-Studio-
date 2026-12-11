@@ -63,8 +63,8 @@ describe("topic evaluation scoring", () => {
     const raw = JSON.stringify({
       evaluations: [
         row("01", { curiosity: 5, audience: 5, engagement: 5, novelty: 5, value: 5, brand: 5 }, false),
-        row("02", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
-        row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true),
+        row("02", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 5 }, true),
+        row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 5 }, true),
       ],
       comparison: "02 is the honest comparison.",
     });
@@ -118,7 +118,7 @@ describe("topic evaluation scoring", () => {
       evaluations: [
         row("01", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
         row("02", { curiosity: 4, audience: 4, engagement: 3, novelty: 3, value: 3, brand: 3 }, true, "This one stays on the facts panel."),
-        row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true),
+        row("03", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 3 }, true),
       ],
       comparison: "02 asks a sharper question.",
     });
@@ -147,9 +147,9 @@ describe("topic evaluation scoring", () => {
   it("keeps a comparison that disagrees when the winner's own assessment does not", () => {
     const raw = JSON.stringify({
       evaluations: [
-        row("01", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 2 }, true, "A familiar price question."),
+        row("01", { curiosity: 2, audience: 2, engagement: 2, novelty: 2, value: 2, brand: 4 }, true, "A familiar price question."),
         row("02", { curiosity: 5, audience: 4, engagement: 3, novelty: 4, value: 4, brand: 4 }, true, "This one stays on what the facts panel adds."),
-        row("03", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 3 }, true),
+        row("03", { curiosity: 3, audience: 3, engagement: 3, novelty: 3, value: 3, brand: 4 }, true),
       ],
       comparison: "01 is the strongest topic and should be recommended.",
     });
@@ -258,7 +258,7 @@ describe("topic evaluation execution", () => {
     expect(brief.user).not.toContain("SOURCE MATERIAL");
     expect(brief.system).toContain("reason to keep watching");
     expect(brief.system).toContain("An interesting fact is not automatically an interesting story");
-    expect(brief.system).toContain("supplement mention is not required");
+    expect(brief.system).toContain("brand mention is not required");
     expect(brief.system).toContain("Usefulness belongs under value");
     expect(brief.system).not.toContain("repeat or use in a conversation");
     expect(brief.system).toContain("Creative weakness");

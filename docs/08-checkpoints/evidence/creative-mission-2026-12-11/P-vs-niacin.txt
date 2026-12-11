@@ -1,0 +1,3 @@
+niacin system chars 5400, now 5595
+user identical to niacin request: true
+max_output_tokens 2000, reasoning {"effort":"low"}, format free text
