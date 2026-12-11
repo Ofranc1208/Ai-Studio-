@@ -36,6 +36,10 @@ One folder per scene: `scene_v<N>.png` (never overwritten), optional `scene_v<N>
 
 Providers are interchangeable. Local Qwen3-TTS generates in-app as before. Audio from any other provider (e.g. Google Gemini TTS, rendered outside the app) is imported verbatim: create an import-only profile (`POST /api/voices` with `engineId: "external-import"` and `external: { provider, model, license }`), then `POST /api/voices/<id>/import` (multipart `file` WAV, `text`, `provider`, `model`, `voice`, `license`, `usageRights`). Imported takes start `pending_review`. Confirm charges and usage rights with the owner before generating new paid audio (D-022).
 
+## 4a. Who decided (2026-12-11)
+
+Each approval records `authority`: owner, delegated (with the delegation) or automated. An automated decision never counts as approval; automation cannot call `decide()`; no route defaults a reviewer name. Actor and voice records written before this were classified from their reviewer labels by the v2 migration without promoting anything to the owner. Rules and the review queue: [actor-studio.md](../03-studios/actor-studio.md#approvals).
+
 ## 5. Code map
 
 | Path | Role |
