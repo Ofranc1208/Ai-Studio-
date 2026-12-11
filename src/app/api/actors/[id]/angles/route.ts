@@ -5,6 +5,7 @@ import { addAngleVersion, generateAngle, reviewAngle, setAngleVersion } from "@/
 import { StudioError } from "@/lib/comfy/errors";
 import { errorResponse } from "@/lib/http/responses";
 import { sniffImage } from "@/lib/media/normalize";
+import { DecisionBodySchema } from "@/lib/quality/approval";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 900;
@@ -13,7 +14,7 @@ const Angle = z.enum(ANGLES);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("generate"), angle: Angle, dryRun: z.boolean().default(false), seed: z.number().int().nonnegative().optional(), prompt: z.string().max(2000).optional() }),
   z.object({ action: z.literal("use"), angle: Angle, version: z.number().int().positive() }),
-  z.object({ action: z.literal("review"), angle: Angle, decision: z.enum(["approve", "reject"]), by: z.string().min(1), notes: z.string().optional() }),
+  DecisionBodySchema.extend({ action: z.literal("review"), angle: Angle }),
 ]);
 
 /** One angle of the reference set: generate (from the master only; dryRun previews), use an older version, or approve/reject the current one. Multipart {angle, file} uploads your own picture as a new version. */
@@ -33,7 +34,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const b = Body.parse(await request.json());
     if (b.action === "generate") return NextResponse.json(await generateAngle(id, { angle: b.angle, dryRun: b.dryRun, seed: b.seed, prompt: b.prompt }));
     if (b.action === "use") return NextResponse.json({ actor: await setAngleVersion(id, b.angle, b.version) });
-    return NextResponse.json({ actor: await reviewAngle(id, b.angle, b) });
+    const { action: _a, angle, ...decision } = b;
+    return NextResponse.json({ actor: await reviewAngle(id, angle, decision) });
   } catch (error) {
     return errorResponse(error);
   }

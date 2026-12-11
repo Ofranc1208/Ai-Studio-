@@ -35,7 +35,7 @@ export function VoiceActions({ id, defaultInstruct, canGenerate = true }: { id: 
     const res = await fetch(`/api/voices/${id}/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, by }),
+      body: JSON.stringify({ decision: status === "approved" ? "approve" : "reject", by }),
     });
     const body = await res.json();
     if (!res.ok) {

@@ -12,12 +12,12 @@
  */
 import path from "node:path";
 import { sha256FileOrMissing } from "@/lib/media/hash";
-import { effectiveApproval } from "@/lib/quality/approval";
+import { approvalAuthority, effectiveApproval } from "@/lib/quality/approval";
 import { VOICE_PROFILE_PIN, voiceProfilePin } from "@/lib/voices/approval";
 import { readVoice } from "@/lib/voices/store";
 import type { VoiceProfile } from "@/lib/voices/schema";
 import { angleStatus, currentVersion } from "./angles";
-import { EXPRESSION_IDS, INTERACTION_IDS, PACK_LABEL, PACK_PIN, PERFORMANCE_IDS } from "./packs";
+import { approvedPackTiles, EXPRESSION_IDS, INTERACTION_IDS, PACK_LABEL, PERFORMANCE_IDS } from "./packs";
 import { ANGLES, ANGLE_LABEL, FORMAT_LABEL, type Actor, type AngleRecord } from "./schema";
 import { actorDir } from "./store";
 
@@ -34,12 +34,10 @@ export function avoided(actor: Pick<Actor, "limitations">, ref: string): boolean
   return actor.limitations.some((l) => l.ref === ref && l.avoidUse);
 }
 
-async function tileLevel(actor: Actor, rec: AngleRecord | undefined): Promise<EvidenceLevel> {
-  const cur = currentVersion(rec);
-  if (!rec || !cur) return "untested";
-  const sha = await sha256FileOrMissing(path.join(actorDir(actor.id), cur.file));
-  const status = effectiveApproval(rec.approval, { [PACK_PIN]: sha }).status;
-  return status === "approved" ? "still" : status === "rejected" ? "failed" : "provisional";
+function tileLevel(rec: AngleRecord | undefined, approved: boolean): EvidenceLevel {
+  if (!rec || !currentVersion(rec)) return "untested";
+  if (approved) return "still";
+  return rec.approval.status === "rejected" && approvalAuthority(rec.approval) !== "automated" ? "failed" : "provisional";
 }
 
 /** Every capability with its evidence level. */
@@ -53,8 +51,10 @@ export async function actorCapabilities(actor: Actor): Promise<Capability[]> {
     const st = await angleStatus(actor, angle);
     add(`angle:${angle}`, `${ANGLE_LABEL[angle]} view`, st.state === "approved" ? "still" : st.state === "rejected" ? "failed" : st.state === "missing" ? "untested" : "provisional");
   }
+  // approvedPackTiles also refuses a still made from an earlier master or changed since approval
+  const approved = new Set((await approvedPackTiles(actor)).map((t) => `${t.pack}:${t.id}`));
   for (const [pack, ids] of [["expression", EXPRESSION_IDS], ["performance", PERFORMANCE_IDS], ["interaction", INTERACTION_IDS]] as const) {
-    for (const id of ids) add(`${pack}:${id}`, PACK_LABEL[id] ?? id, await tileLevel(actor, actor.packs[pack][id]));
+    for (const id of ids) add(`${pack}:${id}`, PACK_LABEL[id] ?? id, tileLevel(actor.packs[pack][id], approved.has(`${pack}:${id}`)));
   }
   const sample = actor.sample;
   if (!sample) add("sample", "Talking to camera on video", "untested");

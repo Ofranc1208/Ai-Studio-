@@ -11,7 +11,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
 import { flipImage } from "@/lib/media/normalize";
-import { decide, effectiveApproval, pendingApproval } from "@/lib/quality/approval";
+import { decide, effectiveApproval, pendingApproval, type DecisionInput } from "@/lib/quality/approval";
 import { loadRecipe } from "@/lib/recipes/load";
 import { holdGpu } from "@/lib/projects/gpu-lock";
 import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
@@ -131,7 +131,7 @@ export async function setAngleVersion(actorId: string, angle: Angle, version: nu
 }
 
 /** Owner decision on the current version of one angle. */
-export async function reviewAngle(actorId: string, angle: Angle, input: { decision: "approve" | "reject"; by: string; notes?: string }, at = new Date().toISOString()): Promise<Actor> {
+export async function reviewAngle(actorId: string, angle: Angle, input: DecisionInput, at = new Date().toISOString()): Promise<Actor> {
   const actor = await readActor(actorId);
   const rec = actor.angles[angle];
   const cur = currentVersion(rec);
@@ -141,7 +141,7 @@ export async function reviewAngle(actorId: string, angle: Angle, input: { decisi
   const fileSha = await sha256FileOrMissing(path.join(actorDir(actor.id), cur.file));
   if (fileSha === "missing") throw new StudioError("validation", `${cur.file} is missing.`);
   const approval = decide({ ...input, pins: { [ANGLE_PIN]: fileSha }, at });
-  return writeActor({ ...actor, angles: { ...actor.angles, [angle]: { ...rec, approval } }, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: `angle_${input.decision}d`, detail: `${angle} v${cur.version} by ${input.by}` }] });
+  return writeActor({ ...actor, angles: { ...actor.angles, [angle]: { ...rec, approval } }, updatedAt: at, productionHistory: [...actor.productionHistory, { at, event: `angle_${input.decision}d`, detail: `${angle} v${cur.version} by ${input.by} (${input.authority ?? "owner"})` }] });
 }
 
 /** Angles with no image yet (what "Generate reference set" would make). */

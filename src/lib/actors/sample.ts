@@ -2,7 +2,7 @@
 import path from "node:path";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256, sha256FileOrMissing } from "@/lib/media/hash";
-import { decide } from "@/lib/quality/approval";
+import { decide, type DecisionInput } from "@/lib/quality/approval";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
 import { actorDir, readActor, writeActor } from "./store";
 import type { Actor } from "./schema";
@@ -44,7 +44,7 @@ export async function setActorReferenceVideo(actorId: string, bytes: Buffer, met
 }
 
 /** Owner or delegate decision on the current sample clip; pins the clip hash so a replaced sample is no longer approved. */
-export async function reviewSample(actorId: string, input: { decision: "approve" | "reject"; by: string; notes?: string }, at = new Date().toISOString()): Promise<Actor> {
+export async function reviewSample(actorId: string, input: DecisionInput, at = new Date().toISOString()): Promise<Actor> {
   const actor = await readActor(actorId);
   if (!actor.sample) throw new StudioError("validation", "This actor has no sample clip yet.");
   const sha = await sha256FileOrMissing(path.join(actorDir(actorId), actor.sample.file));
