@@ -15,13 +15,23 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
   }
 }
 
-const Body = z.object({ cast: z.array(z.object({ actorId: z.string().min(1), voiceId: z.string().nullable().optional(), role: z.string().max(80).optional() })).max(12) });
+const Body = z.object({
+  cast: z.array(z.object({
+    actorId: z.string().min(1),
+    voiceId: z.string().nullable().optional(),
+    role: z.string().max(80).optional(),
+    character: z.object({ name: z.string().max(80).optional(), description: z.string().max(600).optional() }).optional(),
+  })).max(12),
+  by: z.string().max(80).optional(),
+  /** Only to give a character a different voice than its locked one. */
+  voiceChange: z.object({ by: z.string().trim().min(1), reason: z.string().trim().min(1).max(400) }).optional(),
+});
 
-/** Choose the project's cast (first actor leads). Fills actor and voice on shots that have none. */
+/** Choose the project's cast (first actor leads), lock each character's voice, fill actor and voice on shots that have none. */
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const { cast } = Body.parse(await request.json());
-    return NextResponse.json(await setCast((await context.params).id, cast));
+    const { cast, by, voiceChange } = Body.parse(await request.json());
+    return NextResponse.json(await setCast((await context.params).id, cast, { by, voiceChange }));
   } catch (error) {
     return errorResponse(error);
   }

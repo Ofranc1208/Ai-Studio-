@@ -1,9 +1,9 @@
 /**
  * Draft step "Make the voices": one dialogue take per talking shot (its short
- * lines, spoken in one breath so the clip stays continuous). Voice choice:
- * the actor's project voice, else their primary voice; a Gemini primary is
- * used when the app has Gemini configured, otherwise the actor's free local
- * Qwen3 designed voice on the RTX is used automatically. Delivery comes from
+ * lines, spoken in one breath so the clip stays continuous). Voice: the
+ * character's locked voice (voice-lock.ts), and only that voice. When it
+ * cannot be used (Gemini off, changed since locked, not approved) the shot
+ * reports why and no other voice is used in its place. Delivery comes from
  * the lines' own VOICE DIRECTION (Gemini takes it as the style; the local
  * designed voice keeps its own instruct, which is its identity). Measured
  * checks (length, pace, clipping, pitch range; WER when a local ASR result
@@ -15,7 +15,6 @@ import path from "node:path";
 import type { Actor } from "@/lib/actors/schema";
 import { readActor } from "@/lib/actors/store";
 import type { BrandProfile } from "@/lib/brands/brands";
-import { IMPORT_ENGINE_ID } from "@/lib/voices/engine";
 import { geminiSpeak, geminiTtsEnabled, geminiTtsModel } from "@/lib/voices/gemini-tts";
 import { generateSpeech } from "@/lib/voices/generate";
 import { ASR_MODEL, asrAvailable, transcribe } from "@/lib/voices/asr";
@@ -25,6 +24,7 @@ import { measureTake, takeChecks, wordErrorRate, type Presentation, type TakeChe
 import type { VoiceProfile } from "@/lib/voices/schema";
 import { readVoice, voiceDir } from "@/lib/voices/store";
 import { castOf } from "./cast";
+import { lockedVoiceRoute, type VoiceRoute } from "./voice-lock";
 import { claimGpu, releaseGpu } from "./gpu-lock";
 import { orderedShots } from "./shots";
 import { readProject, writeProject } from "./store";
@@ -38,7 +38,6 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The Gemini style: the voice's own instruct (its identity), then this shot's line directions. */
 export const geminiStyle = (voice: VoiceProfile, direction: string) => [voice.characteristics.instruct ?? "", direction].map((x) => x.trim()).filter(Boolean).join("; ");
 
-export type VoiceRoute = { voice: VoiceProfile; via: "gemini" | "local" };
 export type VoiceTakeResult = { shotId: string; voiceId: string | null; via: VoiceRoute["via"] | null; file: string | null; checksPassed: boolean; attempts: number; checks: TakeCheck[]; direction: string; directionApplied: boolean; error?: string };
 
 export type VoiceDeps = {
@@ -57,27 +56,8 @@ const DEFAULT_DEPS: VoiceDeps = {
   transcribe: (file, hint) => (asrAvailable() ? transcribe(file, hint) : Promise.reject(new Error("not installed"))),
 };
 
-const isGemini = (v: VoiceProfile) => v.engine.id === IMPORT_ENGINE_ID && /gemini/i.test(`${v.engine.provider ?? ""} ${v.engine.model} ${v.displayName}`);
 
 export const presentationOf = (a: Actor): Presentation => (a.presentation.pronoun === "His" ? "male" : a.presentation.pronoun === "Her" ? "female" : "any");
-
-/** Which voice speaks for this actor: Gemini primary when the app can call Gemini, else the free local voice. Only approved profiles. */
-export async function pickVoice(actor: Actor, projectVoiceId: string | null, geminiOn: boolean): Promise<{ route: VoiceRoute | null; why: string }> {
-  const ids = [...new Set([projectVoiceId, actor.references.voiceProfile, actor.references.localVoiceProfile].filter((x): x is string => Boolean(x)))];
-  const notes: string[] = [];
-  for (const id of ids) {
-    const v = await readVoice(id).catch(() => null);
-    if (!v) { notes.push(`${id} missing`); continue; }
-    if (v.approval.status !== "approved") { notes.push(`${id} not approved`); continue; }
-    if (v.engine.id === IMPORT_ENGINE_ID) {
-      if (isGemini(v) && geminiOn) return { route: { voice: v, via: "gemini" }, why: `Gemini voice ${v.characteristics.speaker}` };
-      notes.push(`${id} is Gemini but the app has no Gemini key${isGemini(v) ? "" : " (import-only)"}`);
-      continue;
-    }
-    return { route: { voice: v, via: "local" }, why: `local voice ${v.displayName}${notes.length ? ` (fallback: ${notes.join("; ")})` : ""}` };
-  }
-  return { route: null, why: notes.join("; ") || "the actor has no voice" };
-}
 
 const shotText = (lines: Map<string, string>, s: Shot) => s.lineIds.map((id) => lines.get(id) ?? "").filter(Boolean).join(" ");
 
@@ -126,8 +106,10 @@ export async function makeVoiceTakes(projectId: string, opts: { cancelled?: () =
         const actorId = s.refs.characterId ?? castOf(p0)[0]?.actorId;
         if (!actorId) throw new Error("no actor on this shot");
         const actor = await readActor(actorId);
-        const castVoice = p0.cast.find((c) => c.actorId === actorId)?.voiceId ?? null;
-        const { route, why } = await pickVoice(actor, castVoice, deps.geminiOn());
+        // the character's locked voice; a cast member saved without a voice speaks with the actor's primary voice, never the local one
+        const cast = castOf(p0).find((c) => c.actorId === actorId);
+        const member = { actorId, voiceId: cast?.voiceId ?? s.refs.voiceId ?? actor.references.voiceProfile, voiceLock: cast?.voiceLock ?? null };
+        const { route, why } = await lockedVoiceRoute(member, deps.geminiOn());
         if (!route) throw new Error(`no usable voice: ${why}`);
         res.voiceId = route.voice.id;
         res.via = route.via;

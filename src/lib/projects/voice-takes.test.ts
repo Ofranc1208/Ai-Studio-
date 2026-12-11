@@ -5,7 +5,8 @@ import { createVoice, readVoice, writeVoice } from "@/lib/voices/store";
 import { reviewVoiceProfile } from "@/lib/voices/approval";
 import { readActor, writeActor } from "@/lib/actors/store";
 import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
-import { makeVoiceTakes, pickVoice, sayable, shotDirection, type VoiceDeps } from "./voice-takes";
+import { makeVoiceTakes, sayable, shotDirection, type VoiceDeps } from "./voice-takes";
+import { lockedVoiceRoute } from "./voice-lock";
 import { createProject, readProject, writeProject } from "./store";
 
 function voiceLike(seconds: number): Buffer {
@@ -23,14 +24,12 @@ async function gemVoice(id: string) {
 describe("Draft voice takes", () => {
   useTempLibrary();
 
-  it("Gemini primary only when the app has Gemini; else it reports why", async () => {
-    await seedActor("diego", { approve: true });
+  it("a Gemini voice is used only when the app has Gemini; otherwise it stops and says so, with no other voice", async () => {
     await gemVoice("diego-gem");
-    const a = { ...(await readActor("diego")), references: { ...(await readActor("diego")).references, voiceProfile: "diego-gem", localVoiceProfile: null } };
-    expect((await pickVoice(a, null, true)).route?.via).toBe("gemini");
-    const off = await pickVoice(a, null, false);
+    expect((await lockedVoiceRoute({ actorId: "diego", voiceId: "diego-gem", voiceLock: null }, true)).route?.via).toBe("gemini");
+    const off = await lockedVoiceRoute({ actorId: "diego", voiceId: "diego-gem", voiceLock: null }, false);
     expect(off.route).toBeNull();
-    expect(off.why).toMatch(/no Gemini key/);
+    expect(off.why).toMatch(/Gemini is not available; no other voice/);
   });
 
   it("makes one take per talking shot and attaches it; the take waits for the owner's listen (D16: no auto-approval)", async () => {
@@ -85,7 +84,8 @@ describe("Draft voice takes", () => {
     await seedActor("diego", { approve: true });
     await gemVoice("diego-gem");
     const v = await readVoice("diego-gem");
-    await writeVoice({ ...v, characteristics: { ...v.characteristics, instruct: "low, gravelly" } });
+    // a changed instruct invalidates the earlier approval, so it is approved again before use
+    await writeVoice(reviewVoiceProfile({ ...v, characteristics: { ...v.characteristics, instruct: "low, gravelly" } }, { decision: "approve", by: "Owner" }));
     const actor = await readActor("diego");
     await writeActor({ ...actor, references: { ...actor.references, voiceProfile: "diego-gem" } });
     await createProject({ id: "v3", displayName: "V", brandId: null, format: { durationS: 6, width: 1080, height: 1920, fps: 30, maxCutS: 3 }, cast: [{ actorId: "diego", voiceId: null, role: "" }], script: { lines: [{ id: "L1", narration: "Not now.", voiceDirection: "whispered, urgent" }, { id: "L2", narration: "Go.", voiceDirection: "whispered, urgent" }] }, shots: [{ id: "t1", order: 1, durationS: 3, technique: "talking", lineIds: ["L1", "L2"], refs: { characterId: "diego" } }] });
@@ -96,6 +96,22 @@ describe("Draft voice takes", () => {
     expect(styles[0]).not.toMatch(/warm|friendly|unhurried/);
     expect(r[0]).toMatchObject({ direction: "whispered, urgent", directionApplied: true });
     expect((await readProject("v3")).history.at(-1)!.detail).toMatch(/direction applied: whispered, urgent/);
+  });
+
+  it("a voice changed or unapproved since it was locked stops the take; nothing else speaks", async () => {
+    await seedActor("diego", { approve: true });
+    await gemVoice("diego-gem");
+    const { lockVoice } = await import("./voice-lock");
+    const lock = lockVoice(await readVoice("diego-gem"), "Owner", "t0");
+    const v = await readVoice("diego-gem");
+    await writeVoice(reviewVoiceProfile({ ...v, characteristics: { ...v.characteristics, speaker: "Puck" } }, { decision: "approve", by: "Owner" }));
+    const changed = await lockedVoiceRoute({ actorId: "diego", voiceId: "diego-gem", voiceLock: lock }, true);
+    expect(changed.route).toBeNull();
+    expect(changed.why).toMatch(/changed since it was locked/);
+    const other = await lockedVoiceRoute({ actorId: "diego", voiceId: "someone-else", voiceLock: lock }, true);
+    expect(other.why).toMatch(/locked voice is diego-gem/);
+    await createVoice({ id: "raw", displayName: "Raw", speaker: "Kore", language: "English", engineId: "external-import", external: { provider: "Google Gemini TTS", model: "gemini-tts", license: "paid" } });
+    expect((await lockedVoiceRoute({ actorId: "x", voiceId: "raw", voiceLock: null }, true)).why).toMatch(/not approved/);
   });
 });
 

@@ -200,6 +200,35 @@ export type Cut = z.infer<typeof CutSchema>;
 export const AudioPlacementSchema = z.object({ ref: AssetRefSchema, startS: z.number().nonnegative(), inS: z.number().nonnegative().default(0), gainDb: z.number().default(0), durationS: z.number().positive().nullable().default(null) });
 export type AudioPlacement = z.infer<typeof AudioPlacementSchema>;
 
+/**
+ * The voice a production character speaks with, fixed when the cast is set. The fingerprint covers
+ * engine, provider, model, speaker, settings and reference recording (voiceProfilePin). A change of
+ * voice needs a named person and a reason, and is kept in project history.
+ */
+export const VoiceLockSchema = z.object({
+  voiceId: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  speaker: z.string(),
+  fingerprint: z.string(),
+  at: z.string(),
+  by: z.string(),
+});
+export type VoiceLock = z.infer<typeof VoiceLockSchema>;
+
+/**
+ * One production character: which reusable actor plays it, and what belongs to this production only
+ * (character name and description, the locked voice). The actor record is never edited for a story.
+ */
+export const CastMemberSchema = z.object({
+  actorId: ID,
+  voiceId: z.string().nullable().default(null),
+  role: z.string().default(""),
+  character: z.object({ name: z.string().max(80).default(""), description: z.string().max(600).default("") }).default({}),
+  voiceLock: VoiceLockSchema.nullable().default(null),
+});
+export type CastMemberRecord = z.infer<typeof CastMemberSchema>;
+
 export const ProjectSchema = z.object({
   schema: z.literal("studio.project.v1"),
   id: ID,
@@ -265,7 +294,7 @@ export const ProjectSchema = z.object({
     })
     .default({}),
   /** The actors chosen for this project (Cast step). Empty = derived from the shots' characterId. */
-  cast: z.array(z.object({ actorId: ID, voiceId: z.string().nullable().default(null), role: z.string().default("") })).default([]),
+  cast: z.array(CastMemberSchema).default([]),
   /** The locations chosen for this project (Scenes step), 1 to 3; the first is the main set. Their briefs go into every prompt. */
   locations: z.array(z.object({ locationId: ID, why: z.string().max(400).default("") })).max(3).default([]),
   /** Narrative story scenes (production/contract.ts): place, time, light, cast wardrobe, props and blocking their shots share. Empty = one implicit scene. */

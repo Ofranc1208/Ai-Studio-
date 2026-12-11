@@ -190,6 +190,16 @@ function briefPlan(brief: unknown): unknown {
   return copy;
 }
 
+/** The voice lock records how a voice was fixed (voiceId is already in the plan); an empty character hashes as before it existed. */
+function castPlan(cast: unknown): unknown {
+  if (!Array.isArray(cast)) return cast;
+  return cast.map((m: Record<string, unknown>) => {
+    const { character, voiceLock: _lock, ...member } = m;
+    const c = character as { name?: string; description?: string } | undefined;
+    return c?.name || c?.description ? { ...member, character } : member;
+  });
+}
+
 /** A short hash of the plan as it is now (recorded on every generation; equal plans hash equally). */
 export function contractRevision(p: ContractFields): string {
   const plan = {
@@ -198,7 +208,7 @@ export function contractRevision(p: ContractFields): string {
     // An empty public title hashes the same as a project saved before the field existed.
     brief: briefPlan(p.brief),
     lines: p.script.lines,
-    cast: p.cast,
+    cast: castPlan(p.cast),
     locations: p.locations,
     storyScenes: p.storyScenes,
     // Empty beats hash the same as a project saved before beats existed.

@@ -4,6 +4,7 @@ import { plan } from "@/lib/testing/project-fixture";
 import { createProject, readProject, writeProject } from "./store";
 import { addMissingShots, linesFromText, saveStory, scriptText } from "./story";
 import { applyCast, castOf, setCast } from "./cast";
+import { writeActor } from "@/lib/actors/store";
 
 vi.mock("@/lib/comfy/client", () => ({}));
 
@@ -45,7 +46,7 @@ describe("cast", () => {
     const p0 = await readProject("demo");
     const talking = (id: string, order: number, actor: string | null) => ({ ...p0.shots[0]!, id, order, technique: "talking" as const, refs: { ...p0.shots[0]!.refs, characterId: actor, voiceId: null } });
     await writeProject({ ...p0, shots: [...p0.shots, talking("t1", 3, null), talking("t2", 4, "other")] });
-    expect(castOf(await readProject("demo"))).toEqual([{ actorId: "other", voiceId: null, role: "" }]); // derived when no cast is set
+    expect(castOf(await readProject("demo"))).toEqual([{ actorId: "other", voiceId: null, role: "", character: { name: "", description: "" }, voiceLock: null }]); // derived when no cast is set
     const { project, changed } = await setCast("demo", [{ actorId: "lead", voiceId: "lead-voice" }]);
     expect(changed).toEqual(["t1"]);
     expect(project.shots.find((s) => s.id === "t1")!.refs).toMatchObject({ characterId: "lead", voiceId: "lead-voice" });
@@ -53,5 +54,36 @@ describe("cast", () => {
     expect(applyCast(project).changed).toEqual([]);
     await expect(setCast("demo", [{ actorId: "lead" }, { actorId: "lead" }])).rejects.toThrow(/once/);
     await expect(setCast("demo", [{ actorId: "nobody" }])).rejects.toThrow(/not found/);
+  });
+
+  it("locks each character's voice; a different voice needs a named person and a reason, kept in history", async () => {
+    await seedActor("lead");
+    await seedVoice("lead-voice");
+    await seedVoice("second-voice");
+    await createProject(plan());
+    const first = await setCast("demo", [{ actorId: "lead", voiceId: "lead-voice", character: { name: "Dr. Ana Ruiz", description: "a fictional pharmacist" } }], { by: "Owner" });
+    const lead = first.project.cast[0]!;
+    expect(lead.voiceLock).toMatchObject({ voiceId: "lead-voice", by: "Owner", speaker: "provider-voice-a" });
+    expect(lead.character.name).toBe("Dr. Ana Ruiz");
+    // setting the cast again without naming a voice keeps the locked one
+    expect((await setCast("demo", [{ actorId: "lead" }])).project.cast[0]!.voiceLock!.voiceId).toBe("lead-voice");
+    await expect(setCast("demo", [{ actorId: "lead", voiceId: "second-voice" }])).rejects.toThrow(/locked voice lead-voice/);
+    const changed = await setCast("demo", [{ actorId: "lead", voiceId: "second-voice" }], { voiceChange: { by: "Owner", reason: "a younger sound for this story" } });
+    expect(changed.project.cast[0]!.voiceLock!.voiceId).toBe("second-voice");
+    expect(changed.project.history.map((h) => h.event)).toEqual(expect.arrayContaining(["voice_changed", "voice_locked"]));
+    expect(changed.project.history.find((h) => h.event === "voice_changed")!.detail).toMatch(/lead-voice -> second-voice by Owner: a younger sound/);
+  });
+
+  it("refuses two characters with one voice, and an actor's never-pair list", async () => {
+    await seedActor("lead");
+    const b = await seedActor("twin");
+    await seedVoice("lead-voice");
+    await createProject(plan());
+    await seedVoice("twin-voice");
+    await expect(setCast("demo", [{ actorId: "lead", voiceId: "lead-voice" }, { actorId: "twin", voiceId: "lead-voice" }])).rejects.toThrow(/share one voice/);
+    // two profiles of the same provider speaker are one voice to the audience
+    await expect(setCast("demo", [{ actorId: "lead", voiceId: "lead-voice" }, { actorId: "twin", voiceId: "twin-voice" }])).rejects.toThrow(/same test-provider speaker "provider-voice-a"/);
+    await writeActor({ ...b, doNotPairWith: [{ actorId: "lead", reason: "same face shape; viewers confuse them" }] });
+    await expect(setCast("demo", [{ actorId: "lead" }, { actorId: "twin" }])).rejects.toThrow(/cannot be cast with lead: same face shape/);
   });
 });
