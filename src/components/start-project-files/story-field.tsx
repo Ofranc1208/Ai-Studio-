@@ -5,11 +5,15 @@ import type { ReactNode, Ref } from "react";
 /** Story textarea, upload, and the Inspire and Explore buttons. It does not fetch. */
 export function StoryField({
   source,
+  direction,
+  storyMarked,
   intelApproved,
   inspireBusy,
   busy,
   saving,
   onSource,
+  onDirection,
+  onMarkStory,
   onUpload,
   onInspire,
   onExplore,
@@ -18,11 +22,15 @@ export function StoryField({
   children,
 }: {
   source: string;
+  direction: string;
+  storyMarked: boolean;
   intelApproved: boolean;
   inspireBusy: boolean;
   busy: boolean;
   saving: boolean;
   onSource: (next: string) => void;
+  onDirection: (next: string) => void;
+  onMarkStory: (marked: boolean) => void;
   onUpload: (file: File | undefined) => void;
   onInspire: () => void;
   onExplore: () => void;
@@ -32,7 +40,16 @@ export function StoryField({
 }) {
   return (
     <section className="panel p-3">
-      <label htmlFor="idea" className="sr-only">Topic or story</label>
+      <label htmlFor="direction" className="sr-only">Optional direction</label>
+      <input
+        id="direction"
+        value={direction}
+        onChange={(e) => onDirection(e.target.value)}
+        className="mb-2 w-full bg-transparent px-2 py-1 text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none"
+        placeholder="Optional direction for Create a story. This is not the story."
+        autoComplete="off"
+      />
+      <label htmlFor="idea" className="sr-only">Story</label>
       <textarea
         id="idea"
         ref={inputRef}
@@ -60,7 +77,11 @@ export function StoryField({
           {inspireBusy ? "Writing…" : "Create a story"}
         </button>
         {children}
-        <button type="button" onClick={onExplore} disabled={busy || saving || source.trim().length < 3} title={source.trim().length < 3 ? "Write or paste a story first" : "Three titles for this story"} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
+        <label className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+          <input type="checkbox" checked={storyMarked} onChange={(e) => onMarkStory(e.target.checked)} />
+          This is the story
+        </label>
+        <button type="button" onClick={onExplore} disabled={busy || saving || !storyMarked || source.trim().length < 3} title={!storyMarked ? "Mark this text as the story first" : "Three titles for this story"} className="btn-primary h-9 px-3.5 text-sm hover:text-ink-950">
           {busy ? "Writing titles…" : "Generate story titles"}
         </button>
       </div>

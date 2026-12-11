@@ -28,6 +28,7 @@ import { emptyState } from "@/lib/production/contract";
 import { loadFacts } from "@/lib/production/plan";
 import type { Project } from "@/lib/projects/schema";
 import { scriptPins } from "@/lib/projects/script-review";
+import { productionIntent } from "@/lib/projects/production-intent";
 import { projectFile, readProject } from "@/lib/projects/store";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
@@ -104,11 +105,24 @@ function noted(fields: Record<string, string>): Record<string, string> {
 /** What the tasks read from the project (cast, locations, props, brief, format, rules). */
 export async function planContext(p: Project): Promise<PlanContext> {
   const facts = await loadFacts(p);
-  const approvedStory = p.topicDecision?.originalTopic?.trim() ?? "";
-  const rules = await directorContext({ brandId: p.brandId, topic: [p.brief.topic, approvedStory].filter(Boolean).join("\n"), profile: p.style.profile ?? null });
+  const intent = await productionIntent(p.id);
+  const rules = await directorContext({ brandId: p.brandId, topic: [intent.title, intent.story].filter(Boolean).join("\n"), profile: p.style.profile ?? null });
   const role = new Map(p.cast.map((c) => [c.actorId, c.role]));
   return {
-    brief: { topic: p.brief.topic, ...(approvedStory ? { story: approvedStory } : {}), audience: p.brief.audience, objective: p.objective, takeaway: p.brief.takeaway, cta: p.brief.cta, disclaimer: p.brief.disclaimer, facts: p.brief.claims.map((c) => ({ id: c.id ?? "", text: c.text, source: c.source, verified: c.verified })) },
+    brief: {
+      topic: p.brief.topic,
+      ...(intent.approved ? { story: intent.story } : {}),
+      ...(!intent.approved && intent.story ? { unreviewedStory: intent.story } : {}),
+      ...(intent.ownerDirection ? { ownerDirection: intent.ownerDirection } : {}),
+      ...(intent.discoveries.length ? { discoveries: intent.discoveries } : {}),
+      ...(intent.centralMessage ? { briefMessage: intent.centralMessage } : {}),
+      audience: p.brief.audience,
+      objective: p.objective,
+      takeaway: p.brief.takeaway,
+      cta: p.brief.cta,
+      disclaimer: p.brief.disclaimer,
+      facts: p.brief.claims.map((c) => ({ id: c.id ?? "", text: c.text, source: c.source, verified: c.verified })),
+    },
     format: { durationS: p.format.durationS, maxCutS: p.format.maxCutS, width: p.format.width, height: p.format.height },
     cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "", ...noted({ vibe: a.casting.vibe, goodFor: a.casting.goodFor, why: a.casting.why, avoid: a.casting.avoid, howToUse: a.casting.howToUse }) })),
     locations: facts.locations.map((l) => ({ id: l.profile.id, name: l.profile.displayName, layout: l.profile.layoutNote, lighting: l.profile.lighting, ...noted({ mood: l.profile.mood, goodFor: l.profile.goodFor.join(", "), whyItWorks: l.profile.whyItWorks, watchOut: l.profile.watchOut }) })),

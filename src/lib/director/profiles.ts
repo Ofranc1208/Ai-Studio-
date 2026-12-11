@@ -27,8 +27,7 @@ export const PROFILE_MAX_CUT_S: Record<ProfileId, number> = {
   "story-ad": 3,
 };
 
-/** Brands whose content is health-adjacent by default (supplement prices, wellness business). */
-const HEALTH_BRANDS = new Set(["zynava", "biznuvita"]);
+/** Health rules follow the subject, not a hardcoded brand id. */
 const HEALTH_TOPIC = /\b(health|supplement|vitamin|mineral|nutrition|diet|medic|doctor|clinic|sleep|fatigue|tired|exhaust|energy|immune|weight|pain|disease|symptom|dose|pill|tablet|magnesium|iron|omega|protein)/i;
 
 export function isProfileId(v: unknown): v is ProfileId {
@@ -41,8 +40,8 @@ export function resolveProfile(opts: { profile?: string | null; brandId?: string
   return BRAND_DEFAULT_PROFILE[opts.brandId ?? ""] ?? "ugc-ad";
 }
 
-export function healthRulesApply(brandId: string | null | undefined, topic = ""): boolean {
-  return HEALTH_BRANDS.has(brandId ?? "") || HEALTH_TOPIC.test(topic);
+export function healthRulesApply(_brandId: string | null | undefined, topic = ""): boolean {
+  return HEALTH_TOPIC.test(topic);
 }
 
 /**

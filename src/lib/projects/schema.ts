@@ -212,6 +212,10 @@ export const ProjectSchema = z.object({
   topicDecision: z.object({
     decisionId: z.string().min(8).max(80),
     originalTopic: z.string().default(""),
+    /** model = Astra wrote it and the owner kept it. owner = the owner marked this text as the story. Absent on older projects, which are not treated as approved narratives. */
+    storyOrigin: z.enum(["model", "owner"]).optional(),
+    /** Optional steering for Create a story. Not the story and not the title. */
+    ownerDirection: z.string().default(""),
     lunaTopics: z.array(z.string()).max(3).default([]),
     solRecommendedId: z.string().nullable().default(null),
     selectedTopic: z.string(),

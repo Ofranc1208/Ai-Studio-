@@ -12,12 +12,12 @@ import { CRITERIA, parseEvalSheet, type Criterion, type EvalResult, type TopicId
 
 /** Editorial weights (percent). Not a measured performance model. */
 export const WEIGHTS: Record<Criterion, number> = {
-  curiosity: 25,
+  curiosity: 20,
   audience: 20,
-  engagement: 20,
-  novelty: 15,
+  engagement: 15,
+  novelty: 10,
   value: 10,
-  brand: 10,
+  brand: 25,
 };
 
 /** Deterministic 0–100 score from 0–5 criterion marks. */
@@ -90,7 +90,7 @@ export function scoreTopics(topics: [string, string, string], raw: string): Omit
       evaluated: true,
       scores,
       overall: weightedOverall(scores),
-      eligible: row.eligible,
+      eligible: row.eligible && scores.brand >= 3,
       credibilityNote: row.credibilityNote.trim(),
       assessment: row.assessment.trim(),
       notes: {

@@ -35,7 +35,7 @@ describe("topic discovery", () => {
 
   it("loads universal guide without topic card or legacy 05 sections", async () => {
     const g = await loadUniversalTopicGuide();
-    expect(g).toMatch(/Illusion of novelty|novelty/i);
+    expect(g).not.toMatch(/Illusion of novelty/);
     expect(g).toContain("three titles for one story");
     expect(g).not.toContain("overlooked food or lifestyle route");
     expect(g).not.toContain("experiment or tracking approach");
@@ -44,7 +44,7 @@ describe("topic discovery", () => {
     expect(g).not.toMatch(/10-point topic score/i);
     expect(g).not.toContain("TOPIC CARD");
     expect(g).not.toMatch(/shown visually/i);
-    expect(g).toContain("These tools are not required steps");
+    expect(g).not.toContain("These tools are not required steps");
     expect(g).toContain("promise of an interesting experience");
     expect(g).toContain("Do not give away the payoff");
     expect(g).not.toContain("No reasoning, scores, headlines");
@@ -77,25 +77,29 @@ describe("topic discovery", () => {
     const { saveBrandProfile } = await import("@/lib/brands/store");
     await saveBrandProfile("zynava", { website: "https://zynava.com" });
     const pad = "x ".repeat(300);
-    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nCOMPANY_IDENTITY free comparison.\n### D.2 Audience segments and motivations\nAUDIENCE_PSYCHOLOGY curious adults.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm.\n### D.5 Creative and educational opportunities\nEducation, entertainment, and brand awareness. CREATIVE_TERRITORIES.\n### D.6 Content pillars\nCONTENT_PILLARS science and everyday mysteries.\n### D.7 Editorial restrictions and verification rules\nNo fake prices. MANDATORY_RESTRICTIONS.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\n[OWNER] COMPANY_IDENTITY free comparison.\n### D.2 Audience segments and motivations\n[OWNER] AUDIENCE_PSYCHOLOGY curious adults.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm untagged.\n### D.5 Creative and educational opportunities\nEducation, entertainment, and brand awareness. CREATIVE_TERRITORIES.\n### D.6 Content pillars\nCONTENT_PILLARS science and everyday mysteries.\n### D.7 Editorial restrictions and verification rules\n[OWNER] No fake prices. MANDATORY_RESTRICTIONS.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
     await savePendingResearch("zynava", md);
     await approvePendingResearch("zynava", "Owner");
     const brief = await loadTopicBrief("zynava", brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!)));
-    expect(brief).toContain("APPROVED BUSINESS KNOWLEDGE");
-    for (const marker of ["COMPANY_IDENTITY", "AUDIENCE_PSYCHOLOGY", "CREATIVE_TERRITORIES", "CONTENT_PILLARS", "MANDATORY_RESTRICTIONS", "No fake prices"]) {
+    expect(brief).toContain("COMPANY FACTS");
+    for (const marker of ["COMPANY_IDENTITY", "AUDIENCE_PSYCHOLOGY", "MANDATORY_RESTRICTIONS", "No fake prices"]) {
       expect(brief).toContain(marker);
     }
+    expect(brief).not.toContain("CREATIVE_TERRITORIES");
+    expect(brief).not.toContain("CONTENT_PILLARS");
   });
 
   it("assembles brief in order via loadTopicBrief", async () => {
     const id = brandTopicRulesText(defaultProfile(DEFAULT_BRANDS[0]!));
     const brief = await loadTopicBrief("zynava", id);
     const ti = brief.indexOf("BRAND IDENTITY");
-    const tm = brief.indexOf("TOPIC METHODOLOGY");
+    const titles = brief.indexOf("TITLES");
     const json = brief.indexOf('{"topics"');
     expect(json).toBeGreaterThan(-1);
-    expect(tm).toBeGreaterThan(json);
-    expect(ti).toBeGreaterThan(tm);
+    expect(ti).toBeGreaterThan(-1);
+    expect(ti).toBeLessThan(json);
+    expect(titles).toBeGreaterThan(json);
+    expect(brief).not.toContain("TOPIC METHODOLOGY");
     expect(brief).not.toMatch(/MAX CUT/);
   });
 

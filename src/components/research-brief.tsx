@@ -9,6 +9,7 @@ export type BriefView = {
   note: string;
   topic: string;
   originalTopic: string;
+  storyApproved?: boolean;
   centralMessage: string;
   audience: string;
   whyTheyCare: string;
@@ -98,7 +99,7 @@ export function ResearchBrief({
       ) : null}
       {shown.note ? <p className="text-sm text-amber-200/90">{shown.note}</p> : null}
       {shown.topicReviewRequired ? <p className="text-sm text-amber-200/90">The sources may undermine the approved topic. The topic was not changed.</p> : null}
-      <Section title="Approved story">{shown.originalTopic ? <p>{shown.originalTopic}</p> : null}<p className="text-zinc-400">Title: {shown.topic}</p></Section>
+      <Section title={shown.storyApproved ? "Approved story" : "Story on file"}>{shown.originalTopic ? <p>{shown.originalTopic}</p> : null}<p className="text-zinc-400">Title: {shown.topic}</p></Section>
       {shown.centralMessage ? <Section title="Central message"><p>{shown.centralMessage}</p></Section> : null}
       {shown.audience ? <Section title="Audience"><p>{shown.audience}</p><p>{shown.whyTheyCare}</p></Section> : null}
       {shown.discoveries.length ? (

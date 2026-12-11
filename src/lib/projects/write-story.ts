@@ -7,27 +7,30 @@ import { loadProductionContext, writerContext } from "./context";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { scriptPins } from "./script-review";
 import { scriptText } from "./story";
+import { intentBlock, productionIntent, storyState } from "./production-intent";
+import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
 import { readProject, writeProject } from "./store";
 
 export type WriteStoryResult = { draft: DirectorDraft; summary: unknown; paced: string[] };
 
-/** The selected title stays the title. The stored story, when present, is the narrative to film. */
-export function productionNarrative(p: { brief: { topic: string }; topicDecision?: { originalTopic?: string } | null }): { title: string; story: string; subject: string } {
-  const title = p.brief.topic.trim();
-  const story = p.topicDecision?.originalTopic?.trim() ?? "";
-  return { title, story, subject: story || title };
+/** The selected title stays the title. Only a story the owner kept or marked is the narrative to film. */
+export function productionNarrative(p: { brief: { topic: string }; topicDecision?: { originalTopic?: string; storyOrigin?: "model" | "owner" } | null }): { title: string; story: string; subject: string } {
+  const state = storyState(p);
+  return { title: state.title, story: state.approved ? state.story : "", subject: (state.approved ? state.story : "") || state.title };
 }
 
-/** The facts block the writer gets: the approved story, owner notes, own script, then brand/cast/locations. */
+/** The facts block the writer gets. Each input keeps its own name. The story is not shortened. */
 export async function storyFacts(projectId: string): Promise<string> {
   const p = await readProject(projectId);
-  const narrative = productionNarrative(p);
+  const intent = await productionIntent(projectId);
+  const editorial = p.brandId ? await readBrandTopicEditorial(p.brandId) : "";
   const own = scriptText(p.script.lines);
   const roles = Object.fromEntries(p.cast.map((c) => [c.actorId, c.role]));
+  const objective = p.objective.trim();
+  const separateObjective = objective && objective !== intent.centralMessage ? `PROJECT OBJECTIVE: ${objective}` : "";
   return [
-    narrative.title && narrative.story && narrative.title !== narrative.story ? `TITLE (do not treat this as a new story): ${narrative.title}` : "",
-    narrative.story ? `APPROVED STORY (produce this narrative; do not replace it):\n${narrative.story}` : "",
-    p.objective ? `NOTES FROM THE OWNER: ${p.objective}` : "",
+    intentBlock(intent, editorial),
+    separateObjective,
     own ? (effectiveApproval(p.script.approval, scriptPins(p)).status === "approved"
       ? `APPROVED SCREENPLAY. Copy these lines exactly. Do not rewrite, shorten or replace them. Build the shots around them:\n${own}`
       : `THE OWNER ALREADY WROTE THIS SCRIPT. Keep these lines as the narration and build the shots around them:\n${own}`) : "",
@@ -44,8 +47,9 @@ export async function writeStory(projectId: string, generate: typeof generateDir
   if (!directorLlm() && generate === generateDirector) throw new StudioError("validation", "The AI writer is not connected on this computer. Type or paste your own script instead.");
   const p = await readProject(projectId);
   const narrative = productionNarrative(p);
+  const state = storyState(p);
   if (narrative.subject.length < 3) throw new StudioError("validation", "Describe your video first.");
-  const draft = await generate({ projectId, subject: narrative.subject, facts: await storyFacts(projectId), profile: p.style?.profile ?? null, brandId: p.brandId ?? null, topic: [narrative.title, narrative.story].filter(Boolean).join("\n") });
+  const draft = await generate({ projectId, subject: narrative.subject, facts: await storyFacts(projectId), profile: p.style?.profile ?? null, brandId: p.brandId ?? null, topic: [state.title, state.story].filter(Boolean).join("\n") });
   const r = await importDirector(projectId, fixReferences(draft.text), { dryRun: false });
   if (!r.ok) throw new StudioError("validation", `The writer's draft had problems: ${r.doc.errors.slice(0, 3).join("; ")}`);
   const latest = await readProject(projectId);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BRANDS, defaultProfile } from "@/lib/brands/brands";
 import { personalizeResearchPrompt, loadResearchPromptTemplate } from "@/lib/brands/business-knowledge/prompt";
-import { boundedKnowledgeText, extractSectionD, validateResearchMarkdown } from "@/lib/brands/business-knowledge/parse";
+import { extractSectionD, runtimeFactsFromSectionD, validateResearchMarkdown } from "@/lib/brands/business-knowledge/parse";
 import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge/loader";
 import {
   approvePendingResearch,
@@ -34,16 +34,16 @@ Explainers and myth-busting. [PROPOSED]
 ## D. AI-Ready Business Knowledge Summary
 
 ### D.1 Company and offering
-${company} teaches buyers without hype.
+[OWNER] ${company} teaches buyers without hype.
 
 ### D.2 Audience segments and motivations
-Curious learners want plain language.
+[OWNER] Curious learners want plain language.
 
 ### D.3 Customer journey and objections
 They compare alternatives slowly.
 
 ### D.4 Brand voice and positioning
-Warm, credible, never alarmist.
+[OWNER] Warm, credible, never alarmist.
 
 ### D.5 Creative and educational opportunities
 Short myth vs fact clips.
@@ -52,7 +52,7 @@ Short myth vs fact clips.
 Education, trust, practical tips.
 
 ### D.7 Editorial restrictions and verification rules
-Never promise cures. Never invent statistics. Tag competitor claims as external only.
+[OWNER] Never promise cures. Never invent statistics. Tag competitor claims as external only.
 
 ## E. Supporting Sources and Owner Confirmation Checklist
 ### Source register
@@ -128,7 +128,7 @@ describe("business knowledge", () => {
     expect(await readApprovedResearch("smart-repayouts")).toContain("myth vs fact");
 
     await savePendingResearch("smart-repayouts", v2);
-    expect(await approvedKnowledgeBlock("smart-repayouts")).toContain("myth vs fact");
+    expect(await approvedKnowledgeBlock("smart-repayouts")).toContain("teaches buyers without hype");
     await approvePendingResearch("smart-repayouts", "Owner");
     expect(await readApprovedResearch("smart-repayouts")).toContain("comparison walkthroughs");
 
@@ -137,56 +137,57 @@ describe("business knowledge", () => {
     expect(await readApprovedResearch("smart-repayouts")).toContain("comparison walkthroughs");
   });
 
-  it("keeps D.7 when bounding section D", () => {
+  it("runtime facts keep tagged D.7 and omit D.5 pillars", () => {
     const d = extractSectionD(fixtureReport("Zynava", "zynava.com"));
-    const long = `${d}\n${"extra detail. ".repeat(800)}`;
-    const bounded = boundedKnowledgeText(long, 500);
-    expect(bounded).toContain("Never promise cures");
-    expect(bounded.length).toBeLessThanOrEqual(500);
+    const facts = runtimeFactsFromSectionD(d);
+    expect(facts).toContain("Never promise cures");
+    expect(facts).not.toContain("myth vs fact");
+    expect(facts).not.toContain("Education, trust");
+    expect(facts).toContain("Zynava teaches");
   });
 
-  it("prefers D.5 and D.6 alongside D.7 when section D is long", () => {
-    const d1 = `### D.1 Company and offering\n${"filler context. ".repeat(400)}`;
-    const d5 = `### D.5 Creative and educational opportunities\n${"CREATIVE_TERRITORY_ALPHA. ".repeat(120)}`;
-    const d6 = `### D.6 Content pillars\n${"PILLAR_BETA. ".repeat(80)}`;
-    const d7 = "### D.7 Editorial restrictions and verification rules\nNever promise cures.";
-    const long = [d1, d5, d6, d7].join("\n\n");
-    const bounded = boundedKnowledgeText(long, 4200);
-    expect(bounded).toContain("CREATIVE_TERRITORY_ALPHA");
-    expect(bounded).toContain("PILLAR_BETA");
-    expect(bounded).toContain("Never promise cures");
-    expect(bounded.length).toBeLessThanOrEqual(4200);
+  it("runtime facts omit untagged D.5 and D.6 even when present", () => {
+    const d7 = "### D.7 Editorial restrictions and verification rules\n[OWNER] Never promise cures.";
+    const d5 = `### D.5 Creative and educational opportunities\n${"CREATIVE_TERRITORY_ALPHA. ".repeat(20)}`;
+    const d6 = `### D.6 Content pillars\n${"PILLAR_BETA. ".repeat(10)}`;
+    const facts = runtimeFactsFromSectionD([d5, d6, d7].join("\n\n"));
+    expect(facts).toContain("Never promise cures");
+    expect(facts).not.toContain("CREATIVE_TERRITORY_ALPHA");
+    expect(facts).not.toContain("PILLAR_BETA");
   });
 
-  it("assembled knowledge block matches Luna handoff shape", async () => {
+  it("assembled knowledge block is facts-only for Luna", async () => {
     await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
     const pad = "x ".repeat(300);
-    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\n${"identity. ".repeat(600)}\n### D.2 Audience segments and motivations\nShoppers.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm.\n### D.5 Creative and educational opportunities\n${"CREATIVE_HANDOFF. ".repeat(200)}\n### D.6 Content pillars\n${"PILLAR_HANDOFF. ".repeat(100)}\n### D.7 Editorial restrictions and verification rules\nNo fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\n[OWNER] ${"identity. ".repeat(80)}\n### D.2 Audience segments and motivations\nShoppers untagged.\n### D.3 Customer journey and objections\nResearch.\n### D.4 Brand voice and positioning\nCalm untagged.\n### D.5 Creative and educational opportunities\n${"CREATIVE_HANDOFF. ".repeat(200)}\n### D.6 Content pillars\n${"PILLAR_HANDOFF. ".repeat(100)}\n### D.7 Editorial restrictions and verification rules\n[OWNER] No fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
     await savePendingResearch("zynava", md);
     await approvePendingResearch("zynava", "Owner");
     const block = await approvedKnowledgeBlock("zynava");
-    expect(block).toMatch(/SUPPLEMENTAL BUSINESS KNOWLEDGE/);
+    expect(block).toMatch(/COMPANY FACTS/);
     expect(block).toContain("No fake prices");
-    expect(block).toContain("CREATIVE_HANDOFF");
-    expect(block).toContain("PILLAR_HANDOFF");
-    expect(block!.length).toBeLessThanOrEqual(17_000);
+    expect(block).toContain("identity.");
+    expect(block).not.toContain("CREATIVE_HANDOFF");
+    expect(block).not.toContain("PILLAR_HANDOFF");
+    expect(block).not.toContain("Shoppers untagged");
   });
 
-  it("default budget keeps identity, audience, creative territories, pillars, and restrictions", () => {
+  it("runtime facts keep tagged D.1 D.2 D.4 D.7 only", () => {
     const section = [
-      "### D.1 Company and offering\nFree comparison site. COMPANY_IDENTITY.",
-      "### D.2 Audience segments and motivations\nCurious adults who are not always shopping. AUDIENCE_PSYCHOLOGY.",
+      "### D.1 Company and offering\n[OWNER] Free comparison site. COMPANY_IDENTITY.",
+      "### D.2 Audience segments and motivations\n[OWNER] Curious adults who are not always shopping. AUDIENCE_PSYCHOLOGY.",
       "### D.5 Creative and educational opportunities\nEducation, entertainment, and brand awareness. CREATIVE_TERRITORIES.",
       "### D.6 Content pillars\nScience of everyday things. CONTENT_PILLARS.",
-      "### D.7 Editorial restrictions and verification rules\nNo medical claims. MANDATORY_RESTRICTIONS.",
+      "### D.7 Editorial restrictions and verification rules\n[OWNER] No medical claims. MANDATORY_RESTRICTIONS.",
     ].join("\n\n");
-    const bounded = boundedKnowledgeText(section);
-    for (const marker of ["COMPANY_IDENTITY", "AUDIENCE_PSYCHOLOGY", "CREATIVE_TERRITORIES", "CONTENT_PILLARS", "MANDATORY_RESTRICTIONS"]) {
-      expect(bounded).toContain(marker);
+    const facts = runtimeFactsFromSectionD(section);
+    for (const marker of ["COMPANY_IDENTITY", "AUDIENCE_PSYCHOLOGY", "MANDATORY_RESTRICTIONS"]) {
+      expect(facts).toContain(marker);
     }
+    expect(facts).not.toContain("CREATIVE_TERRITORIES");
+    expect(facts).not.toContain("CONTENT_PILLARS");
   });
 
-  it("bounded handoff keeps creative pillars, audience, territories, and restrictions for Luna", async () => {
+  it("facts-only handoff reaches Explore and Evaluate without pillars", async () => {
     const { loadTopicBrief } = await import("@/lib/projects/start/discover-files/brief");
     const { brandTopicRulesText } = await import("@/lib/brands/brands");
     await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
@@ -203,16 +204,16 @@ Education, entertainment, and brand angles. [PROPOSED]
 
 ## D. AI-Ready Business Knowledge Summary
 ### D.1 Company and offering
-Free comparison site; does not sell products.
+[OWNER] Free comparison site; does not sell products.
 
 ### D.2 Audience segments and motivations
-Busy label readers who hate hype.
+[OWNER] Busy label readers who hate hype.
 
 ### D.3 Customer journey and objections
 They compare before buying; fear misleading claims.
 
 ### D.4 Brand voice and positioning
-Calm smart-friend tone.
+[OWNER] Calm smart-friend tone.
 
 ### D.5 Creative and educational opportunities
 Education: myth-busting ingredient facts. Entertainment: kitchen-counter guessing games. Brand awareness: helpful-friend series without hard sell. Diverse territories beyond price math: sleep hygiene, outdoor recovery habits, label scavenger hunts.
@@ -221,7 +222,7 @@ Education: myth-busting ingredient facts. Entertainment: kitchen-counter guessin
 Pillar A education lab; Pillar B playful challenges; Pillar C trust-building explainers.
 
 ### D.7 Editorial restrictions and verification rules
-No medical claims. No fake prices. No implied Zynava sells products.
+[OWNER] No medical claims. No fake prices. No implied Zynava sells products.
 
 ## E. Supporting Sources and Owner Confirmation Checklist
 ### Source register
@@ -233,20 +234,16 @@ No medical claims. No fake prices. No implied Zynava sells products.
     await savePendingResearch("zynava", md);
     await approvePendingResearch("zynava", "Owner");
     const block = await approvedKnowledgeBlock("zynava");
-    expect(block).toContain("Education:");
-    expect(block).toContain("Entertainment:");
-    expect(block).toContain("Brand awareness:");
-    expect(block).toContain("Diverse territories");
-    expect(block).toContain("Pillar");
+    expect(block).not.toContain("Education:");
+    expect(block).not.toContain("Pillar");
     expect(block).toContain("label readers");
     expect(block).toContain("No medical claims");
 
     const profile = defaultProfile(DEFAULT_BRANDS[0]!);
     const identity = brandTopicRulesText(profile);
     const brief = await loadTopicBrief("zynava", identity);
-    expect(brief).toContain("APPROVED BUSINESS KNOWLEDGE");
-    expect(brief).toContain("Education:");
-    expect(brief).toContain("Pillar");
+    expect(brief).toContain("COMPANY FACTS");
+    expect(brief).not.toContain("Pillar");
     expect(brief).toContain("No medical claims");
 
     const { assembleEvalBrief } = await import("@/lib/projects/start/evaluate-files/brief");
@@ -257,16 +254,15 @@ No medical claims. No fake prices. No implied Zynava sells products.
       brandIdentityText: identity,
       topics: ["Topic one about supplements.", "Topic two about sleep habits.", "Topic three about labels."],
     });
-    expect(evalBrief.user).toContain("APPROVED BUSINESS KNOWLEDGE");
-    expect(evalBrief.user).toContain("Entertainment:");
-    expect(evalBrief.user).toContain("Diverse territories");
+    expect(evalBrief.user).toContain("COMPANY FACTS");
+    expect(evalBrief.user).not.toContain("Diverse territories");
     expect(evalBrief.user).toContain("No fake prices");
   });
 
   it("keeps approved status when a replacement upload is pending", async () => {
     await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
     const v1 = fixtureReport("Zynava", "zynava.com");
-    const v2 = v1.replace("myth vs fact", "new territory");
+    const v2 = v1.replace("teaches buyers without hype", "delivers new owner-confirmed fact");
     await savePendingResearch("zynava", v1);
     const approvedProfile = await approvePendingResearch("zynava", "Owner");
     expect(approvedProfile.businessResearch?.status).toBe("approved");
@@ -274,7 +270,7 @@ No medical claims. No fake prices. No implied Zynava sells products.
     const pendingProfile = await savePendingResearch("zynava", v2);
     expect(pendingProfile.businessResearch?.status).toBe("approved");
     expect(pendingProfile.businessResearch?.approvedAt).toBeTruthy();
-    expect(await approvedKnowledgeBlock("zynava")).toContain("myth vs fact");
+    expect(await approvedKnowledgeBlock("zynava")).toContain("teaches buyers without hype");
   });
 
   it("archives approved to previous on removal and supports restore to pending", async () => {

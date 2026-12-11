@@ -33,6 +33,7 @@ export const BriefSchema = z.object({
   decisionId: z.string(),
   topic: z.string(),
   originalTopic: z.string(),
+  storyApproved: z.boolean().default(false),
   lunaTopics: z.array(z.string()),
   solRecommendedId: z.string().nullable(),
   selectedDiffersFromRecommendation: z.boolean(),
@@ -111,6 +112,48 @@ export function quoteInSource(quote: string, excerpt: string): boolean {
 export type CheckedCreative = Omit<CreativeDraft, "claims"> & {
   claims: Array<CreativeDraft["claims"][number] & { quoteMatched: boolean }>;
 };
+
+function asText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const row = value as Record<string, unknown>;
+    for (const key of ["text", "summary", "description", "name"]) {
+      if (typeof row[key] === "string" && row[key].trim()) return row[key].trim();
+    }
+    const parts = Object.values(row).filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+    if (parts.length) return parts.join(". ");
+  }
+  return "";
+}
+
+/**
+ * The one recorded brief reply used an object for audience, a string for illustration,
+ * and a string for engagement. Coerce those three shapes. Anything else still fails the schema.
+ */
+export function coerceCreativeReply(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const o = { ...(raw as Record<string, unknown>) };
+  if (typeof o.audience !== "string") o.audience = asText(o.audience);
+  if (typeof o.engagement === "string") o.engagement = o.engagement.trim() ? [o.engagement.trim()] : [];
+  if (Array.isArray(o.comparisons)) {
+    o.comparisons = o.comparisons.map((item) => {
+      if (!item || typeof item !== "object") return item;
+      const row = { ...(item as Record<string, unknown>) };
+      if (typeof row.illustration === "string") {
+        const s = row.illustration.trim();
+        const negative = /^(false|no)$/i.test(s);
+        const flag = /^(true|yes)$/i.test(s);
+        row.illustration = !negative;
+        if (!flag && !negative && s) {
+          const text = typeof row.text === "string" ? row.text.trim() : "";
+          row.text = text && !text.includes(s) ? `${text} ${s}` : text || s;
+        }
+      }
+      return row;
+    });
+  }
+  return o;
+}
 
 export function applyEvidence(creative: CreativeDraft, sources: ResearchSource[]): CheckedCreative {
   const byId = new Map(sources.map((s) => [s.id, s]));

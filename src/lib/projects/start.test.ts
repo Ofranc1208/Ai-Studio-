@@ -23,6 +23,7 @@ describe("startProject after headline approval", () => {
       displayName: "Price Per Serving",
       skipTitleLlm: true,
       originalTopic: "vitamins",
+      storyOrigin: "owner",
       youtubeHeadline: "The bottle count is not the price",
       idempotencyKey: "once",
       chat,
@@ -59,6 +60,7 @@ describe("startProject after headline approval", () => {
       displayName: "Capsule Powder",
       skipTitleLlm: true,
       originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner" as const,
       lunaTopics: ["one", "two", "three"],
       solRecommendedId: "02",
     };
@@ -86,6 +88,7 @@ describe("startProject after headline approval", () => {
       skipTitleLlm: true,
       decisionId: "decision-storypara",
       originalTopic: story,
+      storyOrigin: "owner",
     });
     expect(started.project.topicDecision?.originalTopic).toBe(story);
     expect(started.project.brief.topic).toBe("Why the serving line changes the comparison.");

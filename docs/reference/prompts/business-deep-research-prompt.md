@@ -154,6 +154,8 @@ Tag hypotheticals as `[INFERENCE]` or `[PROPOSED]`. Aim for **breadth**—many d
 
 This section is what downstream AI models will read. Write it **last**, distilling A–C for years of production use.
 
+**Studio runtime:** Only `[OWNER]` / `[OFFICIAL]` paragraphs in **D.1, D.2, D.4, and D.7** are loaded into Creative Studio prompts as company facts. **D.3, D.5, and D.6** are human reference for owners and researchers; the creative mission lives in each brand’s `topic-editorial.md`.
+
 **Length:** aim for roughly **900–1,500 words** in section D (dense prose; shorter is fine if nothing important is omitted). Prioritize **creative opportunities, pillars, audience motivation, and D.7** over repeating business boilerplate.
 
 **Writing order (recommended):** draft **D.5** and **D.6** first while creative research is fresh; then D.1, D.2, D.4; then D.3; then D.7. The published order of subsections below stays fixed.

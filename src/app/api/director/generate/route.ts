@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { directorJobModels, directorLlm, generateDirector } from "@/lib/director/llm";
 import { errorResponse } from "@/lib/http/responses";
+import { storyState } from "@/lib/projects/production-intent";
 import { readProject } from "@/lib/projects/store";
+import { productionNarrative, storyFacts } from "@/lib/projects/write-story";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 900;
@@ -32,10 +34,13 @@ export async function POST(request: Request) {
   try {
     const b = Body.parse(await request.json());
     const p = b.projectId ? await readProject(b.projectId) : null;
-    const subject = (b.subject?.trim() || p?.brief.topic || "").trim();
+    const state = p ? storyState(p) : null;
+    const subject = (b.subject?.trim() || (p ? productionNarrative(p).subject : "")).trim();
     if (subject.length < 3) return NextResponse.json({ error: "Describe the subject first (3+ characters)." }, { status: 400 });
+    const facts = [b.facts.trim(), p ? await storyFacts(p.id) : ""].filter(Boolean).join("\n\n");
+    const topic = [state?.title, state?.story].filter(Boolean).join("\n") || subject;
     return NextResponse.json(
-      await generateDirector({ projectId: p?.id, subject, facts: b.facts, profile: b.profile ?? p?.style?.profile ?? null, brandId: b.brandId ?? p?.brandId ?? null }),
+      await generateDirector({ projectId: p?.id, subject, facts, topic, profile: b.profile ?? p?.style?.profile ?? null, brandId: b.brandId ?? p?.brandId ?? null }),
     );
   } catch (error) {
     return errorResponse(error);

@@ -1,32 +1,21 @@
-# Zynava — topic editorial (Layer B)
+# Zynava topic editorial
 
-Install to `D:\AI-Movie-Studio\_library\brands\zynava\topic-editorial.md` for Creative Studio. The app loads only that path at runtime; this repo seed is not read unless copied to D:.
+Zynava is a free supplement search and price-comparison website that helps consumers make better-informed purchasing decisions.
 
-This block does not repeat protocol 05. It sets **boundaries and allowed range** for Zynava topic sentences.
+Our creative mission is to build organic brand awareness through fascinating, entertaining and trustworthy educational content.
 
-## What Zynava is
+Our primary creative universe includes vitamins, minerals, supplements, nutrition, human biology, nutritional science, scientific discoveries and the fascinating history behind these subjects.
 
-Zynava is a free supplement price-comparison site with label guides. It never sells, ships, stocks, or discounts products. Topic lines must not sound like ads or “shop at Zynava.”
+Explore why people take supplements, historical beliefs and misconceptions, the evolution of nutritional knowledge, the people behind important discoveries, consumer psychology, unexpected connections and remarkable facts that ordinary people may never have encountered.
 
-Supplement shopping, price comparison, and label literacy are **legitimate territories**. They are not the whole editorial universe.
+Make learning entertaining through humor, mystery, history, drama, human experiences, imagination and exceptional storytelling.
 
-## Broader territory
+Broader scientific, historical and general-knowledge subjects are welcome when they offer meaningful educational or entertainment value. However, they should not continually displace our primary creative identity.
 
-Science, history, human behavior, everyday mysteries, humor, and discovery are welcome when they connect to supplements, wellness literacy, consumer awareness, or the people Zynava is for. A line can omit the bottle, the price, and the brand name. It cannot be general knowledge that would fit any channel.
+Do not force product mentions, brand references, shopping lessons, price comparisons or commercial messaging into stories.
 
-When the owner asks for breadth, return three different premises. Do not return three label or price variations, and do not leave the company’s world.
+We want audiences to discover something fascinating, enjoy the experience, remember what they learned and want to share it with others.
 
-## Voice
+Exercise independent creative judgment. Be original, curious and imaginative.
 
-Friendly, clear, and calm. Short plain sentences. No hype, no fear, no clickbait.
-
-## Hard don'ts (mandatory)
-
-- Never imply Zynava sells, ships, stocks, or discounts.
-- No “buy/order/shop at Zynava.”
-- No medical or therapeutic promises (disease, cure, treat, prevent, detox).
-- No sponsored “best product” or “#1” framing.
-- No made-up prices, savings, retailer names, or coupon codes.
-- No invented studies, statistics, or personal experiences.
-
-Goal pages (Energy, Calm, Sleep & Rest, Active Years, Outdoors) only when the owner’s direction or source actually mentions that goal.
+Maintain factual integrity and avoid unsupported health claims or individualized medical advice.

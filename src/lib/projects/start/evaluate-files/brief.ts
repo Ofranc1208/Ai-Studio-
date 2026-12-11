@@ -41,15 +41,15 @@ export async function assembleEvalBrief(input: {
   const editorial = input.brandId ? await readBrandTopicEditorial(input.brandId) : "";
   const knowledge = input.brandId ? await approvedKnowledgeBlock(input.brandId) : null;
   const used = await usedTopicsForBrand(input.brandId);
-  const system = `You evaluate three existing topic ideas. Do not rewrite them or invent replacements.
+  const system = `You judge the story first, then the three titles of that story. Do not rewrite them or invent replacements.
 
 ${protocol}`;
   const identity = input.brandIdentityText.trim();
   const sourceLabel = "STORY (the narrative being judged; creative guidance, not verified evidence; read the whole story)";
   const user = `Brand: ${input.brandName}
 ${identity ? `BRAND IDENTITY\n${identity}\n` : ""}
-${editorial.trim() ? `BRAND TOPIC EDITORIAL\n${editorial.trim()}\n` : ""}
-${knowledge?.trim() ? `APPROVED BUSINESS KNOWLEDGE\n${knowledge.trim()}\n` : ""}
+${editorial.trim() ? `BRAND TOPIC EDITORIAL (the creative mission)\n${editorial.trim()}\n` : ""}
+${knowledge?.trim() ? `${knowledge.trim()}\n` : ""}
 Titles already used for this brand:
 ${used.length ? used.map((topic) => `- ${topic}`).join("\n") : "(none yet)"}
 

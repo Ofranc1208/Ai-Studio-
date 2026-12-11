@@ -21,7 +21,11 @@ import { sha256 } from "@/lib/media/hash";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { loadResearchProtocol, researchDisclaimer, researchMessages } from "./research-files/brief";
-import { applyEvidence, BriefSchema, CreativeSchema, type MasterBrief, type ResearchSource } from "./research-files/contract";
+import { brandTopicRulesText } from "@/lib/brands/brands";
+import { readBrandProfile } from "@/lib/brands/store";
+import { appendCreativeTrace, promptTrace } from "./start/trace";
+import { storyState } from "./production-intent";
+import { applyEvidence, BriefSchema, coerceCreativeReply, CreativeSchema, type MasterBrief, type ResearchSource } from "./research-files/contract";
 import { assertPublicHttpUrl, freshUntil, researchQueries, sourceKind } from "./research-files/retrieval";
 import { readProject, projectFile, writeProject } from "./store";
 import type { Project } from "./schema";
@@ -94,6 +98,7 @@ function blank(project: Project, note: string, queries: [string, string] = ["", 
     decisionId: decision?.decisionId ?? "",
     topic: project.brief.topic,
     originalTopic: decision?.originalTopic ?? "",
+    storyApproved: decision?.storyOrigin === "model" || decision?.storyOrigin === "owner",
     lunaTopics: decision?.lunaTopics ?? [],
     solRecommendedId: decision?.solRecommendedId ?? null,
     selectedDiffersFromRecommendation: false,
@@ -214,17 +219,29 @@ async function synthesize(
 ): Promise<MasterBrief> {
   const editorial = (await readBrandTopicEditorial(project.brandId ?? "")).trim();
   const knowledge = project.brandId ? await approvedKnowledgeBlock(project.brandId) : null;
+  const profile = project.brandId ? await readBrandProfile(project.brandId).catch(() => null) : null;
   const restrictions = [editorial ? `BRAND TOPIC EDITORIAL\n${editorial}` : "", knowledge ? knowledge.trim() : ""].filter(Boolean).join("\n\n");
+  const narrative = storyState(project);
   const protocol = await loadResearchProtocol();
   const messages = researchMessages({
     protocol,
     topic: project.brief.topic,
-    original: project.topicDecision?.originalTopic ?? "",
+    original: narrative.story,
+    storyApproved: narrative.approved,
+    ownerDirection: narrative.ownerDirection,
+    identity: profile ? brandTopicRulesText(profile) : "",
     lunaTopics: project.topicDecision?.lunaTopics ?? [],
     solRecommendedId: project.topicDecision?.solRecommendedId ?? null,
     restrictions,
     sources,
   });
+  const llmForTrace = directorLlm("briefSynth");
+  await appendCreativeTrace({
+    kind: "brief",
+    projectId,
+    brandId: project.brandId ?? null,
+    ...promptTrace("briefSynth", messages.system, messages.user, llmForTrace?.model ?? null),
+  }).catch(() => undefined);
   const llm = directorLlm("briefSynth");
   const ask = chat === null ? null : chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }) : null);
   const off = sources.length
@@ -241,7 +258,7 @@ async function synthesize(
   }
   let creative;
   try {
-    creative = CreativeSchema.parse(JSON.parse(await ask(messages.system, messages.user)));
+    creative = CreativeSchema.parse(coerceCreativeReply(JSON.parse(await ask(messages.system, messages.user))));
   } catch (error) {
     const message = error instanceof Error ? error.message : "The brief reply could not be used.";
     return saveBrief(projectId, { ...blank(project, message, queries), sources, restrictions, protocolSha256: messages.protocolSha256 });

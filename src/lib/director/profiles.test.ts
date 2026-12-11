@@ -55,8 +55,9 @@ describe("production profiles", () => {
     expect(resolveProfile({})).toBe("ugc-ad");
   });
 
-  it("applies the health rules to health brands and health topics only", () => {
-    expect(healthRulesApply("zynava")).toBe(true);
+  it("applies the health rules from the subject, not from a brand id", () => {
+    expect(healthRulesApply("zynava")).toBe(false);
+    expect(healthRulesApply("biznuvita", "A small bakery owner gets her bookkeeping sorted")).toBe(false);
     expect(healthRulesApply(null, "Does magnesium help sleep?")).toBe(true);
     expect(healthRulesApply("the-last-guardian", "A lighthouse at night")).toBe(false);
   });
@@ -79,7 +80,7 @@ describe("production profiles", () => {
     const b = await directorContext({ brandId: BRIEFS.biznuvita.brandId, topic: BRIEFS.biznuvita.subject });
     const c = await directorContext({ brandId: BRIEFS.cinematic.brandId, topic: BRIEFS.cinematic.subject });
     expect([z.profile, z.maxCutS, z.health]).toEqual(["educational", 3, true]);
-    expect([b.profile, b.maxCutS]).toEqual(["business-commercial", 3]);
+    expect([b.profile, b.maxCutS, b.health]).toEqual(["business-commercial", 3, false]);
     expect([c.profile, c.maxCutS, c.health]).toEqual(["cinematic-short", 6, false]);
     expect(z.text).toContain("find the best price at Zynava");
     for (const other of [b, c]) {

@@ -17,7 +17,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { mdSection } from "@/lib/director/profiles";
 import { TOPIC_MAX, TOPIC_MIN } from "./contract";
 
-const JUDGMENT = "Creative judgment (runtime)";
+const JUDGMENT = "Creative assignment (runtime)";
 const METHODOLOGY = "Creative Studio (three story titles) (runtime)";
 const FACTS = "Topic factual responsibility (runtime)";
 const GUIDE = "docs/reference/05-topic-selection.md";
@@ -48,13 +48,13 @@ async function guideParts(): Promise<{ judgment: string; methodology: string; fa
 /** Shared creative judgment and factual responsibility. Inspire loads this and not the three-topic section. */
 export async function loadSharedCreativeJudgment(): Promise<string> {
   const { judgment, facts } = await guideParts();
-  return [`CREATIVE JUDGMENT\n${judgment}`, `FACTUAL RESPONSIBILITY\n${facts}`].join("\n\n");
+  return [`CRAFT\n${judgment}`, `FACTUAL RESPONSIBILITY\n${facts}`].join("\n\n");
 }
 
 /** Explore methodology: shared judgment, the three-topic section, and factual responsibility. */
 export async function loadUniversalTopicGuide(): Promise<string> {
   const { judgment, methodology, facts } = await guideParts();
-  return [`CREATIVE JUDGMENT\n${judgment}`, `TOPIC METHODOLOGY\n${methodology}`, `FACTUAL RESPONSIBILITY\n${facts}`].join("\n\n");
+  return [`CRAFT\n${judgment}`, `TITLES\n${methodology}`, `FACTUAL RESPONSIBILITY\n${facts}`].join("\n\n");
 }
 
 /** Full Luna system brief: transport, Layer A, brand identity, optional Layer B. */
@@ -75,11 +75,11 @@ Reply with JSON only:
 
 Each string is one concise natural sentence (about ${TOPIC_MIN}–${TOPIC_MAX} characters). Return exactly three. You may think internally; do not output reasoning.`;
   return [
+    brandIdentityText.trim() ? `BRAND IDENTITY\n${brandIdentityText.trim()}` : "",
+    editorial.trim() ? `BRAND TOPIC EDITORIAL (the creative mission)\n${editorial.trim()}` : "",
     transport,
     universal,
-    brandIdentityText.trim() ? `BRAND IDENTITY\n${brandIdentityText.trim()}` : "",
-    editorial.trim() ? `BRAND TOPIC EDITORIAL\n${editorial.trim()}` : "",
-    knowledge?.trim() ? `APPROVED BUSINESS KNOWLEDGE\n${knowledge.trim()}` : "",
+    knowledge?.trim() ?? "",
   ].filter(Boolean).join("\n\n");
 }
 

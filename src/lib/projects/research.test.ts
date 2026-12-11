@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { assertPublicHttpUrl, freshUntil, isPrivateAddress, researchQueries, sourceKind } from "./research-files/retrieval";
-import { applyEvidence, type CreativeDraft } from "./research-files/contract";
+import { applyEvidence, coerceCreativeReply, CreativeSchema, type CreativeDraft } from "./research-files/contract";
 import { researchMessages, loadResearchProtocol } from "./research-files/brief";
 import { developBrief, holdResearchBudget, readBrief, RESEARCH_CAP_USD, reviewBrief, type Retriever } from "./research";
 import { startProject } from "./start";
@@ -104,6 +104,21 @@ describe("evidence checks", () => {
   });
 });
 
+describe("brief reply shapes", () => {
+  it("accepts the object, string, and string shapes from the failed brief", () => {
+    const raw = JSON.parse(creativeReply()) as Record<string, unknown>;
+    raw.audience = { shopper: "Someone comparing two bottles.", place: "An aisle." };
+    raw.engagement = "The guessing moment is a hypothesis about attention, not a measured result.";
+    const comparisons = raw.comparisons as Array<Record<string, unknown>>;
+    comparisons[0]!.illustration = "the two bottles side by side";
+    const parsed = CreativeSchema.parse(coerceCreativeReply(raw));
+    expect(parsed.audience).toContain("Someone comparing two bottles");
+    expect(parsed.engagement).toEqual(["The guessing moment is a hypothesis about attention, not a measured result."]);
+    expect(parsed.comparisons[0]?.illustration).toBe(true);
+    expect(parsed.comparisons[0]?.text).toContain("two bottles side by side");
+  });
+});
+
 describe("master brief", () => {
   useTempLibrary();
 
@@ -113,6 +128,7 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-capsules",
       originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner",
       lunaTopics: ["A different line", TOPIC, "A third line"],
       solRecommendedId: "01",
     });
@@ -162,6 +178,7 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-knowledge",
       originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner",
       lunaTopics: ["A different line", TOPIC, "A third line"],
       solRecommendedId: "01",
     });
@@ -195,7 +212,7 @@ describe("master brief", () => {
     await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
     const pad = "x ".repeat(300);
     const pillar = `PILLAR_MARKER_${"long ".repeat(1500)}`;
-    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\nid.\n### D.2 Audience segments and motivations\naud.\n### D.3 Customer journey and objections\nj.\n### D.4 Brand voice and positioning\nv.\n### D.5 Creative and educational opportunities\nterritories.\n### D.6 Content pillars\n${pillar}\n### D.7 Editorial restrictions and verification rules\nNo fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
+    const md = `# Zynava\n${pad}\n## A. Core Business Profile\nZynava.\n## B. Audience and Market Intelligence\nAdults.\n## C. Creative and Content Intelligence\nEducation.\n## D. AI-Ready Business Knowledge Summary\n### D.1 Company and offering\n[OWNER] id.\n### D.2 Audience segments and motivations\naud untagged.\n### D.3 Customer journey and objections\nj.\n### D.4 Brand voice and positioning\nv untagged.\n### D.5 Creative and educational opportunities\nterritories.\n### D.6 Content pillars\n${pillar}\n### D.7 Editorial restrictions and verification rules\n[OWNER] No fake prices.\n## E. Supporting Sources and Owner Confirmation Checklist\n### Source register\n1\n### Owner confirmation checklist\n- ok`;
     await savePendingResearch("zynava", md);
     await approvePendingResearch("zynava", "Owner");
 
@@ -204,15 +221,16 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-full-knowledge",
       originalTopic: TOPIC,
+      storyOrigin: "owner",
       lunaTopics: [TOPIC, "other", "third"],
     });
     const brief = await developBrief(started.project.id, {
       now: NOW,
       chat: async () => creativeReply(),
     });
-    expect(brief.restrictions).toContain("PILLAR_MARKER_");
+    expect(brief.restrictions).not.toContain("PILLAR_MARKER_");
     expect(brief.restrictions).toContain("No fake prices");
-    expect((brief.restrictions ?? "").length).toBeGreaterThan(6000);
+    expect(brief.restrictions).toContain("COMPANY FACTS");
   });
 
   it("reports a requested search that fails and does not replace it with a model brief", async () => {
@@ -221,6 +239,7 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-failed-search",
       originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
       lunaTopics: [TOPIC, "other", "third"],
     });
     let synthesized = false;
@@ -246,6 +265,7 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-kept-brief",
       originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
       lunaTopics: [TOPIC, "other", "third"],
     });
     const written = await developBrief(started.project.id, { now: NOW, chat: async () => creativeReply() });
@@ -267,6 +287,7 @@ describe("master brief", () => {
       skipTitleLlm: true,
       decisionId: "decision-capsule2",
       originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner",
       lunaTopics: [TOPIC, "other", "third"],
       solRecommendedId: "01",
     });

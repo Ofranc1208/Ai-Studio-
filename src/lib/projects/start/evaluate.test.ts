@@ -36,7 +36,27 @@ describe("topic evaluation scoring", () => {
   it("weights criteria to a 0–100 total without trusting model arithmetic", () => {
     expect(weightedOverall({ curiosity: 5, audience: 5, engagement: 5, novelty: 5, value: 5, brand: 5 })).toBe(100);
     expect(weightedOverall({ curiosity: 0, audience: 0, engagement: 0, novelty: 0, value: 0, brand: 0 })).toBe(0);
-    expect(weightedOverall({ curiosity: 4, audience: 4, engagement: 4, novelty: 2, value: 4, brand: 4 })).toBe(74);
+    expect(weightedOverall({ curiosity: 4, audience: 4, engagement: 4, novelty: 2, value: 4, brand: 4 })).toBe(76);
+  });
+
+  it("treats brand below 3 as ineligible even when the model marked eligible", () => {
+    const five = { curiosity: 5, audience: 5, engagement: 5, novelty: 5, value: 5, brand: 1 };
+    const cobbler = JSON.stringify({
+      evaluations: [row("01", five, true), row("02", five, true), row("03", five, true)],
+      comparison: "All three are fine.",
+    });
+    const scored = scoreTopics(topics, cobbler);
+    expect(scored?.recommendedId).toBeNull();
+    expect(scored?.topics.every((t) => !t.eligible)).toBe(true);
+
+    const three = { ...five, brand: 3 };
+    const borderline = JSON.stringify({
+      evaluations: [row("01", three, true), row("02", { ...three, curiosity: 4 }, true), row("03", three, true)],
+      comparison: "01 edges out.",
+    });
+    const ok = scoreTopics(topics, borderline);
+    expect(ok?.topics[0]?.overall).toBe(90);
+    expect(ok?.recommendedId).toBe("01");
   });
 
   it("refuses an ineligible topic even when its creative scores are higher", () => {
@@ -183,7 +203,8 @@ describe("topic evaluation execution", () => {
     expect(result.source).toBe("model");
     expect(result.protocolSha256).toBe(sha256(system));
     expect(result.protocolSha256).toHaveLength(64);
-    expect(system).toContain("You evaluate three existing topic ideas");
+    expect(system).toContain("You judge the story first, then the three titles");
+    expect(system).toContain("Awaiting verification");
     expect(system).toContain("Judge the story before the titles");
     expect(system).toContain("curiosity");
     expect(result.topics.map((topic) => topic.topic)).toEqual([...topics]);
@@ -237,15 +258,15 @@ describe("topic evaluation execution", () => {
     expect(brief.user).not.toContain("SOURCE MATERIAL");
     expect(brief.system).toContain("reason to keep watching");
     expect(brief.system).toContain("An interesting fact is not automatically an interesting story");
-    expect(brief.system).toContain("Being educational is not a 5");
+    expect(brief.system).toContain("supplement mention is not required");
     expect(brief.system).toContain("Usefulness belongs under value");
     expect(brief.system).not.toContain("repeat or use in a conversation");
     expect(brief.system).toContain("Creative weakness");
     expect(brief.system).toContain("Factual credibility");
     expect(brief.system).toContain("Set `eligible` to false");
-    expect(brief.system).toContain("curiosity (25%)");
-    expect(brief.system).toContain("engagement (20%)");
-    expect(brief.system).toContain("brand (10%)");
+    expect(brief.system).toContain("curiosity (20%)");
+    expect(brief.system).toContain("engagement (15%)");
+    expect(brief.system).toContain("brand (25%)");
     expect(brief.user).toContain(story);
   });
 

@@ -106,6 +106,20 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE.md) when this list exceeds five.
 
+### 2026-12-11 — Cursor (Zynava creative mission governance)
+
+- **Writer:** D: edits only — live `topic-editorial.md` (snapshot to `topic-editorial.previous.md`), `brands.json` audience, pending research archival note under D.5/D.6. **Did not** approve pending or change `business-research.approved.md`. No GPU. No paid call.
+- **Did:** Facts-only `approvedKnowledgeBlock`; one mission label across Inspire/Explore/Evaluate; title-only inspire history; Sol brand 25% + `brand >= 3`; owner §3 editorial + seed; `mission-governance.test.ts`; `scripts/creative-mission-compare.mjs` + evidence README.
+- **Verified:** `npm test` **627** passed, **1** skipped. Typecheck clean. Lint 2 pre-existing warnings.
+- **Commit:** `efbc86c`. **Next:** owner smoke Inspire; optional 12-call compare after explicit go-ahead. No push.
+
+### 2026-12-10 — Cursor (creative pipeline correction)
+
+- **Writer:** none for GPU. One pending-research sentence was added under Zynava D.6. The approved research file and the live topic editorial were not replaced. Nothing was approved. No paid call.
+- **Did:** Inspire now leads with the company card and a short assignment. The Protocol 05 toolbox stays on disk and is not loaded. Owner direction, the story, the title, and the brief are separate inputs. An unmarked story is not labelled an approved narrative. Explore and Evaluate refuse missing approved research. Health rules follow the subject. The brief parser accepts the three shapes from the failed reply. Sol names a researchable fact as awaiting verification. The creative trace stores the assembled request and the score sheet.
+- **Verified:** `npm test` 623 passed, 1 skipped. Typecheck clean. Lint: the existing `<img>` warning, plus one warning in the untracked forensic config.
+- **Next:** owner approves the pending research, then the staged editorial is installed. Live creative testing waits until the assembled request no longer contains the old fence. No push.
+
 ### 2026-12-10 — Cursor (documentation archive)
 
 - **Writer:** none. No GPU. Pending Zynava research was not approved. No paid call.
@@ -133,13 +147,6 @@ Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE
 - **Did:** Closed Start Project structural cleanup: kept `start-project.tsx` as the orchestrator; added `confirmReq` / `workflow-guards.ts` so late confirm-topic responses cannot restore a superseded decision; new explore clears in-flight evaluation busy state; removed pre-await session write on confirm. Fourteen regression tests (mocked delayed fetch). Story-first inspire/explore/eval paths and `start-project-files/` presentational split included in this checkpoint.
 - **Verified:** `npm test` **635** passed, **1** skipped (`business-onboarding.live.test.ts`). `typecheck` clean. `lint` one pre-existing warning (`business-profiles-workspace.tsx` `<img>`). `http://127.0.0.1:5000/` **200**; one listener on port **5000**.
 - **Next:** owner returns to creative production. No push.
-
-### 2026-12-09 — Cursor (optional pages, stable decision)
-
-- **Writer:** none. No GPU. No paid model or Tavily call. Nothing approved. `05` and `12` unchanged.
-- **Did:** A Master Content Brief no longer requires Tavily. `POST …/research` calls Sol unless the body says `external: true`. A key alone does not search. A requested search that fails stays honest and does not erase a completed brief. Protocol 13 still hunts curiosity, and it allows a brief with no pages without inventing sources. The confirmed decision id is stored in the browser tab, so a refresh opens the same project. A new explore or a different card can still start a second production with the same wording.
-- **Verified:** `npm test` 580/580, including the frozen benchmark. `tsc`, `lint`, and `next build` clean. No paid calls.
-- **Next:** owner tests Creative Studio on port 5000. Develop brief does not read pages. "Also read public pages" is the only live Tavily request. No headlines. No push.
 
 *Template:*
 

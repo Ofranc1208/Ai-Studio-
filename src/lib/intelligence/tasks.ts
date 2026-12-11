@@ -18,7 +18,7 @@ export type TaskId = (typeof TASK_IDS)[number];
 
 /** What a task reads besides its dependencies' outputs (built by the orchestrator from the project). */
 export type PlanContext = {
-  brief: { topic: string; story?: string; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
+  brief: { topic: string; story?: string; unreviewedStory?: string; ownerDirection?: string; discoveries?: string[]; briefMessage?: string; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
   format: { durationS: number; maxCutS: number; width: number; height: number };
   cast: Array<{ id: string; name: string; identity: string; role: string; vibe?: string; goodFor?: string; why?: string; avoid?: string; howToUse?: string }>;
   locations: Array<{ id: string; name: string; layout: string; lighting: string; mood?: string; goodFor?: string; whyItWorks?: string; watchOut?: string }>;
@@ -120,10 +120,10 @@ const castIds = (ctx: PlanContext) => new Set(ctx.cast.map((c) => c.id));
 const propIds = (ctx: PlanContext) => new Set(ctx.props.map((p) => p.id));
 
 const concept: TaskDef<"concept"> = {
-  id: "concept", version: "3", layer: "sol", knowledge: "concept", deps: [], rules: true,
+  id: "concept", version: "4", layer: "sol", knowledge: "concept", deps: [], rules: true,
   owns: ["brief.topic", "brief.audience", "brief.takeaway", "brief.hook", "brief.hookOptions"],
   output: ConceptOut,
-  instructions: "Task: the concept of one short vertical video. From the brief, name the audience, the premise (the situation and the question, not a shot list, not dialogue, not timings), the ending, and the format you were given. When brief.story is non-empty, it is the approved narrative and brief.topic is only its title. Develop that story. Do not replace it with a different premise. Write three hooks of different types. Each hook has a line and a first frame. Choose one with chosenHook. A spoken hook is a line the audience hears. A visual hook is the first frame; the story must not be forced to speak that line. List the factual claims the story will need. Reply only with the JSON the schema describes.",
+  instructions: "Task: the concept of one short vertical video. From the brief, name the audience, the premise (the situation and the question, not a shot list, not dialogue, not timings), the ending, and the format you were given. When brief.story is non-empty, it is the approved narrative and brief.topic is only its title. Develop that story. Do not replace it with a different premise. brief.unreviewedStory is stored text that has not been marked as the story. Do not treat it as the approved narrative. brief.ownerDirection is steering, not the story. brief.discoveries are the brief's discoveries. Keep them. Write three hooks of different types. Each hook has a line and a first frame. Choose one with chosenHook. A spoken hook is a line the audience hears. A visual hook is the first frame; the story must not be forced to speak that line. List the factual claims the story will need. Reply only with the JSON the schema describes.",
   input: (ctx) => ({ brief: ctx.brief, format: ctx.format, cast: ctx.cast.map((c) => ({ id: c.id, name: c.name, role: c.role })), locations: ctx.locations.map((l) => l.name) }),
   validate: (o) => [
     ...(o.hooks.length === 3 ? [] : [`Give exactly 3 hooks (got ${o.hooks.length}).`]),
@@ -135,14 +135,14 @@ const concept: TaskDef<"concept"> = {
 };
 
 const story: TaskDef<"story"> = {
-  id: "story", version: "5", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
+  id: "story", version: "6", layer: "sol", knowledge: "story", deps: ["concept"], rules: true,
   owns: ["script.lines", "brief.claims"],
   output: StoryOut,
-  instructions: "Task: the story. You are given one chosen hook (hook.line and hook.firstFrame), not the other candidates. Open on that hook. If it is a visual hook, do not force the first spoken line to repeat it. When brief.story is non-empty, the screenplay tells that approved narrative and brief.topic is only the title. Do not invent a different story. If lockedLines is set, copy those lines exactly: same ids, speakers, wording, voice direction and order. Do not rewrite, shorten or replace approved speech. Otherwise write the narration or dialogue as spoken lines (ids L1, L2...), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Do not limit a line to a word count. Write the claim ledger. Then write the beats (ids B1, B2...). A beat may hold several lines or none. A silent beat is legitimate when the picture itself changes something. Each beat has one purpose, what changes, the question or feeling it leaves (empty on the last beat if it pays the question off), what is revealed, what is withheld (empty when nothing is held back), and the action the viewer sees. Every line is listed on exactly one beat. Do not force seven beats or a fixed length. The premise is not the screenplay. Follow the owner's notes. Reply only with the JSON the schema describes.",
+  instructions: "Task: the story. You are given one chosen hook (hook.line and hook.firstFrame), not the other candidates. Open on that hook. If it is a visual hook, do not force the first spoken line to repeat it. When brief.story is non-empty, the screenplay tells that approved narrative and brief.topic is only the title. Do not invent a different story. discoveries are the brief's discoveries. Do not drop them. ownerDirection is steering, not the story. If lockedLines is set, copy those lines exactly: same ids, speakers, wording, voice direction and order. Do not rewrite, shorten or replace approved speech. Otherwise write the narration or dialogue as spoken lines (ids L1, L2...), each with its speaker (a cast id, or null for a voice-over), voice direction (delivery only, never spoken) and the claims it relies on. Do not limit a line to a word count. Write the claim ledger. Then write the beats (ids B1, B2...). A beat may hold several lines or none. A silent beat is legitimate when the picture itself changes something. Each beat has one purpose, what changes, the question or feeling it leaves (empty on the last beat if it pays the question off), what is revealed, what is withheld (empty when nothing is held back), and the action the viewer sees. Every line is listed on exactly one beat. Do not force seven beats or a fixed length. The premise is not the screenplay. Reply only with the JSON the schema describes.",
   input: (ctx, up) => {
     const c = up.concept;
     const chosen = c && c.chosenHook >= 1 && c.chosenHook <= c.hooks.length ? c.hooks[c.chosenHook - 1] : null;
-    return { hook: chosen ? { line: chosen.line, firstFrame: chosen.firstFrame } : null, premise: c?.premise ?? "", ending: c?.ending ?? "", audience: c?.audience ?? "", title: ctx.brief.topic, approvedStory: ctx.brief.story ?? "", notes: ctx.brief.objective, facts: ctx.brief.facts, lockedLines: ctx.lockedLines, cast: ctx.cast.map((x) => ({ id: x.id, name: x.name, role: x.role })), format: ctx.format };
+    return { hook: chosen ? { line: chosen.line, firstFrame: chosen.firstFrame } : null, premise: c?.premise ?? "", ending: c?.ending ?? "", audience: c?.audience ?? "", title: ctx.brief.topic, approvedStory: ctx.brief.story ?? "", discoveries: ctx.brief.discoveries ?? [], ownerDirection: ctx.brief.ownerDirection ?? "", briefMessage: ctx.brief.briefMessage ?? "", notes: ctx.brief.objective, facts: ctx.brief.facts, lockedLines: ctx.lockedLines, cast: ctx.cast.map((x) => ({ id: x.id, name: x.name, role: x.role })), format: ctx.format };
   },
   validate: (o, ctx) => {
     const out: string[] = [];

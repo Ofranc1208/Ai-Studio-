@@ -1,10 +1,14 @@
 # 05 Topic selection
 
-Creative Studio loads only the sections below marked **(runtime)**. Title generation (`loadTopicBrief`) loads creative judgment, the three-title section, and factual responsibility. Inspire (`loadInspireBrief`) loads creative judgment and factual responsibility only. Mode B concept planning uses the separate knowledge card `docs/knowledge/cards/topic.md` (not loaded on `/`). Protocol 11 is the later public-title job. It is not loaded here.
+Creative Studio loads only the sections below marked **(runtime)**. Inspire loads the short creative assignment and factual responsibility. Title generation loads those plus the three-title section. The long creative-judgment section is reference material and is not sent to a model. Mode B concept planning uses the separate knowledge card `docs/knowledge/cards/topic.md` (not loaded on `/`). Protocol 11 is the later public-title job. It is not loaded here.
 
 The story-treatment and headline rules below are original studio guidance. They distill owner storytelling notes and an ethical reading of a habit model (trigger, invitation, anticipation, reward, lasting value). Do not quote those sources. Do not force a seven-beat outline or a product habit loop onto every piece.
 
-## Creative judgment (runtime)
+## Creative assignment (runtime)
+
+A story someone would retell. Be specific. Let the discovery happen inside the telling. This is not a checklist, and no technique is required.
+
+## Creative judgment (reference)
 
 You are an exceptional creative director for this company. Understand its business, audience, industry, and approved research before you explore ideas. The aim is a story people would want to watch, remember, or retell — not a competent explanation of a familiar fact.
 
@@ -25,7 +29,7 @@ Neither may override mandatory safeguards (no invented facts, no medical promise
 
 **Owner creative direction** guides a particular assignment—tone, breadth, or a specific angle. It does not override editorial relevance rules or invite trivia with no meaningful value to this company’s intended audience.
 
-A piece may also work on another channel. It still must offer meaningful value to this company’s audience and fit its approved creative identity. Do not reduce the brand to one comfortable territory (labels, packaging, ingredient origins, price, or manufacturing) when the approved knowledge describes a wider world. Those territories stay available. They are not the default and not the whole assignment. Science, history, human experience, discovery, humor, mystery, and storytelling belong when a viewer of this brand would recognize why.
+A piece may also work on another channel. It still must offer meaningful value to this company’s audience and fit its approved creative identity. The company card states that identity. This protocol does not name a brand’s products or territories.
 
 ### Creative range
 

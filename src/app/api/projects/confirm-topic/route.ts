@@ -13,6 +13,8 @@ const Body = z.object({
   decisionId: z.string().min(8).max(80),
   displayName: z.string().max(120).optional(),
   originalTopic: z.string().max(12000).optional(),
+  storyOrigin: z.enum(["model", "owner"]).optional(),
+  ownerDirection: z.string().max(2000).optional(),
   lunaTopics: z.array(z.string()).max(3).optional(),
   solRecommendedId: z.string().nullable().optional(),
 });
@@ -28,6 +30,8 @@ export async function POST(request: Request) {
       displayName: body.displayName?.trim() || undefined,
       skipTitleLlm: true,
       originalTopic: body.originalTopic,
+      storyOrigin: body.storyOrigin,
+      ownerDirection: body.ownerDirection,
       decisionId: body.decisionId,
       lunaTopics: body.lunaTopics,
       solRecommendedId: body.solRecommendedId,

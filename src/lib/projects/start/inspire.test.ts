@@ -3,7 +3,7 @@ import * as providers from "@/lib/cost/providers";
 import { appendConfirmedTopic } from "@/lib/brands/topic-history";
 import { createProject } from "@/lib/projects/store";
 import { appendCreativeTrace } from "@/lib/projects/start/trace";
-import { recentExploreTopicSets, inspireHistoryBlock } from "@/lib/brands/used-topics";
+import { inspireHistoryBlock } from "@/lib/brands/used-topics";
 import { writeProject } from "@/lib/projects/store";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { loadInspireBrief, inspireUserMessage } from "./inspire-files/brief";
@@ -86,71 +86,59 @@ describe("topic inspire", () => {
     expect(r.model).toBe("gpt-6.2-astra");
   });
 
-  it("reads recent explore rows for one brand only", async () => {
-    await appendCreativeTrace({ kind: "explore", brandId: "zynava", topics: ["a topic long enough here", "b topic long enough here", "c topic long enough here"] });
-    await appendCreativeTrace({ kind: "explore", brandId: "other-brand", topics: ["wrong brand topic long enough", "wrong brand topic two long", "wrong brand topic three long"] });
-    await appendCreativeTrace({ kind: "explore", brandId: "zynava", topics: ["newest z topic long enough", "second z topic long enough", "third z topic long enough"] });
-    const sets = await recentExploreTopicSets("zynava", 2);
-    expect(sets).toHaveLength(2);
-    expect(sets[0]![0]).toContain("newest z");
-    expect(sets[1]![0]).toContain("a topic");
-  });
-
-  it("builds inspire history with confirmed and project topics", async () => {
+  it("builds inspire history with confirmed and project titles only", async () => {
     await appendConfirmedTopic("zynava", { topic: "Confirmed fish oil angle for labels", title: "Fish", projectId: "fish" });
     const same = await createProject({ id: "fish", displayName: "Fish", brandId: "zynava", format, brief: { topic: "Confirmed fish oil angle for labels" } });
     same.renders = [{ version: 1, file: "fish.mp4", sha256: "abc", at: "2026-12-10T00:00:00.000Z", preview: false, edlFile: "fish.json" }];
     await writeProject(same);
     await createProject({ id: "draft", displayName: "Draft", brandId: "zynava", format, brief: { topic: "Draft blender price check topic" } });
-    await appendCreativeTrace({ kind: "inspire", brandId: "zynava", direction: "Older wool direction that should not be the newest." });
-    await appendCreativeTrace({ kind: "inspire", brandId: "other-brand", direction: "Wrong brand inspire direction long enough." });
-    await appendCreativeTrace({ kind: "inspire", brandId: "zynava", direction: "Newest rice flour direction to diverge from." });
+    await appendCreativeTrace({
+      kind: "inspire",
+      brandId: "zynava",
+      direction: "A long vitamin story body that must not replay in the next inspire user message.",
+    });
     const block = await inspireHistoryBlock("zynava");
+    expect(block).toContain("ALREADY MADE FOR THIS BRAND");
     expect(block).toContain("completed production");
     expect(block).toContain("fish oil");
     expect(block.match(/fish oil/g)).toHaveLength(1);
     expect(block).toContain("blender");
     expect(block).toContain("in progress");
-    expect(block).toContain("Newest rice flour");
-    expect(block).toContain("Older wool");
-    expect(block).not.toContain("Wrong brand");
+    expect(block).not.toContain("vitamin story body");
+    expect(block).not.toMatch(/choose a different/i);
   });
 
   it("assembles an inspire prompt without the three-topic contract", async () => {
-    await appendCreativeTrace({ kind: "inspire", brandId: "zynava", direction: "A recent inspire direction about unlikely ingredient origins." });
     stubEnv({ STUDIO_OPENAI_ENABLED: "true", OPENAI_API_KEY: "test-key-not-real", STUDIO_DIRECTOR_TOPICS_MODEL: "gpt-6.2-astra" });
     const spy = vi.spyOn(providers, "openAiResponse").mockResolvedValue({
       text: JSON.stringify({ concept: STORY }),
       usage: null,
     });
-    const result = await inspireTopic("Zynava", "zynava", "Calm brand voice.");
+    const result = await inspireTopic("Zynava", "zynava", "Calm brand voice.", undefined, "Steer toward label literacy.");
     expect(result.source).toBe("model");
     const sent = spy.mock.calls[0]?.[0] as { instructions: string; text: string };
-    expect(sent.instructions).toContain("Story treatment");
-    expect(sent.instructions).toContain("worth producing on its own");
+    expect(sent.instructions.indexOf("Calm brand voice.")).toBeLessThan(sent.instructions.indexOf("Write one fascinating"));
+    expect(sent.instructions).toContain("A fascinating fact may be the whole piece");
     expect(sent.instructions).not.toContain("several different invitations");
     expect(sent.text).not.toContain("several different invitations");
-    expect(sent.instructions).toContain("These tools are not required steps");
-    expect(sent.instructions).toContain("Is this only an explanation with a decorative human scene?");
-    expect(sent.instructions).toContain("An interesting fact is not automatically an interesting story");
+    expect(sent.instructions).not.toContain("These tools are not required steps");
+    expect(sent.instructions).not.toContain("Writer's toolbox");
+    expect(sent.instructions).not.toContain("Illusion of novelty");
+    expect(sent.instructions).not.toMatch(/not the default/i);
     expect(sent.instructions).not.toMatch(/pineapple|sisters|nine-step|eleven-step/i);
-    expect(sent.instructions).toContain("more than the first obvious reading");
-    expect(sent.instructions).toContain("Why might they remember it");
-    expect(sent.instructions).toContain("The feeling should come out of the events");
-    expect(sent.instructions).toContain("Lasting value");
-    expect(sent.instructions).toContain("CREATIVE JUDGMENT");
     expect(sent.instructions).toContain("FACTUAL RESPONSIBILITY");
-    expect(sent.instructions).toContain("Education, entertainment, and brand awareness");
     expect(sent.instructions).not.toMatch(/exactly three/i);
     expect(sent.instructions).not.toContain("three headline-level");
     expect(sent.instructions).not.toContain("overlooked food or lifestyle route");
     expect(sent.instructions).not.toContain("Three picks must contrast");
-    expect(sent.text).toContain("A recent inspire direction about unlikely ingredient origins.");
-    expect(sent.text).toContain("repeated subjects, discoveries, perspectives");
+    expect(sent.text).toContain("OWNER DIRECTION");
+    expect(sent.text).toContain("Steer toward label literacy.");
+    expect(sent.text).toContain("Task: Write one story.");
+    expect(sent.text).not.toMatch(/choose a different/i);
     expect(sent.instructions).not.toContain("Story telling rference");
     expect(sent.instructions).not.toContain("MAX CUT");
     const brief = await loadInspireBrief("zynava", "Calm brand voice.");
-    const user = await inspireUserMessage("Zynava", "zynava");
+    const user = await inspireUserMessage("Zynava", "zynava", "Steer toward label literacy.");
     expect(brief).toBe(sent.instructions);
     expect(user).toBe(sent.text);
   });

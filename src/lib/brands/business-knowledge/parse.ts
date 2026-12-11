@@ -14,8 +14,43 @@ export const HEADINGS = [
   "E. Supporting Sources and Owner Confirmation Checklist",
 ] as const;
 
-/** Room for identity, audience, creative opportunities, pillars, and restrictions together. */
+/** Cap for the facts-only runtime block (D.1, D.2, D.4, D.7 owner/official paragraphs only). */
 const MAX_CHARS = 16_000;
+
+const RUNTIME_D_SUBSECTIONS: Array<[string, string]> = [
+  ["D.1 Company and offering", "D.1"],
+  ["D.2 Audience segments and motivations", "D.2"],
+  ["D.4 Brand voice and positioning", "D.4"],
+  ["D.7 Editorial restrictions and verification rules", "D.7"],
+];
+
+const OWNER_OFFICIAL = /^\[(OWNER|OFFICIAL)/i;
+
+/** Lines tagged [OWNER] or [OFFICIAL] inside a ### subsection body. */
+function ownerOfficialBody(subsection: string): string {
+  const lines = subsection.split(/\r?\n/);
+  const heading = lines[0] ?? "";
+  const kept = lines.slice(1).map((line) => line.trim()).filter((line) => line && OWNER_OFFICIAL.test(line));
+  if (!kept.length) return "";
+  return `${heading}\n\n${kept.join("\n")}`.trim();
+}
+
+export const RUNTIME_FACTS_HEADER =
+  "COMPANY FACTS (owner-confirmed and official research only. The creative mission is the BRAND TOPIC EDITORIAL.)";
+
+/** Section D text for Studio prompts: facts subsections only, no creative pillars or proposed research. */
+export function runtimeFactsFromSectionD(sectionD: string, max = MAX_CHARS): string {
+  const parts: string[] = [];
+  for (const [full, short] of RUNTIME_D_SUBSECTIONS) {
+    const chunk = mdSubSection(sectionD, full) ?? mdSubSection(sectionD, short);
+    if (!chunk) continue;
+    const body = ownerOfficialBody(chunk);
+    if (body) parts.push(body);
+  }
+  const text = parts.join("\n\n").trim();
+  if (!text) return "";
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
 
 /** Extract a ### subsection body (includes the ### heading line). */
 export function mdSubSection(section: string, heading: string, prefix = true): string | null {
@@ -25,14 +60,6 @@ export function mdSubSection(section: string, heading: string, prefix = true): s
   if (start < 0) return null;
   const end = lines.findIndex((l, i) => i > start && /^###\s/.test(l));
   return lines.slice(start, end < 0 ? undefined : end).join("\n").trim();
-}
-
-function extractD7(sectionD: string): string {
-  return (
-    mdSubSection(sectionD, "D.7 Editorial restrictions and verification rules")
-    ?? mdSubSection(sectionD, "D.7")
-    ?? ""
-  ).trim();
 }
 
 /** Section D body from a full report (between ## D and ## E). */
@@ -68,48 +95,3 @@ export function validateResearchMarkdown(markdown: string, profile: BrandProfile
   }
   return { sectionD };
 }
-
-const BOUNDED_D_ORDER: Array<[string, string]> = [
-  ["D.7 Editorial restrictions and verification rules", "D.7"],
-  ["D.5 Creative and educational opportunities", "D.5"],
-  ["D.6 Content pillars", "D.6"],
-  ["D.1 Company and offering", "D.1"],
-  ["D.2 Audience segments and motivations", "D.2"],
-  ["D.4 Brand voice and positioning", "D.4"],
-  ["D.3 Customer journey and objections", "D.3"],
-];
-
-/** Bounded text for prompts: prefer D.7, D.5, D.6, then essential context subsections. */
-export function boundedKnowledgeText(sectionD: string, max = MAX_CHARS): string {
-  const trimmed = sectionD.trim();
-  if (trimmed.length <= max) return trimmed;
-
-  const chunks: string[] = [];
-  let remaining = max;
-
-  for (const [full, short] of BOUNDED_D_ORDER) {
-    const chunk = mdSubSection(trimmed, full) ?? mdSubSection(trimmed, short);
-    if (!chunk) continue;
-    if (chunk.length + 2 <= remaining) {
-      chunks.push(chunk);
-      remaining -= chunk.length + 2;
-    } else if (remaining > 120) {
-      chunks.push(`${chunk.slice(0, remaining - 1)}…`);
-      remaining = 0;
-      break;
-    } else {
-      break;
-    }
-  }
-
-  if (chunks.length) return chunks.join("\n\n").trim();
-  const d7 = extractD7(trimmed);
-  if (!d7) return trimmed.slice(0, max);
-  const restBudget = max - d7.length - 24;
-  if (restBudget <= 0) return d7.slice(0, max);
-  const without = trimmed.replace(d7, "").trim();
-  return `${d7}\n\n${without.slice(0, restBudget)}`.trim();
-}
-
-export const KNOWLEDGE_PREAMBLE =
-  "SUPPLEMENTAL BUSINESS KNOWLEDGE (context for creative judgment. Hard brand restrictions and studio protocols still win. Creative opportunities and pillars here may widen topic territory; they do not override those restrictions.)";

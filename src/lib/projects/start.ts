@@ -55,6 +55,9 @@ export type StartProjectOptions = {
   displayName?: string;
   skipTitleLlm?: boolean;
   originalTopic?: string;
+  /** Required when originalTopic is set. model = kept from Astra. owner = the owner marked this text as the story. */
+  storyOrigin?: "model" | "owner";
+  ownerDirection?: string;
   youtubeHeadline?: string;
   /** Same key on a retry returns the project from the first successful create. */
   idempotencyKey?: string;
@@ -165,8 +168,13 @@ async function createOnce(
   const format = { durationS: 45, width: 1080, height: 1920, fps: 30, maxCutS: PROFILE_MAX_CUT_S[resolveProfile({ brandId })] };
   const brief = { topic: text, youtubeHeadline: headline };
   const lunaTopics = (opts.lunaTopics ?? []).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3);
+  const originalTopic = (opts.originalTopic ?? "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TOPIC_TEXT_MAX);
+  if (opts.decisionId && originalTopic && opts.storyOrigin !== "model" && opts.storyOrigin !== "owner") {
+    throw new StudioError("validation", "Mark the text as the story before confirming it.");
+  }
+  const ownerDirection = (opts.ownerDirection ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
   const topicDecision = opts.decisionId
-    ? { decisionId: opts.decisionId, originalTopic: (opts.originalTopic ?? "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TOPIC_TEXT_MAX), lunaTopics, solRecommendedId: opts.solRecommendedId ?? null, selectedTopic: text, at: new Date().toISOString() }
+    ? { decisionId: opts.decisionId, originalTopic, ...(originalTopic && opts.storyOrigin ? { storyOrigin: opts.storyOrigin } : {}), ...(ownerDirection ? { ownerDirection } : {}), lunaTopics, solRecommendedId: opts.solRecommendedId ?? null, selectedTopic: text, at: new Date().toISOString() }
     : undefined;
 
   if (!preset && !opts.skipTitleLlm) {

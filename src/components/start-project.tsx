@@ -31,6 +31,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [brands, setBrands] = useState(initialBrands);
   const [brand, setBrand] = useState(initialBrand);
   const [source, setSource] = useState("");
+  const [direction, setDirection] = useState("");
+  const [storyOrigin, setStoryOrigin] = useState<"" | "model" | "owner">("");
   const [explore, setExplore] = useState<ExploreResult | null>(null);
   const [exploredFor, setExploredFor] = useState<string | null>(null);
   const [pick, setPick] = useState<number | null>(null);
@@ -141,13 +143,14 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     box.current?.focus();
   }
 
-  function applySource(next: string) {
+  function applySource(next: string, origin?: "" | "model" | "owner") {
     if (next.length > TOPIC_TEXT_MAX) {
       setErr(`That source is ${next.length.toLocaleString()} characters. The limit is ${TOPIC_TEXT_MAX.toLocaleString()}. It was not shortened.`);
       return;
     }
     live.current = { ...live.current, source: next };
     setSource(next);
+    if (origin !== undefined) setStoryOrigin(origin);
     setErr(null);
     clearExplore();
   }
@@ -171,7 +174,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
     const text = (await file.text()).replace(/^\uFEFF/, "");
     if (text.trim().length < 3) { setErr("That file has no usable text."); return; }
-    applySource(text);
+    applySource(text, "");
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -190,7 +193,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setInspireBusy(true);
     setErr(null);
     try {
-      const r = await fetch("/api/projects/inspire", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brandId: sentBrand }) });
+      const r = await fetch("/api/projects/inspire", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brandId: sentBrand, direction }) });
       const j = (await r.json().catch(() => ({}))) as InspireResult & { error?: string };
       const current = mine === inspireReq.current && live.current.brand === sentBrand && live.current.source === sentSource;
       if (!current) return;
@@ -199,7 +202,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
         setErr(j.note ?? "The model did not return a usable story concept.");
         return;
       }
-      applySource(j.direction);
+      applySource(j.direction, "model");
       box.current?.focus();
     } catch {
       if (mine === inspireReq.current) setErr("Could not fetch inspiration.");
@@ -209,8 +212,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   }
 
   async function runExplore() {
-    if (source.trim().length < 3) {
-      setErr("Write or paste a story before generating titles.");
+    if (!storyOrigin || source.trim().length < 3) {
+      setErr("Mark the text as the story before generating titles.");
       box.current?.focus();
       return;
     }
@@ -298,7 +301,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
           brandId: sent.brand,
           decisionId,
           displayName: headline.slice(0, 80),
-          originalTopic: sent.source,
+          ...(storyOrigin ? { originalTopic: sent.source, storyOrigin } : {}),
+          ...(direction.trim() ? { ownerDirection: direction.trim() } : {}),
           lunaTopics: explore.topics,
           solRecommendedId,
         }),
@@ -371,11 +375,15 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     <div className="space-y-5">
       <StoryField
         source={source}
+        direction={direction}
+        storyMarked={storyOrigin === "model" || storyOrigin === "owner"}
         intelApproved={intelApproved}
         inspireBusy={inspireBusy}
         busy={busy}
         saving={saving}
-        onSource={applySource}
+        onSource={(next) => applySource(next)}
+        onDirection={setDirection}
+        onMarkStory={(marked) => setStoryOrigin(marked ? (storyOrigin === "model" ? "model" : "owner") : "")}
         onUpload={(file) => void onUpload(file)}
         onInspire={() => void runInspire()}
         onExplore={() => void runExplore()}

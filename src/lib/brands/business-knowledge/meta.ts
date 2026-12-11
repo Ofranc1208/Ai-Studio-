@@ -1,7 +1,7 @@
 /**
  * Server-side research status for Business Profiles UI.
  */
-import { boundedKnowledgeText, extractSectionD, KNOWLEDGE_PREAMBLE } from "./parse";
+import { extractSectionD, RUNTIME_FACTS_HEADER, runtimeFactsFromSectionD } from "./parse";
 import { readApprovedResearch, readPendingResearch, readPreviousResearch } from "./store";
 import type { BrandProfile } from "../brands";
 
@@ -22,7 +22,8 @@ export async function businessResearchMeta(profile: BrandProfile): Promise<Busin
   const source = pending ?? approved;
   if (source) {
     try {
-      sectionDPreview = `${KNOWLEDGE_PREAMBLE}\n\n${boundedKnowledgeText(extractSectionD(source))}`;
+      const facts = runtimeFactsFromSectionD(extractSectionD(source));
+      sectionDPreview = facts ? `${RUNTIME_FACTS_HEADER}\n\n${facts}` : null;
     } catch {
       sectionDPreview = null;
     }

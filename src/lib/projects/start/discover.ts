@@ -30,7 +30,7 @@ export async function exploreTopic(
   brandId: string,
   brandIdentityText = "",
   chat?: Chat,
-): Promise<ExploreResult> {
+): Promise<ExploreResult & { prompt?: { system: string; user: string } }> {
   const text = resolveExploreSource(idea);
   const llm = directorLlm("topics");
   const ask = chat ?? (llm ? chatFor(llm, "topics", { studio: "topics" }) : null);
@@ -38,10 +38,11 @@ export async function exploreTopic(
   try {
     const system = await loadTopicBrief(brandId, brandIdentityText);
     const used = await usedTopicsForBrand(brandId);
-    const parsed = parseExplore(await ask(system, exploreUserMessage(brandName, used, text)));
+    const user = exploreUserMessage(brandName, used, text);
+    const parsed = parseExplore(await ask(system, user));
     if (!parsed) return failed("invalid", "The topics model did not return three usable titles. Try again.");
     parsed.model = llm?.model;
-    return parsed;
+    return { ...parsed, prompt: { system, user } };
   } catch (error) {
     const failure = classifyCreativeFailure(error);
     return failed(failure.reason, failure.note);

@@ -46,7 +46,7 @@ export async function evaluateTopics(input: {
   brandIdentityText: string;
   topics: [string, string, string];
   chat?: Chat;
-}): Promise<EvalResult> {
+}): Promise<EvalResult & { prompt?: { system: string; user: string } }> {
   const topics = input.topics;
   const idea = resolveExploreSource(input.idea);
   const llm = directorLlm("topicEval");
@@ -60,7 +60,7 @@ export async function evaluateTopics(input: {
     if (!scored) {
       return failed(topics, "error", "invalid", "The evaluation model returned a score sheet that failed validation.", { model: llm?.model, protocolSha256 });
     }
-    return { ...scored, source: "model", model: llm?.model, protocolSha256 };
+    return { ...scored, source: "model", model: llm?.model, protocolSha256, prompt: { system: brief.system, user: brief.user } };
   } catch (error) {
     const failure = classifyCreativeFailure(error);
     return failed(topics, "error", failure.reason, failure.note, { model: llm?.model, protocolSha256 });

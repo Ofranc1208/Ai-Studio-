@@ -7,6 +7,9 @@ describe("brands", () => {
   });
   it("makes slugs and titles", () => {
     expect(brandSlug("  Smart  Repayouts! ")).toBe("smart-repayouts");
+    const serving = brandSlug("The serving line that quietly doubles a supplement's real price");
+    expect(serving.endsWith("-")).toBe(false);
+    expect(serving).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect(brandTitle("the-last-guardian")).toBe("The Last Guardian");
   });
   it("topic identity excludes production do-rules and CTA", () => {
