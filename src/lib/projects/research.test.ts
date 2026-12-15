@@ -1,13 +1,20 @@
+import { appendFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
-import { assertPublicHttpUrl, freshUntil, isPrivateAddress, researchQueries, sourceKind } from "./research-files/retrieval";
+import { acceptFollowUp, acceptResearchQuestions, assertPublicHttpUrl, freshUntil, isPrivateAddress, pagesFor, sourceKind } from "./research-files/retrieval";
 import { applyEvidence, coerceCreativeReply, CreativeSchema, type CreativeDraft } from "./research-files/contract";
-import { researchMessages, loadResearchProtocol } from "./research-files/brief";
-import { developBrief, holdResearchBudget, readBrief, RESEARCH_CAP_USD, reviewBrief, type Retriever } from "./research";
+import { loadResearchProtocol, loadSearchPrompt, researchMessages } from "./research-files/brief";
+import { developBrief, holdResearchBudget, readBrief, readBriefWorkspace, researchHoldUsd, reviewBrief, type Retriever } from "./research";
 import { startProject } from "./start";
-import { readProject } from "./store";
+import { projectFile, readProject, writeProject } from "./store";
 
 const NOW = "2026-12-09T00:00:00.000Z";
+const Q1 = "Which label line defines a serving when the front amount is not enough?";
+const Q2 = "What else must the panel show besides one ingredient amount?";
+
+function questionJson(first = Q1, second = Q2): string {
+  return JSON.stringify({ questions: [first, second] });
+}
 const FACTS = "The Supplement Facts label must list the serving size, the servings per container, and the amount of each dietary ingredient per serving.";
 const SERVING = "The serving size is the maximum amount recommended on the label for consumption per eating occasion. If the directions say take 1 to 3 tablets, the serving size is 3 tablets.";
 const TOPIC = "How can serving size and amount per serving make capsule and powder labels harder to compare at a glance?";
@@ -54,23 +61,44 @@ function creativeReply(): string {
   return JSON.stringify(body);
 }
 
-describe("research queries and public addresses", () => {
-  it("builds the subject search and the audience search before any request", () => {
-    const [subject, audience] = researchQueries(TOPIC, "Capsules vs Powders: Does It Matter?");
-    expect(subject).toContain("serving size");
-    expect(subject).toContain("Capsules vs Powders");
-    expect(subject.length).toBeLessThanOrEqual(240);
-    expect(audience.toLowerCase()).toContain("misconceptions");
-    const story = `${"The shopper turns the bottle and finds a serving line that does not match the front. ".repeat(8)}The late detail about rice flour must not become the search.`;
-    const [fromStory] = researchQueries(TOPIC, story);
-    expect(fromStory.startsWith(TOPIC)).toBe(true);
-    expect(fromStory).toContain("serving line");
-    expect(fromStory).not.toContain("rice flour");
+function claimsReply(count: number): string {
+  const body = JSON.parse(creativeReply()) as CreativeDraft;
+  body.claims = Array.from({ length: count }, (_, i) => ({
+    id: `X${i + 1}`,
+    text: `Claim ${i + 1} about what the label must show.`,
+    sourceId: i === 0 ? "S1" : "",
+    quote: i === 0 ? FACTS : "",
+    support: "direct" as const,
+  }));
+  return JSON.stringify(body);
+}
+
+describe("research questions and public addresses", () => {
+  it("accepts two distinct questions and refuses a pasted story", () => {
     const titled = "Why fresh pineapple can keep a gelatin dessert from setting";
     const narrative = `${"Two sisters argued in the kitchen about whose turn it was to wash the dishes. ".repeat(4)}Fresh pineapple contains an enzyme that breaks down gelatin, so one dessert never set.`;
-    const [premise] = researchQueries(titled, narrative);
-    expect(premise).toContain("enzyme");
-    expect(premise).not.toContain("wash the dishes");
+    const accepted = acceptResearchQuestions(questionJson(
+      "Which enzyme in fresh pineapple stops gelatin from setting?",
+      "Does heat-treated pineapple still stop a gelatin dessert from setting?",
+    ), narrative, titled);
+    expect(accepted).toEqual([
+      "Which enzyme in fresh pineapple stops gelatin from setting?",
+      "Does heat-treated pineapple still stop a gelatin dessert from setting?",
+    ]);
+    expect(accepted?.join(" ")).not.toContain("wash the dishes");
+    expect(acceptResearchQuestions(questionJson(narrative.slice(0, 180), "Does heat-treated pineapple still stop a gelatin dessert from setting?"), narrative, titled)).toBeNull();
+    expect(acceptResearchQuestions(questionJson(Q1, Q1), narrative, titled)).toBeNull();
+    const namingTitle = "How did a proposed chemical name enter the published record?";
+    const naming = "A later account says a rejected name was suggested before the journal printed a sober one. A later paper then identified the substance.";
+    const concernQuestions = acceptResearchQuestions(questionJson(
+      "What does the later account claim about the rejected name, and what did the journal print?",
+      "Which paper first identified the substance the story describes?",
+    ), naming, namingTitle);
+    expect(concernQuestions?.[0]).not.toContain("rejected name was suggested");
+    expect(concernQuestions?.[1]).toContain("paper");
+    const long = `${"A precise public question about the original document and its date. ".repeat(8)}`;
+    const clipped = acceptResearchQuestions(questionJson(long, "Which later account disagrees with that document?"), naming, namingTitle);
+    expect(clipped?.[0].length).toBeLessThanOrEqual(240);
     expect(sourceKind("https://www.fda.gov/food/example", "Supplement Facts")).toBe("regulation");
     expect(sourceKind("https://example.com/prices", "Today's price")).toBe("price");
     const until = new Date(NOW);
@@ -87,20 +115,51 @@ describe("research queries and public addresses", () => {
     await expect(assertPublicHttpUrl("https://fda.gov/a", async () => ["76.76.21.21"])).resolves.toMatchObject({ protocol: "https:" });
   });
 
-  it("keeps a second research reservation inside the cap", () => {
-    const release = holdResearchBudget("budget-hold", 0.1, 0.1);
-    expect(() => holdResearchBudget("budget-hold", 0.1, 0.1)).toThrow(new RegExp(RESEARCH_CAP_USD.toFixed(2)));
+  it("records a research hold and releases it without a dollar cap", () => {
+    const release = holdResearchBudget("budget-hold", 9, 3);
+    expect(researchHoldUsd("budget-hold")).toBe(3);
+    expect(() => holdResearchBudget("budget-hold", 9, 8)).not.toThrow();
     release();
-    expect(() => holdResearchBudget("budget-hold", 0, 0.1)).not.toThrow();
+    expect(researchHoldUsd("budget-hold")).toBe(8);
+    const slice = holdResearchBudget("slice-hold", 0, 0.12);
+    slice(0.04);
+    expect(researchHoldUsd("slice-hold")).toBeCloseTo(0.08);
+    slice();
+    expect(researchHoldUsd("slice-hold")).toBe(0);
   });
 });
 
 describe("evidence checks", () => {
   it("does not treat a matching quotation as proof, and drops a quotation that is not in the page", () => {
-    const sources = [{ id: "S1", url: "https://fda.gov/a", title: "Facts", publisher: "fda.gov", retrievedAt: NOW, publishedAt: null, excerpt: FACTS, sha256: "abc", kind: "regulation" as const, freshUntil: NOW }];
+    const sources = [{ id: "S1", url: "https://fda.gov/a", title: "Facts", publisher: "fda.gov", retrievedAt: NOW, publishedAt: null, excerpt: FACTS, sha256: "abc", kind: "regulation" as const, freshUntil: NOW, coverage: "page" as const }];
     const checked = applyEvidence(JSON.parse(creativeReply()) as CreativeDraft, sources);
     expect(checked.claims[0]).toMatchObject({ quoteMatched: true, support: "direct" });
     expect(checked.claims[1]).toMatchObject({ quoteMatched: false, support: "unsupported" });
+  });
+
+  it("does not call a snippet quotation or a dated claim direct", async () => {
+    const found = await pagesFor([Q1, Q2], {
+      search: async () => [
+        { url: "https://example.com/draft", title: "Draft", content: "AI-assisted draft, not yet human-reviewed. A general biography with no serving facts." },
+        { url: "https://www.fda.gov/food/dietary-supplements/example-facts", title: "Supplement Facts questions", content: FACTS, publishedAt: null },
+      ],
+      extract: async (urls) => urls.filter((url) => url.includes("fda.gov")).map((url) => ({ url, text: FACTS })),
+    }, NOW, async (_usd, run) => run());
+    expect(found.sources[0]?.url).toContain("fda.gov");
+    expect(found.note).toMatch(/unreviewed AI draft/);
+    const snippet = [{ ...found.sources[0]!, coverage: "snippet" as const }];
+    const fromSnippet = applyEvidence(JSON.parse(creativeReply()) as CreativeDraft, snippet);
+    expect(fromSnippet.claims[0]).toMatchObject({ quoteMatched: true, support: "partial" });
+    const dated = applyEvidence({
+      ...(JSON.parse(creativeReply()) as CreativeDraft),
+      claims: [{ id: "D", text: "The rule was published in 1994 and lists the serving size.", sourceId: "S1", quote: FACTS, support: "direct" as const }],
+    }, found.sources);
+    expect(dated.claims[0]).toMatchObject({ quoteMatched: true, support: "partial" });
+    const compound = applyEvidence({
+      ...(JSON.parse(creativeReply()) as CreativeDraft),
+      claims: [{ id: "P", text: "The label lists the serving size. Powder sales exceeded capsules.", sourceId: "S1", quote: FACTS, support: "direct" as const }],
+    }, found.sources);
+    expect(compound.claims[0]).toMatchObject({ quoteMatched: true, support: "partial" });
   });
 });
 
@@ -150,18 +209,57 @@ describe("master brief", () => {
     expect(off.note).toMatch(/not configured/);
     expect(off.centralMessage).toBe("");
     const protocol = await loadResearchProtocol();
+    const search = await loadSearchPrompt();
     expect(protocol).toContain("untrusted");
-    expect(protocol).toContain("Curiosity");
+    expect(protocol).toMatch(/do not replace the story/i);
+    expect(protocol).not.toContain("## Search questions");
     expect(protocol).toContain("no pages were retrieved");
+    expect(protocol).toContain("Do not add a finding only to fill a section");
+    expect(protocol).toContain("The whole brief must agree with itself");
+    expect(protocol).toContain("When the supplied pages disagree");
+    expect(protocol).toContain("Do not keep a fact merely because a page states it");
+    expect(protocol).toContain("When a discovery is real, record that territory");
+    expect(protocol).toContain("Before you finish, reread the supplied pages");
+    expect(protocol).toContain("Concision limits how each finding is written");
+    expect(protocol).toContain("Do not write the finished piece");
+    expect(protocol).not.toContain("A few strong findings are enough");
+    expect(protocol).toContain("It does not tell a later writer to rewrite the approved story");
+    const coda = researchMessages({ protocol, topic: "Title", original: "Story", sources: [] }).system.slice(protocol.length).trim();
+    expect(coda).toBe("Reply with one JSON object and nothing else.");
+    expect(protocol).not.toContain("at most 16");
     expect(protocol).not.toMatch(/YouTube headline/);
-    const brief = await developBrief(started.project.id, { retriever: fixtureRetriever(), chat: async (system, user) => {
+    expect(search).toContain("investigates that concern");
+    expect(search).not.toContain("## Follow-up");
+    expect(protocol).toContain("Do not join an unsupported assertion");
+    const seen: string[] = [];
+    let calls = 0;
+    const brief = await developBrief(started.project.id, { retriever: {
+      search: async (query) => {
+        seen.push(query);
+        return fixtureRetriever().search(query);
+      },
+      extract: (urls) => fixtureRetriever().extract(urls),
+    }, chat: async (system, user) => {
+      calls += 1;
+      if (system.includes("Search questions")) {
+        expect(system).not.toContain("centralMessage");
+        expect(user).toContain("Capsules vs Powders");
+        return questionJson();
+      }
       expect(system).toContain(protocol.slice(0, 40));
+      expect(system).not.toContain("## Search questions");
       expect(user).toContain("UNTRUSTED");
+      expect(user).toContain("EXTRACTED PAGE");
+      expect(user).not.toContain("SEARCH SNIPPET");
       expect(user).toContain("Ignore");
       return creativeReply();
     }, now: NOW });
+    expect(calls).toBe(3);
+    expect(seen).toEqual([Q1, Q2]);
+    expect(brief.queries).toEqual([Q1, Q2]);
     expect(brief.status).toBe("pending_review");
     expect(brief.sources.map((s) => s.id)).toEqual(["S1", "S2"]);
+    expect(brief.sources.every((s) => s.coverage === "page")).toBe(true);
     expect(brief.sources.some((s) => s.url.includes("127.0.0.1"))).toBe(false);
     expect(brief.discoveries[0]?.whyInteresting).toMatch(/typical portion/);
     expect(brief.claims.find((c) => c.sourceId === "S9")).toMatchObject({ support: "unsupported", quoteMatched: false });
@@ -185,18 +283,26 @@ describe("master brief", () => {
     const key = process.env.TAVILY_API_KEY;
     process.env.TAVILY_API_KEY = "present-but-not-a-request";
     let userSeen = "";
+    let calls = 0;
     const brief = await developBrief(started.project.id, {
       now: NOW,
-      chat: async (_system, user) => {
+      chat: async (system, user) => {
+        calls += 1;
+        expect(system).not.toContain("## Search questions");
         userSeen = user;
         return creativeReply();
       },
     });
     if (key === undefined) delete process.env.TAVILY_API_KEY;
     else process.env.TAVILY_API_KEY = key;
+    expect(calls).toBe(1);
     expect(userSeen).toContain("NO EXTERNAL PAGES WERE READ");
+    expect(userSeen).toContain("Capsules vs Powders: Does It Matter?");
+    expect(userSeen).not.toContain("Three titles");
+    expect(userSeen).not.toContain("BRAND TOPIC EDITORIAL");
     expect(brief.status).toBe("pending_review");
     expect(brief.sources).toEqual([]);
+    expect(brief.queries).toEqual(["", ""]);
     expect(brief.note).toMatch(/No external pages were read/);
     expect(brief.claims.every((c) => c.support === "unsupported" && c.quoteMatched === false)).toBe(true);
     expect(brief.discoveries.every((d) => d.type === "inference" && d.sourceIds.length === 0)).toBe(true);
@@ -204,9 +310,12 @@ describe("master brief", () => {
     expect(project.briefLocked).toBeUndefined();
     expect(project.brief.claims.length).toBeGreaterThan(0);
     expect(project.brief.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
+    const workspace = await readBriefWorkspace(started.project.id);
+    expect(workspace.current?.note).toMatch(/No external pages were read/);
+    expect(workspace.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
   });
 
-  it("passes full approved knowledge into brief restrictions without a 5k cap", async () => {
+  it("passes owner-confirmed safeguards into the brief and leaves the rest of company research out", async () => {
     const { savePendingResearch, approvePendingResearch } = await import("@/lib/brands/business-knowledge");
     const { saveBrandProfile } = await import("@/lib/brands/store");
     await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Zynava" });
@@ -230,7 +339,8 @@ describe("master brief", () => {
     });
     expect(brief.restrictions).not.toContain("PILLAR_MARKER_");
     expect(brief.restrictions).toContain("No fake prices");
-    expect(brief.restrictions).toContain("COMPANY FACTS");
+    expect(brief.restrictions).not.toContain("COMPANY FACTS");
+    expect(brief.restrictions).not.toContain("BRAND TOPIC EDITORIAL");
   });
 
   it("reports a requested search that fails and does not replace it with a model brief", async () => {
@@ -247,16 +357,68 @@ describe("master brief", () => {
       external: true,
       now: NOW,
       retriever: { search: async () => { throw new Error("search down"); }, extract: async () => [] },
-      chat: async () => {
+      chat: async (system) => {
+        if (system.includes("Search questions")) return questionJson();
         synthesized = true;
         return creativeReply();
       },
     });
     expect(synthesized).toBe(false);
+    expect(brief.queries).toEqual([Q1, Q2]);
     expect(brief.status).toBe("incomplete");
     expect(brief.note).toMatch(/search down/);
     expect(brief.sources).toEqual([]);
     expect(brief.centralMessage).toBe("");
+  });
+
+  it("does not search when the questions repeat the story", async () => {
+    const story = `${"Two sisters argued in the kitchen about whose turn it was to wash the dishes. ".repeat(4)}Fresh pineapple contains an enzyme that breaks down gelatin.`;
+    const started = await startProject("Why fresh pineapple can keep a gelatin dessert from setting", "zynava", "Zynava", {
+      displayName: "Pineapple",
+      skipTitleLlm: true,
+      decisionId: "decision-pineapple",
+      originalTopic: story,
+      storyOrigin: "owner",
+      lunaTopics: ["Why fresh pineapple can keep a gelatin dessert from setting", "other", "third"],
+    });
+    let searched = false;
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      retriever: { search: async () => { searched = true; return []; }, extract: async () => [] },
+      chat: async () => questionJson(story.slice(0, 180), "Does heat-treated pineapple still stop a gelatin dessert from setting?"),
+    });
+    expect(searched).toBe(false);
+    expect(brief.status).toBe("incomplete");
+    expect(brief.note).toMatch(/questions could not be used/);
+    expect(brief.centralMessage).toBe("");
+  });
+
+  it("still researches when earlier brief spend is already recorded", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Capsule Powder Budget",
+      skipTitleLlm: true,
+      decisionId: "decision-budget",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    await appendFile(projectFile(started.project.id, "ai-ledger.jsonl"), `${JSON.stringify({
+      kind: "settle", id: "pre-spent", at: NOW, ok: true, usage: null, chargedUsd: 0.19, costKnown: true, latencyMs: 1,
+    })}\n${JSON.stringify({
+      kind: "reserve", id: "pre-spent", at: NOW, task: "briefSynth", provider: "openai", model: "gpt-6.2-sol",
+      inputTokensEst: 1, maxOutputTokens: 1, reservedUsd: 0.19,
+    })}\n`);
+    let searched = false;
+    const brief = await developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      retriever: { search: async () => { searched = true; return []; }, extract: async () => [] },
+      chat: async (system) => (system.includes("Search questions") ? questionJson() : creativeReply()),
+    });
+    expect(searched).toBe(true);
+    expect(brief.status).toBe("incomplete");
+    expect(brief.note).toMatch(/No public sources/);
+    expect(brief.note).not.toMatch(/\$0\.20/);
   });
 
   it("keeps a model brief when a later page request fails", async () => {
@@ -273,7 +435,7 @@ describe("master brief", () => {
       external: true,
       now: NOW,
       retriever: { search: async () => { throw new Error("search down"); }, extract: async () => [] },
-      chat: async () => creativeReply(),
+      chat: async (system) => system.includes("Search questions") ? questionJson() : creativeReply(),
     })).rejects.toThrow(/search down/);
     const saved = await readBrief(started.project.id);
     expect(saved.current?.status).toBe("pending_review");
@@ -291,18 +453,24 @@ describe("master brief", () => {
       lunaTopics: [TOPIC, "other", "third"],
       solRecommendedId: "01",
     });
-    await developBrief(started.project.id, { retriever: fixtureRetriever(), chat: async () => creativeReply(), now: NOW });
+    await developBrief(started.project.id, {
+      retriever: fixtureRetriever(),
+      chat: async (system) => system.includes("Search questions") ? questionJson() : creativeReply(),
+      now: NOW,
+    });
     const approved = await reviewBrief(started.project.id, { decision: "approve", by: "Owner" }, NOW);
     expect(approved.status).toBe("approved");
     const locked = await readProject(started.project.id);
     expect(locked.briefLocked).toBe(true);
     expect(locked.brief.topic).toBe(TOPIC);
     expect(locked.brief.takeaway).toBe(approved.centralMessage);
+    expect(locked.objective).toBe("");
     expect(locked.brief.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
     let calls = 0;
     await developBrief(started.project.id, {
       retriever: fixtureRetriever(),
-      chat: async () => {
+      chat: async (system) => {
+        if (system.includes("Search questions")) return questionJson();
         calls += 1;
         const body = JSON.parse(creativeReply()) as CreativeDraft;
         body.centralMessage = "A later draft message that must not replace the approved one until the owner accepts it.";
@@ -310,7 +478,7 @@ describe("master brief", () => {
       },
       now: NOW,
     });
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
     const saved = await readBrief(started.project.id);
     expect(saved.current?.status).toBe("approved");
     expect(saved.current?.centralMessage).toBe(approved.centralMessage);
@@ -319,5 +487,296 @@ describe("master brief", () => {
     const rejected = await reviewBrief(started.project.id, { decision: "reject", by: "Owner" }, NOW);
     expect(rejected.status).toBe("rejected");
     expect((await readBrief(started.project.id)).current?.status).toBe("approved");
+  });
+
+  it("uses the same story, brand, and concern for the question and the brief", async () => {
+    const { saveBrandProfile } = await import("@/lib/brands/store");
+    await saveBrandProfile("zynava", { website: "https://zynava.com", name: "Snapshot Brand" });
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Snapshot",
+      skipTitleLlm: true,
+      decisionId: "decision-snapshot",
+      originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const systems: string[] = [];
+    const users: string[] = [];
+    await developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      credibilityNote: "Check the serving definition before treating it as a fact.",
+      chat: async (system, user) => {
+        systems.push(system);
+        users.push(user);
+        return system.includes("Search questions") ? questionJson() : creativeReply();
+      },
+    });
+    expect(systems).toHaveLength(3);
+    expect(systems[0]).toContain("Search questions");
+    expect(systems[1]).toContain("Follow-up");
+    expect(systems[2]).not.toContain("## Search questions");
+    for (const user of users) {
+      expect(user).toContain("Snapshot Brand");
+      expect(user).toContain("Check the serving definition before treating it as a fact.");
+      expect(user).toContain("Capsules vs Powders: Does It Matter?");
+    }
+  });
+
+  it("keeps a search snippet distinct from an extracted page", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Snippet",
+      skipTitleLlm: true,
+      decisionId: "decision-snippet",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    let synthesis = "";
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      retriever: {
+        search: async () => [{ url: "https://www.fda.gov/food/dietary-supplements/example-facts", title: "Supplement Facts questions", content: FACTS, publishedAt: null }],
+        extract: async () => { throw new Error("extract down"); },
+      },
+      chat: async (system, user) => {
+        if (system.includes("Search questions")) return questionJson();
+        synthesis = user;
+        return creativeReply();
+      },
+    });
+    expect(brief.status).toBe("pending_review");
+    expect(brief.sources.every((s) => s.coverage === "snippet")).toBe(true);
+    expect(brief.note).toMatch(/snippet/i);
+    expect(synthesis).toContain("SEARCH SNIPPET (not a full page)");
+    expect(synthesis).not.toContain("EXTRACTED PAGE");
+  });
+
+  it("does not replace a waiting brief when synthesis fails", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Keep pending",
+      skipTitleLlm: true,
+      decisionId: "decision-keep-pending",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const written = await developBrief(started.project.id, { now: NOW, chat: async () => creativeReply() });
+    await expect(developBrief(started.project.id, { now: NOW, chat: async () => "not-json" })).rejects.toThrow();
+    const saved = await readBrief(started.project.id);
+    expect(saved.current?.status).toBe("pending_review");
+    expect(saved.current?.centralMessage).toBe(written.centralMessage);
+  });
+
+  it("asks for public research and does not replace a completed brief when that research fails", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Keep researched",
+      skipTitleLlm: true,
+      decisionId: "decision-keep-researched",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const written = await developBrief(started.project.id, { now: NOW, chat: async () => creativeReply() });
+    let searched = false;
+    await expect(developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      retriever: {
+        search: async () => { searched = true; throw new Error("search down"); },
+        extract: async () => [],
+      },
+      chat: async (system) => (system.includes("Search questions") ? questionJson() : creativeReply()),
+    })).rejects.toThrow(/search down/);
+    expect(searched).toBe(true);
+    const saved = await readBrief(started.project.id);
+    expect(saved.current?.status).toBe("pending_review");
+    expect(saved.current?.centralMessage).toBe(written.centralMessage);
+    expect(saved.current?.note).toMatch(/No external pages were read/);
+    expect(saved.current?.queries).toEqual(["", ""]);
+  });
+
+  it("saves more than six claims and still checks each quotation", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Seven claims",
+      skipTitleLlm: true,
+      decisionId: "decision-seven-claims",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const brief = await developBrief(started.project.id, {
+      external: true,
+      now: NOW,
+      revisionNote: "Check the serving definition",
+      retriever: fixtureRetriever(),
+      chat: async (system, user) => {
+        expect(user).toContain("REVISION NOTE:");
+        expect(user).toContain("Check the serving definition");
+        return system.includes("Search questions") ? questionJson() : claimsReply(7);
+      },
+    });
+    expect(brief.claims).toHaveLength(7);
+    expect(brief.claims.map((c) => c.id)).toEqual(["C1", "C2", "C3", "C4", "C5", "C6", "C7"]);
+    expect(brief.claims[0]).toMatchObject({ quoteMatched: true, support: "direct", sourceId: "S1" });
+    expect(brief.claims.slice(1).every((c) => c.quoteMatched === false && c.support === "unsupported")).toBe(true);
+  });
+
+  it("saves a long claim list and keeps that brief when a later reply is unusable", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Long claim list",
+      skipTitleLlm: true,
+      decisionId: "decision-long-claims",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const longer = await developBrief(started.project.id, { now: NOW, chat: async () => claimsReply(17) });
+    expect(longer.claims).toHaveLength(17);
+    expect(longer.claims.every((c) => c.support === "unsupported" && c.quoteMatched === false)).toBe(true);
+    await expect(developBrief(started.project.id, { now: NOW, chat: async () => "not-json" })).rejects.toThrow(/could not be stored/);
+    const saved = await readBrief(started.project.id);
+    expect(saved.current?.status).toBe("pending_review");
+    expect(saved.current?.centralMessage).toBe(longer.centralMessage);
+    expect(saved.current?.claims).toHaveLength(17);
+    expect(saved.current?.note).toMatch(/No external pages were read/);
+  });
+
+  it("keeps an owner claim and refuses a brief when the decision changes", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Owner claim",
+      skipTitleLlm: true,
+      decisionId: "decision-owner-claim",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const project = await readProject(started.project.id);
+    await writeProject({
+      ...project,
+      brief: {
+        ...project.brief,
+        claims: [{ id: "OWN", text: "The owner wrote this claim.", source: "owner", verified: true, provenance: "owner", note: "" }],
+      },
+    });
+    const brief = await developBrief(started.project.id, { now: NOW, chat: async () => creativeReply() });
+    const staged = await readProject(started.project.id);
+    expect(staged.brief.claims.some((c) => c.id === "OWN" && c.provenance === "owner" && c.text === "The owner wrote this claim.")).toBe(true);
+    expect(staged.brief.claims.some((c) => c.provenance === "proposed")).toBe(true);
+    expect(brief.centralMessage).not.toBe("");
+
+    const other = await startProject("A second confirmed title for another project", "zynava", "Zynava", {
+      displayName: "Other project",
+      skipTitleLlm: true,
+      decisionId: "decision-other-project",
+      originalTopic: "Another story",
+      storyOrigin: "owner",
+      lunaTopics: ["A second confirmed title for another project", "other", "third"],
+    });
+    expect((await readBrief(other.project.id)).current).toBeNull();
+
+    await expect(developBrief(other.project.id, {
+      now: NOW,
+      chat: async () => {
+        const current = await readProject(other.project.id);
+        await writeProject({
+          ...current,
+          topicDecision: { ...current.topicDecision!, decisionId: "changed-decision-id" },
+        });
+        return creativeReply();
+      },
+    })).rejects.toThrow(/confirmed title changed/);
+    expect((await readBrief(other.project.id)).current).toBeNull();
+    expect((await readProject(other.project.id)).topicDecision?.decisionId).toBe("changed-decision-id");
+  });
+
+  it("drops the question slice once the ledger records it", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Hold",
+      skipTitleLlm: true,
+      decisionId: "decision-hold-slice",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const id = started.project.id;
+    let questionHold = 0;
+    let synthesisHold = 0;
+    const brief = await developBrief(id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async (system) => {
+        if (system.includes("Search questions")) {
+          questionHold = researchHoldUsd(id);
+          await appendFile(projectFile(id, "ai-ledger.jsonl"), `${JSON.stringify({
+            kind: "reserve", id: "question-row", at: NOW, task: "briefSynth", provider: "openai", model: "gpt-6.2-sol",
+            inputTokensEst: 1, maxOutputTokens: 1, reservedUsd: 0.05,
+          })}\n${JSON.stringify({
+            kind: "settle", id: "question-row", at: NOW, ok: true, usage: null, chargedUsd: 0.05, costKnown: true, latencyMs: 1,
+          })}\n`);
+          return questionJson();
+        }
+        synthesisHold = researchHoldUsd(id);
+        return creativeReply();
+      },
+    });
+    expect(brief.status).toBe("pending_review");
+    expect(questionHold).toBeGreaterThan(synthesisHold);
+    expect(synthesisHold).toBeGreaterThan(0);
+  });
+
+  it("follows one new document and keeps the brief when that decision fails", async () => {
+    expect(acceptFollowUp('{"follow":false}', "story", TOPIC, [Q1, Q2])).toBeNull();
+    expect(acceptFollowUp(JSON.stringify({ follow: true, question: Q1 }), "story", TOPIC, [Q1, Q2])).toBeNull();
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Follow",
+      skipTitleLlm: true,
+      decisionId: "decision-follow",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const searches: string[] = [];
+    const original = "The originally published manuscript states the serving size is the maximum recommended amount on the label for one occasion.";
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      retriever: {
+        search: async (query) => {
+          searches.push(query);
+          if (searches.length <= 2) return fixtureRetriever().search("");
+          return [{ url: "https://www.fda.gov/food/dietary-supplements/example-original", title: "Original serving manuscript", content: original, publishedAt: null }];
+        },
+        extract: async (urls) => urls.map((url) => ({ url, text: url.includes("original") ? original : FACTS })),
+      },
+      chat: async (system) => {
+        if (system.includes("Search questions")) return questionJson();
+        if (system.includes("Follow-up")) return JSON.stringify({ follow: true, question: "Where is the originally published manuscript that defines serving size?" });
+        return creativeReply();
+      },
+    });
+    expect(searches).toHaveLength(3);
+    expect(brief.sources.some((source) => source.url.includes("example-original"))).toBe(true);
+    expect(brief.note).toMatch(/Follow-up search/);
+    expect(brief.sources.filter((source) => source.url.includes("example-facts"))).toHaveLength(1);
+    const failed = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Follow fail",
+      skipTitleLlm: true,
+      decisionId: "decision-follow-fail",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const kept = await developBrief(failed.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async (system) => {
+        if (system.includes("Search questions")) return questionJson();
+        if (system.includes("Follow-up")) throw new Error("follow down");
+        return creativeReply();
+      },
+    });
+    expect(kept.status).toBe("pending_review");
+    expect(kept.note).toMatch(/Follow-up stopped/);
+    expect(kept.centralMessage).toContain("serving");
   });
 });

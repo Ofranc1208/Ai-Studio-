@@ -11,11 +11,16 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: "Revision requested",
 };
 
-export function briefStatusLabel(shown: BriefView | null, researchBusy: "knowledge" | "pages" | null): string {
-  if (researchBusy === "knowledge") return "Writing…";
-  if (researchBusy === "pages") return "Reading pages…";
+export function briefStatusLabel(shown: BriefView | null, researching: boolean): string {
+  if (researching) return "Researching…";
   if (!shown) return "Not started";
   return STATUS_LABEL[shown.status] ?? shown.status.replaceAll("_", " ");
+}
+
+/** Approve is open only for a finished brief that is waiting, and only while nothing is being written. */
+export function approvalOpen(status: string | undefined, researching: boolean): boolean {
+  if (researching) return false;
+  return status === "pending_review" || status === "rejected";
 }
 
 /** The brief the existing view shows: a pending draft first, else the current brief. */

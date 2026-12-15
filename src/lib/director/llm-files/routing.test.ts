@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as providers from "@/lib/cost/providers";
-import { chatFor, DIRECTOR_JOBS, directorJobModels, directorLlm, JOB_LIMITS, modelForJob, type DirectorJob } from "./routing";
+import { briefSynthesisEffortOverride, chatFor, DIRECTOR_JOBS, directorJobModels, directorLlm, JOB_LIMITS, modelForJob, type DirectorJob } from "./routing";
 
-const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL"] as const;
+const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL", "STUDIO_DIRECTOR_BRIEF_EFFORT", "STUDIO_DIRECTOR_BRIEF_MODEL"] as const;
 const saved: Record<string, string | undefined> = {};
 
 function stubEnv(values: Record<string, string | undefined>) {
@@ -61,5 +61,33 @@ describe("director routing", () => {
       effort: "low",
       scope: { studio: "topicInspire" },
     });
+  });
+
+  it("sends a synthesis effort override without changing other jobs or the question cap", async () => {
+    stubEnv({ STUDIO_OPENAI_ENABLED: "true", OPENAI_API_KEY: "test-key-not-real", STUDIO_DIRECTOR_BRIEF_EFFORT: "high" });
+    expect(briefSynthesisEffortOverride()).toBe("high");
+    expect(JOB_LIMITS.topics.effort).toBe("low");
+    expect(JOB_LIMITS.topicEval.effort).toBe("low");
+    expect(JOB_LIMITS.writer.effort).toBe("medium");
+    expect(JOB_LIMITS.briefSynth.effort).toBe("low");
+    const llm = { provider: "openai" as const, model: "gpt-6.2-sol" };
+    const spy = vi.spyOn(providers, "openAiResponse").mockResolvedValue({ text: "{}", usage: null });
+    await chatFor(llm, "briefSynth", { studio: "briefSynth" }, undefined, { effort: briefSynthesisEffortOverride() })("system", "user");
+    await chatFor(llm, "briefSynth", { studio: "briefSynth" }, undefined, { maxOutputTokens: 500 })("system", "user");
+    await chatFor(llm, "writer", { studio: "director" })("system", "user");
+    await chatFor(llm, "topics", { studio: "topics" })("system", "user");
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ task: "briefSynth", model: "gpt-6.2-sol", effort: "high", maxOutputTokens: 12_000 });
+    expect(spy.mock.calls[1]?.[0]).toMatchObject({ task: "briefSynth", effort: "low", maxOutputTokens: 500 });
+    expect(spy.mock.calls[2]?.[0]).toMatchObject({ task: "writer", effort: "medium" });
+    expect(spy.mock.calls[3]?.[0]).toMatchObject({ task: "topics", effort: "low" });
+  });
+
+  it("refuses an unsupported brief effort and refuses to drop effort on Gemini", () => {
+    stubEnv({ STUDIO_DIRECTOR_BRIEF_EFFORT: "max" });
+    expect(() => briefSynthesisEffortOverride()).toThrow(/must be low, medium, or high/);
+    stubEnv({ STUDIO_DIRECTOR_BRIEF_EFFORT: "" });
+    expect(briefSynthesisEffortOverride()).toBeUndefined();
+    const gemini = { provider: "gemini" as const, model: "gemini-3.5-flash-lite" };
+    expect(() => chatFor(gemini, "briefSynth", { studio: "briefSynth" }, undefined, { effort: "high" })).toThrow(/does not accept it/);
   });
 });

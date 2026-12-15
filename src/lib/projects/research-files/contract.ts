@@ -24,6 +24,8 @@ export const SourceSchema = z.object({
   sha256: z.string(),
   kind: z.enum(["price", "regulation", "general"]),
   freshUntil: z.string(),
+  /** page = extracted text. snippet = the search result only. Older briefs omit this and read as page. */
+  coverage: z.enum(["page", "snippet"]).default("page"),
 });
 
 export const BriefSchema = z.object({
@@ -78,25 +80,30 @@ export const CreativeSchema = z.object({
   centralMessage: z.string().min(1),
   audience: z.string().min(1),
   whyTheyCare: z.string().min(1),
-  discoveries: BriefSchema.shape.discoveries.min(1).max(6),
-  questions: z.array(z.string()).max(6),
-  opportunities: z.array(z.string()).max(8),
-  comparisons: BriefSchema.shape.comparisons.max(4),
+  discoveries: BriefSchema.shape.discoveries,
+  questions: z.array(z.string()),
+  opportunities: z.array(z.string()),
+  comparisons: BriefSchema.shape.comparisons,
   before: z.string().min(1),
   after: z.string().min(1),
-  engagement: z.array(z.string()).max(4),
+  engagement: z.array(z.string()),
   claims: z.array(z.object({
     id: z.string(),
     text: z.string().min(1),
     sourceId: z.string(),
     quote: z.string(),
     support: z.enum(SUPPORT),
-  })).max(6),
-  limits: z.array(z.string()).max(6),
+  })),
+  limits: z.array(z.string()),
   topicReviewRequired: z.boolean(),
 });
 
 export type CreativeDraft = z.infer<typeof CreativeSchema>;
+
+/** The two searches chosen before any page is read. Not a field on the brief. */
+export const ResearchQuestionsSchema = z.object({
+  questions: z.tuple([z.string().min(1), z.string().min(1)]),
+});
 
 export function normalizePassage(s: string): string {
   return s.replace(/\s+/g, " ").trim().toLowerCase();
@@ -155,6 +162,23 @@ export function coerceCreativeReply(raw: unknown): unknown {
   return o;
 }
 
+/** A year in the claim that the quotation does not contain. String matching still does not prove the claim. */
+function claimYearMissingFromQuote(claim: string, quote: string): boolean {
+  const years = claim.match(/\b(?:1[5-9]\d{2}|20\d{2})\b/g) ?? [];
+  return years.some((year) => !quote.includes(year));
+}
+
+/** A later sentence that names a person or a number the quotation does not contain. */
+function laterClauseOutsideQuote(claim: string, quote: string): boolean {
+  const parts = claim.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 2) return false;
+  const quoteNorm = normalizePassage(quote);
+  return parts.slice(1).some((part) => {
+    const marks = part.match(/\b(?:[A-Z][a-z]{3,}|\d{3,})\b/g) ?? [];
+    return marks.some((mark) => !quoteNorm.includes(normalizePassage(mark)));
+  });
+}
+
 export function applyEvidence(creative: CreativeDraft, sources: ResearchSource[]): CheckedCreative {
   const byId = new Map(sources.map((s) => [s.id, s]));
   return {
@@ -166,7 +190,11 @@ export function applyEvidence(creative: CreativeDraft, sources: ResearchSource[]
     claims: creative.claims.map((c) => {
       const source = byId.get(c.sourceId);
       const quoteMatched = Boolean(source) && quoteInSource(c.quote, source?.excerpt ?? "");
-      return { ...c, quoteMatched, support: quoteMatched ? c.support : "unsupported" as const };
+      let support = quoteMatched ? c.support : "unsupported" as const;
+      if (quoteMatched && support === "direct") {
+        if (source?.coverage === "snippet" || claimYearMissingFromQuote(c.text, c.quote) || laterClauseOutsideQuote(c.text, c.quote)) support = "partial";
+      }
+      return { ...c, quoteMatched, support };
     }),
   };
 }

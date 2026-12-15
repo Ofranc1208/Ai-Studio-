@@ -12,7 +12,7 @@ Always inject: **[WRITER_PACK.md](WRITER_PACK.md)** (about 12k characters; the d
 |---|---|---|
 | Write one story, then title it | [05-topic-selection](05-topic-selection.md) | Creative Studio loads the runtime sections only. Create a story gets creative judgment and factual responsibility. Generate story titles also gets the three-title section. Not `topic.md`, not the writer pack. Mode B concept still uses the `topic` knowledge card. |
 | Judge the story and its three titles | [12-topic-evaluation](12-topic-evaluation.md) | Sol judges the story first, then the titles. A weak story does not get a recommended title. Not a writing guide. |
-| Research an approved topic | [13-research-brief](13-research-brief.md) | Sol's research-director brief. Not topic scoring, and not a headline or a script. |
+| Research an approved story | [13-research-brief](13-research-brief.md) | The Master Brief. Not Astra, not Sol's scoring, and not a headline or a script. The reference note is [13-research-brief-reference](13-research-brief-reference.md) and is not loaded. |
 | Write a public YouTube Shorts title | [11-youtube-shorts-headlines](11-youtube-shorts-headlines.md) | One headline. Not a spoken hook and not a script. |
 | Write the first line and first frame | [01-hooks](01-hooks.md) | Hook types, first-frame test, banned openers |
 | Build the story spine | [02-story-structure](02-story-structure.md) | But/therefore, open loops, reveal types, five structures, UGC formats |

@@ -23,6 +23,7 @@ export {
   DEFAULT_GEMINI_MODEL,
   DIRECTOR_JOBS,
   JOB_LIMITS,
+  briefSynthesisEffortOverride,
   chatFor,
   directorJobModels,
   directorLlm,

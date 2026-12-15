@@ -1,73 +1,77 @@
 /**
- * Research queries, source freshness, and the public-URL check.
- * Purpose: decide what to search, and refuse addresses that are not public web pages.
- * Inputs: the approved topic, the owner's original words, and a URL.
- * Outputs: two query strings, a freshness date, or a refusal.
- * Dependencies: node:dns. No model. No ledger.
+ * Research questions, source freshness, the public-URL check, and page selection.
+ * Purpose: accept two model-written searches, refuse private addresses, and mark a search snippet when the page text was not extracted.
+ * Inputs: the model's question reply, the story it must not paste, a URL, and a retriever the caller supplies.
+ * Outputs: two query strings, a freshness date, a refusal, or up to four sources.
+ * Dependencies: node:dns, the question schema, the research budget constants. No model.
  * Side effects: a DNS lookup only when a caller asks to check a live host.
  * Consumers: research.ts.
- * Must not: call Tavily, follow a redirect, or treat page text as instructions.
+ * Must not: build searches by splitting the story, call Tavily, follow a redirect, treat page text as instructions, or store a snippet as an extracted page.
  * Tests: research.test.ts.
  */
 import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
+import { sha256 } from "@/lib/media/hash";
+import { EXTRACT_USD, SEARCH_USD } from "./budget";
+import { ResearchQuestionsSchema, type ResearchSource } from "./contract";
+
+export type Retriever = {
+  search: (query: string) => Promise<{ url: string; title: string; content: string; publishedAt?: string | null }[]>;
+  extract: (urls: string[]) => Promise<{ url: string; text: string }[]>;
+};
 
 export type SourceKind = "price" | "regulation" | "general";
 
 const FRESH_DAYS: Record<SourceKind, number> = { price: 30, regulation: 180, general: 365 };
 
-const QUERY_STOP = new Set(["a", "an", "the", "of", "and", "or", "to", "for", "from", "in", "on", "with", "how", "why", "what", "can", "that", "this", "into", "over", "about", "when", "your", "their", "does", "make"]);
+const MAX_QUESTION = 240;
 
-function contentWords(text: string): Set<string> {
-  return new Set(
-    text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((word) => word.length > 3 && !QUERY_STOP.has(word)),
-  );
+function normalize(text: string): string {
+  return text.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-function clipQuery(text: string): string {
+export function clipQuestion(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= 180) return clean;
-  const cut = clean.slice(0, 180);
+  if (clean.length <= MAX_QUESTION) return clean;
+  const cut = clean.slice(0, MAX_QUESTION);
   const space = cut.lastIndexOf(" ");
-  return (space > 80 ? cut.slice(0, space) : cut).trim();
+  return (space > MAX_QUESTION * 0.6 ? cut.slice(0, space) : cut).trim();
 }
 
-/** The sentence that shares the title's subject. Not the opening line, and not a trailing aside that does not. */
-function premiseSentence(story: string, headline: string): string {
-  const head = headline.replace(/\s+/g, " ").trim().toLowerCase();
-  const keys = contentWords(headline);
-  const sentences = story
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.length >= 40 && sentence.toLowerCase() !== head);
-  let best = "";
-  let bestScore = 0;
-  for (const sentence of sentences) {
-    const score = [...contentWords(sentence)].filter((word) => keys.has(word)).length;
-    if (score > bestScore) {
-      best = sentence;
-      bestScore = score;
-    }
+/** A question that copies a stretch of the story is a retelling, not an investigation. */
+function repeatsStory(question: string, story: string): boolean {
+  const q = normalize(question);
+  const s = normalize(story);
+  if (!s || q.length < 40) return false;
+  if (s.includes(q)) return true;
+  const window = 80;
+  if (q.length < window) return false;
+  for (let i = 0; i + window <= q.length; i += 20) {
+    if (s.includes(q.slice(i, i + window))) return true;
   }
-  if (best) return clipQuery(best);
-  if (sentences.length <= 2) return clipQuery(sentences[0] ?? story);
-  return clipQuery(sentences[1] ?? sentences[0] ?? story);
+  return false;
 }
 
-/** Two searches, built before any request. The first is the subject. The second is the audience. */
-export function researchQueries(topic: string, original: string): [string, string] {
-  const headline = topic.replace(/\s+/g, " ").trim();
-  const story = original.replace(/\s+/g, " ").trim();
-  const extra = story && story.toLowerCase() !== headline.toLowerCase()
-    ? (story.length > 180 ? premiseSentence(story, headline) : story)
-    : "";
-  const subject = [headline, extra].filter(Boolean).join(". ").slice(0, 240);
-  if (subject.length < 12) throw new StudioError("validation", "The approved topic is too short to research.");
-  return [
-    `${subject}. Useful facts, definitions, and distinctions that are easy to miss.`,
-    `${subject}. Common questions, misconceptions, and everyday situations people already recognize.`,
-  ];
+/**
+ * Two searches from the model's reply.
+ * They must be distinct, short enough to be questions, and not a paste of the story.
+ * Returns null when the reply cannot be searched. Callers do not fall back to the story text.
+ */
+export function acceptResearchQuestions(reply: string, story: string, topic: string): [string, string] | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(reply);
+  } catch {
+    return null;
+  }
+  const parsed = ResearchQuestionsSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const [first, second] = parsed.data.questions.map(clipQuestion);
+  if (!first || !second || first.length < 24 || second.length < 24) return null;
+  const title = normalize(topic);
+  if (normalize(first) === normalize(second) || normalize(first) === title || normalize(second) === title) return null;
+  if (repeatsStory(first, story) || repeatsStory(second, story)) return null;
+  return [first, second];
 }
 
 export function sourceKind(url: string, title: string): SourceKind {
@@ -132,4 +136,155 @@ export async function assertPublicHttpUrl(raw: string, resolve: (host: string) =
 async function resolveHost(host: string): Promise<string[]> {
   const found = await lookup(host, { all: true, verbatim: true });
   return found.map((a) => a.address);
+}
+
+function queryTerms(queries: [string, string]): string[] {
+  const words = `${queries[0]} ${queries[1]}`.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 5);
+  return [...new Set(words)];
+}
+
+function hitScore(hit: { url: string; title: string; content: string }, terms: string[]): number {
+  const hay = `${hit.title} ${hit.content.slice(0, 1_500)}`.toLowerCase();
+  let score = terms.reduce((sum, term) => sum + (hay.includes(term) ? 1 : 0), 0);
+  if (/\b(doi|manuscript|firsthand|originally published)\b/i.test(`${hit.title} ${hit.content.slice(0, 1_500)}`)) score += 2;
+  if (/ai-assisted|not yet human-reviewed/i.test(hit.content)) score -= 5;
+  return score;
+}
+
+function sameRetelling(left: string, right: string): boolean {
+  const a = left.replace(/\s+/g, " ").trim().toLowerCase();
+  const b = right.replace(/\s+/g, " ").trim().toLowerCase();
+  if (a.length < 120 || b.length < 120) return false;
+  for (let i = 0; i + 120 <= a.length; i += 40) {
+    if (b.includes(a.slice(i, i + 120))) return true;
+  }
+  return false;
+}
+
+/**
+ * Two searches, then at most four public pages.
+ * Hits are ordered by overlap with the questions. An unreviewed AI draft is demoted.
+ * Extracted pages are kept ahead of snippets. The caller settles each search and the extract.
+ * A URL whose page text is missing is kept as a snippet only when a page did not replace it.
+ */
+export function acceptFollowUp(reply: string, story: string, topic: string, existing: [string, string]): string | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(reply);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as { follow?: unknown; question?: unknown };
+  if (row.follow !== true || typeof row.question !== "string") return null;
+  const question = clipQuestion(row.question);
+  if (question.length < 24) return null;
+  const norm = normalize(question);
+  if (norm === normalize(topic) || norm === normalize(existing[0]) || norm === normalize(existing[1])) return null;
+  if (repeatsStory(question, story)) return null;
+  return question;
+}
+
+export async function pagesFor(
+  queries: [string, string],
+  retriever: Retriever,
+  at: string,
+  settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
+  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number },
+): Promise<{ sources: ResearchSource[]; note: string }> {
+  const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
+  const searches = options?.searches ?? 2;
+  for (const query of queries.slice(0, searches)) {
+    hits.push(...await settle(SEARCH_USD, () => retriever.search(query)));
+  }
+  const skip = new Set(options?.skipUrls ?? []);
+  const limit = options?.limit ?? 4;
+  const idStart = options?.idStart ?? 1;
+  const terms = queryTerms(queries);
+  const ranked: { url: string; title: string; content: string; publishedAt: string | null; score: number; index: number }[] = [];
+  const seen = new Set<string>();
+  const skipped: string[] = [];
+  for (const [index, hit] of hits.entries()) {
+    if (seen.has(hit.url)) continue;
+    if (skip.has(hit.url)) {
+      skipped.push(`${hit.url}: already retrieved`);
+      continue;
+    }
+    try {
+      await assertPublicHttpUrl(hit.url);
+    } catch {
+      skipped.push(`${hit.url}: not a public page`);
+      continue;
+    }
+    seen.add(hit.url);
+    ranked.push({ url: hit.url, title: hit.title, content: hit.content, publishedAt: hit.publishedAt ?? null, score: hitScore(hit, terms), index });
+  }
+  ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+  const batch = ranked.slice(0, 5);
+  let extracted = new Map<string, string>();
+  let note = "";
+  if (batch.length) {
+    try {
+      const pages = await settle(EXTRACT_USD, () => retriever.extract(batch.map((h) => h.url)));
+      extracted = new Map(pages.map((p) => [p.url, p.text]));
+    } catch (error) {
+      note = `Page extract failed: ${error instanceof Error ? error.message : "unknown"}. Search snippets were kept.`;
+    }
+  }
+  const pagesFirst = [...batch.filter((hit) => extracted.has(hit.url)), ...batch.filter((hit) => !extracted.has(hit.url))];
+  const withoutDrafts = pagesFirst.filter((hit) => !/ai-assisted|not yet human-reviewed/i.test(hit.content));
+  const pool = withoutDrafts.length ? withoutDrafts : pagesFirst;
+  const chosen: typeof pool = [];
+  for (const hit of pool) {
+    if (chosen.length >= limit) break;
+    const text = extracted.get(hit.url) || hit.content;
+    if (chosen.some((kept) => sameRetelling(extracted.get(kept.url) || kept.content, text))) {
+      skipped.push(`${hit.url}: same account retold`);
+      continue;
+    }
+    chosen.push(hit);
+  }
+  for (const hit of ranked) {
+    if (chosen.some((item) => item.url === hit.url)) continue;
+    if (skipped.some((line) => line.startsWith(`${hit.url}:`))) continue;
+    const reason = /ai-assisted|not yet human-reviewed/i.test(hit.content) ? "unreviewed AI draft" : "less overlap with the questions";
+    skipped.push(`${hit.url}: ${reason}`);
+  }
+  if (skipped.length) {
+    const reasons = skipped.slice(0, 4).join("; ");
+    note = note ? `${note} Passed over: ${reasons}.` : `Passed over: ${reasons}.`;
+  }
+  const sources = chosen.map((hit, i): ResearchSource => {
+    const page = extracted.get(hit.url);
+    const excerpt = (page || hit.content).slice(0, 8_000);
+    const coverage = page ? "page" as const : "snippet" as const;
+    const kind = sourceKind(hit.url, hit.title);
+    const publisher = new URL(hit.url).hostname.replace(/^www\./, "");
+    return { id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage };
+  });
+  const snippets = sources.filter((s) => s.coverage === "snippet").length;
+  if (!note && snippets) {
+    note = snippets === sources.length
+      ? "No page text was extracted. These sources are search snippets, not full pages."
+      : `${snippets} of ${sources.length} sources are search snippets. The page text was not extracted.`;
+  }
+  return { sources, note };
+}
+
+/** One search for a document the first pages named. At most two new pages. Already retrieved URLs are skipped. */
+export async function followPages(
+  question: string,
+  already: ResearchSource[],
+  retriever: Retriever,
+  at: string,
+  settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
+): Promise<{ sources: ResearchSource[]; note: string }> {
+  const found = await pagesFor([question, question], retriever, at, settle, {
+    searches: 1,
+    limit: 2,
+    skipUrls: already.map((source) => source.url),
+    idStart: already.length + 1,
+  });
+  if (!found.sources.length) return { sources: [], note: found.note || "Follow-up search found no new page." };
+  return found;
 }

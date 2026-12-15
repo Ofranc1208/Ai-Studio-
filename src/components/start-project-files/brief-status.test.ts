@@ -1,21 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { BriefView } from "../research-brief";
-import { briefStatusLabel, shownBrief } from "./brief-status";
+import { approvalOpen, briefStatusLabel, shownBrief } from "./brief-status";
 
 const view = (status: string) => ({ status } as BriefView);
 
 describe("brief workspace status", () => {
   it("labels the real brief states without inventing progress", () => {
-    expect(briefStatusLabel(null, null)).toBe("Not started");
-    expect(briefStatusLabel(view("pending_review"), null)).toBe("Pending review");
-    expect(briefStatusLabel(view("approved"), null)).toBe("Approved");
-    expect(briefStatusLabel(view("incomplete"), null)).toBe("Incomplete");
-    expect(briefStatusLabel(view("rejected"), null)).toBe("Revision requested");
+    expect(briefStatusLabel(null, false)).toBe("Not started");
+    expect(briefStatusLabel(view("pending_review"), false)).toBe("Pending review");
+    expect(briefStatusLabel(view("approved"), false)).toBe("Approved");
+    expect(briefStatusLabel(view("incomplete"), false)).toBe("Incomplete");
+    expect(briefStatusLabel(view("rejected"), false)).toBe("Revision requested");
   });
 
   it("shows the running action while a brief is being written", () => {
-    expect(briefStatusLabel(view("approved"), "knowledge")).toBe("Writing…");
-    expect(briefStatusLabel(null, "pages")).toBe("Reading pages…");
+    expect(briefStatusLabel(view("approved"), true)).toBe("Researching…");
+    expect(briefStatusLabel(null, true)).toBe("Researching…");
+  });
+
+  it("closes approval while a brief is being researched", () => {
+    expect(approvalOpen("pending_review", false)).toBe(true);
+    expect(approvalOpen("rejected", false)).toBe(true);
+    expect(approvalOpen("pending_review", true)).toBe(false);
+    expect(approvalOpen("rejected", true)).toBe(false);
+    expect(approvalOpen("approved", false)).toBe(false);
+    expect(approvalOpen(undefined, false)).toBe(false);
   });
 
   it("shows a pending draft first and otherwise keeps the current brief", () => {

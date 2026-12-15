@@ -161,9 +161,10 @@ export async function guardedCall<T>(req: CallRequest, run: () => Promise<CallRe
   const reservedUsd = worstCase(price, req.inputTokens, req.maxOutputTokens);
   const id = randomUUID();
   const key = ledgerPath(req.scope);
+  const recordsCostOnly = req.task === "briefSynth" || req.task === "research-search" || req.task === "research-extract";
   await serial(key, async () => {
-    if (reservedUsd > DEFAULT_BUDGET.maxUsd) throw new StudioError("validation", `This ${req.task} call could cost up to $${reservedUsd.toFixed(2)}, over the $${DEFAULT_BUDGET.maxUsd.toFixed(2)} limit.`);
-    if ("projectId" in req.scope) {
+    if (!recordsCostOnly && reservedUsd > DEFAULT_BUDGET.maxUsd) throw new StudioError("validation", `This ${req.task} call could cost up to $${reservedUsd.toFixed(2)}, over the $${DEFAULT_BUDGET.maxUsd.toFixed(2)} limit.`);
+    if (!recordsCostOnly && "projectId" in req.scope) {
       const t = await ledgerTotals(req.scope);
       const committed = t.spentUsd + t.outstandingUsd;
       if (committed + reservedUsd > DEFAULT_BUDGET.maxUsd + 1e-9) {

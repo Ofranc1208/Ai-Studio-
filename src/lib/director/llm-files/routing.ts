@@ -69,7 +69,8 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   actors: { maxOutputTokens: 6_000, effort: "low" },
   headlines: { maxOutputTokens: 2_000, effort: "low" },
   topicEval: { maxOutputTokens: 4_000, effort: "low" },
-  briefSynth: { maxOutputTokens: 8_000, effort: "low" },
+  // The measured high-effort brief used 7,294 output tokens, reasoning included, of the old 8,000 cap.
+  briefSynth: { maxOutputTokens: 12_000, effort: "low" },
   researchAssign: { maxOutputTokens: 12_000, effort: "low" },
 };
 
@@ -113,12 +114,36 @@ export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
  * A chat function for one job. Every call goes through the budget guard under
  * `scope` (the project, or the studio ledger when there is no project yet).
  */
-export function chatFor(llm: DirectorLlm, job: DirectorJob, scope: Scope, onUsage?: (u: Usage | null) => void): Chat {
-  const limits = JOB_LIMITS[job];
-  if (!limits) {
+const BRIEF_EFFORTS = ["low", "medium", "high"] as const;
+
+/**
+ * Synthesis-only effort. Unset keeps JOB_LIMITS.briefSynth. An unknown value throws.
+ * The question call does not read this, and neither do Astra, Sol, or the Director.
+ */
+export function briefSynthesisEffortOverride(): Effort | undefined {
+  const raw = process.env.STUDIO_DIRECTOR_BRIEF_EFFORT?.trim() ?? "";
+  if (!raw) return undefined;
+  if ((BRIEF_EFFORTS as readonly string[]).includes(raw)) return raw as Effort;
+  throw new StudioError("validation", `STUDIO_DIRECTOR_BRIEF_EFFORT must be low, medium, or high. Received "${raw}". No model call was sent.`);
+}
+
+export function chatFor(
+  llm: DirectorLlm,
+  job: DirectorJob,
+  scope: Scope,
+  onUsage?: (u: Usage | null) => void,
+  limits?: { maxOutputTokens?: number; effort?: Effort },
+): Chat {
+  const jobLimits = JOB_LIMITS[job];
+  if (!jobLimits) {
     throw new StudioError("validation", `Director job "${job}" has no JOB_LIMITS entry. Add limits in llm-files/routing.ts and restart the dev server.`);
   }
-  const { maxOutputTokens, effort } = limits;
+  const requested = limits?.maxOutputTokens ?? jobLimits.maxOutputTokens;
+  const maxOutputTokens = Math.min(jobLimits.maxOutputTokens, Math.max(1, requested));
+  const effort = limits?.effort ?? jobLimits.effort;
+  if (limits?.effort && llm.provider !== "openai") {
+    throw new StudioError("validation", `Reasoning effort "${limits.effort}" was requested for ${job}, and ${llm.provider} does not accept it. No model call was sent.`);
+  }
   return async (system, user) => {
     const reply = llm.provider === "openai"
       ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })

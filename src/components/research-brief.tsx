@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { CLAIM_DECISION_DISTINCTION, claimPublicationLine, factualSupportLine, researchModeOf, type ClaimDecision } from "@/lib/projects/research-files/document";
 import { shownBrief } from "./start-project-files/brief-status";
 import { Collapsible } from "./start-project-files/collapsible";
 
 type Claim = { id: string; text: string; sourceId: string; quote: string; quoteMatched: boolean; support: string };
-type Source = { id: string; url: string; title: string; publisher: string; retrievedAt: string; freshUntil: string; kind: string; excerpt: string };
+type Source = { id: string; url: string; title: string; publisher: string; retrievedAt: string; freshUntil: string; kind: string; excerpt: string; coverage?: string };
 export type BriefView = {
   status: string;
   note: string;
@@ -25,10 +26,11 @@ export type BriefView = {
   claims: Claim[];
   limits: string[];
   disclaimer: string;
-  restrictions: string;
+  restrictions?: string;
   topicReviewRequired: boolean;
   sources: Source[];
-  approval: { by: string; at: string } | null;
+  queries?: string[];
+  approval: { status?: string; by: string; at: string; notes?: string } | null;
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -62,45 +64,33 @@ export function ResearchBrief({
   projectId,
   brief,
   draft,
+  claimDecisions,
+  locked = false,
   onChange,
 }: {
   projectId: string;
   brief: BriefView | null;
   draft: BriefView | null;
-  onChange: (next: { current: BriefView | null; draft: BriefView | null }) => void;
+  claimDecisions: ClaimDecision[];
+  locked?: boolean;
+  onChange: (next: { current: BriefView | null; draft: BriefView | null; claims?: ClaimDecision[] }) => void;
 }) {
   const shown = shownBrief(brief, draft);
   const claimsOpen = !(draft?.status === "pending_review" && brief?.status === "approved");
-  const [by, setBy] = useState("Owner");
+  const by = "Owner";
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!shown) return null;
 
-  async function review(decision: "approve" | "reject") {
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await fetch(`/api/projects/${projectId}/brief`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, by }) });
-      const j = (await r.json()) as { error?: string };
-      if (!r.ok) { setErr(j.error ?? "Could not review the brief."); return; }
-      const again = await fetch(`/api/projects/${projectId}/research`);
-      const saved = (await again.json()) as { current: BriefView | null; draft: BriefView | null; error?: string };
-      if (!again.ok) { setErr(saved.error ?? "Could not reload the brief."); return; }
-      onChange(saved);
-    } catch {
-      setErr("Could not review the brief.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function claim(claimId: string, decision: "approve" | "reject") {
+    if (locked) return;
     setBusy(true);
     setErr(null);
     try {
       const r = await fetch(`/api/projects/${projectId}/claims`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claimId, decision, by }) });
-      const j = (await r.json()) as { error?: string };
-      if (!r.ok) setErr(j.error ?? "Could not review the claim.");
+      const j = (await r.json()) as { claims?: ClaimDecision[]; error?: string };
+      if (!r.ok || !j.claims) { setErr(j.error ?? "Could not review the claim."); return; }
+      onChange({ current: brief, draft, claims: j.claims });
     } catch {
       setErr("Could not review the claim.");
     } finally {
@@ -108,10 +98,10 @@ export function ResearchBrief({
     }
   }
 
-  const coreDiscovery = Boolean(shown.centralMessage || shown.discoveries.length);
+  const mode = researchModeOf(shown);
+  const evidence = Boolean(shown.claims.length || shown.limits.length || shown.sources.length);
   const audienceTakeaway = Boolean(shown.audience || shown.whyTheyCare || shown.before);
   const creative = Boolean(shown.opportunities.length || shown.comparisons.length || shown.engagement.length);
-  const verification = Boolean(shown.claims.length || shown.limits.length);
 
   return (
     <article className="space-y-4" aria-label="Master Content Brief">
@@ -119,30 +109,27 @@ export function ResearchBrief({
         {draft?.status === "pending_review" && brief?.status === "approved" ? (
           <p className="text-xs text-zinc-500">Draft. The approved brief is kept until you approve this draft.</p>
         ) : null}
-        {shown.sources.length ? (
-          <p className="text-sm text-zinc-300">Includes public pages retrieved for this brief. A quotation match is not approval.</p>
-        ) : shown.status !== "incomplete" ? (
-          <p className="text-sm text-zinc-300">From the topic and the model&apos;s knowledge. No external pages were read. Claims still need review.</p>
-        ) : null}
-        {shown.note ? <p className="text-sm text-amber-200/90">{shown.note}</p> : null}
+        <p className="text-sm text-zinc-300">{mode.summary}</p>
+        {shown.note ? <p className={`text-sm ${shown.status === "incomplete" || mode.id === "external-not-run" ? "text-amber-200/90" : "text-zinc-400"}`}>{shown.note}</p> : null}
         {shown.topicReviewRequired ? <p className="text-sm text-amber-200/90">The sources may undermine the approved topic. The topic was not changed.</p> : null}
       </div>
 
-      {coreDiscovery ? (
+      {shown.centralMessage ? (
         <Section title="Core discovery">
-          {shown.centralMessage ? <p className="text-base leading-relaxed text-zinc-50">{shown.centralMessage}</p> : null}
-          {shown.discoveries.length ? (
-            <Sub title="Discoveries">
-              <ul className="space-y-2">
-                {shown.discoveries.map((d) => (
-                  <li key={d.text} className="rounded-lg border border-ink-700/80 bg-ink-950/40 px-3 py-2">
-                    <p><span className="text-brass-300">{d.type}. </span>{d.text}</p>
-                    {d.whyInteresting || d.creativeUse ? <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{d.whyInteresting} {d.creativeUse}</p> : null}
-                  </li>
-                ))}
-              </ul>
-            </Sub>
-          ) : null}
+          <p className="text-base leading-relaxed text-zinc-50">{shown.centralMessage}</p>
+        </Section>
+      ) : null}
+
+      {shown.discoveries.length ? (
+        <Section title="Research and discoveries">
+          <ul className="space-y-2">
+            {shown.discoveries.map((d) => (
+              <li key={d.text} className="rounded-lg border border-ink-700/80 bg-ink-950/40 px-3 py-2">
+                <p><span className="text-brass-300">{d.type}. </span>{d.text}</p>
+                {d.whyInteresting || d.creativeUse ? <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{d.whyInteresting} {d.creativeUse}</p> : null}
+              </li>
+            ))}
+          </ul>
         </Section>
       ) : null}
 
@@ -168,43 +155,38 @@ export function ResearchBrief({
         </Section>
       ) : null}
 
-      {verification ? (
-        <Section title="Factual verification">
-          {shown.claims.length ? (
-            <div className="space-y-2">
+      {evidence ? (
+        <section className="border-t border-ink-700/80 pt-4">
+          <Collapsible label="Factual evidence" meta={<span className="text-xs tabular-nums text-zinc-500">{shown.claims.length} claims · {shown.sources.length} sources</span>}>
+            <div className="space-y-3">
+              <p className="text-xs leading-relaxed text-zinc-500">{CLAIM_DECISION_DISTINCTION}</p>
               {shown.claims.map((c) => (
                 <div key={c.id} className="space-y-1 rounded-lg border border-ink-700/80 bg-ink-950/40 px-3 py-2">
                   <p>{c.id}. {c.text}</p>
-                  <p className="text-xs text-zinc-400">{c.sourceId ? `Source ${c.sourceId}. Quotation ${c.quoteMatched ? "found in the page" : "not in the retrieved text"}. ` : "No external source. "}Assessment: {c.support}. {c.quoteMatched ? "A match is not proof." : "Not verified."}</p>
+                  <p className="text-xs text-zinc-400">{factualSupportLine(c)}</p>
+                  <p className="text-xs text-zinc-300">{claimPublicationLine(claimDecisions.find((d) => d.id === c.id))}</p>
                   {c.quote ? <p className="text-xs text-zinc-500">{c.quote}</p> : null}
                   {claimsOpen ? (
                     <div className="flex gap-2 pt-1">
-                      <button type="button" disabled={busy} onClick={() => void claim(c.id, "approve")} className="btn-secondary h-8 px-2 text-xs">Allow in our videos</button>
-                      <button type="button" disabled={busy} onClick={() => void claim(c.id, "reject")} className="btn-secondary h-8 px-2 text-xs">Reject</button>
+                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "approve")} className="btn-secondary h-8 px-2 text-xs">Allow in our videos</button>
+                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "reject")} className="btn-secondary h-8 px-2 text-xs">Reject</button>
                     </div>
                   ) : <p className="text-xs text-zinc-500">Approve this draft before allowing its claims. The approved brief stays in place until then.</p>}
                 </div>
               ))}
+              {shown.limits.length ? <Sub title="Limitations"><Items items={shown.limits} /></Sub> : null}
+              {shown.sources.length ? (
+                <Sub title="Sources">
+                  <ul className="space-y-1">
+                    {shown.sources.map((s) => (
+                      <li key={s.id} className="text-xs text-zinc-400">{s.id}. {s.publisher} · {s.kind} · {s.coverage === "snippet" ? "search snippet, not a full page" : "extracted page"} · retrieved {s.retrievedAt.slice(0, 10)} · fresh until {s.freshUntil.slice(0, 10)} · {s.title}</li>
+                    ))}
+                  </ul>
+                </Sub>
+              ) : null}
             </div>
-          ) : null}
-          {shown.limits.length ? (
-            <Collapsible label="Limits" meta={<span className="text-xs tabular-nums text-zinc-500">{shown.limits.length}</span>}>
-              <Items items={shown.limits} />
-            </Collapsible>
-          ) : null}
-        </Section>
-      ) : null}
-
-      {shown.sources.length ? (
-        <Section title="Research sources">
-          <Collapsible label="Sources" meta={<span className="text-xs tabular-nums text-zinc-500">{shown.sources.length}</span>}>
-            <ul className="space-y-1">
-              {shown.sources.map((s) => (
-                <li key={s.id} className="text-xs text-zinc-400">{s.id}. {s.publisher} · {s.kind} · retrieved {s.retrievedAt.slice(0, 10)} · fresh until {s.freshUntil.slice(0, 10)} · {s.title}</li>
-              ))}
-            </ul>
           </Collapsible>
-        </Section>
+        </section>
       ) : null}
 
       <section className="border-t border-ink-700/80 pt-4">
@@ -217,13 +199,8 @@ export function ResearchBrief({
       </section>
 
       <p className="text-xs text-zinc-500">{shown.disclaimer}</p>
-      {shown.status === "pending_review" ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-ink-700/80 bg-ink-950/40 p-3">
-          <label className="text-xs text-zinc-500" htmlFor="brief-reviewer">Reviewed by</label>
-          <input id="brief-reviewer" value={by} onChange={(e) => setBy(e.target.value)} className="field !w-40 !py-1 text-xs" />
-          <button type="button" disabled={busy} onClick={() => void review("approve")} className="btn-primary h-9 px-3 text-sm">Approve brief</button>
-          <button type="button" disabled={busy} onClick={() => void review("reject")} className="btn-secondary h-9 px-3 text-sm">Ask for a revision</button>
-        </div>
+      {shown.approval ? (
+        <p className="text-xs text-zinc-400">{shown.status === "approved" ? "Approved" : "Revision requested"} by {shown.approval.by}.</p>
       ) : null}
       {err ? <p role="alert" className="text-sm text-red-400">{err}</p> : null}
     </article>
