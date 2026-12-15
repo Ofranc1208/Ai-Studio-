@@ -25,8 +25,18 @@ function deps(over: Partial<DraftDeps> = {}): DraftDeps {
   };
 }
 
+async function approveBrief(id: string) {
+  const project = await readProject(id);
+  await writeProject({ ...project, briefLocked: true });
+}
+
 describe("Draft my video", () => {
   useTempLibrary();
+
+  it("refuses to draft before the brief is approved", async () => {
+    await createProject({ id: "open", displayName: "Open", brandId: "zynava", format: fmt, brief: { topic: "compare blender prices" } });
+    await expect(startDraft("open", deps())).rejects.toThrow(/Approve the Master Content Brief/);
+  });
 
   it("needs a brand and an idea", async () => {
     await createProject({ id: "nob", displayName: "N", format: fmt, brief: { topic: "x idea" } });
@@ -36,6 +46,7 @@ describe("Draft my video", () => {
   it("auto-picks the #1 actor, keeps chosen scenes, writes, paces to 3 s and reports each step", async () => {
     await seedActor("ann", { approve: true });
     await createProject({ id: "d1", displayName: "D1", brandId: "zynava", format: fmt, brief: { topic: "compare blender prices" }, locations: [{ locationId: "cafe", why: "" }], shots: [{ id: "s0", order: 1, durationS: 2, technique: "still-motion" }] });
+    await approveBrief("d1");
     // a project with shots but no lines still gets the writer
     const job = await startDraft("d1", deps());
     await draftSettled();
@@ -51,6 +62,7 @@ describe("Draft my video", () => {
   it("runs the advisory still check after the stills and reports flags and unchecked stills, remaking nothing", async () => {
     await seedActor("ann", { approve: true });
     await createProject({ id: "d3", displayName: "D3", brandId: "zynava", format: fmt, brief: { topic: "compare blender prices" }, cast: [{ actorId: "ann", voiceId: null, role: "" }], locations: [{ locationId: "cafe", why: "" }] });
+    await approveBrief("d3");
     await startDraft("d3", deps({ checkStills: async () => ({ passed: ["s1"], flagged: [{ shotId: "s2", why: "wrongObject: wine bottles" }], notChecked: [{ shotId: "s3", why: "not checked: OpenAI 500" }] }) }));
     await draftSettled();
     expect(draftJob("d3")!.steps.find((s) => s.id === "stills")!.detail).toMatch(/advisory, for your review\): 1 passed; 1 flagged \(s2: wrongObject: wine bottles\); 1 not checked \(s3: not checked: OpenAI 500\)/);
@@ -58,6 +70,7 @@ describe("Draft my video", () => {
 
   it("stops at a failed step and can be cancelled while stills run", async () => {
     await createProject({ id: "d2", displayName: "D2", brandId: "zynava", format: fmt, brief: { topic: "compare prices" }, cast: [{ actorId: "ann", voiceId: null, role: "" }], locations: [{ locationId: "cafe", why: "" }], script: { lines: [{ id: "L1", narration: "Hi." }] }, shots: [{ id: "s1", order: 1, durationS: 2, technique: "still-motion" }] });
+    await approveBrief("d2");
     const sb: StoryboardJob = { projectId: "d2", startedAt: "t", finishedAt: null, cancel: false, items: [{ shotId: "s1", status: "running" }] };
     await startDraft("d2", deps({ startStoryboard: async () => { setTimeout(() => { sb.items[0]!.status = "cancelled"; sb.finishedAt = "t2"; }, 1500); return sb; } }));
     await new Promise((r) => setTimeout(r, 300));

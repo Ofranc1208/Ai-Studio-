@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBriefDocument,
   claimPublicationLine,
+  decisionForSentence,
   researchModeOf,
   type BriefDocumentSource,
   type ClaimDecision,
@@ -146,5 +147,11 @@ describe("master brief document", () => {
     expect(md).toContain("allowed in our videos");
     expect(md).toContain("does not mark the sentence factually supported");
     expect(claimPublicationLine({ id: "C1", text: "x", verified: false, provenance: "proposed", note: "reject by Owner at 2026-12-14T00:00:00.000Z" })).toMatch(/rejected for our videos/);
+  });
+
+  it("does not apply an owner decision to a different sentence that reused the id", () => {
+    const decisions: ClaimDecision[] = [{ id: "C3", text: "The first sentence.", verified: true, provenance: "owner", note: "approve by Owner" }];
+    expect(decisionForSentence(decisions, { id: "C3", text: "The first sentence." })?.verified).toBe(true);
+    expect(claimPublicationLine(decisionForSentence(decisions, { id: "C3", text: "A different sentence." }))).toBe("No decision on this sentence.");
   });
 });

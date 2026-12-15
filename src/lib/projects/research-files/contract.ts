@@ -26,6 +26,9 @@ export const SourceSchema = z.object({
   freshUntil: z.string(),
   /** page = extracted text. snippet = the search result only. Older briefs omit this and read as page. */
   coverage: z.enum(["page", "snippet"]).default("page"),
+  passages: z.array(z.number()).optional(),
+  totalPassages: z.number().optional(),
+  fullSha256: z.string().optional(),
 });
 
 export const BriefSchema = z.object({
@@ -61,10 +64,13 @@ export const BriefSchema = z.object({
   claims: z.array(z.object({
     id: z.string(),
     text: z.string(),
+    line: z.string().optional(),
+    attribution: z.string().optional(),
     sourceId: z.string(),
     quote: z.string(),
     quoteMatched: z.boolean(),
     support: z.enum(SUPPORT),
+    conflictsWith: z.array(z.string()).optional(),
   })),
   limits: z.array(z.string()),
   disclaimer: z.string(),
@@ -90,9 +96,12 @@ export const CreativeSchema = z.object({
   claims: z.array(z.object({
     id: z.string(),
     text: z.string().min(1),
+    line: z.string().optional(),
+    attribution: z.string().optional(),
     sourceId: z.string(),
     quote: z.string(),
     support: z.enum(SUPPORT),
+    conflictsWith: z.array(z.string()).optional(),
   })),
   limits: z.array(z.string()),
   topicReviewRequired: z.boolean(),

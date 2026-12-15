@@ -96,6 +96,10 @@ export async function saveBrief(projectId: string, brief: MasterBrief): Promise<
   }
   const current = await readJson(projectFile(projectId, BRIEF));
   const file = current?.status === "approved" ? DRAFT : BRIEF;
+  if (current && current.status !== "incomplete" && file === BRIEF) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    await writeJsonAtomic(projectFile(projectId, `master-brief.rev.${stamp}.json`), current);
+  }
   const saved = BriefSchema.parse(brief);
   await writeJsonAtomic(projectFile(projectId, file), saved);
   return saved;
@@ -116,6 +120,23 @@ function proposedClaim(c: MasterBrief["claims"][number]) {
     provenance: "proposed" as const,
     note: c.quoteMatched ? `support:${c.support}` : c.quote.trim() ? "quotation not in the retrieved text" : "needs verification; no external source",
   };
+}
+
+/** A new sentence must not keep an older sentence's id. Unchanged owner claims keep theirs. */
+export function alignClaimIds(ownerClaims: Project["brief"]["claims"], brief: MasterBrief): MasterBrief {
+  const taken = new Set(ownerClaims.map((claim) => claim.id));
+  const claims = brief.claims.map((claim) => {
+    const owner = ownerClaims.find((row) => row.id === claim.id);
+    if (!owner || owner.text === claim.text) {
+      taken.add(claim.id);
+      return claim;
+    }
+    let id = `${claim.id}-b`;
+    while (taken.has(id)) id = `${id}-b`;
+    taken.add(id);
+    return { ...claim, id };
+  });
+  return { ...brief, claims };
 }
 
 function mergeClaims(ownerClaims: Project["brief"]["claims"], brief: MasterBrief) {

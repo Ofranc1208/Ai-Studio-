@@ -18,7 +18,7 @@ export type TaskId = (typeof TASK_IDS)[number];
 
 /** What a task reads besides its dependencies' outputs (built by the orchestrator from the project). */
 export type PlanContext = {
-  brief: { topic: string; story?: string; unreviewedStory?: string; ownerDirection?: string; discoveries?: string[]; briefMessage?: string; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
+  brief: { topic: string; story?: string; unreviewedStory?: string; ownerDirection?: string; discoveries?: string[]; briefMessage?: string; limits?: string[]; audience: string; objective: string; takeaway: string; cta: string; disclaimer: string; facts: Array<{ id: string; text: string; source: string; verified: boolean }> };
   format: { durationS: number; maxCutS: number; width: number; height: number };
   cast: Array<{ id: string; name: string; identity: string; role: string; vibe?: string; goodFor?: string; why?: string; avoid?: string; howToUse?: string }>;
   locations: Array<{ id: string; name: string; layout: string; lighting: string; mood?: string; goodFor?: string; whyItWorks?: string; watchOut?: string }>;

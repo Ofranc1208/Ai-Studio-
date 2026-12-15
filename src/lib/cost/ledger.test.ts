@@ -53,6 +53,16 @@ describe("AI usage ledger and budget guard", () => {
     expect(await readLedger(scope)).toEqual([]);
   });
 
+  it("still allows a production call after research spending", async () => {
+    const file = ledgerPath({ projectId: "research-pool" });
+    await mkdir(path.dirname(file), { recursive: true });
+    const row = { id: "research-1", at: "2026-12-15T00:00:00Z", task: "briefSynth", provider: "openai", model: "gpt-6.2-sol" };
+    await appendFile(file, `${JSON.stringify({ kind: "reserve", ...row, inputTokensEst: 1, maxOutputTokens: 1, reservedUsd: 0.87 })}\n${JSON.stringify({ kind: "settle", id: "research-1", at: "2026-12-15T00:00:01Z", ok: true, usage: null, chargedUsd: 0.87, costKnown: true, latencyMs: 1 })}\n`);
+    const run = vi.fn(async () => ({ value: "writer", usage: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 100, reasoningTokens: 0 } }));
+    await expect(guardedCall({ scope: { projectId: "research-pool" }, task: "writer", provider: "openai", model: "gpt-6.2-sol", inputTokens: 1_000, maxOutputTokens: 40_000 }, run)).resolves.toBe("writer");
+    expect(run).toHaveBeenCalled();
+  });
+
   it("stops before calling when the project's spend plus this reservation would pass the maximum", async () => {
     // Sol with a 32k output cap reserves about $0.32 a call.
     const sol = { provider: "openai" as const, model: "gpt-6.2-sol", inputTokens: 1_000, maxOutputTokens: 32_000 };

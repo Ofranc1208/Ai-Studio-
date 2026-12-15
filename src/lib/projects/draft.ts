@@ -132,6 +132,7 @@ export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DE
   const p0 = await readProject(projectId);
   if (!p0.brandId) throw new StudioError("validation", "Pick a brand first (Brand step).");
   if (p0.brief.topic.trim().length < 3) throw new StudioError("validation", "Describe the video idea first.");
+  if (!p0.briefLocked) throw new StudioError("validation", "Approve the Master Content Brief before drafting the video.");
   const job: DraftJob = { projectId, startedAt: new Date().toISOString(), finishedAt: null, cancel: false, steps: DRAFT_STEPS.map((id) => ({ id, label: LABELS[id], status: "queued", detail: "" })), suggestions: {} };
   store.jobs.set(projectId, job);
   store.active = projectId;

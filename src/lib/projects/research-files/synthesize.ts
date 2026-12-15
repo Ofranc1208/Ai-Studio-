@@ -11,12 +11,13 @@
  */
 import { ZodError } from "zod";
 import { briefSynthesisEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { readProject } from "../store";
 import { appendCreativeTrace, promptTrace } from "../start/trace";
 import { settleSlice } from "./budget";
 import { researchDisclaimer, researchMessages } from "./brief";
 import { applyEvidence, coerceCreativeReply, CreativeSchema, type MasterBrief, type ResearchSource } from "./contract";
 import { researchInputs, type ResearchContext } from "./context";
-import { incompleteBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
+import { alignClaimIds, incompleteBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
 
 const SECTION_TOO_LONG = "The brief could not be stored because a section was longer than the studio allows, and the saved brief was kept.";
 const REPLY_UNUSABLE = "The brief reply could not be stored, and the saved brief was kept.";
@@ -75,7 +76,9 @@ export async function synthesizeBrief(
     disclaimer: researchDisclaimer(),
     claims: checked.claims.map((c, i) => ({ ...c, id: `C${i + 1}` })),
   };
-  const saved = await saveBrief(ctx.projectId, brief);
+  const project = await readProject(ctx.projectId);
+  const aligned = alignClaimIds(project.brief.claims.filter((claim) => claim.provenance === "owner"), brief);
+  const saved = await saveBrief(ctx.projectId, aligned);
   if (saved.status === "pending_review") await stageClaims(ctx.projectId, saved, ctx.now);
   return saved;
 }

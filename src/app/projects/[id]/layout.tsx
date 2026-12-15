@@ -34,7 +34,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         <Link href={`/projects/${p.id}/advanced`} className="btn-ghost text-xs">All-in-one view (advanced)</Link>
       </header>
       <ProjectStepper projectId={p.id} steps={g.steps} next={g.next} />
-      <DraftVideo projectId={p.id} ready={Boolean(p.brandId && p.brief.topic.trim().length >= 3)} why={!p.brandId ? "Pick a brand first, then Draft my video can do the rest." : "Describe the video idea on the Story step first."} />
+      <DraftVideo projectId={p.id} ready={Boolean(p.brandId && p.brief.topic.trim().length >= 3 && p.briefLocked)} why={!p.brandId ? "Pick a brand first, then Draft my video can do the rest." : !p.briefLocked ? "Approve the Master Content Brief first." : "Describe the video idea on the Story step first."} />
       <div>{children}</div>
       <ProjectNextBar projectId={p.id} steps={g.steps} next={g.next} />
     </div>

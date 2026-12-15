@@ -16,6 +16,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
 import { priceOf } from "@/lib/cost/pricing";
 import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { appendCreativeTrace, promptTrace } from "./start/trace";
 import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type Retriever } from "./research-files/retrieval";
 import { followUpMessages, searchQuestionMessages } from "./research-files/brief";
 import {
@@ -82,6 +83,9 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
     const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS }) : null);
     if (!ask) return saveIncomplete(projectId, incompleteBrief(project, MODEL_OFF));
     const messages = searchQuestionMessages({ instructions: ctx.searchPrompt, ...researchInputs(ctx) });
+    const questionTrace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
+    questionTrace.maxOutputTokens = QUESTION_OUTPUT_TOKENS;
+    await appendCreativeTrace({ kind: "brief-questions", projectId, ...questionTrace }).catch(() => undefined);
     let queries: [string, string];
     try {
       const accepted = await settleSlice(projectId, release, questionReserveUsd(price, ceiling.questionIn), async () => (
@@ -108,6 +112,9 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
       const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: 400 }) : null);
       if (followAsk) {
         const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, ...researchInputs(ctx) });
+        const followTrace = promptTrace("briefSynth", follow.system, follow.user, llm?.model ?? null);
+        followTrace.maxOutputTokens = 400;
+        await appendCreativeTrace({ kind: "brief-followup", projectId, ...followTrace }).catch(() => undefined);
         const question = await settleSlice(projectId, release as (part?: number) => void, questionReserveUsd(price, 800), async () => (
           acceptFollowUp(await followAsk(follow.system, follow.user), ctx.story, project.brief.topic, queries)
         ));

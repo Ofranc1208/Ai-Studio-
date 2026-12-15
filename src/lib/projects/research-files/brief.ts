@@ -84,7 +84,9 @@ export function researchMessages(input: {
 }): { system: string; user: string; protocolSha256: string } {
   const system = `${input.protocol}\n\nReply with one JSON object and nothing else.`;
   const sources = input.sources.map((s) => {
-    const coverage = s.coverage === "snippet" ? "SEARCH SNIPPET (not a full page)" : "EXTRACTED PAGE";
+    const selected = s.passages?.length ?? 0;
+    const partial = s.coverage === "page" && typeof s.totalPassages === "number" && selected > 0 && selected < s.totalPassages;
+    const coverage = s.coverage === "snippet" ? "SEARCH SNIPPET (not a full page)" : partial ? `EXTRACTED PAGE, passages selected ${selected} of ${s.totalPassages}` : "EXTRACTED PAGE";
     return `SOURCE ${s.id}\nURL: ${s.url}\nTITLE: ${s.title}\nCOVERAGE: ${coverage}\nTEXT:\n${s.excerpt}\nEND SOURCE ${s.id}`;
   }).join("\n\n");
   const story = input.original.trim();
@@ -152,7 +154,9 @@ export function followUpMessages(input: {
   const concern = input.credibilityNote?.trim() ?? "";
   const safeguards = input.safeguards?.trim() ?? "";
   const sources = input.sources.map((s) => {
-    const coverage = s.coverage === "snippet" ? "SEARCH SNIPPET (not a full page)" : "EXTRACTED PAGE";
+    const selected = s.passages?.length ?? 0;
+    const partial = s.coverage === "page" && typeof s.totalPassages === "number" && selected > 0 && selected < s.totalPassages;
+    const coverage = s.coverage === "snippet" ? "SEARCH SNIPPET (not a full page)" : partial ? `EXTRACTED PAGE, passages selected ${selected} of ${s.totalPassages}` : "EXTRACTED PAGE";
     return `SOURCE ${s.id}\nURL: ${s.url}\nTITLE: ${s.title}\nCOVERAGE: ${coverage}\nTEXT:\n${s.excerpt}\nEND SOURCE ${s.id}`;
   }).join("\n\n");
   const user = [

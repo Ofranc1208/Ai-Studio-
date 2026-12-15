@@ -146,7 +146,7 @@ describe("evidence checks", () => {
       extract: async (urls) => urls.filter((url) => url.includes("fda.gov")).map((url) => ({ url, text: FACTS })),
     }, NOW, async (_usd, run) => run());
     expect(found.sources[0]?.url).toContain("fda.gov");
-    expect(found.note).toMatch(/unreviewed AI draft/);
+    expect(found.note).toMatch(/derivative summary/);
     const snippet = [{ ...found.sources[0]!, coverage: "snippet" as const }];
     const fromSnippet = applyEvidence(JSON.parse(creativeReply()) as CreativeDraft, snippet);
     expect(fromSnippet.claims[0]).toMatchObject({ quoteMatched: true, support: "partial" });
@@ -218,7 +218,7 @@ describe("master brief", () => {
     expect(protocol).toContain("The whole brief must agree with itself");
     expect(protocol).toContain("When the supplied pages disagree");
     expect(protocol).toContain("Do not keep a fact merely because a page states it");
-    expect(protocol).toContain("When a discovery is real, record that territory");
+    expect(protocol).toContain("Develop the material a later writer can use");
     expect(protocol).toContain("Before you finish, reread the supplied pages");
     expect(protocol).toContain("Concision limits how each finding is written");
     expect(protocol).toContain("Do not write the finished piece");

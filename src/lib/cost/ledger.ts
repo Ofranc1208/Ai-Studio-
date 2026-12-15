@@ -22,6 +22,11 @@ import { costOf, priceOf, worstCase, type Provider, type Usage } from "./pricing
 /** Per completed video (one project): warn past the target, refuse past the maximum. */
 export const DEFAULT_BUDGET = { targetUsd: 0.5, maxUsd: 1.0 } as const;
 
+/** Master Brief work is recorded on the project ledger and does not consume the video allowance. */
+export function isMasterBriefTask(task: string): boolean {
+  return task === "briefSynth" || task.startsWith("research-") || task.startsWith("brief-");
+}
+
 export type Scope = { projectId: string } | { studio: string };
 
 type Reserve = {
@@ -161,12 +166,13 @@ export async function guardedCall<T>(req: CallRequest, run: () => Promise<CallRe
   const reservedUsd = worstCase(price, req.inputTokens, req.maxOutputTokens);
   const id = randomUUID();
   const key = ledgerPath(req.scope);
-  const recordsCostOnly = req.task === "briefSynth" || req.task === "research-search" || req.task === "research-extract";
+  const recordsCostOnly = isMasterBriefTask(req.task);
   await serial(key, async () => {
     if (!recordsCostOnly && reservedUsd > DEFAULT_BUDGET.maxUsd) throw new StudioError("validation", `This ${req.task} call could cost up to $${reservedUsd.toFixed(2)}, over the $${DEFAULT_BUDGET.maxUsd.toFixed(2)} limit.`);
     if (!recordsCostOnly && "projectId" in req.scope) {
       const t = await ledgerTotals(req.scope);
-      const committed = t.spentUsd + t.outstandingUsd;
+      const researchUsd = Object.entries(t.byTask).reduce((sum, [task, row]) => sum + (isMasterBriefTask(task) ? row.usd : 0), 0);
+      const committed = Math.max(0, t.spentUsd - researchUsd) + t.outstandingUsd;
       if (committed + reservedUsd > DEFAULT_BUDGET.maxUsd + 1e-9) {
         throw new StudioError("validation", `AI budget for this video: $${committed.toFixed(2)} spent or reserved of $${DEFAULT_BUDGET.maxUsd.toFixed(2)}; the next ${req.task} call could cost up to $${reservedUsd.toFixed(2)}. Stopped before calling.`);
       }

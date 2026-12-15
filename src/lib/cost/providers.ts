@@ -175,7 +175,7 @@ export async function tavilySearch(scope: Scope, query: string, doFetch: typeof 
       const url = r.url?.trim() ?? "";
       const content = r.content?.trim() ?? "";
       if (!url || !content) return [];
-      return [{ url, title: r.title?.trim() || url, content: content.slice(0, 8_000), publishedAt: r.published_date?.trim() || null }];
+      return [{ url, title: r.title?.trim() || url, content: content.slice(0, 200_000), publishedAt: r.published_date?.trim() || null }];
     });
     return { value: hits, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 1, reasoningTokens: 0 } };
   });
@@ -199,7 +199,7 @@ export async function tavilyExtract(scope: Scope, urls: string[], doFetch: typeo
       const url = r.url?.trim() ?? "";
       const text = r.raw_content?.trim() ?? "";
       if (!url || !text) return [];
-      return [{ url, text: text.slice(0, 8_000) }];
+      return [{ url, text: text.slice(0, 200_000) }];
     });
     return { value: pages, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 1, reasoningTokens: 0 } };
   });

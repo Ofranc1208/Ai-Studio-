@@ -12,6 +12,7 @@
 import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
 import { sha256 } from "@/lib/media/hash";
+import { assembleExcerpt, selectPassages, splitPassages } from "./passages";
 import { EXTRACT_USD, SEARCH_USD } from "./budget";
 import { ResearchQuestionsSchema, type ResearchSource } from "./contract";
 
@@ -151,6 +152,19 @@ function hitScore(hit: { url: string; title: string; content: string }, terms: s
   return score;
 }
 
+/** Two or more generated-summary signals. One ordinary heading is not enough. */
+export function looksGenerated(text: string): boolean {
+  const head = text.slice(0, 3_000);
+  const signals = [
+    /key takeaways/i.test(head),
+    /\bFAQs?\b/.test(head),
+    head.split(/\n/).some((line) => line.trim() === "AI"),
+    /sparkles/i.test(head),
+    /ai[- ]generated|ai summary/i.test(head),
+  ].filter(Boolean).length;
+  return signals >= 2;
+}
+
 function sameRetelling(left: string, right: string): boolean {
   const a = left.replace(/\s+/g, " ").trim().toLowerCase();
   const b = right.replace(/\s+/g, " ").trim().toLowerCase();
@@ -232,7 +246,7 @@ export async function pagesFor(
     }
   }
   const pagesFirst = [...batch.filter((hit) => extracted.has(hit.url)), ...batch.filter((hit) => !extracted.has(hit.url))];
-  const withoutDrafts = pagesFirst.filter((hit) => !/ai-assisted|not yet human-reviewed/i.test(hit.content));
+  const withoutDrafts = pagesFirst.filter((hit) => !looksGenerated(hit.content) && !/ai-assisted|not yet human-reviewed/i.test(hit.content));
   const pool = withoutDrafts.length ? withoutDrafts : pagesFirst;
   const chosen: typeof pool = [];
   for (const hit of pool) {
@@ -247,7 +261,7 @@ export async function pagesFor(
   for (const hit of ranked) {
     if (chosen.some((item) => item.url === hit.url)) continue;
     if (skipped.some((line) => line.startsWith(`${hit.url}:`))) continue;
-    const reason = /ai-assisted|not yet human-reviewed/i.test(hit.content) ? "unreviewed AI draft" : "less overlap with the questions";
+    const reason = looksGenerated(hit.content) || /ai-assisted|not yet human-reviewed/i.test(hit.content) ? "derivative summary" : "less overlap with the questions";
     skipped.push(`${hit.url}: ${reason}`);
   }
   if (skipped.length) {
@@ -256,11 +270,15 @@ export async function pagesFor(
   }
   const sources = chosen.map((hit, i): ResearchSource => {
     const page = extracted.get(hit.url);
-    const excerpt = (page || hit.content).slice(0, 8_000);
+    const raw = page || hit.content;
+    const parts = splitPassages(raw);
+    const terms = queryTerms(queries);
+    const selected = page ? selectPassages(parts, terms) : parts.slice(0, 1);
+    const excerpt = page ? assembleExcerpt(selected, parts.length) : raw.slice(0, 8_000);
     const coverage = page ? "page" as const : "snippet" as const;
     const kind = sourceKind(hit.url, hit.title);
     const publisher = new URL(hit.url).hostname.replace(/^www\./, "");
-    return { id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage };
+    return { id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage, passages: selected.map((part) => part.index), totalPassages: parts.length, ...(page ? { fullSha256: sha256(raw) } : {}) };
   });
   const snippets = sources.filter((s) => s.coverage === "snippet").length;
   if (!note && snippets) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CLAIM_DECISION_DISTINCTION, claimPublicationLine, factualSupportLine, researchModeOf, type ClaimDecision } from "@/lib/projects/research-files/document";
+import { CLAIM_DECISION_DISTINCTION, claimPublicationLine, decisionForSentence, factualSupportLine, researchModeOf, type ClaimDecision } from "@/lib/projects/research-files/document";
 import { shownBrief } from "./start-project-files/brief-status";
 import { Collapsible } from "./start-project-files/collapsible";
 
@@ -164,7 +164,7 @@ export function ResearchBrief({
                 <div key={c.id} className="space-y-1 rounded-lg border border-ink-700/80 bg-ink-950/40 px-3 py-2">
                   <p>{c.id}. {c.text}</p>
                   <p className="text-xs text-zinc-400">{factualSupportLine(c)}</p>
-                  <p className="text-xs text-zinc-300">{claimPublicationLine(claimDecisions.find((d) => d.id === c.id))}</p>
+                  <p className="text-xs text-zinc-300">{claimPublicationLine(decisionForSentence(claimDecisions, c))}</p>
                   {c.quote ? <p className="text-xs text-zinc-500">{c.quote}</p> : null}
                   {claimsOpen ? (
                     <div className="flex gap-2 pt-1">

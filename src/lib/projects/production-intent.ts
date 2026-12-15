@@ -48,12 +48,12 @@ export async function productionIntent(projectId: string): Promise<ProductionInt
       discoveries?: unknown;
       limits?: unknown;
     };
-    centralMessage = typeof raw.centralMessage === "string" ? raw.centralMessage.trim() : "";
     briefApproved = raw.status === "approved";
-    discoveries = Array.isArray(raw.discoveries)
+    centralMessage = briefApproved && typeof raw.centralMessage === "string" ? raw.centralMessage.trim() : "";
+    discoveries = briefApproved && Array.isArray(raw.discoveries)
       ? raw.discoveries.map((d) => (d && typeof d === "object" && typeof (d as { text?: unknown }).text === "string" ? (d as { text: string }).text.trim() : "")).filter(Boolean)
       : [];
-    limits = Array.isArray(raw.limits) ? raw.limits.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : [];
+    limits = briefApproved && Array.isArray(raw.limits) ? raw.limits.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : [];
   } catch {
     // No brief yet. The story and title still stand.
   }

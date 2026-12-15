@@ -29,7 +29,7 @@ export async function reviewClaim(
   const next = {
     ...claim,
     verified: input.decision === "approve",
-    provenance: input.decision === "approve" ? "owner" as const : "proposed" as const,
+    provenance: "owner" as const,
     note: [claim.note, stamp].filter(Boolean).join(" "),
   };
   return writeProject({

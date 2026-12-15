@@ -88,8 +88,17 @@ function lastOwnerAction(note: string): "approve" | "reject" | null {
   return last;
 }
 
+/** A decision applies only to the same sentence. A reused id with different wording is undecided. */
+export function decisionForSentence(decisions: ClaimDecision[], claim: { id: string; text: string }): ClaimDecision | undefined {
+  const same = decisions.find((row) => row.id === claim.id && row.text === claim.text);
+  if (same) return same;
+  if (decisions.some((row) => row.id === claim.id)) return { id: claim.id, text: claim.text, verified: false, provenance: "proposed", note: "stale-id" };
+  return undefined;
+}
+
 export function claimPublicationLine(decision: ClaimDecision | undefined): string {
   if (!decision) return "Owner decision: not recorded on the project.";
+  if (decision.note === "stale-id") return "No decision on this sentence.";
   if (decision.provenance === "owner" && decision.verified) {
     return "Owner decision: allowed in our videos. This permits the sentence in a video. It does not mark the sentence factually supported.";
   }
@@ -159,7 +168,7 @@ export function buildBriefDocument(
   context: { company: string; projectId: string; claimDecisions?: ClaimDecision[] },
 ): BriefDocument {
   const mode = researchModeOf(brief);
-  const decisions = new Map((context.claimDecisions ?? []).map((claim) => [claim.id, claim]));
+  const decisions = context.claimDecisions ?? [];
   const queries = (brief.queries ?? []).map((q) => q.trim()).filter(Boolean);
   const sections: BriefSection[] = [
     {
@@ -244,7 +253,7 @@ export function buildBriefDocument(
             { type: "label" as const, label: c.id || "Claim", text: recorded(c.text) },
             { type: "p" as const, text: factualSupportLine(c) },
             { type: "label" as const, label: "Quotation:", text: recorded(c.quote) },
-            { type: "p" as const, text: claimPublicationLine(decisions.get(c.id)) },
+            { type: "p" as const, text: claimPublicationLine(decisionForSentence(decisions, c)) },
           ])
         : [{ type: "p", text: "None recorded." }],
     },
