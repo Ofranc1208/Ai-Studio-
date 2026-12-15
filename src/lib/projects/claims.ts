@@ -11,6 +11,8 @@
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
+import { conflictingAuthorizedIds } from "./research-files/conflicts";
+import { readBrief } from "./research-files/persist";
 import type { Project } from "./schema";
 import { readProject, writeProject } from "./store";
 
@@ -25,6 +27,15 @@ export async function reviewClaim(
   const project = await readProject(projectId);
   const claim = project.brief.claims.find((c) => c.id === claimId);
   if (!claim) throw new StudioError("validation", "That claim is not on this project.");
+  if (input.decision === "approve") {
+    const { current, draft } = await readBrief(projectId);
+    const brief = draft?.status === "pending_review" ? draft : current;
+    const row = brief?.claims.find((item) => item.id === claim.id && item.text === claim.text);
+    const blocked = row ? conflictingAuthorizedIds(row, brief?.claims ?? [], project.brief.claims) : [];
+    if (blocked.length) {
+      throw new StudioError("validation", `This sentence conflicts with ${blocked.join(", ")}, which is already allowed as a fact. Allow one side, or allow a sentence that states the disagreement.`);
+    }
+  }
   const stamp = `${input.decision} by ${by} at ${at}`;
   const next = {
     ...claim,

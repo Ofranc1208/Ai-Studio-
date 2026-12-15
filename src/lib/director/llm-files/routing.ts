@@ -110,23 +110,38 @@ export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
   return null;
 }
 
-/**
- * A chat function for one job. Every call goes through the budget guard under
- * `scope` (the project, or the studio ledger when there is no project yet).
- */
 const BRIEF_EFFORTS = ["low", "medium", "high"] as const;
 
 /**
  * Synthesis-only effort. Unset keeps JOB_LIMITS.briefSynth. An unknown value throws.
  * The question call does not read this, and neither do Astra, Sol, or the Director.
  */
-export function briefSynthesisEffortOverride(): Effort | undefined {
-  const raw = process.env.STUDIO_DIRECTOR_BRIEF_EFFORT?.trim() ?? "";
+function effortFromEnv(name: string): Effort | undefined {
+  const raw = process.env[name]?.trim() ?? "";
   if (!raw) return undefined;
   if ((BRIEF_EFFORTS as readonly string[]).includes(raw)) return raw as Effort;
-  throw new StudioError("validation", `STUDIO_DIRECTOR_BRIEF_EFFORT must be low, medium, or high. Received "${raw}". No model call was sent.`);
+  throw new StudioError("validation", `${name} must be low, medium, or high. Received "${raw}". No model call was sent.`);
 }
 
+/** Synthesis-only effort. Unset keeps JOB_LIMITS.briefSynth. An unknown value throws. */
+export function briefSynthesisEffortOverride(): Effort | undefined {
+  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_EFFORT");
+}
+
+/** Research-question effort. Unset keeps the briefSynth job default. It does not read the synthesis setting. */
+export function briefPlanningEffortOverride(): Effort | undefined {
+  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT");
+}
+
+/** Follow-up and sufficiency effort. Unset keeps the briefSynth job default. It does not read the synthesis setting. */
+export function briefFollowEffortOverride(): Effort | undefined {
+  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT");
+}
+
+/**
+ * A chat function for one job. Every call goes through the budget guard under
+ * `scope` (the project, or the studio ledger when there is no project yet).
+ */
 export function chatFor(
   llm: DirectorLlm,
   job: DirectorJob,

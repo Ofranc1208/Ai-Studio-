@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { acceptFollowUp, acceptResearchQuestions, assertPublicHttpUrl, freshUntil, isPrivateAddress, pagesFor, sourceKind } from "./research-files/retrieval";
 import { applyEvidence, coerceCreativeReply, CreativeSchema, type CreativeDraft } from "./research-files/contract";
-import { loadResearchProtocol, loadSearchPrompt, researchMessages } from "./research-files/brief";
+import { loadFollowPrompt, loadResearchProtocol, loadSearchPrompt, researchMessages } from "./research-files/brief";
 import { developBrief, holdResearchBudget, readBrief, readBriefWorkspace, researchHoldUsd, reviewBrief, type Retriever } from "./research";
 import { startProject } from "./start";
 import { projectFile, readProject, writeProject } from "./store";
@@ -219,6 +219,8 @@ describe("master brief", () => {
     expect(protocol).toContain("When the supplied pages disagree");
     expect(protocol).toContain("Do not keep a fact merely because a page states it");
     expect(protocol).toContain("Develop the material a later writer can use");
+    expect(protocol).toContain("text is the proposition and keeps any qualification it needs");
+    expect(protocol).toContain("Do not invent an author");
     expect(protocol).toContain("Before you finish, reread the supplied pages");
     expect(protocol).toContain("Concision limits how each finding is written");
     expect(protocol).toContain("Do not write the finished piece");
@@ -229,6 +231,7 @@ describe("master brief", () => {
     expect(protocol).not.toContain("at most 16");
     expect(protocol).not.toMatch(/YouTube headline/);
     expect(search).toContain("investigates that concern");
+    expect(await loadFollowPrompt()).toContain("A named document is not a retrieved document");
     expect(search).not.toContain("## Follow-up");
     expect(protocol).toContain("Do not join an unsupported assertion");
     const seen: string[] = [];

@@ -15,7 +15,7 @@
 import { StudioError } from "@/lib/comfy/errors";
 import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
 import { priceOf } from "@/lib/cost/pricing";
-import { chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
 import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type Retriever } from "./research-files/retrieval";
 import { followUpMessages, searchQuestionMessages } from "./research-files/brief";
@@ -79,12 +79,15 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
     return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research budget exhausted.")));
   }
   try {
-    // Question generation keeps the briefSynth job effort. It does not read STUDIO_DIRECTOR_BRIEF_EFFORT.
-    const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS }) : null);
+    // Question effort is its own setting. It does not read STUDIO_DIRECTOR_BRIEF_EFFORT.
+    const planEffort = briefPlanningEffortOverride();
+    const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS, ...(planEffort ? { effort: planEffort } : {}) }) : null);
     if (!ask) return saveIncomplete(projectId, incompleteBrief(project, MODEL_OFF));
     const messages = searchQuestionMessages({ instructions: ctx.searchPrompt, ...researchInputs(ctx) });
     const questionTrace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
     questionTrace.maxOutputTokens = QUESTION_OUTPUT_TOKENS;
+    questionTrace.effort = planEffort ?? JOB_LIMITS.briefSynth.effort;
+    questionTrace.effortEchoedByProvider = false;
     await appendCreativeTrace({ kind: "brief-questions", projectId, ...questionTrace }).catch(() => undefined);
     let queries: [string, string];
     try {
@@ -106,14 +109,17 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research stopped."), queries, sources));
     }
     if (!sources.length) return saveIncomplete(projectId, incompleteBrief(project, retrievalNote || "No public sources were retrieved.", queries));
-    // One low-effort decision. A failed follow-up keeps the first pages. It does not replace the brief and does not loop.
+    // One sufficiency decision. Its effort is separate from synthesis. A failed follow-up keeps the first pages.
     let followNote = "";
     try {
-      const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: 400 }) : null);
+      const followEffort = briefFollowEffortOverride();
+      const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: 400, ...(followEffort ? { effort: followEffort } : {}) }) : null);
       if (followAsk) {
         const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, ...researchInputs(ctx) });
         const followTrace = promptTrace("briefSynth", follow.system, follow.user, llm?.model ?? null);
         followTrace.maxOutputTokens = 400;
+        followTrace.effort = followEffort ?? JOB_LIMITS.briefSynth.effort;
+        followTrace.effortEchoedByProvider = false;
         await appendCreativeTrace({ kind: "brief-followup", projectId, ...followTrace }).catch(() => undefined);
         const question = await settleSlice(projectId, release as (part?: number) => void, questionReserveUsd(price, 800), async () => (
           acceptFollowUp(await followAsk(follow.system, follow.user), ctx.story, project.brief.topic, queries)

@@ -109,6 +109,54 @@ export const CreativeSchema = z.object({
 
 export type CreativeDraft = z.infer<typeof CreativeSchema>;
 
+const strictObject = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({
+  type: "object",
+  additionalProperties: false,
+  properties,
+  required,
+});
+
+/**
+ * Strict response schema for OpenAI structured output.
+ * `line` is omitted so the model is not asked for a second, speakable sentence.
+ * Empty attribution means unknown. It is not filled in later.
+ */
+export function creativeResponseSchema(): Record<string, unknown> {
+  const claim = strictObject({
+    id: { type: "string" },
+    text: { type: "string" },
+    attribution: { type: "string" },
+    sourceId: { type: "string" },
+    quote: { type: "string" },
+    support: { type: "string", enum: [...SUPPORT] },
+    conflictsWith: { type: "array", items: { type: "string" } },
+  });
+  return strictObject({
+    centralMessage: { type: "string" },
+    audience: { type: "string" },
+    whyTheyCare: { type: "string" },
+    discoveries: {
+      type: "array",
+      items: strictObject({
+        text: { type: "string" },
+        whyInteresting: { type: "string" },
+        creativeUse: { type: "string" },
+        type: { type: "string", enum: ["from_source", "inference", "illustration"] },
+        sourceIds: { type: "array", items: { type: "string" } },
+      }),
+    },
+    questions: { type: "array", items: { type: "string" } },
+    opportunities: { type: "array", items: { type: "string" } },
+    comparisons: { type: "array", items: strictObject({ text: { type: "string" }, illustration: { type: "boolean" } }) },
+    before: { type: "string" },
+    after: { type: "string" },
+    engagement: { type: "array", items: { type: "string" } },
+    claims: { type: "array", items: claim },
+    limits: { type: "array", items: { type: "string" } },
+    topicReviewRequired: { type: "boolean" },
+  });
+}
+
 /** The two searches chosen before any page is read. Not a field on the brief. */
 export const ResearchQuestionsSchema = z.object({
   questions: z.tuple([z.string().min(1), z.string().min(1)]),
@@ -203,7 +251,10 @@ export function applyEvidence(creative: CreativeDraft, sources: ResearchSource[]
       if (quoteMatched && support === "direct") {
         if (source?.coverage === "snippet" || claimYearMissingFromQuote(c.text, c.quote) || laterClauseOutsideQuote(c.text, c.quote)) support = "partial";
       }
-      return { ...c, quoteMatched, support };
+      const attribution = c.attribution?.trim() ?? "";
+      const conflictsWith = (c.conflictsWith ?? []).map((id) => id.trim()).filter(Boolean);
+      const { attribution: _attribution, conflictsWith: _conflicts, ...rest } = c;
+      return { ...rest, quoteMatched, support, ...(attribution ? { attribution } : {}), ...(conflictsWith.length ? { conflictsWith } : {}) };
     }),
   };
 }

@@ -11,6 +11,7 @@
  */
 import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
+import { providerTextWasCapped } from "@/lib/cost/retrieval-cap";
 import { sha256 } from "@/lib/media/hash";
 import { assembleExcerpt, selectPassages, splitPassages } from "./passages";
 import { EXTRACT_USD, SEARCH_USD } from "./budget";
@@ -274,7 +275,10 @@ export async function pagesFor(
     const parts = splitPassages(raw);
     const terms = queryTerms(queries);
     const selected = page ? selectPassages(parts, terms) : parts.slice(0, 1);
-    const excerpt = page ? assembleExcerpt(selected, parts.length) : raw.slice(0, 8_000);
+    let excerpt = page ? assembleExcerpt(selected, parts.length) : raw.slice(0, 8_000);
+    if (providerTextWasCapped(raw) && !providerTextWasCapped(excerpt)) {
+      excerpt += "\n\n[RETRIEVAL CAP: this document exceeded the retrieval allowance. The omitted ending was not available for passage selection.]";
+    }
     const coverage = page ? "page" as const : "snippet" as const;
     const kind = sourceKind(hit.url, hit.title);
     const publisher = new URL(hit.url).hostname.replace(/^www\./, "");

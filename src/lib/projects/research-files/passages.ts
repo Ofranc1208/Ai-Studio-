@@ -62,7 +62,21 @@ export function selectPassages(passages: Passage[], terms: string[], budgetChars
     used += row.passage.text.length;
   }
   if (!chosen.length) chosen.push(passages[0]!);
-  return chosen.sort((a, b) => a.index - b.index);
+  const picked = new Set(chosen.map((passage) => passage.index));
+  for (const passage of [...chosen]) {
+    const previous = passages.find((item) => item.index === passage.index - 1);
+    const next = passages.find((item) => item.index === passage.index + 1);
+    for (const neighbor of [previous, next]) {
+      if (!neighbor || picked.has(neighbor.index)) continue;
+      const relevantPrevious = neighbor.index < passage.index && score(neighbor.text, normalized) > 0;
+      const following = neighbor.index > passage.index;
+      if (!relevantPrevious && !following) continue;
+      if (used + neighbor.text.length > budgetChars) continue;
+      picked.add(neighbor.index);
+      used += neighbor.text.length;
+    }
+  }
+  return passages.filter((passage) => picked.has(passage.index));
 }
 
 /** Joins the selected passages and marks the gaps so a later reader can see what was skipped. */

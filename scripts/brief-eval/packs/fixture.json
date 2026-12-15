@@ -1,0 +1,13 @@
+{
+  "id": "fixture-not-a-production-subject",
+  "subject": "Fixture",
+  "story": "A fixture story used to check the harness.",
+  "title": "A fixture title",
+  "concern": "",
+  "brandContext": "",
+  "sources": [
+    { "id": "S1", "title": "Fixture page", "text": "Fixture text, not a historical claim." }
+  ],
+  "expectedDiscoveries": [],
+  "pitfalls": []
+}

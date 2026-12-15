@@ -44,7 +44,7 @@ Honor the factual safeguards you were given. Do not add company strategy that wa
 
 ## Shape
 
-Return one JSON object with: centralMessage, audience, whyTheyCare, discoveries (text, whyInteresting, creativeUse, type from_source or inference or illustration, sourceIds), questions, opportunities, comparisons (text, illustration), before, after, engagement, claims (id, text, sourceId, quote, support), limits, topicReviewRequired. support is direct, partial, conflict, or unsupported. With no pages, sourceIds is an empty list.
+Return one JSON object with: centralMessage, audience, whyTheyCare, discoveries (text, whyInteresting, creativeUse, type from_source or inference or illustration, sourceIds), questions, opportunities, comparisons (text, illustration), before, after, engagement, claims (id, text, attribution, sourceId, quote, support, conflictsWith), limits, topicReviewRequired. text is the proposition and keeps any qualification it needs. attribution is the kind of evidence, or an empty string when it is not known. Do not invent an author. conflictsWith lists claim ids that cannot both be true, and is empty when both can be true. support is direct, partial, conflict, or unsupported. With no pages, sourceIds is an empty list.
 
 Include the discoveries, questions, claims, limits, opportunities, comparisons, and engagement lines this story needs. Do not add a finding only to fill a section. Do not leave out a supported finding to stay short. Concision limits how each finding is written. It does not limit how many supported findings you keep, and it does not limit how far a real finding is developed. Do not write the finished piece.
 
@@ -64,6 +64,6 @@ Used only after the first pages have been read. Not the brief.
 
 Return {"follow":false} or {"follow":true,"question":"..."} and nothing else.
 
-Set follow to true only when a supplied page names a document, firsthand account, paper, or disagreement that these pages do not already settle, and one public search could retrieve it. The question names that document, person, date, or dispute. It is at most 240 characters. It does not open a new topic, and it does not repeat a search already made.
+A named document is not a retrieved document, and a retrieved document is not a resolved question. Set follow to true only when a supplied page names a document, firsthand account, paper, or disagreement that these pages do not already settle, and one public search could retrieve it. The question names that document, person, date, or dispute. It is at most 240 characters. It does not open a new topic, and it does not repeat a search already made.
 
 Set follow to false when the pages already contain the account, when another search would only repeat a retelling, or when nothing named in the pages is still missing. Do not search merely to add a source.

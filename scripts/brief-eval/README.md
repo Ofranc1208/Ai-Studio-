@@ -1,6 +1,8 @@
 # Master Brief evaluation
 
-Offline harness notes. This folder does not write `master-brief.v1.json` and does not call a provider until a later run is authorized.
+`npx tsx scripts/brief-eval/run.ts` checks the packs in `packs/` and prints the planning estimate. It refuses `--live`. It does not write `master-brief.v1.json` and it does not call a provider.
+
+The comparison functions live in `src/lib/projects/research-files/eval-harness.ts`. A test supplies the two arms. A paid run is a separate authorization.
 
 ## Score
 

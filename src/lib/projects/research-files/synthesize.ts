@@ -10,14 +10,26 @@
  * Tests: research.test.ts.
  */
 import { ZodError } from "zod";
-import { briefSynthesisEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { openAiStructured } from "@/lib/cost/providers";
+import { briefSynthesisEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
 import { readProject } from "../store";
 import { appendCreativeTrace, promptTrace } from "../start/trace";
 import { settleSlice } from "./budget";
 import { researchDisclaimer, researchMessages } from "./brief";
-import { applyEvidence, coerceCreativeReply, CreativeSchema, type MasterBrief, type ResearchSource } from "./contract";
+import { normalizeConflictLinks } from "./conflicts";
+import { applyEvidence, coerceCreativeReply, creativeResponseSchema, CreativeSchema, type CreativeDraft, type MasterBrief, type ResearchSource } from "./contract";
 import { researchInputs, type ResearchContext } from "./context";
-import { alignClaimIds, incompleteBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
+import { alignClaimIds, incompleteBrief, readBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
+
+function assignClaimIds(claims: Array<CreativeDraft["claims"][number] & { quoteMatched: boolean }>): MasterBrief["claims"] {
+  const fromModel = new Map(claims.map((claim, index) => [claim.id, `C${index + 1}`]));
+  const numbered = claims.map((claim, index) => ({
+    ...claim,
+    id: `C${index + 1}`,
+    conflictsWith: (claim.conflictsWith ?? []).map((id) => fromModel.get(id) ?? id),
+  }));
+  return normalizeConflictLinks(numbered);
+}
 
 const SECTION_TOO_LONG = "The brief could not be stored because a section was longer than the studio allows, and the saved brief was kept.";
 const REPLY_UNUSABLE = "The brief reply could not be stored, and the saved brief was kept.";
@@ -42,26 +54,46 @@ export async function synthesizeBrief(
   const messages = researchMessages({ protocol: ctx.protocol, sources, ...fields });
   const llm = directorLlm("briefSynth");
   const effortOverride = briefSynthesisEffortOverride();
+  const effort = effortOverride ?? JOB_LIMITS.briefSynth.effort;
   const trace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
-  if (effortOverride) trace.effort = effortOverride;
+  trace.effort = effort;
+  trace.effortEchoedByProvider = false;
   await appendCreativeTrace({
     kind: "brief",
     projectId: ctx.projectId,
     brandId: ctx.project.brandId ?? null,
     ...trace,
   }).catch(() => undefined);
-  const ask = chat === null ? null : chat ?? (llm ? chatFor(llm, "briefSynth", { projectId: ctx.projectId }, undefined, effortOverride ? { effort: effortOverride } : undefined) : null);
+  const structured = chat === undefined && llm?.provider === "openai";
+  const ask = chat === null ? null : chat ?? (structured ? null : llm ? chatFor(llm, "briefSynth", { projectId: ctx.projectId }, undefined, effortOverride ? { effort: effortOverride } : undefined) : null);
   const savedBits = { restrictions: ctx.safeguards, protocolSha256: messages.protocolSha256 };
   const off = sources.length
     ? "The brief model is off. Pages were saved and nothing was synthesized."
     : "The brief model is off, so no brief was written.";
-  if (!ask) return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, off, queries, sources, savedBits));
-  let creative;
+  if (!ask && !structured) return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, off, queries, sources, savedBits));
+  let creative: CreativeDraft;
   try {
     const parse = (reply: string) => CreativeSchema.parse(coerceCreativeReply(JSON.parse(reply)));
+    const load = async () => {
+      if (structured && llm) {
+        const { json } = await openAiStructured({
+          scope: { projectId: ctx.projectId },
+          task: "briefSynth",
+          model: llm.model,
+          instructions: messages.system,
+          text: messages.user,
+          maxOutputTokens: JOB_LIMITS.briefSynth.maxOutputTokens,
+          effort,
+          schema: creativeResponseSchema(),
+          name: "master_content_brief",
+        });
+        return CreativeSchema.parse(coerceCreativeReply(json));
+      }
+      return parse(await ask!(messages.system, messages.user));
+    };
     creative = reservation
-      ? await settleSlice(ctx.projectId, reservation.release, reservation.briefUsd, async () => parse(await ask(messages.system, messages.user)))
-      : parse(await ask(messages.system, messages.user));
+      ? await settleSlice(ctx.projectId, reservation.release, reservation.briefUsd, load)
+      : await load();
   } catch (error) {
     return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, ownerReplyFailure(error), queries, sources, savedBits));
   }
@@ -74,10 +106,11 @@ export async function synthesizeBrief(
     selectedDiffersFromRecommendation: Boolean(recommendedText && recommendedText !== ctx.project.brief.topic),
     ...checked,
     disclaimer: researchDisclaimer(),
-    claims: checked.claims.map((c, i) => ({ ...c, id: `C${i + 1}` })),
+    claims: assignClaimIds(checked.claims),
   };
   const project = await readProject(ctx.projectId);
-  const aligned = alignClaimIds(project.brief.claims.filter((claim) => claim.provenance === "owner"), brief);
+  const previous = await readBrief(ctx.projectId);
+  const aligned = alignClaimIds(project.brief.claims.filter((claim) => claim.provenance === "owner"), brief, previous.current?.claims ?? []);
   const saved = await saveBrief(ctx.projectId, aligned);
   if (saved.status === "pending_review") await stageClaims(ctx.projectId, saved, ctx.now);
   return saved;

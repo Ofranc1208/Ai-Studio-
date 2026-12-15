@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as providers from "@/lib/cost/providers";
-import { briefSynthesisEffortOverride, chatFor, DIRECTOR_JOBS, directorJobModels, directorLlm, JOB_LIMITS, modelForJob, type DirectorJob } from "./routing";
+import { briefFollowEffortOverride, briefPlanningEffortOverride, briefSynthesisEffortOverride, chatFor, DIRECTOR_JOBS, directorJobModels, directorLlm, JOB_LIMITS, modelForJob, type DirectorJob } from "./routing";
 
-const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL", "STUDIO_DIRECTOR_BRIEF_EFFORT", "STUDIO_DIRECTOR_BRIEF_MODEL"] as const;
+const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL", "STUDIO_DIRECTOR_BRIEF_EFFORT", "STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT", "STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT", "STUDIO_DIRECTOR_BRIEF_MODEL"] as const;
 const saved: Record<string, string | undefined> = {};
 
 function stubEnv(values: Record<string, string | undefined>) {
@@ -89,5 +89,30 @@ describe("director routing", () => {
     expect(briefSynthesisEffortOverride()).toBeUndefined();
     const gemini = { provider: "gemini" as const, model: "gemini-3.5-flash-lite" };
     expect(() => chatFor(gemini, "briefSynth", { studio: "briefSynth" }, undefined, { effort: "high" })).toThrow(/does not accept it/);
+  });
+
+  it("sets planning and follow-up effort without changing synthesis or other jobs", async () => {
+    stubEnv({
+      STUDIO_OPENAI_ENABLED: "true",
+      OPENAI_API_KEY: "test-key-not-real",
+      STUDIO_DIRECTOR_BRIEF_EFFORT: "high",
+      STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT: "medium",
+      STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT: "medium",
+    });
+    expect(briefSynthesisEffortOverride()).toBe("high");
+    expect(briefPlanningEffortOverride()).toBe("medium");
+    expect(briefFollowEffortOverride()).toBe("medium");
+    expect(JOB_LIMITS.writer.effort).toBe("medium");
+    expect(JOB_LIMITS.topics.effort).toBe("low");
+    const llm = { provider: "openai" as const, model: "gpt-6.2-sol" };
+    const spy = vi.spyOn(providers, "openAiResponse").mockResolvedValue({ text: "{}", usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1, reasoningTokens: 0 } });
+    await chatFor(llm, "briefSynth", { studio: "briefSynth" }, undefined, { maxOutputTokens: 500, effort: briefPlanningEffortOverride() })("system", "user");
+    await chatFor(llm, "briefSynth", { studio: "briefSynth" }, undefined, { maxOutputTokens: 400, effort: briefFollowEffortOverride() })("system", "user");
+    await chatFor(llm, "writer", { studio: "director" })("system", "user");
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ task: "briefSynth", effort: "medium", maxOutputTokens: 500 });
+    expect(spy.mock.calls[1]?.[0]).toMatchObject({ task: "briefSynth", effort: "medium", maxOutputTokens: 400 });
+    expect(spy.mock.calls[2]?.[0]).toMatchObject({ task: "writer", effort: "medium" });
+    stubEnv({ STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT: "max" });
+    expect(() => briefPlanningEffortOverride()).toThrow(/STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT/);
   });
 });

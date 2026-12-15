@@ -16,6 +16,7 @@ import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { projectFile, readProject, writeProject } from "../store";
 import type { Project } from "../schema";
 import { researchDisclaimer } from "./brief";
+import { normalizeConflictLinks } from "./conflicts";
 import { BriefSchema, type MasterBrief } from "./contract";
 
 const BRIEF = "master-brief.v1.json";
@@ -122,21 +123,53 @@ function proposedClaim(c: MasterBrief["claims"][number]) {
   };
 }
 
-/** A new sentence must not keep an older sentence's id. Unchanged owner claims keep theirs. */
-export function alignClaimIds(ownerClaims: Project["brief"]["claims"], brief: MasterBrief): MasterBrief {
-  const taken = new Set(ownerClaims.map((claim) => claim.id));
+function supportFromNote(note: string | undefined): string | undefined {
+  return note?.match(/support:(direct|partial|conflict|unsupported)/)?.[1];
+}
+
+/**
+ * A new sentence, or the same words with different evidence, must not keep an older permission.
+ * Unchanged owner claims keep their ids. Conflict links follow the new ids. Unknown links are dropped.
+ */
+export function alignClaimIds(
+  ownerClaims: Project["brief"]["claims"],
+  brief: MasterBrief,
+  prior: MasterBrief["claims"] = [],
+): MasterBrief {
+  const taken = new Set<string>();
+  const priorById = new Map(prior.map((claim) => [claim.id, claim]));
+  const remap = new Map<string, string>();
   const claims = brief.claims.map((claim) => {
     const owner = ownerClaims.find((row) => row.id === claim.id);
-    if (!owner || owner.text === claim.text) {
+    const earlier = priorById.get(claim.id);
+    const tagged = owner ? supportFromNote(owner.note) : undefined;
+    const same = !owner || (
+      owner.text === claim.text
+      && (!owner.source || owner.source === claim.sourceId)
+      && (!tagged || tagged === claim.support)
+      && (!earlier || (
+        earlier.text === claim.text
+        && earlier.sourceId === claim.sourceId
+        && earlier.quote === claim.quote
+        && earlier.support === claim.support
+        && (earlier.attribution ?? "") === (claim.attribution ?? "")
+      ))
+    );
+    if (same) {
       taken.add(claim.id);
       return claim;
     }
     let id = `${claim.id}-b`;
-    while (taken.has(id)) id = `${id}-b`;
+    while (taken.has(id) || ownerClaims.some((row) => row.id === id)) id = `${id}-b`;
     taken.add(id);
+    remap.set(claim.id, id);
     return { ...claim, id };
   });
-  return { ...brief, claims };
+  const remapped = claims.map((claim) => ({
+    ...claim,
+    conflictsWith: (claim.conflictsWith ?? []).map((id) => remap.get(id) ?? id),
+  }));
+  return { ...brief, claims: normalizeConflictLinks(remapped) };
 }
 
 function mergeClaims(ownerClaims: Project["brief"]["claims"], brief: MasterBrief) {
