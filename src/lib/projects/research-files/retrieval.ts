@@ -208,7 +208,7 @@ export async function pagesFor(
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string },
-): Promise<{ sources: ResearchSource[]; note: string }> {
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[] }> {
   const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
   const searches = options?.searches ?? 2;
   for (const query of queries.slice(0, searches)) {
@@ -300,7 +300,7 @@ export async function pagesFor(
       ? "No page text was extracted. These sources are search snippets, not full pages."
       : `${snippets} of ${sources.length} sources are search snippets. The page text was not extracted.`;
   }
-  return { sources, note };
+  return { sources, note, skipped };
 }
 
 /** One search for a document the first pages named. At most two new pages. Already retrieved URLs are skipped. */
@@ -311,7 +311,7 @@ export async function followPages(
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   projectId?: string,
-): Promise<{ sources: ResearchSource[]; note: string }> {
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[] }> {
   const found = await pagesFor([question, question], retriever, at, settle, {
     searches: 1,
     limit: 2,
@@ -319,6 +319,6 @@ export async function followPages(
     idStart: already.length + 1,
     projectId,
   });
-  if (!found.sources.length) return { sources: [], note: found.note || "Follow-up search found no new page." };
+  if (!found.sources.length) return { sources: [], note: found.note || "Follow-up search found no new page.", skipped: found.skipped };
   return found;
 }

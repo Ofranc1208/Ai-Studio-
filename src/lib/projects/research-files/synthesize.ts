@@ -19,7 +19,21 @@ import { researchDisclaimer, researchMessages } from "./brief";
 import { normalizeConflictLinks } from "./conflicts";
 import { applyEvidence, coerceCreativeReply, creativeResponseSchema, CreativeSchema, type CreativeDraft, type MasterBrief, type ResearchSource } from "./contract";
 import { researchInputs, type ResearchContext } from "./context";
+import { noteBriefGeneration } from "./generation";
 import { alignClaimIds, incompleteBrief, readBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
+
+function validationChanges(creative: CreativeDraft, checked: ReturnType<typeof applyEvidence>): Array<Record<string, string>> {
+  const changes: Array<Record<string, string>> = [];
+  creative.discoveries.forEach((item, index) => {
+    const next = checked.discoveries[index];
+    if (next && next.type !== item.type) changes.push({ section: "discoveries", id: item.text.slice(0, 80), from: item.type, to: next.type });
+  });
+  creative.claims.forEach((item, index) => {
+    const next = checked.claims[index];
+    if (next && next.support !== item.support) changes.push({ section: "claims", id: item.id, from: item.support, to: next.support });
+  });
+  return changes;
+}
 
 function assignClaimIds(claims: Array<CreativeDraft["claims"][number] & { quoteMatched: boolean }>): MasterBrief["claims"] {
   const fromModel = new Map(claims.map((claim, index) => [claim.id, `C${index + 1}`]));
@@ -71,6 +85,7 @@ export async function synthesizeBrief(
     ? "The brief model is off. Pages were saved and nothing was synthesized."
     : "The brief model is off, so no brief was written.";
   if (!ask && !structured) return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, off, queries, sources, savedBits));
+  const started = Date.now();
   let creative: CreativeDraft;
   try {
     const parse = (reply: string) => CreativeSchema.parse(coerceCreativeReply(JSON.parse(reply)));
@@ -98,6 +113,16 @@ export async function synthesizeBrief(
     return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, ownerReplyFailure(error), queries, sources, savedBits));
   }
   const checked = applyEvidence(creative, sources);
+  await noteBriefGeneration(ctx.projectId, "synthesis", {
+    model: llm?.model ?? null,
+    effort,
+    structured,
+    protocolSha256: messages.protocolSha256,
+    editorialReview: "not enabled",
+    durationMs: Date.now() - started,
+    validation: validationChanges(creative, checked),
+    initial: creative,
+  });
   const recommended = ctx.project.topicDecision?.solRecommendedId;
   const recommendedText = recommended ? ctx.project.topicDecision?.lunaTopics[Number(recommended) - 1] : undefined;
   const brief: MasterBrief = {
@@ -113,5 +138,10 @@ export async function synthesizeBrief(
   const aligned = alignClaimIds(project.brief.claims.filter((claim) => claim.provenance === "owner"), brief, previous.current?.claims ?? []);
   const saved = await saveBrief(ctx.projectId, aligned);
   if (saved.status === "pending_review") await stageClaims(ctx.projectId, saved, ctx.now);
+  await noteBriefGeneration(ctx.projectId, "persistence", {
+    status: saved.status,
+    claimIds: saved.claims.map((claim) => claim.id),
+    sourceIds: saved.sources.map((source) => source.id),
+  });
   return saved;
 }

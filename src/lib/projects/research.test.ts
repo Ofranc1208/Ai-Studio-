@@ -1,4 +1,5 @@
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { acceptFollowUp, acceptResearchQuestions, assertPublicHttpUrl, freshUntil, isPrivateAddress, pagesFor, sourceKind } from "./research-files/retrieval";
@@ -821,5 +822,53 @@ describe("master brief", () => {
     release();
     await first;
     expect(searches).toBe(1);
+  });
+
+  it("keeps a living brief lock and records the generation after an abandoned lock is cleared", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Lock recovery",
+      skipTitleLlm: true,
+      decisionId: "decision-lock-recovery",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    const file = projectFile(started.project.id, "master-brief.lock");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, JSON.stringify({ pid: 4_000_000_000, at: new Date().toISOString() }));
+    const recovered = await developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async (system) => (system.includes("Search questions") || system.includes("Follow-up") ? questionJson() : creativeReply()),
+    });
+    expect(recovered.status).toBe("pending_review");
+    const heldSince = new Date(Date.now() - 21 * 60 * 1000).toISOString();
+    await writeFile(file, JSON.stringify({ pid: process.pid, at: heldSince }));
+    await expect(developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async () => creativeReply(),
+    })).rejects.toThrow(/already being generated/);
+    expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({ pid: process.pid, at: heldSince });
+    await writeFile(file, "{");
+    const brief = await developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async (system) => (system.includes("Search questions") || system.includes("Follow-up") ? questionJson() : creativeReply()),
+    });
+    expect(brief.status).toBe("pending_review");
+    const generation = JSON.parse(await readFile(projectFile(started.project.id, "master-brief.generation.json"), "utf8")) as {
+      schema: string;
+      protocolSha256: string;
+      editorialReview: string;
+      steps: Array<{ step: string; skipped?: string[]; sources?: unknown[] }>;
+    };
+    expect(generation.schema).toBe("studio.briefGeneration.v1");
+    expect(generation.protocolSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(generation.editorialReview).toBe("not enabled");
+    expect(generation.steps.map((step) => step.step)).toEqual(expect.arrayContaining(["planning", "retrieval", "follow-up", "synthesis", "persistence"]));
+    const retrieval = generation.steps.find((step) => step.step === "retrieval");
+    expect(retrieval?.skipped?.some((line) => line.includes("not a public page"))).toBe(true);
+    expect(retrieval?.sources).toEqual(expect.any(Array));
   });
 });

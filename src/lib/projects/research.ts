@@ -14,6 +14,7 @@
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
+import { sha256 } from "@/lib/media/hash";
 import { priceOf } from "@/lib/cost/pricing";
 import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
@@ -30,6 +31,7 @@ import {
   settleSlice,
 } from "./research-files/budget";
 import { prepareResearchContext, researchInputs } from "./research-files/context";
+import { noteBriefGeneration, startBriefGeneration } from "./research-files/generation";
 import { acquireBriefLock } from "./research-files/lock";
 import { incompleteBrief, saveIncomplete } from "./research-files/persist";
 import { synthesizeBrief } from "./research-files/synthesize";
@@ -41,6 +43,12 @@ export type { Retriever } from "./research-files/retrieval";
 export { readBrief, readBriefWorkspace, reviewBrief } from "./research-files/persist";
 
 const MODEL_NOTE = "Written from the approved headline, the story concept as creative guidance, the brand file, and the model's knowledge. No external pages were read. Factual claims are not verified.";
+
+function excludedPassages(selected: number[] | undefined, total: number | undefined): number[] {
+  if (!selected || !total || total <= selected.length) return [];
+  const kept = new Set(selected);
+  return Array.from({ length: total }, (_, index) => index).filter((index) => !kept.has(index));
+}
 const EXTERNAL_OFF = "External research was requested, but Tavily is not configured. No pages were read, and a model-only brief was not substituted.";
 const QUESTIONS_UNUSABLE = "The research questions could not be used. No pages were read, and a model-only brief was not substituted.";
 const MODEL_OFF = "The brief model is off, so no brief was written.";
@@ -58,6 +66,11 @@ function failureNote(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+async function noteStep(projectId: string, step: string, started: number, beforeUsd: number, fields: Record<string, unknown>): Promise<void> {
+  const chargedUsd = Math.round(((await researchSpent(projectId)) - beforeUsd) * 1e6) / 1e6;
+  await noteBriefGeneration(projectId, step, { durationMs: Date.now() - started, chargedUsd, ...fields });
+}
+
 /** Write a brief for the approved topic. A second run after approval writes a draft. Public pages are read only when `external` is set or a retriever is passed. A key alone does not search. */
 export async function developBrief(projectId: string, deps: { retriever?: Retriever; chat?: Chat | null; now?: string; external?: boolean; credibilityNote?: string; revisionNote?: string } = {}): Promise<MasterBrief> {
   const releaseLock = await acquireBriefLock(projectId);
@@ -73,6 +86,15 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
   if (!project.topicDecision) throw new StudioError("validation", "Confirm a topic before developing a brief.");
   const now = deps.now ?? new Date().toISOString();
   const ctx = await prepareResearchContext(project, now, deps.credibilityNote, deps.revisionNote);
+  await startBriefGeneration(projectId, {
+    story: ctx.story,
+    title: project.brief.topic,
+    decisionId: ctx.decisionId,
+    storyApproved: ctx.storyApproved,
+    protocolSha256: sha256(ctx.protocol),
+    searchPromptSha256: sha256(ctx.searchPrompt),
+    followPromptSha256: sha256(ctx.followPrompt),
+  });
   const wantsPages = deps.external === true || Boolean(deps.retriever);
   if (!wantsPages) return synthesizeBrief(ctx, ["", ""], [], MODEL_NOTE, deps.chat);
   const retriever = deps.retriever ?? liveRetriever(projectId);
@@ -93,6 +115,8 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     const planEffort = briefPlanningEffortOverride();
     const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS, ...(planEffort ? { effort: planEffort } : {}) }) : null);
     if (!ask) return saveIncomplete(projectId, incompleteBrief(project, MODEL_OFF));
+    const planStarted = Date.now();
+    const planSpent = await researchSpent(projectId);
     const messages = searchQuestionMessages({ instructions: ctx.searchPrompt, ...researchInputs(ctx) });
     const questionTrace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
     questionTrace.maxOutputTokens = QUESTION_OUTPUT_TOKENS;
@@ -106,15 +130,36 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       ));
       if (!accepted) return saveIncomplete(projectId, incompleteBrief(project, QUESTIONS_UNUSABLE));
       queries = accepted;
+      await noteStep(projectId, "planning", planStarted, planSpent, {
+        model: llm?.model ?? null,
+        effort: planEffort ?? JOB_LIMITS.briefSynth.effort,
+        questions: queries,
+      });
     } catch (error) {
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research questions stopped.")));
     }
     let sources: ResearchSource[] = [];
     let retrievalNote = "";
     try {
+      const retrievalStarted = Date.now();
+      const retrievalSpent = await researchSpent(projectId);
       const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId });
       sources = found.sources;
       retrievalNote = found.note;
+      await noteStep(projectId, "retrieval", retrievalStarted, retrievalSpent, {
+        queries,
+        skipped: found.skipped,
+        sources: sources.map((source) => ({
+          id: source.id,
+          url: source.url,
+          title: source.title,
+          coverage: source.coverage,
+          selectedPassages: source.passages ?? [],
+          excludedPassages: excludedPassages(source.passages, source.totalPassages),
+          totalPassages: source.totalPassages ?? null,
+          fullTextFile: source.fullTextFile ?? null,
+        })),
+      });
     } catch (error) {
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research stopped."), queries, sources));
     }
@@ -125,6 +170,8 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       const followEffort = briefFollowEffortOverride();
       const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: 400, ...(followEffort ? { effort: followEffort } : {}) }) : null);
       if (followAsk) {
+        const followStarted = Date.now();
+        const followSpent = await researchSpent(projectId);
         const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, ...researchInputs(ctx) });
         const followTrace = promptTrace("briefSynth", follow.system, follow.user, llm?.model ?? null);
         followTrace.maxOutputTokens = 400;
@@ -138,8 +185,22 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
           const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId);
           sources = [...sources, ...more.sources];
           followNote = more.sources.length ? `Follow-up search: ${question}` : (more.note || "Follow-up search found no new page.");
+          await noteStep(projectId, "follow-up", followStarted, followSpent, {
+            model: llm?.model ?? null,
+            effort: followEffort ?? JOB_LIMITS.briefSynth.effort,
+            question,
+            sufficient: false,
+            skipped: more.skipped,
+            added: more.sources.map((source) => source.id),
+          });
         } else {
           followNote = "No follow-up search.";
+          await noteBriefGeneration(projectId, "follow-up", {
+            model: llm?.model ?? null,
+            effort: followEffort ?? JOB_LIMITS.briefSynth.effort,
+            question: null,
+            sufficient: true,
+          });
         }
       }
     } catch (error) {
