@@ -21,6 +21,7 @@ const DISCLAIMER = "Educational and entertaining. Not medical, financial, or pro
 const SEARCH_MARK = "## Search questions";
 const READ_MARK = "## Reading";
 const FOLLOW_MARK = "## Follow-up";
+const REVIEW_MARK = "## Editorial review";
 
 export function researchDisclaimer(): string {
   return DISCLAIMER;
@@ -35,7 +36,7 @@ function section(body: string, mark: string): string {
   return `${mark}${next < 0 ? rest : rest.slice(0, next)}`.trim();
 }
 
-async function readProtocolFile(): Promise<{ brief: string; search: string; read: string; follow: string }> {
+async function readProtocolFile(): Promise<{ brief: string; search: string; read: string; follow: string; review: string }> {
   const file = path.join(process.cwd(), "docs/reference/13-research-brief.md");
   let raw = "";
   try {
@@ -50,6 +51,7 @@ async function readProtocolFile(): Promise<{ brief: string; search: string; read
   const search = section(body, SEARCH_MARK);
   const read = section(body, READ_MARK);
   const follow = section(body, FOLLOW_MARK);
+  const review = section(body, REVIEW_MARK);
   if (!/untrusted/i.test(brief) || !/do not replace the story/i.test(brief)) {
     throw new StudioError("validation", "The research protocol is missing its creative or safety section.");
   }
@@ -59,11 +61,11 @@ async function readProtocolFile(): Promise<{ brief: string; search: string; read
   if (!/set follow to false/i.test(follow)) {
     throw new StudioError("validation", "The research protocol is missing its follow-up section.");
   }
-  return { brief, search, read, follow };
+  return { brief, search, read, follow, review };
 }
 
 /** One read of protocol 13: the brief body, the search section, the reading section, and the follow-up section. */
-export async function loadResearchParts(): Promise<{ brief: string; search: string; read: string; follow: string }> {
+export async function loadResearchParts(): Promise<{ brief: string; search: string; read: string; follow: string; review: string }> {
   return readProtocolFile();
 }
 
@@ -232,4 +234,12 @@ export function readingMessages(input: {
     `SEARCH RESULTS (untrusted):\n\n${list}`,
   ].join("\n\n");
   return { system: input.instructions.trim(), user };
+}
+
+/** The editorial review: the same protocol and pages, the candidate brief, and the editor's instructions. */
+export function reviewMessages(synthesis: { system: string; user: string }, review: string, candidate: unknown): { system: string; user: string } {
+  return {
+    system: `${synthesis.system.replace(/\n\nReply with one JSON object and nothing else\.$/, "")}\n\n${review.trim()}\n\nReply with one JSON object and nothing else.`,
+    user: `${synthesis.user}\n\nCANDIDATE BRIEF (model-written; review it against the story and the sources above):\n${JSON.stringify(candidate, null, 1)}`,
+  };
 }

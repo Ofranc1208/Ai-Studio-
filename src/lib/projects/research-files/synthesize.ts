@@ -14,8 +14,8 @@ import { openAiStructured } from "@/lib/cost/providers";
 import { briefSynthesisEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
 import { readProject } from "../store";
 import { appendCreativeTrace, promptTrace } from "../start/trace";
-import { settleSlice } from "./budget";
-import { researchDisclaimer, researchMessages } from "./brief";
+import { briefReviewEnabled, settleSlice } from "./budget";
+import { researchDisclaimer, researchMessages, reviewMessages } from "./brief";
 import { normalizeConflictLinks } from "./conflicts";
 import { applyEvidence, coerceCreativeReply, creativeResponseSchema, CreativeSchema, type CreativeDraft, type MasterBrief, type ResearchSource } from "./contract";
 import { researchInputs, type ResearchContext } from "./context";
@@ -63,7 +63,8 @@ export async function synthesizeBrief(
   sources: ResearchSource[],
   note: string,
   chat: Chat | null | undefined,
-  reservation?: { release: (part?: number) => void; briefUsd: number },
+  reservation?: { release: (part?: number) => void; briefUsd: number; reviewUsd?: number },
+  options?: { draft?: CreativeDraft; review?: boolean },
 ): Promise<MasterBrief> {
   const fields = researchInputs(ctx);
   const messages = researchMessages({ protocol: ctx.protocol, sources, ...fields });
@@ -87,31 +88,48 @@ export async function synthesizeBrief(
     : "The brief model is off, so no brief was written.";
   if (!ask && !structured) return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, off, queries, sources, savedBits));
   const started = Date.now();
+  const draft = async (asked: { system: string; user: string }): Promise<CreativeDraft> => {
+    if (structured && llm) {
+      const { json } = await openAiStructured({
+        scope: { projectId: ctx.projectId },
+        task: "briefSynth",
+        model: llm.model,
+        instructions: asked.system,
+        text: asked.user,
+        maxOutputTokens: JOB_LIMITS.briefSynth.maxOutputTokens,
+        effort,
+        schema: creativeResponseSchema(),
+        name: "master_content_brief",
+      });
+      return CreativeSchema.parse(coerceCreativeReply(json));
+    }
+    return CreativeSchema.parse(coerceCreativeReply(JSON.parse(await ask!(asked.system, asked.user))));
+  };
   let creative: CreativeDraft;
   try {
-    const parse = (reply: string) => CreativeSchema.parse(coerceCreativeReply(JSON.parse(reply)));
-    const load = async () => {
-      if (structured && llm) {
-        const { json } = await openAiStructured({
-          scope: { projectId: ctx.projectId },
-          task: "briefSynth",
-          model: llm.model,
-          instructions: messages.system,
-          text: messages.user,
-          maxOutputTokens: JOB_LIMITS.briefSynth.maxOutputTokens,
-          effort,
-          schema: creativeResponseSchema(),
-          name: "master_content_brief",
-        });
-        return CreativeSchema.parse(coerceCreativeReply(json));
-      }
-      return parse(await ask!(messages.system, messages.user));
-    };
-    creative = reservation
+    const load = () => draft(messages);
+    creative = options?.draft ?? (reservation
       ? await settleSlice(ctx.projectId, reservation.release, reservation.briefUsd, load)
-      : await load();
+      : await load());
   } catch (error) {
     return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, ownerReplyFailure(error), queries, sources, savedBits));
+  }
+  // One editorial review of the candidate against the same story and pages. The candidate is kept in the record either way.
+  const initial = creative;
+  let review: Record<string, unknown> = { status: "not enabled" };
+  if ((options?.review ?? briefReviewEnabled()) && ctx.reviewPrompt) {
+    const reviewStarted = Date.now();
+    const asked = reviewMessages(messages, ctx.reviewPrompt, initial);
+    await appendCreativeTrace({ kind: "brief-review", projectId: ctx.projectId, ...promptTrace("briefSynth", asked.system, asked.user, llm?.model ?? null), effort }).catch(() => undefined);
+    try {
+      creative = reservation
+        ? await settleSlice(ctx.projectId, reservation.release, reservation.reviewUsd ?? 0, () => draft(asked))
+        : await draft(asked);
+      review = { status: "applied", effort, durationMs: Date.now() - reviewStarted };
+    } catch (error) {
+      // A failed review keeps the candidate. It is not retried.
+      review = { status: "failed", reason: error instanceof Error ? error.message.slice(0, 200) : "unknown", durationMs: Date.now() - reviewStarted };
+    }
   }
   const evidence = applyEvidence(creative, sources);
   const consolidated = consolidateClaims(evidence.claims);
@@ -121,11 +139,12 @@ export async function synthesizeBrief(
     effort,
     structured,
     protocolSha256: messages.protocolSha256,
-    editorialReview: "not enabled",
+    editorialReview: review,
     durationMs: Date.now() - started,
     validation: validationChanges(creative, evidence),
     mergedClaims: consolidated.merges,
-    initial: creative,
+    initial,
+    ...(creative !== initial ? { reviewed: creative } : {}),
   });
   const recommended = ctx.project.topicDecision?.solRecommendedId;
   const recommendedText = recommended ? ctx.project.topicDecision?.lunaTopics[Number(recommended) - 1] : undefined;

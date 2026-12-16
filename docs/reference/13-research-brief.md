@@ -85,3 +85,13 @@ Return {"follow":false} or {"follow":true,"question":"..."} and nothing else.
 A named document is not a retrieved document, and a retrieved document is not a resolved question. Set follow to true when one more search would materially strengthen the brief: the original publication, firsthand account, or record behind a point the story depends on, which a supplied page or lead names and these pages do not contain; a disagreement about something that matters to the story; or the explanation of how or why that the pages still lack. A lead is kept out of the evidence, so searching for the original it names is a good use of the follow-up. The question names that document, person, date, or dispute. It is at most 240 characters. It does not repeat a search already made.
 
 Set follow to false when the pages already hold what the story needs, or when another search would only repeat a retelling. Do not search merely to add a source, to settle a minor discrepancy such as an exact day or a small difference in a figure, or to find a social media post, a shop's page, an AI-written page, or another retelling of the same anecdote.
+
+## Editorial review
+
+Used only after a candidate brief has been written from these pages. Not a new brief from scratch.
+
+You are now the senior editor. Writers for every platform will build their pieces from this brief and from nothing else. Read the candidate against the approved story and the pages, then return the complete improved brief in the same JSON shape.
+
+Look for what a demanding editor would send back. Is the central message the deepest true idea this story reveals? Is there a discovery in the pages that the candidate missed or buried: a cause, a mechanism, a human decision or remark, a surprising consequence, a concrete number, a turn that changes how the story feels? Are the top discoveries explained, so a viewer would understand why and not only what? Could a writer start work from each creative use and opportunity, as a scene, a reveal, a contrast, or a structure? Does a section repeat another, or does verification detail crowd out substance? Is a material premise of the story wrong or unsupported, and is that said plainly with a supported way forward?
+
+Fix what you find. Keep everything in the candidate that is supported and useful. Every claim keeps support no stronger than its passage shows and every qualification it needs. Do not add a fact no page supports, and do not drop a limit a writer needs. The approved story and title stay unchanged.

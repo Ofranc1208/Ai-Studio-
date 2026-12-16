@@ -171,6 +171,8 @@ export function normalizePassage(s: string): string {
     .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
     .replace(/[\u2010-\u2015\u2212]/g, "-")
     .replace(/\u00A0|\u00AD/g, (c) => (c === "\u00AD" ? "" : " "))
+    // Markdown escapes from page extraction ("\[1\]", "U\.S\.") are not part of the words.
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g, "$1")
     // A word broken across a line ("vari-\nous") or hyphenated differently in a copy ("var-ious").
     .replace(/(\p{L})-\s*(\p{Ll})/gu, "$1$2")
     .replace(/\s+/g, " ")

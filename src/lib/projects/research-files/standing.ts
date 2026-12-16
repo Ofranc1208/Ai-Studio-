@@ -68,6 +68,10 @@ const DECLARES_AI = [
   /\bwritten by grok\b/i,
   /\bai[- ]assisted\b[^.\n]{0,60}\bnot (?:yet )?human[- ]reviewed\b/i,
   /\bgenerated (?:by|with) (?:chatgpt|gpt-\d|gemini|grok|an? ai)\b/i,
+  // A publisher's disclosure that AI drafts or writes its articles.
+  /\b(?:uses?|using) ai(?: tools?)? (?:for|to) (?:the )?(?:draft|drafting|write|writing)\b/i,
+  /\bai(?: tools?)? (?:assists?|helps?) (?:with )?(?:the )?(?:drafting|writing)\b/i,
+  /\b(?:drafted|written) (?:with|using|by) (?:the (?:help|assistance) of )?(?:ai|artificial intelligence)(?: tools?)?\b/i,
 ];
 
 /** Two or more generated-summary signals near the top. One ordinary heading, an FAQ, or a takeaway list alone is not enough. */

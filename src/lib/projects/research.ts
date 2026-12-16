@@ -30,6 +30,7 @@ import {
   READING_OUTPUT_TOKENS,
   researchInputTokens,
   researchOperationUsd,
+  reviewReserveUsd,
   RESEARCH_STEP_EFFORT,
   researchSpent,
   settleSlice,
@@ -230,6 +231,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     return await synthesizeBrief(ctx, queries, sources, retrievalNote, deps.chat, {
       release,
       briefUsd: briefReserveUsd(price, ceiling.briefIn),
+      reviewUsd: reviewReserveUsd(price, ceiling.briefIn),
     });
   } finally {
     release();

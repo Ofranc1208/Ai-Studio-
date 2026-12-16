@@ -32,6 +32,7 @@ export type ResearchContext = {
   searchPrompt: string;
   readPrompt: string;
   followPrompt: string;
+  reviewPrompt: string;
   decisionId: string;
 };
 
@@ -96,6 +97,7 @@ export async function prepareResearchContext(project: Project, now: string, cred
     searchPrompt: parts.search,
     readPrompt: parts.read,
     followPrompt: parts.follow,
+    reviewPrompt: parts.review,
     decisionId: project.topicDecision?.decisionId ?? "",
   };
 }

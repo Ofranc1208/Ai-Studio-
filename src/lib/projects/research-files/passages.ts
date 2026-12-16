@@ -139,7 +139,7 @@ function repeats(text: string, kept: string[]): boolean {
  * The following passage is added when it fits and shares at least one search or story word, because a finding often continues there.
  * The result is in document order.
  */
-export function selectPassages(passages: Passage[], terms: string[] | PassageTerms, budgetChars = 12_000): Passage[] {
+export function selectPassages(passages: Passage[], terms: string[] | PassageTerms, budgetChars = 16_000): Passage[] {
   if (!passages.length) return [];
   const query = clean(Array.isArray(terms) ? terms : terms.query);
   const story = clean(Array.isArray(terms) ? [] : terms.story);

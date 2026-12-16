@@ -21,7 +21,7 @@ import { researchInputs } from "./context";
 export const SEARCH_USD = 0.008;
 export const EXTRACT_USD = 0.008;
 const TASKS = ["research-search", "research-extract", "briefSynth"];
-const EXCERPT_PAD = 4 * 12_000 + 2_000;
+const EXCERPT_PAD = 4 * 16_000 + 2_000;
 
 /** Planning and the follow-up decision reason before they answer. Reasoning tokens count against this cap. */
 export const QUESTION_OUTPUT_TOKENS = 2_000;
@@ -66,8 +66,19 @@ export function briefReserveUsd(price: ModelPrice, briefInputTokens: number): nu
   return worstCase(price, briefInputTokens, JOB_LIMITS.briefSynth.maxOutputTokens);
 }
 
+/** The editorial review of the first draft is on unless STUDIO_DIRECTOR_BRIEF_REVIEW=off. */
+export function briefReviewEnabled(): boolean {
+  return (process.env.STUDIO_DIRECTOR_BRIEF_REVIEW ?? "").trim().toLowerCase() !== "off";
+}
+
+/** The review reads the draft beside the same pages, so its input is the brief input plus the draft. */
+export function reviewReserveUsd(price: ModelPrice, briefInputTokens: number): number {
+  return worstCase(price, briefInputTokens + JOB_LIMITS.briefSynth.maxOutputTokens, JOB_LIMITS.briefSynth.maxOutputTokens);
+}
+
 export function researchOperationUsd(price: ModelPrice, questionInputTokens: number, briefInputTokens: number): number {
-  return questionReserveUsd(price, questionInputTokens) + SEARCH_USD * 2 + EXTRACT_USD + briefReserveUsd(price, briefInputTokens);
+  return questionReserveUsd(price, questionInputTokens) + SEARCH_USD * 2 + EXTRACT_USD + briefReserveUsd(price, briefInputTokens)
+    + (briefReviewEnabled() ? reviewReserveUsd(price, briefInputTokens) : 0);
 }
 
 /** Token counts from the snapshot. The brief count includes room for four page excerpts. */
