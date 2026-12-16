@@ -1,6 +1,6 @@
 /**
  * Research questions, source freshness, the public-URL check, and page selection.
- * Purpose: accept two model-written searches, refuse private addresses, and mark a search snippet when the page text was not extracted.
+ * Purpose: accept two model-written searches, refuse private addresses, keep social posts and store blogs out of the evidence, and mark a search snippet when the page text was not extracted.
  * Inputs: the model's question reply, the story it must not paste, a URL, and a retriever the caller supplies.
  * Outputs: two query strings, a freshness date, a refusal, or up to four sources.
  * Dependencies: node:dns, the question schema, the research budget constants. No model.
@@ -15,7 +15,8 @@ import { providerTextWasCapped } from "@/lib/cost/retrieval-cap";
 import { sha256 } from "@/lib/media/hash";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
 import { projectFile } from "../store";
-import { assembleExcerpt, selectPassages, splitPassages } from "./passages";
+import { assembleExcerpt, selectPassages, splitPassages, type PassageTerms } from "./passages";
+import { weakSource } from "./standing";
 import { EXTRACT_USD, SEARCH_USD } from "./budget";
 import { ResearchQuestionsSchema, type ResearchSource } from "./contract";
 
@@ -25,6 +26,9 @@ export type Retriever = {
 };
 
 export type SourceKind = "price" | "regulation" | "general";
+
+/** Every public search hit, its score, and why it was or was not used. Recorded so a run can be audited without searching again. */
+export type SearchCandidate = { url: string; title: string; score: number; extracted: boolean; chosen: boolean; reason: string };
 
 const FRESH_DAYS: Record<SourceKind, number> = { price: 30, regulation: 180, general: 365 };
 
@@ -142,18 +146,44 @@ async function resolveHost(host: string): Promise<string[]> {
   return found.map((a) => a.address);
 }
 
-function queryTerms(queries: [string, string]): string[] {
-  const words = `${queries[0]} ${queries[1]}`.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 5);
-  return [...new Set(words)];
+/** Ordinary words that would make every passage look relevant. */
+const COMMON = new Set([
+  "about", "after", "again", "against", "almost", "along", "already", "also", "although", "among", "another", "around", "because", "before", "being", "below", "between", "both", "could", "did", "does", "doing", "during", "each", "either", "enough", "even", "every", "first", "found", "from", "have", "having", "here", "into", "itself", "just", "later", "least", "less", "like", "made", "make", "many", "might", "more", "most", "much", "must", "never", "next", "nobody", "nothing", "often", "once", "only", "other", "over", "perhaps", "quite", "rather", "really", "same", "second", "should", "since", "some", "something", "still", "such", "than", "that", "their", "them", "then", "there", "these", "they", "thing", "things", "this", "those", "though", "through", "under", "until", "upon", "very", "want", "were", "what", "when", "where", "whether", "which", "while", "with", "within", "without", "would", "your", "according", "eventually", "moment", "brief", "still", "where", "which",
+]);
+
+function words(text: string): string[] {
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 5 && !COMMON.has(word) && !/^\d+$/.test(word));
 }
 
-function hitScore(hit: { url: string; title: string; content: string }, terms: string[]): number {
+export function queryTerms(queries: [string, string]): string[] {
+  return [...new Set(words(`${queries[0]} ${queries[1]}`))];
+}
+
+/**
+ * The approved story's own words: its names, places, objects, and turns.
+ * The searches are usually checks, so material the story is about (how a thing was found, what people did) needs its own words to survive selection.
+ */
+export function storyTerms(story: string, title = ""): string[] {
+  return [...new Set(words(`${title} ${story}`))].slice(0, 60);
+}
+
+/** Search words plus story words, for picking passages. A story word that is also a search word is counted once, as a search word. */
+export function passageTerms(queries: [string, string], story = "", title = ""): PassageTerms {
+  const query = queryTerms(queries);
+  const asked = new Set(query);
+  return { query, story: storyTerms(story, title).filter((term) => !asked.has(term)) };
+}
+
+function hitScore(hit: { url: string; title: string; content: string }, terms: PassageTerms): number {
   const hay = `${hit.title} ${hit.content.slice(0, 1_500)}`.toLowerCase();
-  let score = terms.reduce((sum, term) => sum + (hay.includes(term) ? 1 : 0), 0);
+  let score = terms.query.reduce((sum, term) => sum + (hay.includes(term) ? 1 : 0), 0);
+  score += (terms.story ?? []).reduce((sum, term) => sum + (hay.includes(term) ? 0.5 : 0), 0);
   if (/\b(doi|manuscript|firsthand|originally published)\b/i.test(`${hit.title} ${hit.content.slice(0, 1_500)}`)) score += 2;
   if (/ai-assisted|not yet human-reviewed/i.test(hit.content)) score -= 5;
   return score;
 }
+
+export { weakSource } from "./standing";
 
 /** Two or more generated-summary signals. One ordinary heading is not enough. */
 export function looksGenerated(text: string): boolean {
@@ -166,6 +196,28 @@ export function looksGenerated(text: string): boolean {
     /ai[- ]generated|ai summary/i.test(head),
   ].filter(Boolean).length;
   return signals >= 2;
+}
+
+const WEAK_REASON = {
+  social: "social media post: a lead to other evidence, not evidence",
+  store: "a shop's page: a lead to other evidence, not evidence",
+} as const;
+
+/** Years, numbers, and capitalized names in a text. Used to ask whether a new page says anything the first pages did not. */
+function markers(text: string): Set<string> {
+  const found = text.match(/\b(?:1[5-9]\d{2}|20\d{2})\b|\b\d+(?:[.,]\d+)?\s?(?:mg|g|kg|ml|days?|weeks?|years?|%)|\b\p{Lu}[\p{Ll}]{3,}(?:[-\s]\p{Lu}[\p{Ll}]+)*/gu) ?? [];
+  return new Set(found.map((item) => item.toLowerCase().replace(/\s+/g, " ")));
+}
+
+/** True when the page carries at least `minimum` years, quantities, or names that none of the kept sources mention. */
+export function addsNewMaterial(text: string, kept: string[], minimum = 2): boolean {
+  const known = kept.join("\n").toLowerCase();
+  let fresh = 0;
+  for (const marker of markers(text)) {
+    if (!known.includes(marker)) fresh += 1;
+    if (fresh >= minimum) return true;
+  }
+  return false;
 }
 
 function sameRetelling(left: string, right: string): boolean {
@@ -207,8 +259,8 @@ export async function pagesFor(
   retriever: Retriever,
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
-  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string },
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[] }> {
+  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string; story?: string; title?: string; allowWeak?: boolean },
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[] }> {
   const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
   const searches = options?.searches ?? 2;
   for (const query of queries.slice(0, searches)) {
@@ -217,7 +269,7 @@ export async function pagesFor(
   const skip = new Set(options?.skipUrls ?? []);
   const limit = options?.limit ?? 4;
   const idStart = options?.idStart ?? 1;
-  const terms = queryTerms(queries);
+  const terms = passageTerms(queries, options?.story ?? "", options?.title ?? "");
   const ranked: { url: string; title: string; content: string; publishedAt: string | null; score: number; index: number }[] = [];
   const seen = new Set<string>();
   const skipped: string[] = [];
@@ -236,7 +288,9 @@ export async function pagesFor(
     seen.add(hit.url);
     ranked.push({ url: hit.url, title: hit.title, content: hit.content, publishedAt: hit.publishedAt ?? null, score: hitScore(hit, terms), index });
   }
-  ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+  // A social post is known from its address, so it does not take an extract slot from a page that could be evidence.
+  const social = (url: string) => weakSource(url, "") === "social";
+  ranked.sort((a, b) => Number(social(a.url)) - Number(social(b.url)) || b.score - a.score || a.index - b.index);
   const batch = ranked.slice(0, 5);
   let extracted = new Map<string, string>();
   let note = "";
@@ -250,7 +304,15 @@ export async function pagesFor(
   }
   const pagesFirst = [...batch.filter((hit) => extracted.has(hit.url)), ...batch.filter((hit) => !extracted.has(hit.url))];
   const withoutDrafts = pagesFirst.filter((hit) => !looksGenerated(hit.content) && !/ai-assisted|not yet human-reviewed/i.test(hit.content));
-  const pool = withoutDrafts.length ? withoutDrafts : pagesFirst;
+  const drafted = withoutDrafts.length ? withoutDrafts : pagesFirst;
+  const weakOf = (hit: (typeof drafted)[number]) => weakSource(hit.url, extracted.get(hit.url) || hit.content);
+  const evidence = drafted.filter((hit) => !weakOf(hit));
+  // A weak page is used only when no other page came back, and never by the follow-up.
+  const pool = evidence.length || options?.allowWeak === false ? evidence : drafted;
+  for (const hit of drafted) {
+    const weak = weakOf(hit);
+    if (weak && !pool.includes(hit)) skipped.push(`${hit.url}: ${WEAK_REASON[weak]}`);
+  }
   const chosen: typeof pool = [];
   for (const hit of pool) {
     if (chosen.length >= limit) break;
@@ -268,7 +330,7 @@ export async function pagesFor(
     skipped.push(`${hit.url}: ${reason}`);
   }
   if (skipped.length) {
-    const reasons = skipped.slice(0, 4).join("; ");
+    const reasons = skipped.slice(0, 6).join("; ");
     note = note ? `${note} Passed over: ${reasons}.` : `Passed over: ${reasons}.`;
   }
   const sources: ResearchSource[] = [];
@@ -277,7 +339,6 @@ export async function pagesFor(
     const page = extracted.get(hit.url);
     const raw = page || hit.content;
     const parts = splitPassages(raw);
-    const terms = queryTerms(queries);
     const selected = page ? selectPassages(parts, terms) : parts.slice(0, 1);
     let excerpt = page ? assembleExcerpt(selected, parts.length) : raw.slice(0, 8_000);
     if (providerTextWasCapped(raw) && !providerTextWasCapped(excerpt)) {
@@ -294,16 +355,27 @@ export async function pagesFor(
     }
     sources.push({ id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage, passages: selected.map((part) => part.index), totalPassages: parts.length, ...(page ? { fullSha256: fullSha } : {}), ...(fullTextFile ? { fullTextFile } : {}) });
   }
+  const candidates: SearchCandidate[] = ranked.map((hit) => ({
+    url: hit.url,
+    title: hit.title,
+    score: Math.round(hit.score * 10) / 10,
+    extracted: extracted.has(hit.url),
+    chosen: chosen.some((item) => item.url === hit.url),
+    reason: skipped.find((line) => line.startsWith(`${hit.url}:`))?.slice(hit.url.length + 2) ?? "",
+  }));
   const snippets = sources.filter((s) => s.coverage === "snippet").length;
   if (!note && snippets) {
     note = snippets === sources.length
       ? "No page text was extracted. These sources are search snippets, not full pages."
       : `${snippets} of ${sources.length} sources are search snippets. The page text was not extracted.`;
   }
-  return { sources, note, skipped };
+  return { sources, note, skipped, candidates };
 }
 
-/** One search for a document the first pages named. At most two new pages. Already retrieved URLs are skipped. */
+/**
+ * One search for a document the first pages named. At most two new pages. Already retrieved URLs are skipped.
+ * A new page is kept only when it is not a social post or a shop's page and it adds years, quantities, or names the first pages lack.
+ */
 export async function followPages(
   question: string,
   already: ResearchSource[],
@@ -311,14 +383,26 @@ export async function followPages(
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   projectId?: string,
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[] }> {
+  story?: { story: string; title: string },
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[] }> {
   const found = await pagesFor([question, question], retriever, at, settle, {
     searches: 1,
     limit: 2,
     skipUrls: already.map((source) => source.url),
     idStart: already.length + 1,
     projectId,
+    story: story?.story,
+    title: story?.title,
+    allowWeak: false,
   });
-  if (!found.sources.length) return { sources: [], note: found.note || "Follow-up search found no new page.", skipped: found.skipped };
-  return found;
+  const kept = already.map((source) => source.excerpt);
+  const skipped = [...found.skipped];
+  const useful = found.sources.filter((source) => {
+    if (addsNewMaterial(source.excerpt, kept)) return true;
+    skipped.push(`${source.url}: adds nothing the first pages lack`);
+    return false;
+  }).map((source, i) => ({ ...source, id: `S${already.length + 1 + i}` }));
+  const candidates = found.candidates.map((row) => (row.chosen && !useful.some((source) => source.url === row.url) ? { ...row, chosen: false, reason: "adds nothing the first pages lack" } : row));
+  if (!useful.length) return { sources: [], note: found.note || "Follow-up search found no page that adds to the first pages.", skipped, candidates };
+  return { sources: useful, note: found.note, skipped, candidates };
 }

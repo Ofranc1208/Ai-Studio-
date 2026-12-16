@@ -16,17 +16,20 @@ import { StudioError } from "@/lib/comfy/errors";
 import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
 import { sha256 } from "@/lib/media/hash";
 import { priceOf } from "@/lib/cost/pricing";
-import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
+import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
 import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type Retriever } from "./research-files/retrieval";
 import { followUpMessages, searchQuestionMessages } from "./research-files/brief";
 import {
   briefReserveUsd,
+  FOLLOW_OUTPUT_TOKENS,
+  followReserveUsd,
   holdResearchBudget,
   QUESTION_OUTPUT_TOKENS,
   questionReserveUsd,
   researchInputTokens,
   researchOperationUsd,
+  RESEARCH_STEP_EFFORT,
   researchSpent,
   settleSlice,
 } from "./research-files/budget";
@@ -111,16 +114,16 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research budget exhausted.")));
   }
   try {
-    // Question effort is its own setting. It does not read STUDIO_DIRECTOR_BRIEF_EFFORT.
-    const planEffort = briefPlanningEffortOverride();
-    const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS, ...(planEffort ? { effort: planEffort } : {}) }) : null);
+    // Question effort is its own setting. It does not read STUDIO_DIRECTOR_BRIEF_EFFORT. Unset means medium: planning frames the whole investigation.
+    const planEffort = briefPlanningEffortOverride() ?? RESEARCH_STEP_EFFORT;
+    const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS, effort: planEffort }) : null);
     if (!ask) return saveIncomplete(projectId, incompleteBrief(project, MODEL_OFF));
     const planStarted = Date.now();
     const planSpent = await researchSpent(projectId);
     const messages = searchQuestionMessages({ instructions: ctx.searchPrompt, ...researchInputs(ctx) });
     const questionTrace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
     questionTrace.maxOutputTokens = QUESTION_OUTPUT_TOKENS;
-    questionTrace.effort = planEffort ?? JOB_LIMITS.briefSynth.effort;
+    questionTrace.effort = planEffort;
     questionTrace.effortEchoedByProvider = false;
     await appendCreativeTrace({ kind: "brief-questions", projectId, ...questionTrace }).catch(() => undefined);
     let queries: [string, string];
@@ -132,7 +135,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       queries = accepted;
       await noteStep(projectId, "planning", planStarted, planSpent, {
         model: llm?.model ?? null,
-        effort: planEffort ?? JOB_LIMITS.briefSynth.effort,
+        effort: planEffort,
         questions: queries,
       });
     } catch (error) {
@@ -143,12 +146,13 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     try {
       const retrievalStarted = Date.now();
       const retrievalSpent = await researchSpent(projectId);
-      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId });
+      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId, story: ctx.story, title: project.brief.topic });
       sources = found.sources;
       retrievalNote = found.note;
       await noteStep(projectId, "retrieval", retrievalStarted, retrievalSpent, {
         queries,
         skipped: found.skipped,
+        candidates: found.candidates,
         sources: sources.map((source) => ({
           id: source.id,
           url: source.url,
@@ -167,37 +171,38 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     // One sufficiency decision. Its effort is separate from synthesis. A failed follow-up keeps the first pages.
     let followNote = "";
     try {
-      const followEffort = briefFollowEffortOverride();
-      const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: 400, ...(followEffort ? { effort: followEffort } : {}) }) : null);
+      const followEffort = briefFollowEffortOverride() ?? RESEARCH_STEP_EFFORT;
+      const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: FOLLOW_OUTPUT_TOKENS, effort: followEffort }) : null);
       if (followAsk) {
         const followStarted = Date.now();
         const followSpent = await researchSpent(projectId);
         const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, ...researchInputs(ctx) });
         const followTrace = promptTrace("briefSynth", follow.system, follow.user, llm?.model ?? null);
-        followTrace.maxOutputTokens = 400;
-        followTrace.effort = followEffort ?? JOB_LIMITS.briefSynth.effort;
+        followTrace.maxOutputTokens = FOLLOW_OUTPUT_TOKENS;
+        followTrace.effort = followEffort;
         followTrace.effortEchoedByProvider = false;
         await appendCreativeTrace({ kind: "brief-followup", projectId, ...followTrace }).catch(() => undefined);
-        const question = await settleSlice(projectId, release as (part?: number) => void, questionReserveUsd(price, 800), async () => (
+        const question = await settleSlice(projectId, release as (part?: number) => void, followReserveUsd(price, 8_000), async () => (
           acceptFollowUp(await followAsk(follow.system, follow.user), ctx.story, project.brief.topic, queries)
         ));
         if (question) {
-          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId);
+          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId, { story: ctx.story, title: project.brief.topic });
           sources = [...sources, ...more.sources];
           followNote = more.sources.length ? `Follow-up search: ${question}` : (more.note || "Follow-up search found no new page.");
           await noteStep(projectId, "follow-up", followStarted, followSpent, {
             model: llm?.model ?? null,
-            effort: followEffort ?? JOB_LIMITS.briefSynth.effort,
+            effort: followEffort,
             question,
             sufficient: false,
             skipped: more.skipped,
+            candidates: more.candidates,
             added: more.sources.map((source) => source.id),
           });
         } else {
           followNote = "No follow-up search.";
           await noteBriefGeneration(projectId, "follow-up", {
             model: llm?.model ?? null,
-            effort: followEffort ?? JOB_LIMITS.briefSynth.effort,
+            effort: followEffort,
             question: null,
             sufficient: true,
           });

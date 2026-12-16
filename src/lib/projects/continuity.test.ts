@@ -38,6 +38,11 @@ describe("creative continuity", () => {
       centralMessage: "The serving line is the comparison, not the front number.",
       discoveries: [{ text: "The directions set the serving, and that number can double the front claim.", whyInteresting: "It changes the comparison.", creativeUse: "Show the line.", type: "inference", sourceIds: [] }],
       limits: ["No disease claim."],
+      // The rest of a stored brief. Production reads only a brief that matches the brief schema.
+      note: "", decisionId: "decision-serving-line", topic: TITLE, originalTopic: STORY, lunaTopics: [], solRecommendedId: null,
+      selectedDiffersFromRecommendation: false, protocolSha256: "", queries: ["", ""], sources: [], audience: "", whyTheyCare: "",
+      questions: [], opportunities: [], comparisons: [], before: "", after: "", engagement: [], claims: [], disclaimer: "",
+      restrictions: "", topicReviewRequired: false, approval: { status: "approved", by: "Owner", at: "2026-12-16T00:00:00Z", notes: "" },
     };
     const { projectFile } = await import("./store");
     const { writeJsonAtomic } = await import("@/lib/storage/atomic");

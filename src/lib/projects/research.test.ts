@@ -745,7 +745,8 @@ describe("master brief", () => {
       lunaTopics: [TOPIC, "other", "third"],
     });
     const searches: string[] = [];
-    const original = "The originally published manuscript states the serving size is the maximum recommended amount on the label for one occasion.";
+    // A follow-up page is kept only when it adds a year, a quantity, or a name the first pages lack.
+    const original = "The originally published 1994 manuscript by Hollis Brenner states the serving size is the maximum recommended amount on the label for one occasion.";
     const brief = await developBrief(started.project.id, {
       now: NOW,
       retriever: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { quoteInSource } from "./contract";
-import { looksGenerated } from "./retrieval";
-import { assembleExcerpt, selectPassages, splitPassages } from "./passages";
+import { addsNewMaterial, looksGenerated, passageTerms, weakSource } from "./retrieval";
+import { assembleExcerpt, isCitationBlock, selectPassages, splitPassages } from "./passages";
 
 describe("passage selection", () => {
   it("keeps a relevant sentence that sits after the first 30,000 characters", () => {
@@ -15,18 +15,91 @@ describe("passage selection", () => {
     expect(selected.some((part) => part.start > 30_000)).toBe(true);
   });
 
-  it("keeps the following sentence and does not join quotations across a gap", () => {
+  it("keeps the following passage when it continues the finding", () => {
     const text = `${"Navigation only. ".repeat(80)}\n\nThe decisive laboratory note says the compound was identified in the second report.\n\nThe notebook margin names the same compound without repeating the search words.`;
     const parts = splitPassages(text, 400);
-    const selected = selectPassages(parts, ["decisive", "laboratory"], 8_000);
+    const selected = selectPassages(parts, { query: ["decisive", "laboratory"], story: ["margin"] }, 8_000);
     expect(selected.some((part) => part.text.includes("notebook margin"))).toBe(true);
-    const excerpt = assembleExcerpt(selected, parts.length + 2);
-    const joined = "identified in the second report. The notebook margin names the same";
-    expect(quoteInSource(joined, excerpt)).toBe(false);
+  });
+
+  it("matches a quotation across adjacent passages and refuses one across a skipped passage", () => {
+    const text = "The decisive laboratory note says the compound was identified.\n\nThe notebook margin names the compound.\n\nA skipped paragraph about the stairs.\n\nThe final report gives the date.";
+    const parts = splitPassages(text);
+    const selected = [parts[0]!, parts[1]!, parts[3]!];
+    const excerpt = assembleExcerpt(selected, parts.length);
+    expect(quoteInSource("the compound was identified. The notebook margin names the compound", excerpt)).toBe(true);
+    expect(quoteInSource("The notebook margin names the compound. The final report gives the date", excerpt)).toBe(false);
+    expect(excerpt).toContain("[passages 1–2 of 4");
+  });
+
+  it("does not cut a word when a page uses single line breaks", () => {
+    const line = (n: number) => `Line ${n} tells how the assistant noticed the browning fruit and kept a careful record of it.`;
+    const text = Array.from({ length: 60 }, (_, n) => line(n)).join("\n");
+    const parts = splitPassages(text);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) {
+      expect(part.text.length).toBeLessThanOrEqual(1_500);
+      expect(part.text.trimEnd().endsWith(".")).toBe(true);
+      expect(part.text.trimStart()).toMatch(/^Line \d+/);
+    }
+  });
+
+  it("keeps story material that shares no search word", () => {
+    const check = "The 1932 report in the journal confirmed the identification and the publication date of the report.";
+    const story = "While searching for something else, he noticed that the fruit stopped browning when the juice was added.";
+    const text = [check, "Unrelated paragraph about the building and its staircase.", story].join("\n\n");
+    const terms = passageTerms(["When was the 1932 report published in the journal?", "Which journal published the identification report?"], "He noticed the fruit browning while searching for something else.");
+    const selected = selectPassages(splitPassages(text), terms, 8_000);
+    expect(selected.some((part) => part.text.includes("browning"))).toBe(true);
+    expect(selected.some((part) => part.text.includes("staircase"))).toBe(false);
+  });
+
+  it("drops a repeated copy of the same article and a reference list", () => {
+    const article = "Svirbely said he could test for the vitamin, so the chemist gave him a sample of the acid for a long feeding test.";
+    const refs = ["1. Smith, J. (1990). A history. Journal of Things, vol. 3, pp. 4-9.", "2. Jones, K. et al. (2001). doi:10.1000/xyz", "3. Retrieved from https://example.org", "4. Brown, L. (1999). Press notes, vol. 2."].join("\n");
+    const text = [article, "Another paragraph about the feeding test and the vitamin sample.", refs, article].join("\n\n");
+    expect(isCitationBlock(refs)).toBe(true);
+    const selected = selectPassages(splitPassages(text), { query: ["vitamin", "sample", "feeding"], story: ["chemist"] }, 8_000);
+    expect(selected.filter((part) => part.text.includes("could test for the vitamin")).length).toBe(1);
+    expect(selected.some((part) => part.text.includes("doi:"))).toBe(false);
   });
 
   it("does not treat one ordinary heading as a generated summary", () => {
     expect(looksGenerated("FAQs\n\nHow do I contact the archive?")).toBe(false);
     expect(looksGenerated("Key takeaways\nAI\nFAQs\nThis page was sparkles generated as an AI summary.")).toBe(true);
+  });
+});
+
+describe("source standing", () => {
+  it("treats a social post and a shop's page as leads, not evidence", () => {
+    expect(weakSource("https://www.facebook.com/123/posts/abc", "A post")).toBe("social");
+    expect(weakSource("https://x.com/someone/status/1", "")).toBe("social");
+    expect(weakSource("https://shop.example.com/blogs/news/the-scientist", "History of a vitamin.")).toBe("store");
+    expect(weakSource("https://example.com/products/powder", "")).toBe("store");
+    expect(weakSource("https://example.com/history", "Add to cart. Free shipping on orders over $25.00. Shop now.")).toBe("store");
+  });
+
+  it("does not mark an ordinary article or a university page", () => {
+    expect(weakSource("https://www.bioc.cam.ac.uk/about-us/history", "Department history.")).toBeNull();
+    expect(weakSource("https://www.sciencehistory.org/education/biography", "A biography with a $5.00 price mention.")).toBeNull();
+  });
+
+  it("asks whether a follow-up page adds years, quantities, or names the first pages lack", () => {
+    const kept = ["In 1928 the chemist Szent-Györgyi published the acid. Svirbely tested it in 1932."];
+    expect(addsNewMaterial("In 1928 Szent-Györgyi published the acid in 1932.", kept)).toBe(false);
+    expect(addsNewMaterial("Haworth confirmed the structure in 1933 after Hirst made 25 g of it.", kept)).toBe(true);
+  });
+});
+
+describe("claim support check", () => {
+  it("does not downgrade a matched claim because a later sentence names who gives the account", async () => {
+    const { applyEvidence } = await import("./contract");
+    const quote = "King's announcement in Science appeared on April 1, 1932, about two weeks before the Nature note.";
+    const source = { id: "S1", url: "https://www.sciencehistory.org/x", title: "Albert Szent-Györgyi | Science History Institute", publisher: "sciencehistory.org", retrievedAt: "", publishedAt: null, excerpt: quote, sha256: "", kind: "general" as const, freshUntil: "", coverage: "page" as const };
+    const claim = { id: "C1", text: "King's announcement in Science appeared on April 1, 1932. The Science History Institute describes it as two weeks before the Nature note.", attribution: "Science History Institute", sourceId: "S1", quote, support: "direct" as const };
+    const base = { centralMessage: "x", audience: "x", whyTheyCare: "x", discoveries: [], questions: [], opportunities: [], comparisons: [], before: "x", after: "x", engagement: [], limits: [], topicReviewRequired: false };
+    expect(applyEvidence({ ...base, claims: [claim] }, [source]).claims[0]?.support).toBe("direct");
+    const outside = { ...claim, text: "King's announcement in Science appeared on April 1, 1932. Waugh had isolated it from lemons." };
+    expect(applyEvidence({ ...base, claims: [outside] }, [source]).claims[0]?.support).toBe("partial");
   });
 });

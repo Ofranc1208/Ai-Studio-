@@ -3,8 +3,8 @@
  * The title, the story, the owner's direction, and the brief stay distinct.
  * Older projects with no storyOrigin keep their stored text and are not treated as an approved narrative.
  */
-import { readFile } from "node:fs/promises";
-import { projectFile, readProject } from "./store";
+import { briefHandoff } from "./research-files/handoff";
+import { readProject } from "./store";
 import type { Project } from "./schema";
 
 export type StoryState = {
@@ -37,27 +37,15 @@ export function storyState(p: { brief: { topic: string }; topicDecision?: { orig
 export async function productionIntent(projectId: string): Promise<ProductionIntent> {
   const project = await readProject(projectId);
   const state = storyState(project);
-  let centralMessage = "";
-  let briefApproved = false;
-  let discoveries: string[] = [];
-  let limits: string[] = [];
-  try {
-    const raw = JSON.parse(await readFile(projectFile(projectId, "master-brief.v1.json"), "utf8")) as {
-      status?: string;
-      centralMessage?: unknown;
-      discoveries?: unknown;
-      limits?: unknown;
-    };
-    briefApproved = raw.status === "approved";
-    centralMessage = briefApproved && typeof raw.centralMessage === "string" ? raw.centralMessage.trim() : "";
-    discoveries = briefApproved && Array.isArray(raw.discoveries)
-      ? raw.discoveries.map((d) => (d && typeof d === "object" && typeof (d as { text?: unknown }).text === "string" ? (d as { text: string }).text.trim() : "")).filter(Boolean)
-      : [];
-    limits = briefApproved && Array.isArray(raw.limits) ? raw.limits.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : [];
-  } catch {
-    // No brief yet. The story and title still stand.
-  }
-  return { ...state, centralMessage, briefApproved, discoveries, limits };
+  // The same approved package every platform reads. A pending or rejected brief gives nothing here.
+  const handoff = await briefHandoff(projectId).catch(() => null);
+  return {
+    ...state,
+    centralMessage: handoff?.centralMessage ?? "",
+    briefApproved: Boolean(handoff),
+    discoveries: handoff?.moments.map((moment) => moment.text) ?? [],
+    limits: handoff?.limits ?? [],
+  };
 }
 
 /** Labels each input. Does not drop or shorten the story. */

@@ -227,14 +227,21 @@ function claimYearMissingFromQuote(claim: string, quote: string): boolean {
   return years.some((year) => !quote.includes(year));
 }
 
-/** A later sentence that names a person or a number the quotation does not contain. */
-function laterClauseOutsideQuote(claim: string, quote: string): boolean {
+/**
+ * A later sentence that names a person or a number the quotation does not contain.
+ * A name that only says who gives the account (the attribution, the page title, or the publisher) is not new content.
+ */
+function laterClauseOutsideQuote(claim: string, quote: string, whoSays: string[] = []): boolean {
   const parts = claim.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
   if (parts.length < 2) return false;
   const quoteNorm = normalizePassage(quote);
+  const speaker = normalizePassage(whoSays.join(" "));
   return parts.slice(1).some((part) => {
     const marks = part.match(/\b(?:[A-Z][a-z]{3,}|\d{3,})\b/g) ?? [];
-    return marks.some((mark) => !quoteNorm.includes(normalizePassage(mark)));
+    return marks.some((mark) => {
+      const m = normalizePassage(mark);
+      return !quoteNorm.includes(m) && !speaker.includes(m);
+    });
   });
 }
 
@@ -251,7 +258,7 @@ export function applyEvidence(creative: CreativeDraft, sources: ResearchSource[]
       const quoteMatched = Boolean(source) && quoteInSource(c.quote, source?.excerpt ?? "");
       let support = quoteMatched ? c.support : "unsupported" as const;
       if (quoteMatched && support === "direct") {
-        if (source?.coverage === "snippet" || claimYearMissingFromQuote(c.text, c.quote) || laterClauseOutsideQuote(c.text, c.quote)) support = "partial";
+        if (source?.coverage === "snippet" || claimYearMissingFromQuote(c.text, c.quote) || laterClauseOutsideQuote(c.text, c.quote, [c.attribution ?? "", source?.title ?? "", source?.publisher ?? ""])) support = "partial";
       }
       const attribution = c.attribution?.trim() ?? "";
       const conflictsWith = (c.conflictsWith ?? []).map((id) => id.trim()).filter(Boolean);

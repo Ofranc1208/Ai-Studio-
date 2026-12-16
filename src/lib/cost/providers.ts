@@ -168,7 +168,7 @@ export async function tavilySearch(scope: Scope, query: string, doFetch: typeof 
       method: "POST",
       signal: AbortSignal.timeout(20_000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ query, search_depth: "basic", max_results: 3, include_answer: false }),
+      body: JSON.stringify({ query, search_depth: "basic", max_results: 5, include_answer: false }),
     });
     const j = (await res.json().catch(() => ({}))) as TavilySearchJson;
     if (!res.ok) await rejectOrThrow("Tavily", res.status, j.detail?.error ?? j.error);
