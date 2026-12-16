@@ -38,6 +38,13 @@ function ownerOfficialBody(subsection: string): string {
 export const RUNTIME_FACTS_HEADER =
   "COMPANY FACTS (owner-confirmed and official research only. The creative mission is the BRAND TOPIC EDITORIAL.)";
 
+/** Owner-confirmed verification rules only (D.7). Not the company profile, audience, or creative mission. */
+export function safeguardsFromSectionD(sectionD: string): string {
+  const chunk = mdSubSection(sectionD, "D.7 Editorial restrictions and verification rules") ?? mdSubSection(sectionD, "D.7");
+  if (!chunk) return "";
+  return ownerOfficialBody(chunk);
+}
+
 /** Section D text for Studio prompts: facts subsections only, no creative pillars or proposed research. */
 export function runtimeFactsFromSectionD(sectionD: string, max = MAX_CHARS): string {
   const parts: string[] = [];

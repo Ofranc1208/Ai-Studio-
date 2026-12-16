@@ -9,8 +9,10 @@
  *
  * Per-job models (OpenAI): writer = gpt-6.1-terra; scoring, topics, brand
  * extraction and actor ranking = gpt-6-luna; YouTube headlines and topic
- * evaluation = gpt-6.2-sol. Each can be overridden by its STUDIO_DIRECTOR_*_MODEL
- * variable. Gemini fallback, when that path is enabled, is gemini-3.5-flash-lite.
+ * evaluation = gpt-6.2-sol. Each of those can be overridden by its
+ * STUDIO_DIRECTOR_*_MODEL variable. The Master Brief is gpt-6-luna and does not
+ * read STUDIO_DIRECTOR_BRIEF_MODEL or a Gemini fallback. Gemini fallback for the
+ * other jobs, when that path is enabled, is gemini-3.5-flash-lite.
  *
  * Benchmark arm A1 stays one writer call plus scoring so it can be compared
  * with the modular tasks (arm B, src/lib/intelligence). Do not split it.
@@ -20,6 +22,11 @@
  */
 export type { Chat, DirectorJob, DirectorLlm } from "./llm-files/routing";
 export {
+  BRIEF_FOLLOW_EFFORT,
+  BRIEF_MODEL,
+  BRIEF_PLANNING_EFFORT,
+  BRIEF_READING_EFFORT,
+  BRIEF_SYNTHESIS_EFFORT,
   DEFAULT_GEMINI_MODEL,
   DIRECTOR_JOBS,
   JOB_LIMITS,

@@ -5,7 +5,9 @@ import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { acceptFollowUp, acceptResearchQuestions, assertPublicHttpUrl, freshUntil, isPrivateAddress, pagesFor, sourceKind } from "./research-files/retrieval";
 import { applyEvidence, coerceCreativeReply, CreativeSchema, type CreativeDraft } from "./research-files/contract";
 import { loadFollowPrompt, loadResearchProtocol, loadSearchPrompt, researchMessages } from "./research-files/brief";
-import { developBrief, holdResearchBudget, readBrief, readBriefWorkspace, researchHoldUsd, reviewBrief, type Retriever } from "./research";
+import { beginBriefGenerationAccount, developBrief, holdResearchBudget, readBrief, readBriefWorkspace, researchHoldUsd, reviewBrief, settleSlice, type Retriever } from "./research";
+import { prepareResearchContext } from "./research-files/context";
+import { synthesizeBrief } from "./research-files/synthesize";
 import { startProject } from "./start";
 import { projectFile, readProject, writeProject } from "./store";
 
@@ -264,7 +266,7 @@ describe("master brief", () => {
       expect(user).toContain("Ignore");
       return creativeReply();
     }, now: NOW });
-    expect(calls).toBe(5);
+    expect(calls).toBe(4);
     expect(seen).toEqual([Q1, Q2]);
     expect(brief.queries).toEqual([Q1, Q2]);
     expect(brief.status).toBe("pending_review");
@@ -305,7 +307,7 @@ describe("master brief", () => {
     });
     if (key === undefined) delete process.env.TAVILY_API_KEY;
     else process.env.TAVILY_API_KEY = key;
-    expect(calls).toBe(2);
+    expect(calls).toBe(1);
     expect(userSeen).toContain("NO EXTERNAL PAGES WERE READ");
     expect(userSeen).toContain("Capsules vs Powders: Does It Matter?");
     expect(userSeen).not.toContain("Three titles");
@@ -325,11 +327,52 @@ describe("master brief", () => {
     expect(workspace.claims.every((c) => c.verified === false && c.provenance === "proposed")).toBe(true);
   });
 
-  it("reviews the first draft once, keeps it in the record, keeps it when the review fails, and can be turned off", async () => {
-    const make = (name: string) => startProject(TOPIC, "zynava", "Zynava", {
-      displayName: name,
+  it("does not run an editorial review during a normal brief, even when the review env is on", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Review Off",
       skipTitleLlm: true,
-      decisionId: `decision-${name.toLowerCase().replace(/\s+/g, "-")}`,
+      decisionId: "decision-review-off",
+      originalTopic: "Capsules vs Powders: Does It Matter?",
+      storyOrigin: "owner",
+      lunaTopics: ["A different line", TOPIC, "A third line"],
+      solRecommendedId: "01",
+    });
+    const saved = {
+      review: process.env.STUDIO_DIRECTOR_BRIEF_REVIEW,
+      model: process.env.STUDIO_DIRECTOR_BRIEF_MODEL,
+      effort: process.env.STUDIO_DIRECTOR_BRIEF_EFFORT,
+    };
+    process.env.STUDIO_DIRECTOR_BRIEF_REVIEW = "on";
+    process.env.STUDIO_DIRECTOR_BRIEF_MODEL = "gpt-6.2-sol";
+    process.env.STUDIO_DIRECTOR_BRIEF_EFFORT = "high";
+    let calls = 0;
+    try {
+      const brief = await developBrief(started.project.id, {
+        now: NOW,
+        chat: async () => { calls += 1; return creativeReply(); },
+      });
+      expect(calls).toBe(1);
+      expect(brief.centralMessage).not.toMatch(/^Revised:/);
+      const record = JSON.parse(await readFile(projectFile(started.project.id, "master-brief.generation.json"), "utf8"));
+      const synthesis = record.steps.find((step: { step: string }) => step.step === "synthesis");
+      expect(synthesis.editorialReview.status).toBe("not enabled");
+      expect(synthesis.effort).toBe("medium");
+    } finally {
+      const restore = (key: string, value: string | undefined) => {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      };
+      restore("STUDIO_DIRECTOR_BRIEF_REVIEW", saved.review);
+      restore("STUDIO_DIRECTOR_BRIEF_MODEL", saved.model);
+      restore("STUDIO_DIRECTOR_BRIEF_EFFORT", saved.effort);
+    }
+  });
+
+  it("keeps the editorial review available only when a caller asks for it", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "Review Kept",
+      skipTitleLlm: true,
+      decisionId: "decision-review-kept",
       originalTopic: "Capsules vs Powders: Does It Matter?",
       storyOrigin: "owner",
       lunaTopics: ["A different line", TOPIC, "A third line"],
@@ -339,56 +382,27 @@ describe("master brief", () => {
       const body = JSON.parse(creativeReply()) as CreativeDraft;
       return JSON.stringify({ ...body, centralMessage: "Revised: compare serving size, amount per serving, and servings per container." });
     };
-    const key = process.env.TAVILY_API_KEY;
-    process.env.TAVILY_API_KEY = "present-but-not-a-request";
-    try {
-      const reviewed = await make("Review Applied");
-      const seen: { system: string; user: string }[] = [];
-      const brief = await developBrief(reviewed.project.id, {
-        now: NOW,
-        chat: async (system, user) => {
-          seen.push({ system, user });
-          return seen.length === 1 ? creativeReply() : revised();
-        },
-      });
-      expect(seen).toHaveLength(2);
-      expect(seen[1].system).toContain("senior editor");
-      expect(seen[1].system).toContain(seen[0].system.replace(/\n\nReply with one JSON object and nothing else\.$/, ""));
-      expect(seen[1].user.startsWith(seen[0].user)).toBe(true);
-      expect(seen[1].user).toContain("CANDIDATE BRIEF");
-      expect(brief.centralMessage).toMatch(/^Revised:/);
-      const record = JSON.parse(await readFile(projectFile(reviewed.project.id, "master-brief.generation.json"), "utf8"));
-      const synthesis = record.steps.find((step: { step: string }) => step.step === "synthesis");
-      expect(synthesis.editorialReview.status).toBe("applied");
-      expect(synthesis.initial.centralMessage).not.toMatch(/^Revised:/);
-      expect(synthesis.reviewed.centralMessage).toMatch(/^Revised:/);
+    const project = await readProject(started.project.id);
+    const ctx = await prepareResearchContext(project, NOW);
+    let calls = 0;
+    const brief = await synthesizeBrief(ctx, ["", ""], [], "note", async () => {
+      calls += 1;
+      return calls === 1 ? creativeReply() : revised();
+    }, undefined, { review: true });
+    expect(calls).toBe(2);
+    expect(brief.centralMessage).toMatch(/^Revised:/);
+  });
 
-      const failed = await make("Review Failed");
-      let failedCalls = 0;
-      const kept = await developBrief(failed.project.id, {
-        now: NOW,
-        chat: async () => {
-          failedCalls += 1;
-          if (failedCalls === 2) throw new Error("review provider down");
-          return creativeReply();
-        },
-      });
-      expect(failedCalls).toBe(2);
-      expect(kept.status).toBe("pending_review");
-      expect(kept.centralMessage).not.toMatch(/^Revised:/);
-      const failedRecord = JSON.parse(await readFile(projectFile(failed.project.id, "master-brief.generation.json"), "utf8"));
-      expect(failedRecord.steps.find((step: { step: string }) => step.step === "synthesis").editorialReview.status).toBe("failed");
-
-      process.env.STUDIO_DIRECTOR_BRIEF_REVIEW = "off";
-      const off = await make("Review Off");
-      let offCalls = 0;
-      await developBrief(off.project.id, { now: NOW, chat: async () => { offCalls += 1; return creativeReply(); } });
-      expect(offCalls).toBe(1);
-    } finally {
-      delete process.env.STUDIO_DIRECTOR_BRIEF_REVIEW;
-      if (key === undefined) delete process.env.TAVILY_API_KEY;
-      else process.env.TAVILY_API_KEY = key;
-    }
+  it("refuses the next Master Brief call before it is sent when this generation would pass $0.10", async () => {
+    beginBriefGenerationAccount("generation-cap", 0.095);
+    let called = false;
+    await expect(settleSlice("generation-cap", () => undefined, 0.02, async () => {
+      called = true;
+      return 1;
+    })).rejects.toThrow(/\$0\.10/);
+    expect(called).toBe(false);
+    beginBriefGenerationAccount("generation-cap", 0);
+    await expect(settleSlice("generation-cap", () => undefined, 0.02, async () => 1)).resolves.toBe(1);
   });
 
   it("passes owner-confirmed safeguards into the brief and leaves the rest of company research out", async () => {
@@ -555,7 +569,7 @@ describe("master brief", () => {
       },
       now: NOW,
     });
-    expect(calls).toBe(3);
+    expect(calls).toBe(2);
     const saved = await readBrief(started.project.id);
     expect(saved.current?.status).toBe("approved");
     expect(saved.current?.centralMessage).toBe(approved.centralMessage);
@@ -593,7 +607,7 @@ describe("master brief", () => {
         return system.includes("Search questions") ? questionJson() : creativeReply();
       },
     });
-    expect(systems).toHaveLength(5);
+    expect(systems).toHaveLength(4);
     expect(systems[0]).toContain("Search questions");
     expect(systems[1]).toMatch(/^## Reading/);
     expect(systems[2]).toContain("Follow-up");

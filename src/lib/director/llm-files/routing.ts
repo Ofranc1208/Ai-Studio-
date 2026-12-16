@@ -42,7 +42,7 @@ const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   actors: "gpt-6-luna",
   headlines: "gpt-6.2-sol",
   topicEval: "gpt-6.2-sol",
-  briefSynth: "gpt-6.2-sol",
+  briefSynth: "gpt-6-luna",
   researchAssign: "gpt-6.2-sol",
 };
 
@@ -69,8 +69,8 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   actors: { maxOutputTokens: 6_000, effort: "low" },
   headlines: { maxOutputTokens: 2_000, effort: "low" },
   topicEval: { maxOutputTokens: 4_000, effort: "low" },
-  // The measured high-effort brief used 7,294 output tokens, reasoning included, of the old 8,000 cap.
-  briefSynth: { maxOutputTokens: 12_000, effort: "low" },
+  // Synthesis reasons at medium. Planning, reading, and follow-up pass low explicitly.
+  briefSynth: { maxOutputTokens: 12_000, effort: "medium" },
   researchAssign: { maxOutputTokens: 12_000, effort: "low" },
 };
 
@@ -82,7 +82,18 @@ for (const job of DIRECTOR_JOBS) {
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
+/** The Master Brief model. STUDIO_DIRECTOR_BRIEF_MODEL is not read. */
+export const BRIEF_MODEL = "gpt-6-luna";
+
+/** Planning, source reading, and follow-up. Environment effort settings are not read. */
+export const BRIEF_PLANNING_EFFORT = "low" as const;
+export const BRIEF_READING_EFFORT = "low" as const;
+export const BRIEF_FOLLOW_EFFORT = "low" as const;
+/** Synthesis. High effort is not used. */
+export const BRIEF_SYNTHESIS_EFFORT = "medium" as const;
+
 export function modelForJob(job: DirectorJob, provider: "openai" | "gemini" = "openai"): string {
+  if (job === "briefSynth") return BRIEF_MODEL;
   if (provider === "gemini") return process.env.STUDIO_DIRECTOR_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   return process.env[OPENAI_ENV[job]]?.trim() || OPENAI_DEFAULTS[job];
 }
@@ -103,6 +114,10 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
 }
 
 export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
+  if (job === "briefSynth") {
+    if (!isOpenAiEnabled()) return null;
+    return { provider: "openai", model: BRIEF_MODEL };
+  }
   if (isOpenAiEnabled()) return { provider: "openai", model: modelForJob(job, "openai") };
   if (process.env.STUDIO_GEMINI_ENABLED === "true" && process.env.GEMINI_API_KEY) {
     return { provider: "gemini", model: modelForJob(job, "gemini") };
@@ -110,32 +125,19 @@ export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
   return null;
 }
 
-const BRIEF_EFFORTS = ["low", "medium", "high"] as const;
-
-/**
- * Synthesis-only effort. Unset keeps JOB_LIMITS.briefSynth. An unknown value throws.
- * The question call does not read this, and neither do Astra, Sol, or the Director.
- */
-function effortFromEnv(name: string): Effort | undefined {
-  const raw = process.env[name]?.trim() ?? "";
-  if (!raw) return undefined;
-  if ((BRIEF_EFFORTS as readonly string[]).includes(raw)) return raw as Effort;
-  throw new StudioError("validation", `${name} must be low, medium, or high. Received "${raw}". No model call was sent.`);
+/** Synthesis effort. STUDIO_DIRECTOR_BRIEF_EFFORT is not read. */
+export function briefSynthesisEffortOverride(): Effort {
+  return BRIEF_SYNTHESIS_EFFORT;
 }
 
-/** Synthesis-only effort. Unset keeps JOB_LIMITS.briefSynth. An unknown value throws. */
-export function briefSynthesisEffortOverride(): Effort | undefined {
-  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_EFFORT");
+/** Research-question effort. STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT is not read. */
+export function briefPlanningEffortOverride(): Effort {
+  return BRIEF_PLANNING_EFFORT;
 }
 
-/** Research-question effort. Unset keeps the briefSynth job default. It does not read the synthesis setting. */
-export function briefPlanningEffortOverride(): Effort | undefined {
-  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT");
-}
-
-/** Follow-up and sufficiency effort. Unset keeps the briefSynth job default. It does not read the synthesis setting. */
-export function briefFollowEffortOverride(): Effort | undefined {
-  return effortFromEnv("STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT");
+/** Follow-up effort. STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT is not read. */
+export function briefFollowEffortOverride(): Effort {
+  return BRIEF_FOLLOW_EFFORT;
 }
 
 /**
@@ -153,15 +155,20 @@ export function chatFor(
   if (!jobLimits) {
     throw new StudioError("validation", `Director job "${job}" has no JOB_LIMITS entry. Add limits in llm-files/routing.ts and restart the dev server.`);
   }
+  if (job === "briefSynth" && llm.provider !== "openai") {
+    throw new StudioError("validation", "The Master Brief uses Luna. No model call was sent.");
+  }
   const requested = limits?.maxOutputTokens ?? jobLimits.maxOutputTokens;
   const maxOutputTokens = Math.min(jobLimits.maxOutputTokens, Math.max(1, requested));
-  const effort = limits?.effort ?? jobLimits.effort;
+  const requestedEffort = limits?.effort ?? jobLimits.effort;
+  const effort = job === "briefSynth" && requestedEffort === "high" ? BRIEF_SYNTHESIS_EFFORT : requestedEffort;
   if (limits?.effort && llm.provider !== "openai") {
     throw new StudioError("validation", `Reasoning effort "${limits.effort}" was requested for ${job}, and ${llm.provider} does not accept it. No model call was sent.`);
   }
+  const model = job === "briefSynth" ? BRIEF_MODEL : llm.model;
   return async (system, user) => {
     const reply = llm.provider === "openai"
-      ? await openAiResponse({ scope, task: job, model: llm.model, instructions: system, text: user, maxOutputTokens, effort })
+      ? await openAiResponse({ scope, task: job, model, instructions: system, text: user, maxOutputTokens, effort })
       : await geminiGenerate({ scope, task: job, model: llm.model, system, user, maxOutputTokens });
     onUsage?.(reply.usage);
     return reply.text;

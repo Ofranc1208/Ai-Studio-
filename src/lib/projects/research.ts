@@ -7,7 +7,7 @@
  * Outputs: the Master Content Brief. A failed run does not replace a completed brief.
  * Dependencies: research-files. Tavily is used only by the live retriever.
  * Side effects: master-brief JSON, and ledger rows only when a live provider runs.
- * Cost is recorded. A dollar total does not stop the run. A ledger row replaces that step's in-memory slice so the same process does not count it twice.
+ * Cost is recorded. This generation stops before a call that would pass $0.10. Earlier project spend does not count. A ledger row replaces that step's in-memory slice so the same process does not count it twice.
  * Consumers: the research and brief routes.
  * Must not: overwrite an approved or pending brief on failure, approve a claim, write a headline, run more than one follow-up search, or substitute a model-only brief when requested pages were not read.
  * Tests: research.test.ts.
@@ -16,7 +16,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { tavilyExtract, tavilySearch } from "@/lib/cost/providers";
 import { sha256 } from "@/lib/media/hash";
 import { priceOf } from "@/lib/cost/pricing";
-import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
+import { BRIEF_READING_EFFORT, briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
 import { acceptFollowUp, acceptReading, acceptResearchQuestions, followPages, pagesFor, type ChooseReading, type ResearchLead, type Retriever } from "./research-files/retrieval";
 import { followUpMessages, readingMessages, searchQuestionMessages } from "./research-files/brief";
@@ -24,14 +24,13 @@ import {
   briefReserveUsd,
   FOLLOW_OUTPUT_TOKENS,
   followReserveUsd,
+  beginBriefGenerationAccount,
   holdResearchBudget,
   QUESTION_OUTPUT_TOKENS,
   questionReserveUsd,
   READING_OUTPUT_TOKENS,
   researchInputTokens,
   researchOperationUsd,
-  reviewReserveUsd,
-  RESEARCH_STEP_EFFORT,
   researchSpent,
   settleSlice,
 } from "./research-files/budget";
@@ -43,7 +42,7 @@ import { synthesizeBrief } from "./research-files/synthesize";
 import { readProject } from "./store";
 import type { MasterBrief, ResearchSource } from "./research-files/contract";
 
-export { SEARCH_USD, EXTRACT_USD, holdResearchBudget, researchHoldUsd } from "./research-files/budget";
+export { BRIEF_GENERATION_MAX_USD, SEARCH_USD, EXTRACT_USD, beginBriefGenerationAccount, holdResearchBudget, researchHoldUsd, settleSlice } from "./research-files/budget";
 export type { Retriever } from "./research-files/retrieval";
 export { readBrief, readBriefWorkspace, reviewBrief } from "./research-files/persist";
 
@@ -105,8 +104,9 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
   const retriever = deps.retriever ?? liveRetriever(projectId);
   if (!retriever) return saveIncomplete(projectId, incompleteBrief(project, EXTERNAL_OFF));
   const llm = directorLlm("briefSynth");
-  const price = priceOf(llm?.provider ?? "openai", llm?.model ?? "gpt-6.2-sol");
+  const price = priceOf(llm?.provider ?? "openai", llm?.model ?? "gpt-6-luna");
   if (!price) return saveIncomplete(projectId, incompleteBrief(project, NO_PRICE));
+  beginBriefGenerationAccount(projectId);
   const ceiling = researchInputTokens(ctx);
   const operation = researchOperationUsd(price, ceiling.questionIn, ceiling.briefIn);
   let release: ((part?: number) => void) | undefined;
@@ -116,8 +116,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research budget exhausted.")));
   }
   try {
-    // Question effort is its own setting. It does not read STUDIO_DIRECTOR_BRIEF_EFFORT. Unset means medium: planning frames the whole investigation.
-    const planEffort = briefPlanningEffortOverride() ?? RESEARCH_STEP_EFFORT;
+    const planEffort = briefPlanningEffortOverride();
     const ask = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: QUESTION_OUTPUT_TOKENS, effort: planEffort }) : null);
     if (!ask) return saveIncomplete(projectId, incompleteBrief(project, MODEL_OFF));
     const planStarted = Date.now();
@@ -144,7 +143,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research questions stopped.")));
     }
     // The reading choice: which results are worth reading for these questions. Off when the protocol has no reading section.
-    const readEffort = RESEARCH_STEP_EFFORT;
+    const readEffort = BRIEF_READING_EFFORT;
     const readAsk = !ctx.readPrompt || deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: READING_OUTPUT_TOKENS, effort: readEffort }) : null);
     const chooseFor = (questions: string[]): ChooseReading | undefined => readAsk ? async (candidates) => {
       const messages = readingMessages({ instructions: ctx.readPrompt, topic: project.brief.topic, original: ctx.story, questions, candidates, limit: 5 });
@@ -186,7 +185,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     // One sufficiency decision. Its effort is separate from synthesis. A failed follow-up keeps the first pages.
     let followNote = "";
     try {
-      const followEffort = briefFollowEffortOverride() ?? RESEARCH_STEP_EFFORT;
+      const followEffort = briefFollowEffortOverride();
       const followAsk = deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: FOLLOW_OUTPUT_TOKENS, effort: followEffort }) : null);
       if (followAsk) {
         const followStarted = Date.now();
@@ -231,7 +230,6 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     return await synthesizeBrief(ctx, queries, sources, retrievalNote, deps.chat, {
       release,
       briefUsd: briefReserveUsd(price, ceiling.briefIn),
-      reviewUsd: reviewReserveUsd(price, ceiling.briefIn),
     });
   } finally {
     release();

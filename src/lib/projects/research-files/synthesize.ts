@@ -11,7 +11,7 @@
  */
 import { ZodError } from "zod";
 import { openAiStructured } from "@/lib/cost/providers";
-import { briefSynthesisEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
+import { BRIEF_MODEL, BRIEF_SYNTHESIS_EFFORT, briefSynthesisEffortOverride, chatFor, directorLlm, JOB_LIMITS, type Chat } from "@/lib/director/llm";
 import { readProject } from "../store";
 import { appendCreativeTrace, promptTrace } from "../start/trace";
 import { briefReviewEnabled, settleSlice } from "./budget";
@@ -69,8 +69,7 @@ export async function synthesizeBrief(
   const fields = researchInputs(ctx);
   const messages = researchMessages({ protocol: ctx.protocol, sources, ...fields });
   const llm = directorLlm("briefSynth");
-  const effortOverride = briefSynthesisEffortOverride();
-  const effort = effortOverride ?? JOB_LIMITS.briefSynth.effort;
+  const effort = briefSynthesisEffortOverride();
   const trace = promptTrace("briefSynth", messages.system, messages.user, llm?.model ?? null);
   trace.effort = effort;
   trace.effortEchoedByProvider = false;
@@ -81,7 +80,7 @@ export async function synthesizeBrief(
     ...trace,
   }).catch(() => undefined);
   const structured = chat === undefined && llm?.provider === "openai";
-  const ask = chat === null ? null : chat ?? (structured ? null : llm ? chatFor(llm, "briefSynth", { projectId: ctx.projectId }, undefined, effortOverride ? { effort: effortOverride } : undefined) : null);
+  const ask = chat === null ? null : chat ?? (structured ? null : llm ? chatFor(llm, "briefSynth", { projectId: ctx.projectId }, undefined, { effort }) : null);
   const savedBits = { restrictions: ctx.safeguards, protocolSha256: messages.protocolSha256 };
   const off = sources.length
     ? "The brief model is off. Pages were saved and nothing was synthesized."
@@ -93,11 +92,11 @@ export async function synthesizeBrief(
       const { json } = await openAiStructured({
         scope: { projectId: ctx.projectId },
         task: "briefSynth",
-        model: llm.model,
+        model: BRIEF_MODEL,
         instructions: asked.system,
         text: asked.user,
         maxOutputTokens: JOB_LIMITS.briefSynth.maxOutputTokens,
-        effort,
+        effort: BRIEF_SYNTHESIS_EFFORT,
         schema: creativeResponseSchema(),
         name: "master_content_brief",
       });
@@ -135,7 +134,7 @@ export async function synthesizeBrief(
   const consolidated = consolidateClaims(evidence.claims);
   const checked = { ...evidence, claims: consolidated.claims };
   await noteBriefGeneration(ctx.projectId, "synthesis", {
-    model: llm?.model ?? null,
+    model: llm ? BRIEF_MODEL : null,
     effort,
     structured,
     protocolSha256: messages.protocolSha256,
