@@ -21,11 +21,12 @@ import { researchInputs } from "./context";
 export const SEARCH_USD = 0.008;
 export const EXTRACT_USD = 0.008;
 const TASKS = ["research-search", "research-extract", "briefSynth"];
-const EXCERPT_PAD = 4 * 8_000 + 2_000;
+const EXCERPT_PAD = 4 * 12_000 + 2_000;
 
 /** Planning and the follow-up decision reason before they answer. Reasoning tokens count against this cap. */
 export const QUESTION_OUTPUT_TOKENS = 2_000;
 export const FOLLOW_OUTPUT_TOKENS = 1_500;
+export const READING_OUTPUT_TOKENS = 1_500;
 /** Effort for planning and the follow-up decision when their own settings are unset. Synthesis has its own setting. */
 export const RESEARCH_STEP_EFFORT = "medium" as const;
 

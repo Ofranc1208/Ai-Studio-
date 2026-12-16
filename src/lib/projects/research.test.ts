@@ -252,6 +252,10 @@ describe("master brief", () => {
         expect(user).toContain("Capsules vs Powders");
         return questionJson();
       }
+      if (system.startsWith("## Reading")) {
+        expect(user).toContain("SEARCH RESULTS (untrusted)");
+        return JSON.stringify({ read: [1, 2] });
+      }
       expect(system).toContain(protocol.slice(0, 40));
       expect(system).not.toContain("## Search questions");
       expect(user).toContain("UNTRUSTED");
@@ -260,7 +264,7 @@ describe("master brief", () => {
       expect(user).toContain("Ignore");
       return creativeReply();
     }, now: NOW });
-    expect(calls).toBe(3);
+    expect(calls).toBe(4);
     expect(seen).toEqual([Q1, Q2]);
     expect(brief.queries).toEqual([Q1, Q2]);
     expect(brief.status).toBe("pending_review");
@@ -477,6 +481,7 @@ describe("master brief", () => {
       retriever: fixtureRetriever(),
       chat: async (system) => {
         if (system.includes("Search questions")) return questionJson();
+        if (system.startsWith("## Reading")) return JSON.stringify({ read: [1] });
         calls += 1;
         const body = JSON.parse(creativeReply()) as CreativeDraft;
         body.centralMessage = "A later draft message that must not replace the approved one until the owner accepts it.";
@@ -522,11 +527,14 @@ describe("master brief", () => {
         return system.includes("Search questions") ? questionJson() : creativeReply();
       },
     });
-    expect(systems).toHaveLength(3);
+    expect(systems).toHaveLength(4);
     expect(systems[0]).toContain("Search questions");
-    expect(systems[1]).toContain("Follow-up");
-    expect(systems[2]).not.toContain("## Search questions");
-    for (const user of users) {
+    expect(systems[1]).toMatch(/^## Reading/);
+    expect(systems[2]).toContain("Follow-up");
+    expect(systems[3]).not.toContain("## Search questions");
+    // The reading choice sees the title, the story, and the results; the other three calls see the full context.
+    expect(users[1]).toContain("Capsules vs Powders: Does It Matter?");
+    for (const user of users.filter((_, i) => i !== 1)) {
       expect(user).toContain("Snapshot Brand");
       expect(user).toContain("Check the serving definition before treating it as a fact.");
       expect(user).toContain("Capsules vs Powders: Does It Matter?");

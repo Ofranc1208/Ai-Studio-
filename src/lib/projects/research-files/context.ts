@@ -30,6 +30,7 @@ export type ResearchContext = {
   safeguards: string;
   protocol: string;
   searchPrompt: string;
+  readPrompt: string;
   followPrompt: string;
   decisionId: string;
 };
@@ -93,6 +94,7 @@ export async function prepareResearchContext(project: Project, now: string, cred
     safeguards,
     protocol: parts.brief,
     searchPrompt: parts.search,
+    readPrompt: parts.read,
     followPrompt: parts.follow,
     decisionId: project.topicDecision?.decisionId ?? "",
   };

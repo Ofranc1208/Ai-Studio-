@@ -164,15 +164,36 @@ export const ResearchQuestionsSchema = z.object({
   questions: z.tuple([z.string().min(1), z.string().min(1)]),
 });
 
+/** Same text, ignoring case, spacing, and typographic quote marks, apostrophes, and dashes. */
 export function normalizePassage(s: string): string {
-  return s.replace(/\s+/g, " ").trim().toLowerCase();
+  return s
+    .replace(/[\u2018\u2019\u201A\u2032`]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/\u00A0|\u00AD/g, (c) => (c === "\u00AD" ? "" : " "))
+    // A word broken across a line ("vari-\nous") or hyphenated differently in a copy ("var-ious").
+    .replace(/(\p{L})-\s*(\p{Ll})/gu, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
-/** A quotation match is a string check. It is not a judgment that the claim is true. */
+/**
+ * A quotation match is a string check. It is not a judgment that the claim is true.
+ * A quotation shortened with an ellipsis matches when every part appears in the page, in order.
+ */
 export function quoteInSource(quote: string, excerpt: string): boolean {
-  const q = normalizePassage(quote);
-  if (q.length < 24) return false;
-  return normalizePassage(excerpt).includes(q);
+  const page = normalizePassage(excerpt);
+  const parts = normalizePassage(quote).split(/\s*(?:\[\s*(?:\.\.\.|\u2026)\s*\]|\.\.\.|\u2026)\s*/).map((part) => part.trim()).filter(Boolean);
+  const total = parts.reduce((n, part) => n + part.length, 0);
+  if (!parts.length || total < 24 || parts.some((part) => part.length < 8)) return false;
+  let from = 0;
+  for (const part of parts) {
+    const at = page.indexOf(part, from);
+    if (at < 0) return false;
+    from = at + part.length;
+  }
+  return true;
 }
 
 export type CheckedCreative = Omit<CreativeDraft, "claims"> & {

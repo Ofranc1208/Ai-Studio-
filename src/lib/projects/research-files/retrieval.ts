@@ -227,6 +227,35 @@ function sameRetelling(left: string, right: string): boolean {
  * Extracted pages are kept ahead of snippets. The caller settles each search and the extract.
  * A URL whose page text is missing is kept as a snippet only when a page did not replace it.
  */
+/** Which results the reading choice was offered, and which it picked in order. */
+export type ReadingRecord = { offered: string[]; picked: string[] };
+export type ChooseReading = (candidates: Array<{ url: string; title: string; snippet: string; label: string }>) => Promise<string[] | null>;
+
+function readingLabel(url: string): string {
+  const lead = leadReason(url, "", "");
+  return lead === "social" ? "social media post" : lead === "store" ? "a shop's page" : lead === "ai" ? "AI-written (declared)" : "";
+}
+
+/** The reading reply: {"read":[numbers]}. Unknown numbers and repeats are dropped. */
+export function acceptReading(reply: string, offered: string[], limit = 5): string[] | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(reply);
+  } catch {
+    return null;
+  }
+  const list = raw && typeof raw === "object" ? (raw as { read?: unknown }).read : null;
+  if (!Array.isArray(list)) return null;
+  const urls: string[] = [];
+  for (const item of list) {
+    const n = typeof item === "number" ? item : Number(item);
+    const url = Number.isInteger(n) ? offered[n - 1] : undefined;
+    if (url && !urls.includes(url)) urls.push(url);
+    if (urls.length >= limit) break;
+  }
+  return urls.length ? urls : null;
+}
+
 export function acceptFollowUp(reply: string, story: string, topic: string, existing: [string, string]): string | null {
   let raw: unknown;
   try {
@@ -250,8 +279,8 @@ export async function pagesFor(
   retriever: Retriever,
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
-  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string; story?: string; title?: string; allowWeak?: boolean },
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[] }> {
+  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string; story?: string; title?: string; allowWeak?: boolean; choose?: ChooseReading },
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[]; reading: ReadingRecord | null }> {
   const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
   const searches = options?.searches ?? 2;
   for (const query of queries.slice(0, searches)) {
@@ -282,7 +311,19 @@ export async function pagesFor(
   // A lead known from its address alone (a social post, a shop's product page, a declared AI publisher) does not take an extract slot from a page that could be evidence.
   const lead = (url: string) => leadReason(url, "", "") !== null;
   ranked.sort((a, b) => Number(lead(a.url)) - Number(lead(b.url)) || b.score - a.score || a.index - b.index);
-  const batch = ranked.slice(0, 5);
+  // A reading choice judges which results are worth reading for these questions. Word overlap is the fallback.
+  let reading: ReadingRecord | null = null;
+  if (options?.choose && ranked.length > 1) {
+    const offered = ranked.slice(0, 12);
+    const picked = await options.choose(offered.map((hit) => ({ url: hit.url, title: hit.title, snippet: hit.content, label: readingLabel(hit.url) }))).catch(() => null);
+    const order = (picked ?? []).filter((url) => offered.some((hit) => hit.url === url));
+    reading = { offered: offered.map((hit) => hit.url), picked: order };
+    if (order.length) {
+      const rank = new Map(order.map((url, i) => [url, i]));
+      ranked.sort((a, b) => (rank.get(a.url) ?? 99) - (rank.get(b.url) ?? 99) || Number(lead(a.url)) - Number(lead(b.url)) || b.score - a.score || a.index - b.index);
+    }
+  }
+  const batch = reading?.picked.length ? ranked.filter((hit) => reading!.picked.includes(hit.url)).slice(0, 5) : ranked.slice(0, 5);
   let extracted = new Map<string, string>();
   let note = "";
   if (batch.length) {
@@ -367,7 +408,7 @@ export async function pagesFor(
       ? "No page text was extracted. These sources are search snippets, not full pages."
       : `${snippets} of ${sources.length} sources are search snippets. The page text was not extracted.`;
   }
-  return { sources, note, skipped, candidates, leads };
+  return { sources, note, skipped, candidates, leads, reading };
 }
 
 /**
@@ -382,7 +423,8 @@ export async function followPages(
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   projectId?: string,
   story?: { story: string; title: string },
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[] }> {
+  choose?: ChooseReading,
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[]; reading: ReadingRecord | null }> {
   const found = await pagesFor([question, question], retriever, at, settle, {
     searches: 1,
     limit: 2,
@@ -392,6 +434,7 @@ export async function followPages(
     story: story?.story,
     title: story?.title,
     allowWeak: false,
+    choose,
   });
   const kept = already.map((source) => source.excerpt);
   const skipped = [...found.skipped];
@@ -401,6 +444,6 @@ export async function followPages(
     return false;
   }).map((source, i) => ({ ...source, id: `S${already.length + 1 + i}` }));
   const candidates = found.candidates.map((row) => (row.chosen && !useful.some((source) => source.url === row.url) ? { ...row, chosen: false, reason: "adds nothing the first pages lack" } : row));
-  if (!useful.length) return { sources: [], note: found.note || "Follow-up search found no page that adds to the first pages.", skipped, candidates, leads: found.leads };
-  return { sources: useful, note: found.note, skipped, candidates, leads: found.leads };
+  if (!useful.length) return { sources: [], note: found.note || "Follow-up search found no page that adds to the first pages.", skipped, candidates, leads: found.leads, reading: found.reading };
+  return { sources: useful, note: found.note, skipped, candidates, leads: found.leads, reading: found.reading };
 }

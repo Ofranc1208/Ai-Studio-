@@ -138,3 +138,43 @@ describe("AI-written sources", () => {
     expect(block).toContain("POSSIBLY AI-WRITTEN SUMMARY");
   });
 });
+
+describe("quotation matching", () => {
+  it("matches typographic marks and a quotation shortened with an ellipsis, in order only", async () => {
+    const { quoteInSource } = await import("./contract");
+    const page = "Munch said he felt \"an infinite scream passing through nature\" — the sky turned blood red as he walked.";
+    expect(quoteInSource("felt \u201Can infinite scream passing through nature\u201D", page)).toBe(true);
+    expect(quoteInSource("an infinite scream passing through nature \u2026 the sky turned blood red", page)).toBe(true);
+    expect(quoteInSource("an infinite scream passing [...] turned blood red as he walked", page)).toBe(true);
+    expect(quoteInSource("the sky turned blood red ... an infinite scream passing", page)).toBe(false);
+    expect(quoteInSource("an infinite scream ... red", page)).toBe(false);
+    expect(quoteInSource("applications filed in var-ious years by the inventor", "applications filed in vari-\nous years by the inventor")).toBe(true);
+  });
+});
+
+describe("reading choice", () => {
+  it("reads the results the choice picked, in its order, and falls back to word overlap without one", async () => {
+    const { acceptReading, pagesFor } = await import("./retrieval");
+    expect(acceptReading('{"read":[3,1,3,9]}', ["a", "b", "c"])).toEqual(["c", "a"]);
+    expect(acceptReading('{"read":[]}', ["a"])).toBeNull();
+    expect(acceptReading("not json", ["a"])).toBeNull();
+    const hits = [
+      { url: "https://www.fda.gov/vitamin-c-history", title: "Vitamin C history vitamin C discovery", content: "vitamin C discovery history vitamin C" },
+      { url: "https://ods.od.nih.gov/original-1932-paper", title: "The chemical nature", content: "hexuronic acid" },
+    ];
+    const extracted: string[][] = [];
+    const retriever = {
+      search: async () => hits,
+      extract: async (urls: string[]) => { extracted.push(urls); return urls.map((url) => ({ url, text: `Full text of ${url}. The 1932 paper reported the identity of hexuronic acid and vitamin C in detail.` })); },
+    };
+    const settle = async <T,>(_usd: number, run: () => Promise<T>) => run();
+    const chosen = await pagesFor(["vitamin C discovery", "vitamin C history"], retriever, "2026-01-01T00:00:00Z", settle, {
+      searches: 1, choose: async (candidates) => [candidates.find((c) => c.url.includes("original-1932"))!.url],
+    });
+    expect(extracted[0]).toEqual(["https://ods.od.nih.gov/original-1932-paper"]);
+    expect(chosen.sources.map((s) => s.url)).toEqual(["https://ods.od.nih.gov/original-1932-paper"]);
+    expect(chosen.reading?.picked).toEqual(["https://ods.od.nih.gov/original-1932-paper"]);
+    const fallback = await pagesFor(["vitamin C discovery", "vitamin C history"], retriever, "2026-01-01T00:00:00Z", settle, { searches: 1, choose: async () => null });
+    expect(fallback.sources[0]?.url).toBe("https://www.fda.gov/vitamin-c-history");
+  });
+});

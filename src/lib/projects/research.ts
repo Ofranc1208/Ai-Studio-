@@ -18,8 +18,8 @@ import { sha256 } from "@/lib/media/hash";
 import { priceOf } from "@/lib/cost/pricing";
 import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
-import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type ResearchLead, type Retriever } from "./research-files/retrieval";
-import { followUpMessages, searchQuestionMessages } from "./research-files/brief";
+import { acceptFollowUp, acceptReading, acceptResearchQuestions, followPages, pagesFor, type ChooseReading, type ResearchLead, type Retriever } from "./research-files/retrieval";
+import { followUpMessages, readingMessages, searchQuestionMessages } from "./research-files/brief";
 import {
   briefReserveUsd,
   FOLLOW_OUTPUT_TOKENS,
@@ -27,6 +27,7 @@ import {
   holdResearchBudget,
   QUESTION_OUTPUT_TOKENS,
   questionReserveUsd,
+  READING_OUTPUT_TOKENS,
   researchInputTokens,
   researchOperationUsd,
   RESEARCH_STEP_EFFORT,
@@ -141,13 +142,22 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
     } catch (error) {
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research questions stopped.")));
     }
+    // The reading choice: which results are worth reading for these questions. Off when the protocol has no reading section.
+    const readEffort = RESEARCH_STEP_EFFORT;
+    const readAsk = !ctx.readPrompt || deps.chat === null ? null : deps.chat ?? (llm ? chatFor(llm, "briefSynth", { projectId }, undefined, { maxOutputTokens: READING_OUTPUT_TOKENS, effort: readEffort }) : null);
+    const chooseFor = (questions: string[]): ChooseReading | undefined => readAsk ? async (candidates) => {
+      const messages = readingMessages({ instructions: ctx.readPrompt, topic: project.brief.topic, original: ctx.story, questions, candidates, limit: 5 });
+      return settleSlice(projectId, release as (part?: number) => void, followReserveUsd(price, 4_000), async () => (
+        acceptReading(await readAsk(messages.system, messages.user), candidates.map((c) => c.url))
+      ));
+    } : undefined;
     let sources: ResearchSource[] = [];
     let leads: ResearchLead[] = [];
     let retrievalNote = "";
     try {
       const retrievalStarted = Date.now();
       const retrievalSpent = await researchSpent(projectId);
-      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId, story: ctx.story, title: project.brief.topic });
+      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId, story: ctx.story, title: project.brief.topic, choose: chooseFor(queries) });
       sources = found.sources;
       leads = found.leads;
       retrievalNote = found.note;
@@ -155,6 +165,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
         queries,
         skipped: found.skipped,
         candidates: found.candidates,
+        reading: found.reading ? { effort: readEffort, ...found.reading } : null,
         leads: found.leads.map((lead) => ({ url: lead.url, reason: lead.reason })),
         sources: sources.map((source) => ({
           id: source.id,
@@ -189,7 +200,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
           acceptFollowUp(await followAsk(follow.system, follow.user), ctx.story, project.brief.topic, queries)
         ));
         if (question) {
-          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId, { story: ctx.story, title: project.brief.topic });
+          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId, { story: ctx.story, title: project.brief.topic }, chooseFor([question]));
           sources = [...sources, ...more.sources];
           followNote = more.sources.length ? `Follow-up search: ${question}` : (more.note || "Follow-up search found no new page.");
           await noteStep(projectId, "follow-up", followStarted, followSpent, {
@@ -199,6 +210,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
             sufficient: false,
             skipped: more.skipped,
             candidates: more.candidates,
+            reading: more.reading,
             added: more.sources.map((source) => source.id),
           });
         } else {

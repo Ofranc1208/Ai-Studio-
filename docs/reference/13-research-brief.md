@@ -44,7 +44,7 @@ The factual concerns are open questions. Investigate them. They are not permissi
 
 ## Facts
 
-Honor the factual safeguards you were given. Do not add company strategy that was not supplied. Health, money, and product claims need a source and a qualification. Do not invent a price, a retailer, a discount, a cure, a superiority, or a study. Do not imply that a brand sells a product unless the safeguards say it does.
+Honor the factual safeguards you were given where this story touches them. When it does not, do not restate them in the brief. Do not add company strategy that was not supplied. Health, money, and product claims need a source and a qualification. Do not invent a price, a retailer, a discount, a cure, a superiority, or a study. Do not imply that a brand sells a product unless the safeguards say it does.
 
 ## Shape
 
@@ -64,9 +64,17 @@ comparisons is for a real contrast or a real disagreement. Leave it empty when t
 
 Used only to choose the two public searches. Not the brief.
 
-Return {"questions":["...", "..."]} and nothing else. Each string is one search of at most 240 characters. Name the person, document, date, or dispute that would settle it. Do not paste the story, and do not write a headline, a hook, or a script.
+Return {"questions":["...", "..."]} and nothing else. Each string is one search of at most 240 characters. Do not paste the story, and do not write a headline, a hook, or a script.
 
-If a factual concern is present, the first question investigates that concern. The second looks for the story material the story does not yet have: how the thing was found or made, why the people involved acted as they did, what was at stake, or what happened next. It names the people, places, or work that would hold that account. It does not verify the concern again, and it does not repeat the first question. If there is no concern, one question investigates a factual risk in the story and the other looks for that story material. Two searches will run. These two questions are the preplanned pass. After the pages are read, at most one follow-up search may pursue a document or disagreement those pages name and do not settle. That search is not required, and it does not open a new topic.
+The searches decide what the brief can know, so spend them on what would most deepen the story. One search goes after the substance: how the thing works, why it happened, what it changed, or what the people involved were trying to do, from the account most likely to hold it (the original paper, the firsthand account, the institution that holds the record, a scholarly or museum history). The other goes after what the story most depends on and is least sure of: a premise that may be wrong, an origin that may be later legend, or a disagreement the story smooths over. If a factual concern is present, that second search investigates that concern. Name the people, works, places, or dates that would find it. Do not spend a search on a minor discrepancy, such as an exact day, a small difference in a figure, or which retelling said what. Two searches will run. After the pages are read, at most one follow-up search may pursue a document or disagreement those pages name and do not settle.
+
+## Reading
+
+Used only to choose which search results are read in full. Not the brief.
+
+Return {"read":[numbers]} and nothing else, best first, at most the number you were given.
+
+Read the results most likely to hold the substance of this story: the original publication or record, a firsthand account, an institution or scholar who studied it, or a careful history that explains causes and mechanisms. Prefer a page that explains over one that repeats. Two results that tell the same retelling are worth one read. Skip pages that only summarize other pages, pages written to sell, social posts, AI-written pages, and pages about a different subject that share its words. A lesser page is still worth reading when it is the only one on a point the story depends on.
 
 ## Follow-up
 
@@ -74,6 +82,6 @@ Used only after the first pages have been read. Not the brief.
 
 Return {"follow":false} or {"follow":true,"question":"..."} and nothing else.
 
-A named document is not a retrieved document, and a retrieved document is not a resolved question. Set follow to true only when a supplied page or lead names a document, firsthand account, paper, or disagreement that these pages do not already settle, and one public search could retrieve it. A lead is kept out of the evidence, so searching for the original it names is a good use of the follow-up. The question names that document, person, date, or dispute. It is at most 240 characters. It does not open a new topic, and it does not repeat a search already made.
+A named document is not a retrieved document, and a retrieved document is not a resolved question. Set follow to true when one more search would materially strengthen the brief: the original publication, firsthand account, or record behind a point the story depends on, which a supplied page or lead names and these pages do not contain; a disagreement about something that matters to the story; or the explanation of how or why that the pages still lack. A lead is kept out of the evidence, so searching for the original it names is a good use of the follow-up. The question names that document, person, date, or dispute. It is at most 240 characters. It does not repeat a search already made.
 
-Set follow to false when the pages already contain the account, when another search would only repeat a retelling, or when nothing named in the pages is still missing. Do not search merely to add a source. Do not search for a social media post, a shop's page, an AI-written page, or another retelling of the same anecdote. Do not search to verify a minor illustrative detail the story does not depend on.
+Set follow to false when the pages already hold what the story needs, or when another search would only repeat a retelling. Do not search merely to add a source, to settle a minor discrepancy such as an exact day or a small difference in a figure, or to find a social media post, a shop's page, an AI-written page, or another retelling of the same anecdote.
