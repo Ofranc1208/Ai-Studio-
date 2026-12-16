@@ -2,6 +2,7 @@
  * Work that runs after the actor expression batch, on the same GPU lock.
  * Shared wardrobe boards, actor looks from those boards, and new location
  * masters. Approved location plates are not replaced. Nothing is approved.
+ * The still preflight and Comfy run live in continue-files/still.ts.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,16 +15,12 @@ import { lookState } from "@/lib/wardrobe/looks";
 import { outfitDir, outfitFile, readOutfit } from "@/lib/wardrobe/store";
 import type { Actor } from "@/lib/actors/schema";
 import { actorDir, readActor } from "@/lib/actors/store";
-import { runWorkflow, uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
+import { uniqueUploadName, uploadUnique } from "@/lib/comfy/jobs";
 import { sha256 } from "@/lib/media/hash";
-import { loadRecipe } from "@/lib/recipes/load";
-import { assertLicensed, assertModelFiles, assertQueueIdle, assertRecipeActive } from "@/lib/recipes/preflight";
-import { patchWorkflow } from "@/lib/recipes/validate";
-import { holdGpu } from "@/lib/projects/gpu-lock";
 import { managedLibraryRoot } from "@/lib/storage/roots";
 import { writeBufferExclusive, writeJsonAtomic } from "@/lib/storage/atomic";
+import { loadStill, renderStill, stillGraph } from "./continue-files/still";
 
-const TIMEOUT_MS = 10 * 60_000;
 const BOARD_RECIPE = "z-image-turbo-portrait";
 const LOOK_RECIPE = "qwen-image-edit-2511-multiref";
 
@@ -78,32 +75,34 @@ async function masterBytes(actorId: string): Promise<{ file: string; bytes: Buff
 export async function generateWardrobeBoard(id: string, seed = 42001, dryRun = false) {
   const prompt = BOARD_PROMPT[id];
   if (!prompt) throw new Error(`Unknown wardrobe board ${id}.`);
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
+  const recipe = loadStill(BOARD_RECIPE);
   const filenamePrefix = `studio/wardrobe/${id}/board`;
+  const inputs = { prompt, seed, width: 1024, height: 1024, filenamePrefix };
   if (dryRun) {
-    return { dryRun: true as const, id, seed, graph: patchWorkflow(r.workflow, r.manifest, { prompt, seed, width: 1024, height: 1024, filenamePrefix }) };
+    return { dryRun: true as const, id, seed, graph: stillGraph(recipe, inputs) };
   }
   try {
     await readFile(boardFile(id));
     return { dryRun: false as const, skipped: true as const, id };
   } catch { /* not made yet */ }
-  await assertModelFiles(r.manifest.requiredModels);
-  const release = holdGpu(`pack board ${id}`);
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `wardrobe ${id}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-wardrobe-${id}`, record: { kind: "other", label: `Wardrobe board: ${id}`, subject: { type: "wardrobe", id, detail: id }, manifest: r.manifest } });
+  const run = await renderStill(recipe, stillGraph(recipe, inputs), {
+    hold: `pack board ${id}`,
+    label: `wardrobe ${id}`,
+    filenamePrefix,
+    clientTag: `studio-wardrobe-${id}`,
+    record: { kind: "other", label: `Wardrobe board: ${id}`, subject: { type: "wardrobe", id, detail: id } },
+  }, async (made) => {
     await mkdir(boardDir(id), { recursive: true });
-    await writeBufferExclusive(boardFile(id), run.bytes);
-    const sha = sha256(run.bytes);
-    await writeFile(path.join(boardDir(id), "board_v1.json"), JSON.stringify({ id, file: "board_v1.png", sha256: sha, recipeId: r.manifest.id, seed, promptId: run.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
-    const outfit = await readOutfit(id);
-    if (outfit && (outfit.file !== "board_v1.png" || outfit.sha256 !== sha)) {
-      await writeJsonAtomic(path.join(boardDir(id), "outfit.json"), { ...outfit, file: "board_v1.png", sha256: sha });
-    }
-    return { dryRun: false as const, skipped: false as const, id };
-  } finally { release(); }
+    await writeBufferExclusive(boardFile(id), made.bytes);
+    const sha = sha256(made.bytes);
+    await writeFile(path.join(boardDir(id), "board_v1.json"), JSON.stringify({ id, file: "board_v1.png", sha256: sha, recipeId: recipe.manifest.id, seed, promptId: made.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
+    return { sha };
+  });
+  const outfit = await readOutfit(id);
+  if (outfit && (outfit.file !== "board_v1.png" || outfit.sha256 !== run.sha)) {
+    await writeJsonAtomic(path.join(boardDir(id), "outfit.json"), { ...outfit, file: "board_v1.png", sha256: run.sha });
+  }
+  return { dryRun: false as const, skipped: false as const, id };
 }
 
 /** A corrected board beside the earlier files. The outfit record points at the new file. Older boards stay on disk. */
@@ -122,23 +121,22 @@ export async function replaceWardrobeBoard(id: string, seed = 42002) {
   }
   const file = `board_v${version}.png`;
   const next = path.join(dir, file);
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
-  await assertModelFiles(r.manifest.requiredModels);
+  const recipe = loadStill(BOARD_RECIPE);
   const filenamePrefix = `studio/wardrobe/${id}/board-v${version}`;
-  const release = holdGpu(`pack board ${id} v${version}`);
-  let bytes: Buffer;
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `wardrobe ${id} v${version}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-wardrobe-${id}-v${version}`, record: { kind: "other", label: `Wardrobe board: ${id} v${version}`, subject: { type: "wardrobe", id, detail: id }, manifest: r.manifest } });
-    bytes = run.bytes;
-    await writeBufferExclusive(next, bytes);
-    await writeFile(path.join(dir, `board_v${version}.json`), JSON.stringify({ id, file, sha256: sha256(bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
-  } finally { release(); }
+  const run = await renderStill(recipe, stillGraph(recipe, { prompt, seed, width: 1024, height: 1024, filenamePrefix }), {
+    hold: `pack board ${id} v${version}`,
+    label: `wardrobe ${id} v${version}`,
+    filenamePrefix,
+    clientTag: `studio-wardrobe-${id}-v${version}`,
+    record: { kind: "other", label: `Wardrobe board: ${id} v${version}`, subject: { type: "wardrobe", id, detail: id } },
+  }, async (made) => {
+    await writeBufferExclusive(next, made.bytes);
+    await writeFile(path.join(dir, `board_v${version}.json`), JSON.stringify({ id, file, sha256: sha256(made.bytes), recipeId: recipe.manifest.id, seed, promptId: made.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
+    return made.bytes;
+  });
   const outfit = await readOutfit(id);
   if (!outfit) return { id, file };
-  const sha = sha256(bytes);
+  const sha = sha256(run);
   const outfitDirPath = outfitDir(outfit.category, outfit.id);
   const current = path.join(outfitDirPath, "outfit.json");
   const backup = path.join(outfitDirPath, "outfit_board_v1.json");
@@ -162,25 +160,27 @@ export async function generateActorLook(actorId: string, id: string, seed = 4201
     return { dryRun: false as const, skipped: true as const, actorId, id, reason: state };
   }
   const prompt = lookPrompt(outfit?.name ?? id, [lookNote(actor), outfit ? wardrobeVisual(outfit) : "", outfit?.description ?? ""].filter(Boolean).join(". "));
-  const r = loadRecipe(LOOK_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
+  const recipe = loadStill(LOOK_RECIPE);
   const filenamePrefix = `studio/actors/${actorId}/outfit-${id}`;
   if (dryRun) {
-    return { dryRun: true as const, actorId, id, graph: patchWorkflow(r.workflow, r.manifest, { image: master.file, image2: `${id}.png`, image3: `${id}.png`, prompt, negative: "different person, extra people, logos, text, watermark", seed, filenamePrefix }) };
+    return { dryRun: true as const, actorId, id, graph: stillGraph(recipe, { image: master.file, image2: `${id}.png`, image3: `${id}.png`, prompt, negative: "different person, extra people, logos, text, watermark", seed, filenamePrefix }) };
   }
   if (!board || !outfitSha) return { dryRun: false as const, skipped: true as const, actorId, id, reason: "no outfit reference" };
-  await assertModelFiles(r.manifest.requiredModels);
-  const release = holdGpu(`pack ${actorId}/outfit/${id}`);
-  try {
-    await assertQueueIdle();
-    const tag = `${actorId}-${id}-${Date.now().toString(36)}`;
+  const tag = `${actorId}-${id}-${Date.now().toString(36)}`;
+  await renderStill(recipe, async () => {
     const face = await uploadUnique(master.bytes, uniqueUploadName(tag, "image", ".png"), "studio/actors", "image/png");
     const clothes = await uploadUnique(board, uniqueUploadName(tag, "image2", ".png"), "studio/wardrobe", "image/png");
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { image: face.ref, image2: clothes.ref, image3: clothes.ref, prompt, negative: "different person, different face, changed body proportions, extra limbs, extra people, logos, text, watermark, smoke, tablet, screen, second pair of shoes", seed, filenamePrefix }), { label: `look ${actorId} ${id}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-look-${tag}`, record: { kind: "actor-pack", label: `Actor look: ${actor.displayName} · ${id}`, subject: { type: "actor", id: actorId, detail: `outfit:${id}` }, manifest: r.manifest } });
-    await addPackVersion(actorId, "outfit", id, { bytes: run.bytes, ext: ".png" }, { recipeId: r.manifest.id, recipeFingerprint: r.manifest.fingerprint, seed, promptId: run.promptId, prompt, outfitSha256: outfitSha });
-    return { dryRun: false as const, skipped: false as const, actorId, id };
-  } finally { release(); }
+    return stillGraph(recipe, { image: face.ref, image2: clothes.ref, image3: clothes.ref, prompt, negative: "different person, different face, changed body proportions, extra limbs, extra people, logos, text, watermark, smoke, tablet, screen, second pair of shoes", seed, filenamePrefix });
+  }, {
+    hold: `pack ${actorId}/outfit/${id}`,
+    label: `look ${actorId} ${id}`,
+    filenamePrefix,
+    clientTag: `studio-look-${tag}`,
+    record: { kind: "actor-pack", label: `Actor look: ${actor.displayName} · ${id}`, subject: { type: "actor", id: actorId, detail: `outfit:${id}` } },
+  }, async (made) => {
+    await addPackVersion(actorId, "outfit", id, { bytes: made.bytes, ext: ".png" }, { recipeId: recipe.manifest.id, recipeFingerprint: recipe.manifest.fingerprint, seed, promptId: made.promptId, prompt, outfitSha256: outfitSha });
+  });
+  return { dryRun: false as const, skipped: false as const, actorId, id };
 }
 
 export function looksFor(notes: string[]): string[] {
@@ -191,26 +191,26 @@ export function looksFor(notes: string[]): string[] {
 export async function generateLocationMaster(spec: { id: string; name: string; category: string; prompt: string; lighting?: string; layoutNote?: string; goodFor?: string[]; watchOut?: string }, seed = 43001, dryRun = false) {
   const dir = path.join(managedLibraryRoot(), "scenes-bg", spec.id, "cinematic");
   const file = path.join(dir, `${spec.id}_master_wide_v1.png`);
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
+  const recipe = loadStill(BOARD_RECIPE);
   const filenamePrefix = `studio/scenes-bg/${spec.id}/master`;
-  if (dryRun) return { dryRun: true as const, id: spec.id, graph: patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1088, height: 1920, filenamePrefix }) };
+  if (dryRun) return { dryRun: true as const, id: spec.id, graph: stillGraph(recipe, { prompt: spec.prompt, seed, width: 1088, height: 1920, filenamePrefix }) };
   const names = await readdir(dir).catch(() => [] as string[]);
   if (names.some((n) => n.includes("master_wide") && n.endsWith(".png"))) return { dryRun: false as const, skipped: true as const, id: spec.id };
-  await assertModelFiles(r.manifest.requiredModels);
-  const release = holdGpu(`pack location ${spec.id}`);
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1088, height: 1920, filenamePrefix }), { label: `location ${spec.id}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-location-${spec.id}`, record: { kind: "scene-plate", label: `Location: ${spec.name}`, subject: { type: "location", id: spec.id, detail: "master_wide" }, manifest: r.manifest } });
+  await renderStill(recipe, stillGraph(recipe, { prompt: spec.prompt, seed, width: 1088, height: 1920, filenamePrefix }), {
+    hold: `pack location ${spec.id}`,
+    label: `location ${spec.id}`,
+    filenamePrefix,
+    clientTag: `studio-location-${spec.id}`,
+    record: { kind: "scene-plate", label: `Location: ${spec.name}`, subject: { type: "location", id: spec.id, detail: "master_wide" } },
+  }, async (made) => {
     await mkdir(dir, { recursive: true });
-    await writeBufferExclusive(file, run.bytes);
-    const sidecar = { schema: "studio.scene-bg.v1", location: spec.id, angle: "master_wide", file: path.basename(file), version: 1, sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt: spec.prompt, approval: { status: "pending_review", by: null, at: null } };
+    await writeBufferExclusive(file, made.bytes);
+    const sidecar = { schema: "studio.scene-bg.v1", location: spec.id, angle: "master_wide", file: path.basename(file), version: 1, sha256: sha256(made.bytes), recipeId: recipe.manifest.id, seed, promptId: made.promptId, prompt: spec.prompt, approval: { status: "pending_review", by: null, at: null } };
     await writeFile(file.replace(/\.png$/, ".json"), JSON.stringify(sidecar, null, 2), { flag: "wx" });
     const profile = { schema: "studio.location.v1", id: spec.id, displayName: spec.name, category: spec.category, mood: "bright, spacious", goodFor: spec.goodFor ?? ["talking-head", "lifestyle"], bestFormats: ["UGC"], lighting: spec.lighting ?? "Bright midday sun through large glass.", layoutNote: spec.layoutNote ?? spec.prompt, palette: "white, pale oak, daylight", atmosphere: "clear air", tags: [spec.category.toLowerCase()], whyItWorks: "Kept as its own place so existing plates stay as they are.", brandFit: [], angleGuide: { master_wide: "The establishing view. One person can stand in the open floor." }, watchOut: spec.watchOut ?? "Pending review. Not approved.", elements: {}, updatedAt: new Date().toISOString() };
     await writeFile(path.join(dir, "..", "location.json"), JSON.stringify(profile, null, 2), { flag: "wx" });
-    return { dryRun: false as const, skipped: false as const, id: spec.id };
-  } finally { release(); }
+  });
+  return { dryRun: false as const, skipped: false as const, id: spec.id };
 }
 
 /** A new version only when the current master was rejected. An approved plate is left as the current file. */
@@ -222,47 +222,47 @@ export async function regenerateRejectedMaster(id: string, prompt: string, seed 
   if (!latest) return { dryRun: false as const, skipped: true as const, id, reason: "no master" };
   const side = JSON.parse(await readFile(path.join(dir, `${latest[1]}_v${latest[2]}.json`), "utf8")) as { approval?: { status?: string } };
   if (side.approval?.status !== "rejected") return { dryRun: false as const, skipped: true as const, id, reason: side.approval?.status ?? "unknown" };
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
+  const recipe = loadStill(BOARD_RECIPE);
   const next = Number(latest[2]) + 1;
   const filenamePrefix = `studio/scenes-bg/${id}/master-v${next}`;
-  if (dryRun) return { dryRun: true as const, id, version: next, graph: patchWorkflow(r.workflow, r.manifest, { prompt, seed, width: 1088, height: 1920, filenamePrefix }) };
-  await assertModelFiles(r.manifest.requiredModels);
-  const release = holdGpu(`pack location ${id}`);
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt, seed, width: 1088, height: 1920, filenamePrefix }), { label: `location ${id} v${next}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-location-${id}-v${next}`, record: { kind: "scene-plate", label: `Location: ${id} master v${next}`, subject: { type: "location", id, detail: "master_wide" }, manifest: r.manifest } });
-    const file = path.join(dir, `${latest[1]}_v${next}.png`);
-    await writeBufferExclusive(file, run.bytes);
-    await writeFile(file.replace(/\.png$/, ".json"), JSON.stringify({ schema: "studio.scene-bg.v1", location: id, angle: "master_wide", file: path.basename(file), version: next, sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
-    return { dryRun: false as const, skipped: false as const, id, version: next };
-  } finally { release(); }
+  if (dryRun) return { dryRun: true as const, id, version: next, graph: stillGraph(recipe, { prompt, seed, width: 1088, height: 1920, filenamePrefix }) };
+  const file = path.join(dir, `${latest[1]}_v${next}.png`);
+  await renderStill(recipe, stillGraph(recipe, { prompt, seed, width: 1088, height: 1920, filenamePrefix }), {
+    hold: `pack location ${id}`,
+    label: `location ${id} v${next}`,
+    filenamePrefix,
+    clientTag: `studio-location-${id}-v${next}`,
+    record: { kind: "scene-plate", label: `Location: ${id} master v${next}`, subject: { type: "location", id, detail: "master_wide" } },
+  }, async (made) => {
+    await writeBufferExclusive(file, made.bytes);
+    await writeFile(file.replace(/\.png$/, ".json"), JSON.stringify({ schema: "studio.scene-bg.v1", location: id, angle: "master_wide", file: path.basename(file), version: next, sha256: sha256(made.bytes), recipeId: recipe.manifest.id, seed, promptId: made.promptId, prompt, approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
+  });
+  return { dryRun: false as const, skipped: false as const, id, version: next };
 }
 
 /** One generic object, staged for review. It is not attached to a project and it does not set sheetFile. */
 export async function generatePropReference(spec: { id: string; name: string; prompt: string }, seed = 44001, dryRun = false) {
   const dir = path.join(managedLibraryRoot(), "props", spec.id);
   const file = path.join(dir, "ref_v1.png");
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
+  const recipe = loadStill(BOARD_RECIPE);
   const filenamePrefix = `studio/props/${spec.id}/ref`;
-  if (dryRun) return { dryRun: true as const, id: spec.id, graph: patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }) };
+  if (dryRun) return { dryRun: true as const, id: spec.id, graph: stillGraph(recipe, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }) };
   try {
     await readFile(file);
     return { dryRun: false as const, skipped: true as const, id: spec.id };
   } catch { /* not made yet */ }
-  await assertModelFiles(r.manifest.requiredModels);
-  const release = holdGpu(`pack prop ${spec.id}`);
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `prop ${spec.id}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-prop-${spec.id}`, record: { kind: "other", label: `Prop reference: ${spec.name}`, subject: { type: "prop", id: spec.id, detail: spec.name }, manifest: r.manifest } });
+  await renderStill(recipe, stillGraph(recipe, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), {
+    hold: `pack prop ${spec.id}`,
+    label: `prop ${spec.id}`,
+    filenamePrefix,
+    clientTag: `studio-prop-${spec.id}`,
+    record: { kind: "other", label: `Prop reference: ${spec.name}`, subject: { type: "prop", id: spec.id, detail: spec.name } },
+  }, async (made) => {
     await mkdir(dir, { recursive: true });
-    await writeBufferExclusive(file, run.bytes);
-    await writeFile(path.join(dir, "prop.json"), JSON.stringify({ schema: "studio.prop-ref.v1", id: spec.id, name: spec.name, file: "ref_v1.png", sha256: sha256(run.bytes), recipeId: r.manifest.id, seed, promptId: run.promptId, prompt: spec.prompt, generic: true, hold: "", approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
-    return { dryRun: false as const, skipped: false as const, id: spec.id };
-  } finally { release(); }
+    await writeBufferExclusive(file, made.bytes);
+    await writeFile(path.join(dir, "prop.json"), JSON.stringify({ schema: "studio.prop-ref.v1", id: spec.id, name: spec.name, file: "ref_v1.png", sha256: sha256(made.bytes), recipeId: recipe.manifest.id, seed, promptId: made.promptId, prompt: spec.prompt, generic: true, hold: "", approval: { status: "pending_review", by: null, at: null } }, null, 2), { flag: "wx" });
+  });
+  return { dryRun: false as const, skipped: false as const, id: spec.id };
 }
 
 /** A later still beside the first. The first file stays. sheetFile is not set. */
@@ -278,18 +278,18 @@ export async function replacePropReference(spec: { id: string; name: string; pro
     }
   }
   const file = `ref_v${version}.png`;
-  const r = loadRecipe(BOARD_RECIPE);
-  assertRecipeActive(r.manifest);
-  r.manifest.modelIds.forEach(assertLicensed);
-  await assertModelFiles(r.manifest.requiredModels);
+  const recipe = loadStill(BOARD_RECIPE);
   const filenamePrefix = `studio/props/${spec.id}/ref-v${version}`;
-  const release = holdGpu(`pack prop ${spec.id} v${version}`);
-  try {
-    await assertQueueIdle();
-    const run = await runWorkflow(patchWorkflow(r.workflow, r.manifest, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), { label: `prop ${spec.id} v${version}`, outputNode: r.manifest.outputNode ?? "", filenamePrefix, timeoutMs: TIMEOUT_MS, clientTag: `studio-prop-${spec.id}-v${version}`, record: { kind: "other", label: `Prop reference: ${spec.name} v${version}`, subject: { type: "prop", id: spec.id, detail: spec.name }, manifest: r.manifest } });
-    await writeBufferExclusive(path.join(dir, file), run.bytes);
+  await renderStill(recipe, stillGraph(recipe, { prompt: spec.prompt, seed, width: 1024, height: 1024, filenamePrefix }), {
+    hold: `pack prop ${spec.id} v${version}`,
+    label: `prop ${spec.id} v${version}`,
+    filenamePrefix,
+    clientTag: `studio-prop-${spec.id}-v${version}`,
+    record: { kind: "other", label: `Prop reference: ${spec.name} v${version}`, subject: { type: "prop", id: spec.id, detail: spec.name } },
+  }, async (made) => {
+    await writeBufferExclusive(path.join(dir, file), made.bytes);
     const current = JSON.parse(await readFile(path.join(dir, "prop.json"), "utf8")) as Record<string, unknown>;
-    await writeJsonAtomic(path.join(dir, "prop.json"), { ...current, file, sha256: sha256(run.bytes), seed, promptId: run.promptId, prompt: spec.prompt, hold: spec.hold ?? current.hold ?? "", approval: { status: "pending_review", by: null, at: null } });
-    return { id: spec.id, file };
-  } finally { release(); }
+    await writeJsonAtomic(path.join(dir, "prop.json"), { ...current, file, sha256: sha256(made.bytes), seed, promptId: made.promptId, prompt: spec.prompt, hold: spec.hold ?? current.hold ?? "", approval: { status: "pending_review", by: null, at: null } });
+  });
+  return { id: spec.id, file };
 }
