@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { LAYER_MODEL } from "./models";
 import { dependentsOf, outputJsonSchema, TASK_IDS, TASKS, taskOrder, type PlanContext } from "./tasks";
 
 type Node = { type?: string; properties?: Record<string, Node>; required?: string[]; additionalProperties?: unknown; items?: Node; anyOf?: Node[] };
@@ -27,6 +29,27 @@ describe("intelligence task definitions", () => {
     expect(dependentsOf("concept")).toEqual(["story", "scenes", "shots", "review"]);
     expect(dependentsOf("scenes")).toEqual(["shots", "review"]);
     expect(dependentsOf("review")).toEqual([]);
+  });
+
+  it("keeps instructions, effort, output cap, and model tied to the task version", () => {
+    const fingerprint = TASK_IDS.map((id) => {
+      const task = TASKS[id];
+      return {
+        id,
+        version: task.version,
+        model: LAYER_MODEL[task.layer],
+        effort: task.effort,
+        maxOutputTokens: task.maxOutputTokens,
+        instructionsSha256: createHash("sha256").update(task.instructions).digest("hex"),
+      };
+    });
+    expect(fingerprint).toEqual([
+      { id: "concept", version: "4", model: "gpt-6.2-sol", effort: "medium", maxOutputTokens: 6000, instructionsSha256: "eaca1d2e12b58b566fc6a9d2b7b15d42b781dc153964f76fd68062ee4ac2010f" },
+      { id: "story", version: "7", model: "gpt-6.2-sol", effort: "medium", maxOutputTokens: 10000, instructionsSha256: "b9966762877c3c25dee788c788718964311845dd67628db9f6f18b98651911ab" },
+      { id: "scenes", version: "4", model: "gpt-6.1-terra", effort: "medium", maxOutputTokens: 8000, instructionsSha256: "21242e9c3c6787a901ea0928134de5e48cb6024d117ac5ad6b1e2671119d717c" },
+      { id: "shots", version: "6", model: "gpt-6.1-terra", effort: "medium", maxOutputTokens: 16000, instructionsSha256: "2bc8f952f35f24255a2c1aaf5cee348ed7c172a7c0852f3aa8aed876a8a57cb0" },
+      { id: "review", version: "4", model: "gpt-6-luna", effort: "low", maxOutputTokens: 6000, instructionsSha256: "48ce6ab35dc542fb969515dca4940fa9f755da7352ef6685da146f50040bd9f6" },
+    ]);
   });
 
   it("each task names its layer, version, budget and retries; one owner per contract field", () => {

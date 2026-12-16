@@ -101,7 +101,7 @@ The desktop shortcut **AI Production Studio** runs `scripts/launch-studio.ps1` (
 
 ## Coding conventions (short)
 
-Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/05-engineering/STANDARDS.md). Thin orchestrators ([AUDIT_CP3B](docs/05-engineering/AUDIT_CP3B.md)): API routes stay thin; logic in `src/lib/*`; `StudioError` + `errorResponse`; Zod at boundaries; tests use `library-fixture` (never production D:). When a module is split, keep its original file as the public entry and put specialists in a folder of the same name. Callers import the entry. Do not add a second barrel or a framework. Do not leave an old copy of that file beside the folder, and do not leave an unfinished extract in the tree. Before handover: board §C checklist.
+Full rules: [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), [STANDARDS.md](docs/05-engineering/STANDARDS.md). Thin orchestrators ([AUDIT_CP3B](docs/05-engineering/AUDIT_CP3B.md)): API routes stay thin; logic in `src/lib/*`; `StudioError` + `errorResponse`; Zod at boundaries; tests use `library-fixture` (never production D:). When a workflow both coordinates and implements several distinct jobs, keep the original file as the public entry and put those jobs in a sibling folder of the same name (`research.ts` / `research-files/`, `orchestrator.ts` / `orchestrator-files/`). The entry sequences the work. Each supporting file owns one responsibility. Callers import the entry. A cohesive module stays in one file. There is no line-count rule. Do not add a second barrel or a framework. Do not leave an old copy of that file beside the folder, and do not leave an unfinished extract in the tree. Before handover: board §C checklist.
 
 ## Multi-agent safety (Grok, Cursor, Claude Code, Codex)
 
