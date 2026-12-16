@@ -193,7 +193,7 @@
       "model": "concept: gpt-6.2-sol, story: gpt-6.2-sol, scenes: gpt-6.1-terra, shots: gpt-6.1-terra, review: gpt-6-luna",
       "worstUsd": 0.3444,
       "worstWithRetriesUsd": 0.6888,
-      "note": "Every task once, every output at its cap; the second figure if every task retries once."
+      "note": "One attempt each, every output at its cap. The second figure is the maximum if every task uses its one retry at the cap. That retry figure is reported and not reserved. The ledger refuses any call, including a retry, that would pass the production maximum."
     },
     "targetUsd": 0.5,
     "maxUsd": 1
