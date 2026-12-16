@@ -39,7 +39,7 @@ export type BriefDocumentSource = {
   disclaimer: string;
   restrictions?: string;
   topicReviewRequired: boolean;
-  sources: { id: string; url: string; title: string; publisher: string; retrievedAt: string; freshUntil: string; kind: string; excerpt: string; coverage?: string }[];
+  sources: { id: string; url: string; title: string; publisher: string; retrievedAt: string; freshUntil: string; kind: string; excerpt: string; coverage?: string; passages?: number[]; totalPassages?: number }[];
   queries?: string[];
   approval: { status?: string; by: string; at: string; notes?: string } | null;
 };
@@ -153,9 +153,13 @@ function approvalStatus(brief: BriefDocumentSource): string {
   return brief.status || "None recorded.";
 }
 
-function coverageLabel(coverage: string | undefined): string {
-  if (coverage === "snippet") return "search snippet, not a full page";
-  if (coverage === "page") return "extracted page";
+function coverageLabel(source: { coverage?: string; passages?: number[]; totalPassages?: number }): string {
+  const selected = source.passages?.length ?? 0;
+  if (source.coverage === "snippet") return "search snippet, not a full page";
+  if (source.coverage === "page" && typeof source.totalPassages === "number" && selected > 0 && selected < source.totalPassages) {
+    return `selected passages ${selected} of ${source.totalPassages}. The rest of the retrieved text was not used in synthesis.`;
+  }
+  if (source.coverage === "page") return "extracted page";
   return "not stored";
 }
 
@@ -265,7 +269,7 @@ export function buildBriefDocument(
             { type: "label" as const, label: "Publisher:", text: recorded(s.publisher) },
             { type: "label" as const, label: "URL:", text: recorded(s.url) },
             { type: "label" as const, label: "Kind:", text: recorded(s.kind) },
-            { type: "label" as const, label: "Coverage:", text: coverageLabel(s.coverage) },
+            { type: "label" as const, label: "Coverage:", text: coverageLabel(s) },
             { type: "label" as const, label: "Retrieved:", text: day(s.retrievedAt) },
             { type: "label" as const, label: "Fresh until:", text: day(s.freshUntil) },
             { type: "label" as const, label: "Excerpt:", text: recorded(s.excerpt) },

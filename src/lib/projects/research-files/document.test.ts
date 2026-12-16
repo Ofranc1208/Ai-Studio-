@@ -149,6 +149,26 @@ describe("master brief document", () => {
     expect(claimPublicationLine({ id: "C1", text: "x", verified: false, provenance: "proposed", note: "reject by Owner at 2026-12-14T00:00:00.000Z" })).toMatch(/rejected for our videos/);
   });
 
+  it("says how many retrieved passages were selected", () => {
+    const md = buildBriefDocument(brief({
+      sources: [{
+        id: "S1",
+        url: "https://example.test/page",
+        title: "A retrieved page",
+        publisher: "Example",
+        retrievedAt: "2026-12-15T00:00:00.000Z",
+        freshUntil: "2026-12-16T00:00:00.000Z",
+        kind: "other",
+        excerpt: "Selected text.",
+        coverage: "page",
+        passages: [1, 2, 3, 4, 5, 6],
+        totalPassages: 23,
+      }],
+    }), { company: "Zynava", projectId: "coverage" }).markdown;
+    expect(md).toContain("selected passages 6 of 23");
+    expect(md).not.toContain("Coverage:** extracted page");
+  });
+
   it("does not apply an owner decision to a different sentence that reused the id", () => {
     const decisions: ClaimDecision[] = [{ id: "C3", text: "The first sentence.", verified: true, provenance: "owner", note: "approve by Owner" }];
     expect(decisionForSentence(decisions, { id: "C3", text: "The first sentence." })?.verified).toBe(true);

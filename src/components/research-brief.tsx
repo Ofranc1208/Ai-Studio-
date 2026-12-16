@@ -82,12 +82,12 @@ export function ResearchBrief({
   const [busy, setBusy] = useState(false);
   if (!shown) return null;
 
-  async function claim(claimId: string, decision: "approve" | "reject") {
+  async function claim(claimId: string, decision: "approve" | "reject", text: string) {
     if (locked) return;
     setBusy(true);
     setErr(null);
     try {
-      const r = await fetch(`/api/projects/${projectId}/claims`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claimId, decision, by }) });
+      const r = await fetch(`/api/projects/${projectId}/claims`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claimId, decision, by, text }) });
       const j = (await r.json()) as { claims?: ClaimDecision[]; error?: string };
       if (!r.ok || !j.claims) { setErr(j.error ?? "Could not review the claim."); return; }
       onChange({ current: brief, draft, claims: j.claims });
@@ -168,8 +168,8 @@ export function ResearchBrief({
                   {c.quote ? <p className="text-xs text-zinc-500">{c.quote}</p> : null}
                   {claimsOpen ? (
                     <div className="flex gap-2 pt-1">
-                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "approve")} className="btn-secondary h-8 px-2 text-xs">Allow in our videos</button>
-                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "reject")} className="btn-secondary h-8 px-2 text-xs">Reject</button>
+                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "approve", c.text)} className="btn-secondary h-8 px-2 text-xs">Allow in our videos</button>
+                      <button type="button" disabled={busy || locked} onClick={() => void claim(c.id, "reject", c.text)} className="btn-secondary h-8 px-2 text-xs">Reject</button>
                     </div>
                   ) : <p className="text-xs text-zinc-500">Approve this draft before allowing its claims. The approved brief stays in place until then.</p>}
                 </div>

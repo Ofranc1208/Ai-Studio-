@@ -29,6 +29,8 @@ export const SourceSchema = z.object({
   passages: z.array(z.number()).optional(),
   totalPassages: z.number().optional(),
   fullSha256: z.string().optional(),
+  /** Project-relative file holding the retrieved text. Absent on older briefs. */
+  fullTextFile: z.string().optional(),
 });
 
 export const BriefSchema = z.object({

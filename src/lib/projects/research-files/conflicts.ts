@@ -34,6 +34,11 @@ function places(text: string): Set<string> {
   return new Set([...text.matchAll(/\b(?:in|at)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})/g)].map((match) => match[1] ?? "").filter(Boolean));
 }
 
+function names(text: string): Set<string> {
+  const body = text.replace(/^\s*[A-Z][A-Za-z'-]*\b/, "");
+  return new Set([...body.matchAll(/\b[A-Z][A-Za-z'-]{2,}(?:\s+[A-Z][A-Za-z'-]{2,})*/g)].map((match) => match[0]));
+}
+
 /** True when both sentences assert a year or a place the other does not. Shared wording alone is not a conflict. */
 export function competingValues(left: string, right: string): boolean {
   const leftYears = years(left);
@@ -42,6 +47,9 @@ export function competingValues(left: string, right: string): boolean {
   const leftPlaces = places(left);
   const rightPlaces = places(right);
   if (leftPlaces.size && rightPlaces.size && ![...leftPlaces].some((place) => rightPlaces.has(place))) return true;
+  const leftNames = names(left);
+  const rightNames = names(right);
+  if (leftNames.size && rightNames.size && ![...leftNames].some((name) => rightNames.has(name))) return true;
   return false;
 }
 

@@ -20,7 +20,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { importDirectorDoc, type DirectorResult } from "@/lib/director/apply";
 import { validateDirectorDoc, type DirectorDoc, type ParsedShot, type ParsedStoryScene } from "@/lib/director/parse";
 import { directorContext } from "@/lib/director/profiles";
-import { DEFAULT_BUDGET, ledgerTotals, readLedger, type Scope } from "@/lib/cost/ledger";
+import { DEFAULT_BUDGET, ledgerTotals, productionSpentUsd, readLedger, type Scope } from "@/lib/cost/ledger";
 import { estimateTokens, priceOf, worstCase, type Usage } from "@/lib/cost/pricing";
 import { openAiStructured } from "@/lib/cost/providers";
 import { selectCards, type CardSelection } from "@/lib/knowledge/cards";
@@ -29,6 +29,7 @@ import { loadFacts } from "@/lib/production/plan";
 import type { Project } from "@/lib/projects/schema";
 import { scriptPins } from "@/lib/projects/script-review";
 import { productionIntent } from "@/lib/projects/production-intent";
+import { requireApprovedBrief } from "@/lib/projects/research-files/persist";
 import { projectFile, readProject } from "@/lib/projects/store";
 import { effectiveApproval } from "@/lib/quality/approval";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
@@ -122,7 +123,7 @@ export async function planContext(p: Project): Promise<PlanContext> {
       takeaway: p.brief.takeaway,
       cta: p.brief.cta,
       disclaimer: p.brief.disclaimer,
-      facts: p.brief.claims.filter((c) => c.verified === true && c.provenance === "owner").map((c) => ({ id: c.id ?? "", text: c.text, source: c.source, verified: true })),
+      facts: p.brief.claims.filter((c) => c.verified === true && c.provenance === "owner").map((c) => ({ id: c.id ?? "", text: factLine(c), source: c.source, verified: true })),
     },
     format: { durationS: p.format.durationS, maxCutS: p.format.maxCutS, width: p.format.width, height: p.format.height },
     cast: facts.actors.filter((a) => p.cast.some((c) => c.actorId === a.id)).map((a) => ({ id: a.id, name: a.displayName, identity: a.casting.promptIdentity, role: role.get(a.id) ?? "", ...noted({ vibe: a.casting.vibe, goodFor: a.casting.goodFor, why: a.casting.why, avoid: a.casting.avoid, howToUse: a.casting.howToUse }) })),
@@ -138,6 +139,13 @@ export async function planContext(p: Project): Promise<PlanContext> {
       shots: p.shots.map((s) => ({ id: s.id, beat: s.beat, imagePrompt: s.imagePrompt, motionPrompt: s.motionPrompt, onScreenText: s.onScreenText, durationS: s.durationS, lineIds: s.lineIds })),
     },
   };
+}
+
+function factLine(claim: { text: string; note?: string; attribution?: string; support?: string }): string {
+  const tagged = claim.note?.match(/support:(direct|partial|conflict|unsupported)/)?.[1];
+  const support = claim.support || tagged;
+  const parts = [claim.attribution?.trim(), support && support !== "direct" ? support : ""].filter(Boolean);
+  return parts.length ? `${claim.text} (${parts.join("; ")})` : claim.text;
 }
 
 /** Mode B is not a Director paste. Drop the instruction to write a PROJECT block. */
@@ -206,6 +214,7 @@ export type RunDeps = { doFetch?: typeof fetch; at?: string };
  * refusal stops the run. Each attempt is a separately charged call.
  */
 export async function runTask(projectId: string, id: TaskId, deps: RunDeps = {}): Promise<TaskRun> {
+  await requireApprovedBrief(projectId);
   const states = await taskStates(projectId);
   const t = TASKS[id];
   const blocking = t.deps.filter((d) => states.find((s) => s.id === d)!.state !== "fresh");
@@ -282,11 +291,12 @@ export async function estimatePlan(projectId: string): Promise<PlanEstimate> {
     tasks.push({ id: s.id, model: LAYER_MODEL[t.layer], worstUsd, worstWithRetriesUsd: worstUsd * (1 + t.retries), inputKnown });
   }
   const totals = await ledgerTotals({ projectId });
-  return { tasks, worstUsd: tasks.reduce((a, x) => a + x.worstUsd, 0), worstWithRetriesUsd: tasks.reduce((a, x) => a + x.worstWithRetriesUsd, 0), spentUsd: totals.spentUsd, outstandingUsd: totals.outstandingUsd, targetUsd: DEFAULT_BUDGET.targetUsd, maxUsd: DEFAULT_BUDGET.maxUsd };
+  return { tasks, worstUsd: tasks.reduce((a, x) => a + x.worstUsd, 0), worstWithRetriesUsd: tasks.reduce((a, x) => a + x.worstWithRetriesUsd, 0), spentUsd: productionSpentUsd(totals.byTask, totals.spentUsd), outstandingUsd: totals.outstandingUsd, targetUsd: DEFAULT_BUDGET.targetUsd, maxUsd: DEFAULT_BUDGET.maxUsd };
 }
 
 /** Run every task that is not fresh, in order; stops at the first failure. Refused up front when it could exceed the maximum. */
 export async function runPlan(projectId: string, deps: RunDeps = {}): Promise<{ ran: TaskRun[]; states: TaskState[] }> {
+  await requireApprovedBrief(projectId);
   const est = await estimatePlan(projectId);
   if (est.spentUsd + est.outstandingUsd + est.worstUsd > est.maxUsd + 1e-9) {
     throw new StudioError("validation", `Running ${est.tasks.map((t) => t.id).join(", ")} could cost up to $${est.worstUsd.toFixed(2)}; with $${(est.spentUsd + est.outstandingUsd).toFixed(2)} already spent or reserved that could pass the $${est.maxUsd.toFixed(2)} maximum for this video. Nothing was called.`);
@@ -342,6 +352,7 @@ export function assemblePlan(o: Pick<Outputs, "concept" | "story" | "scenes" | "
 
 /** Preview (dryRun) or apply the plan the fresh task outputs make. */
 export async function applyPlan(projectId: string, opts: { dryRun: boolean; at?: string }): Promise<DirectorResult> {
+  await requireApprovedBrief(projectId);
   const states = await taskStates(projectId);
   const need: TaskId[] = ["concept", "story", "scenes", "shots"];
   const notFresh = need.filter((id) => states.find((s) => s.id === id)!.state !== "fresh");

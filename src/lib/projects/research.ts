@@ -30,6 +30,7 @@ import {
   settleSlice,
 } from "./research-files/budget";
 import { prepareResearchContext, researchInputs } from "./research-files/context";
+import { acquireBriefLock } from "./research-files/lock";
 import { incompleteBrief, saveIncomplete } from "./research-files/persist";
 import { synthesizeBrief } from "./research-files/synthesize";
 import { readProject } from "./store";
@@ -59,6 +60,15 @@ function failureNote(error: unknown, fallback: string): string {
 
 /** Write a brief for the approved topic. A second run after approval writes a draft. Public pages are read only when `external` is set or a retriever is passed. A key alone does not search. */
 export async function developBrief(projectId: string, deps: { retriever?: Retriever; chat?: Chat | null; now?: string; external?: boolean; credibilityNote?: string; revisionNote?: string } = {}): Promise<MasterBrief> {
+  const releaseLock = await acquireBriefLock(projectId);
+  try {
+    return await writeBrief(projectId, deps);
+  } finally {
+    await releaseLock();
+  }
+}
+
+async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat?: Chat | null; now?: string; external?: boolean; credibilityNote?: string; revisionNote?: string }): Promise<MasterBrief> {
   const project = await readProject(projectId);
   if (!project.topicDecision) throw new StudioError("validation", "Confirm a topic before developing a brief.");
   const now = deps.now ?? new Date().toISOString();
@@ -102,7 +112,7 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
     let sources: ResearchSource[] = [];
     let retrievalNote = "";
     try {
-      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run));
+      const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId });
       sources = found.sources;
       retrievalNote = found.note;
     } catch (error) {
@@ -125,7 +135,7 @@ export async function developBrief(projectId: string, deps: { retriever?: Retrie
           acceptFollowUp(await followAsk(follow.system, follow.user), ctx.story, project.brief.topic, queries)
         ));
         if (question) {
-          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run));
+          const more = await followPages(question, sources, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), projectId);
           sources = [...sources, ...more.sources];
           followNote = more.sources.length ? `Follow-up search: ${question}` : (more.note || "Follow-up search found no new page.");
         } else {

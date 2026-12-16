@@ -251,6 +251,8 @@ export const ProjectSchema = z.object({
         source: z.string().default(""),
         verified: z.boolean().default(false),
         note: z.string().default(""),
+        attribution: z.string().optional(),
+        support: z.enum(["direct", "partial", "conflict", "unsupported"]).optional(),
         /** owner = allowed in our videos. proposed = not yet. legacy-unprovenanced = an older verified flag with no owner record. */
         provenance: z.enum(["owner", "proposed", "legacy-unprovenanced"]).optional(),
       })).default([]),

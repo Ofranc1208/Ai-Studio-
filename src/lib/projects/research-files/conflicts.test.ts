@@ -110,5 +110,17 @@ describe("server-side claim conflicts", () => {
       ],
     );
     await expect(reviewClaim(compatible, "C2", { decision: "approve", by: "Owner" })).resolves.toBeTruthy();
+
+    const byKing = "The paper was written by King.";
+    const bySzent = "The paper was written by Szent-Gyorgyi.";
+    const authors = await projectWith(
+      [claim("C1", byKing, "direct", ["C2"]), claim("C2", bySzent, "direct", ["C1"])],
+      [
+        { id: "C1", text: byKing, verified: true, provenance: "owner" },
+        { id: "C2", text: bySzent, verified: false, provenance: "proposed" },
+      ],
+    );
+    await expect(reviewClaim(authors, "C2", { decision: "approve", by: "Owner", text: bySzent })).rejects.toThrow(/conflicts with C1/);
+    await expect(reviewClaim(authors, "C2", { decision: "approve", by: "Owner", text: "A different sentence." })).rejects.toThrow(/not on this project/);
   });
 });

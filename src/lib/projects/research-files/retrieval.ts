@@ -13,6 +13,8 @@ import { lookup } from "node:dns/promises";
 import { StudioError } from "@/lib/comfy/errors";
 import { providerTextWasCapped } from "@/lib/cost/retrieval-cap";
 import { sha256 } from "@/lib/media/hash";
+import { writeBufferExclusive } from "@/lib/storage/atomic";
+import { projectFile } from "../store";
 import { assembleExcerpt, selectPassages, splitPassages } from "./passages";
 import { EXTRACT_USD, SEARCH_USD } from "./budget";
 import { ResearchQuestionsSchema, type ResearchSource } from "./contract";
@@ -205,7 +207,7 @@ export async function pagesFor(
   retriever: Retriever,
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
-  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number },
+  options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string },
 ): Promise<{ sources: ResearchSource[]; note: string }> {
   const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
   const searches = options?.searches ?? 2;
@@ -269,7 +271,9 @@ export async function pagesFor(
     const reasons = skipped.slice(0, 4).join("; ");
     note = note ? `${note} Passed over: ${reasons}.` : `Passed over: ${reasons}.`;
   }
-  const sources = chosen.map((hit, i): ResearchSource => {
+  const sources: ResearchSource[] = [];
+  for (let i = 0; i < chosen.length; i += 1) {
+    const hit = chosen[i]!;
     const page = extracted.get(hit.url);
     const raw = page || hit.content;
     const parts = splitPassages(raw);
@@ -282,8 +286,14 @@ export async function pagesFor(
     const coverage = page ? "page" as const : "snippet" as const;
     const kind = sourceKind(hit.url, hit.title);
     const publisher = new URL(hit.url).hostname.replace(/^www\./, "");
-    return { id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage, passages: selected.map((part) => part.index), totalPassages: parts.length, ...(page ? { fullSha256: sha256(raw) } : {}) };
-  });
+    const fullSha = page ? sha256(raw) : "";
+    let fullTextFile: string | undefined;
+    if (page && options?.projectId && fullSha) {
+      fullTextFile = `sources/${fullSha}.txt`;
+      await writeBufferExclusive(projectFile(options.projectId, fullTextFile), Buffer.from(raw, "utf8")).catch(() => undefined);
+    }
+    sources.push({ id: `S${idStart + i}`, url: hit.url, title: hit.title, publisher, retrievedAt: at, publishedAt: hit.publishedAt, excerpt, sha256: sha256(excerpt), kind, freshUntil: freshUntil(kind, at), coverage, passages: selected.map((part) => part.index), totalPassages: parts.length, ...(page ? { fullSha256: fullSha } : {}), ...(fullTextFile ? { fullTextFile } : {}) });
+  }
   const snippets = sources.filter((s) => s.coverage === "snippet").length;
   if (!note && snippets) {
     note = snippets === sources.length
@@ -300,12 +310,14 @@ export async function followPages(
   retriever: Retriever,
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
+  projectId?: string,
 ): Promise<{ sources: ResearchSource[]; note: string }> {
   const found = await pagesFor([question, question], retriever, at, settle, {
     searches: 1,
     limit: 2,
     skipUrls: already.map((source) => source.url),
     idStart: already.length + 1,
+    projectId,
   });
   if (!found.sources.length) return { sources: [], note: found.note || "Follow-up search found no new page." };
   return found;

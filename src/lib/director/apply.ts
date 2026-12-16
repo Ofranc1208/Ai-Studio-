@@ -15,6 +15,7 @@ import { emptyState } from "@/lib/production/contract";
 import { ProjectInputSchema, ShotSchema, type DirectorField, type Project, type ProjectInput, type Shot } from "@/lib/projects/schema";
 import { paceProject } from "@/lib/projects/pacing";
 import { projectIssues } from "@/lib/projects/shots";
+import { requireApprovedBrief } from "@/lib/projects/research-files/persist";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
 import { effectiveApproval, pendingApproval } from "@/lib/quality/approval";
 import { scriptPins } from "@/lib/projects/script-review";
@@ -241,6 +242,7 @@ function resolveHook(hook: string | undefined, options: string[]): string | unde
  * by PROJECT ID (never overwrites an existing one).
  */
 export async function importDirector(projectId: string | null, text: string, opts: { dryRun?: boolean; at?: string } = {}): Promise<DirectorResult> {
+  if (projectId) await requireApprovedBrief(projectId);
   return importDirectorDoc(projectId, parseDirector(text), opts);
 }
 

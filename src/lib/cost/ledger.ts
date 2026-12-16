@@ -27,6 +27,12 @@ export function isMasterBriefTask(task: string): boolean {
   return task === "briefSynth" || task.startsWith("research-") || task.startsWith("brief-");
 }
 
+/** Production spend excludes Master Brief tasks. The ledger total itself is unchanged. */
+export function productionSpentUsd(byTask: Record<string, { usd: number }>, spentUsd: number): number {
+  const researchUsd = Object.entries(byTask).reduce((sum, [task, row]) => sum + (isMasterBriefTask(task) ? row.usd : 0), 0);
+  return Math.max(0, spentUsd - researchUsd);
+}
+
 export type Scope = { projectId: string } | { studio: string };
 
 type Reserve = {
@@ -171,8 +177,7 @@ export async function guardedCall<T>(req: CallRequest, run: () => Promise<CallRe
     if (!recordsCostOnly && reservedUsd > DEFAULT_BUDGET.maxUsd) throw new StudioError("validation", `This ${req.task} call could cost up to $${reservedUsd.toFixed(2)}, over the $${DEFAULT_BUDGET.maxUsd.toFixed(2)} limit.`);
     if (!recordsCostOnly && "projectId" in req.scope) {
       const t = await ledgerTotals(req.scope);
-      const researchUsd = Object.entries(t.byTask).reduce((sum, [task, row]) => sum + (isMasterBriefTask(task) ? row.usd : 0), 0);
-      const committed = Math.max(0, t.spentUsd - researchUsd) + t.outstandingUsd;
+      const committed = productionSpentUsd(t.byTask, t.spentUsd) + t.outstandingUsd;
       if (committed + reservedUsd > DEFAULT_BUDGET.maxUsd + 1e-9) {
         throw new StudioError("validation", `AI budget for this video: $${committed.toFixed(2)} spent or reserved of $${DEFAULT_BUDGET.maxUsd.toFixed(2)}; the next ${req.task} call could cost up to $${reservedUsd.toFixed(2)}. Stopped before calling.`);
       }

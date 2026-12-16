@@ -44,6 +44,15 @@ export async function addBrand(rawName: string): Promise<Brand> {
   return brand;
 }
 
+/** A profile the owner saved and marked confirmed. A seed is not an owner decision. */
+export async function ownerConfirmedBrandProfile(id: string): Promise<BrandProfile | null> {
+  const saved = (await readFileJson()).profiles?.[id];
+  if (!saved || saved.status !== "confirmed") return null;
+  const brand = (await listBrands([id])).find((b) => b.id === id) ?? { id, name: brandTitle(id) };
+  const base = defaultProfile(brand);
+  return { ...base, ...saved, id, name: saved.name || base.name };
+}
+
 /** The saved profile, else the starting one (Zynava prefilled, others drafts). */
 export async function readBrandProfile(id: string): Promise<BrandProfile> {
   const saved = (await readFileJson()).profiles?.[id];

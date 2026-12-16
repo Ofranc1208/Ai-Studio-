@@ -11,7 +11,7 @@
  */
 import { approvedSafeguardsBlock } from "@/lib/brands/business-knowledge";
 import type { BrandProfile } from "@/lib/brands/brands";
-import { readBrandProfile } from "@/lib/brands/store";
+import { ownerConfirmedBrandProfile, readBrandProfile } from "@/lib/brands/store";
 import { credibilityNoteForProject } from "@/lib/stories/store";
 import { storyState } from "../production-intent";
 import type { Project } from "../schema";
@@ -57,7 +57,8 @@ export function researchInputs(ctx: ResearchContext): {
 }
 
 /** Profile fields the brief may see. Draft text stays labeled. Missing fields stay missing. */
-export function brandBriefContext(profile: Pick<BrandProfile, "status" | "whatItIs" | "audience" | "tone" | "dontRules">): string {
+export function brandBriefContext(profile: Pick<BrandProfile, "status" | "whatItIs" | "audience" | "tone" | "dontRules"> | null): string {
+  if (!profile) return "";
   const lines = [
     profile.whatItIs.trim() ? `Purpose: ${profile.whatItIs.trim()}` : "",
     profile.audience.trim() ? `Audience: ${profile.audience.trim()}` : "",
@@ -88,7 +89,7 @@ export async function prepareResearchContext(project: Project, now: string, cred
     ownerDirection: [narrative.ownerDirection, revision ? `REVISION NOTE:\n${revision}` : ""].filter(Boolean).join("\n\n"),
     concern,
     brandName: profile?.name || project.brandId || "",
-    brandContext: profile ? brandBriefContext(profile) : "",
+    brandContext: project.brandId ? brandBriefContext(await ownerConfirmedBrandProfile(project.brandId)) : "",
     safeguards,
     protocol: parts.brief,
     searchPrompt: parts.search,

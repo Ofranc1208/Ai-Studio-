@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { useTempLibrary } from "@/lib/testing/library-fixture";
 import { geminiSpeak } from "@/lib/voices/gemini-tts";
-import { DEFAULT_BUDGET, guardedCall, ledgerPath, ledgerTotals, ProviderRejected, readLedger } from "./ledger";
+import { DEFAULT_BUDGET, guardedCall, ledgerPath, ledgerTotals, productionSpentUsd, ProviderRejected, readLedger } from "./ledger";
 import { costOf, PRICES, worstCase } from "./pricing";
 import { openAiResponse } from "./providers";
 
@@ -61,6 +61,7 @@ describe("AI usage ledger and budget guard", () => {
     const run = vi.fn(async () => ({ value: "writer", usage: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 100, reasoningTokens: 0 } }));
     await expect(guardedCall({ scope: { projectId: "research-pool" }, task: "writer", provider: "openai", model: "gpt-6.2-sol", inputTokens: 1_000, maxOutputTokens: 40_000 }, run)).resolves.toBe("writer");
     expect(run).toHaveBeenCalled();
+    expect(productionSpentUsd({ briefSynth: { usd: 0.87 }, writer: { usd: 0.1 } }, 0.97)).toBeCloseTo(0.1);
   });
 
   it("stops before calling when the project's spend plus this reservation would pass the maximum", async () => {

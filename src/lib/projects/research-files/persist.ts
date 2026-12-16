@@ -31,6 +31,14 @@ async function readJson(file: string): Promise<MasterBrief | null> {
   }
 }
 
+/** A project with no Master Brief is left alone. A brief that is not approved blocks production. */
+export async function requireApprovedBrief(projectId: string): Promise<void> {
+  const { current } = await readBrief(projectId);
+  if (current && current.status !== "approved") {
+    throw new StudioError("validation", "Approve the Master Content Brief before this step.");
+  }
+}
+
 export async function readBrief(projectId: string): Promise<{ current: MasterBrief | null; draft: MasterBrief | null }> {
   return { current: await readJson(projectFile(projectId, BRIEF)), draft: await readJson(projectFile(projectId, DRAFT)) };
 }
@@ -117,6 +125,8 @@ function proposedClaim(c: MasterBrief["claims"][number]) {
     id: c.id,
     text: c.text,
     source: c.sourceId,
+    ...(c.attribution ? { attribution: c.attribution } : {}),
+    support: c.support,
     verified: false,
     provenance: "proposed" as const,
     note: c.quoteMatched ? `support:${c.support}` : c.quote.trim() ? "quotation not in the retrieved text" : "needs verification; no external source",
@@ -208,6 +218,15 @@ export async function reviewBrief(projectId: string, input: { decision: "approve
   const reviewingDraft = draft?.status === "pending_review";
   if (input.decision === "reject") {
     await writeJsonAtomic(projectFile(projectId, reviewingDraft ? DRAFT : BRIEF), next);
+    if (!reviewingDraft) {
+      const project = await readProject(projectId);
+      await writeProject({
+        ...project,
+        briefLocked: false,
+        history: [...project.history, { at, event: "brief_review", detail: `rejected by ${by}` }],
+        updatedAt: at,
+      });
+    }
     return next;
   }
   if (reviewingDraft && current?.status === "approved") await writeJsonAtomic(projectFile(projectId, PREVIOUS), current);

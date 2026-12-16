@@ -9,8 +9,11 @@ export function errorResponse(error: unknown, fallbackStatus = 500): NextRespons
     return NextResponse.json({ error: error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, { status: 400 });
   }
   const message = error instanceof Error ? error.message : String(error);
-  const status =
-    error instanceof StudioError && (error.kind === "validation" || error.kind === "license") ? 400 : fallbackStatus;
+  const status = error instanceof StudioError && typeof error.status === "number"
+    ? error.status
+    : error instanceof StudioError && (error.kind === "validation" || error.kind === "license")
+      ? 400
+      : fallbackStatus;
   return NextResponse.json({ error: message }, { status });
 }
 

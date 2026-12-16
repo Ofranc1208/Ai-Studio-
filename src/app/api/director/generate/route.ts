@@ -3,6 +3,7 @@ import { z } from "zod";
 import { directorJobModels, directorLlm, generateDirector } from "@/lib/director/llm";
 import { errorResponse } from "@/lib/http/responses";
 import { storyState } from "@/lib/projects/production-intent";
+import { requireApprovedBrief } from "@/lib/projects/research-files/persist";
 import { readProject } from "@/lib/projects/store";
 import { productionNarrative, storyFacts } from "@/lib/projects/write-story";
 
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   try {
     const b = Body.parse(await request.json());
     const p = b.projectId ? await readProject(b.projectId) : null;
+    if (b.projectId) await requireApprovedBrief(b.projectId);
     const state = p ? storyState(p) : null;
     const subject = (b.subject?.trim() || (p ? productionNarrative(p).subject : "")).trim();
     if (subject.length < 3) return NextResponse.json({ error: "Describe the subject first (3+ characters)." }, { status: 400 });

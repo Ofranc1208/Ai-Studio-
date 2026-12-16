@@ -490,6 +490,10 @@ describe("master brief", () => {
     const rejected = await reviewBrief(started.project.id, { decision: "reject", by: "Owner" }, NOW);
     expect(rejected.status).toBe("rejected");
     expect((await readBrief(started.project.id)).current?.status).toBe("approved");
+    expect((await readProject(started.project.id)).briefLocked).toBe(true);
+    const rejectedCurrent = await reviewBrief(started.project.id, { decision: "reject", by: "Owner" }, NOW);
+    expect(rejectedCurrent.status).toBe("rejected");
+    expect((await readProject(started.project.id)).briefLocked).toBe(false);
   });
 
   it("uses the same story, brand, and concern for the question and the brief", async () => {
@@ -781,5 +785,41 @@ describe("master brief", () => {
     expect(kept.status).toBe("pending_review");
     expect(kept.note).toMatch(/Follow-up stopped/);
     expect(kept.centralMessage).toContain("serving");
+  });
+
+  it("refuses a second generation while the first is still running", async () => {
+    const started = await startProject(TOPIC, "zynava", "Zynava", {
+      displayName: "One generation",
+      skipTitleLlm: true,
+      decisionId: "decision-one-generation",
+      originalTopic: "Capsules vs Powders",
+      storyOrigin: "owner",
+      lunaTopics: [TOPIC, "other", "third"],
+    });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let searches = 0;
+    const first = developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async (system) => {
+        if (system.includes("Search questions")) {
+          searches += 1;
+          await gate;
+          return questionJson();
+        }
+        return creativeReply();
+      },
+    });
+    const began = Date.now();
+    while (searches === 0 && Date.now() - began < 2000) await new Promise((resolve) => setTimeout(resolve, 10));
+    await expect(developBrief(started.project.id, {
+      now: NOW,
+      retriever: fixtureRetriever(),
+      chat: async () => { searches += 10; return questionJson(); },
+    })).rejects.toThrow(/already being generated/);
+    release();
+    await first;
+    expect(searches).toBe(1);
   });
 });

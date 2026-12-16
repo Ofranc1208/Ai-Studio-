@@ -19,17 +19,21 @@ import { readProject, writeProject } from "./store";
 export async function reviewClaim(
   projectId: string,
   claimId: string,
-  input: { decision: "approve" | "reject"; by: string },
+  input: { decision: "approve" | "reject"; by: string; text?: string },
   at = new Date().toISOString(),
 ): Promise<Project> {
   const by = input.by.trim();
   if (!by || by === AUTOMATED_REVIEWER) throw new StudioError("validation", "A person has to review the claim. The studio never approves one.");
   const project = await readProject(projectId);
-  const claim = project.brief.claims.find((c) => c.id === claimId);
-  if (!claim) throw new StudioError("validation", "That claim is not on this project.");
+  const claim = project.brief.claims.find((c) => c.id === claimId && (input.text === undefined || c.text === input.text));
+  if (!claim) throw new StudioError("validation", "That sentence is not on this project.");
+  const { current, draft } = await readBrief(projectId);
+  const brief = draft?.status === "pending_review" ? draft : current;
+  if (brief) {
+    const shown = brief.claims.find((item) => item.id === claim.id && item.text === claim.text);
+    if (!shown) throw new StudioError("validation", "That sentence is not on the brief being reviewed.");
+  }
   if (input.decision === "approve") {
-    const { current, draft } = await readBrief(projectId);
-    const brief = draft?.status === "pending_review" ? draft : current;
     const row = brief?.claims.find((item) => item.id === claim.id && item.text === claim.text);
     const blocked = row ? conflictingAuthorizedIds(row, brief?.claims ?? [], project.brief.claims) : [];
     if (blocked.length) {
