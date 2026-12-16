@@ -72,6 +72,8 @@ const DECLARES_AI = [
   /\b(?:uses?|using) ai(?: tools?)? (?:for|to) (?:the )?(?:draft|drafting|write|writing)\b/i,
   /\bai(?: tools?)? (?:assists?|helps?) (?:with )?(?:the )?(?:drafting|writing)\b/i,
   /\b(?:drafted|written) (?:with|using|by) (?:the (?:help|assistance) of )?(?:ai|artificial intelligence)(?: tools?)?\b/i,
+  // An encyclopedia or search answer box: "This answer was generated using AI. AI can make mistakes, so verify ..."
+  /\bai can make mistakes,? so (?:verify|check|double-check)\b/i,
 ];
 
 /** Two or more generated-summary signals near the top. One ordinary heading, an FAQ, or a takeaway list alone is not enough. */

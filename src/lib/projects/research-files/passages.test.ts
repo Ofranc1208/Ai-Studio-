@@ -112,6 +112,7 @@ describe("AI-written sources", () => {
     expect(aiWritten("https://grokipedia.com/page/Someone", "Someone", "Someone was a biochemist.")).toBe("confirmed");
     expect(aiWritten("https://example.org/p", "Sky", "Rayleigh scattering ...\nEditorial Note: This publication uses AI tools for drafting and research.")).toBe("confirmed");
     expect(aiWritten("https://example.org/p", "Sky", "AI tools assist with drafting and research.")).toBe("confirmed");
+    expect(aiWritten("https://www.britannica.com/science/How-did-x", "How did x?", "How did x?\nusing AI. AI can make mistakes, so verify using Britannica articles.\nThe answer.")).toBe("confirmed");
     expect(aiWritten("https://example.org/p", "AI in labs", "Researchers studied how AI tools help scientists analyse data.")).toBeNull();
     expect(leadReason("https://grokipedia.com/page/Someone", "", "")).toBe("ai");
     expect(aiWritten("https://example.org/p", "History", "Key takeaways\nAI\nThe chemist isolated the compound.")).toBe("suspected");
