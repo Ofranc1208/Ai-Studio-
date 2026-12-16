@@ -19,8 +19,8 @@ export const PLATFORMS = [
 
 export type PlatformSlug = (typeof PLATFORMS)[number]["slug"];
 
-/** Generation is implemented for no platform yet. Change one platform at a time. */
-export const IMPLEMENTED: ReadonlySet<PlatformSlug> = new Set<PlatformSlug>();
+/** YouTube Shorts can write a content brief. The other platforms are still reserved. */
+export const IMPLEMENTED: ReadonlySet<PlatformSlug> = new Set<PlatformSlug>(["youtube-shorts"]);
 
 /** The platform scheduled to be developed first. */
 export const FIRST_PLATFORM: PlatformSlug = "youtube-shorts";

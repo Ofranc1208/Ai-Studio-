@@ -13,10 +13,12 @@ export function ContentStage({
   context,
   platform,
   onPlatform,
+  projectId = null,
 }: {
   context: PlatformContext;
   platform: PlatformSlug;
   onPlatform: (slug: PlatformSlug) => void;
+  projectId?: string | null;
 }) {
   const Workspace = PLATFORM_WORKSPACES[platform];
   return (
@@ -29,7 +31,7 @@ export function ContentStage({
       </header>
       <PlatformTabs active={platform} onSelect={onPlatform} />
       <div role="tabpanel" aria-labelledby={`platform-tab-${platform}`} className="min-w-0">
-        <Workspace key={platform} context={context} />
+        <Workspace key={platform} context={context} projectId={projectId} />
       </div>
     </div>
   );

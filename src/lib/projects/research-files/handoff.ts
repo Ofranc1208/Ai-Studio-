@@ -13,15 +13,18 @@
 import { readProject } from "../store";
 import type { Project } from "../schema";
 import type { MasterBrief } from "./contract";
+import { claimAuthorizationId } from "./identity";
 import { readBrief } from "./persist";
 
 export type HandoffClaim = {
   id: string;
+  authorizationId: string;
   text: string;
   attribution: string;
   support: MasterBrief["claims"][number]["support"];
+  quote: string;
   sourceUrl: string;
-  /** allowed: the owner allowed it in our videos. refused: the owner refused it. undecided: nobody has reviewed it, so it is not a fact yet. */
+  /** allowed: the owner allowed this evidence binding. refused: the owner refused it. undecided: this binding has no owner decision. */
   standing: "allowed" | "refused" | "undecided";
 };
 
@@ -43,7 +46,8 @@ export type BriefHandoff = {
 };
 
 function standingOf(claim: MasterBrief["claims"][number], decisions: Project["brief"]["claims"]): HandoffClaim["standing"] {
-  const decided = decisions.find((row) => row.id === claim.id && row.text === claim.text && row.provenance === "owner");
+  const key = claimAuthorizationId(claim);
+  const decided = decisions.find((row) => row.provenance === "owner" && row.authorizationId === key);
   if (!decided) return "undecided";
   return decided.verified ? "allowed" : "refused";
 }
@@ -71,9 +75,11 @@ export function handoffFrom(brief: MasterBrief | null, decisions: Project["brief
     openQuestions: brief.questions.map((x) => x.trim()).filter(Boolean),
     claims: brief.claims.map((c) => ({
       id: c.id,
+      authorizationId: claimAuthorizationId(c),
       text: c.text,
       attribution: c.attribution ?? "",
       support: c.support,
+      quote: c.quote,
       sourceUrl: urls.get(c.sourceId) ?? "",
       standing: standingOf(c, decisions),
     })),

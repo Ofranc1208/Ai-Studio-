@@ -24,6 +24,8 @@ export type { Chat, DirectorJob, DirectorLlm } from "./llm-files/routing";
 export {
   BRIEF_FOLLOW_EFFORT,
   BRIEF_MODEL,
+  SHORTS_BRIEF_MAX_USD,
+  SHORTS_BRIEF_MODEL,
   BRIEF_PLANNING_EFFORT,
   BRIEF_READING_EFFORT,
   BRIEF_SYNTHESIS_EFFORT,

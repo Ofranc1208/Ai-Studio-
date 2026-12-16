@@ -3,12 +3,13 @@
  * Purpose: the same sections for the full view, the clipboard, and the Markdown download.
  * Inputs: the saved brief, the company name already on screen, and the project's claim decisions.
  * Outputs: sections and one Markdown document. Nothing is stored.
- * Dependencies: none.
+ * Dependencies: identity.ts for the claim binding.
  * Side effects: none.
  * Consumers: the Master Brief document controls and the brief view.
  * Must not: rewrite the brief, call a model, or treat owner approval as factual verification.
  * Tests: document.test.ts.
  */
+import { claimAuthorizationId } from "./identity";
 
 export type ClaimDecision = {
   id: string;
@@ -16,6 +17,11 @@ export type ClaimDecision = {
   verified: boolean;
   provenance?: "owner" | "proposed" | "legacy-unprovenanced";
   note?: string;
+  authorizationId?: string;
+  source?: string;
+  quote?: string;
+  support?: "direct" | "partial" | "conflict" | "unsupported";
+  attribution?: string;
 };
 
 export type BriefDocumentSource = {
@@ -88,12 +94,17 @@ function lastOwnerAction(note: string): "approve" | "reject" | null {
   return last;
 }
 
-/** A decision applies only to the same sentence. A reused id with different wording is undecided. */
-export function decisionForSentence(decisions: ClaimDecision[], claim: { id: string; text: string }): ClaimDecision | undefined {
-  const same = decisions.find((row) => row.id === claim.id && row.text === claim.text);
-  if (same) return same;
-  if (decisions.some((row) => row.id === claim.id)) return { id: claim.id, text: claim.text, verified: false, provenance: "proposed", note: "stale-id" };
-  return undefined;
+/** A decision applies only to the same evidence binding. The same words with different evidence are undecided. */
+export function decisionForSentence(
+  decisions: ClaimDecision[],
+  claim: { id: string; text: string; sourceId?: string; source?: string; quote?: string; support?: string; attribution?: string },
+): ClaimDecision | undefined {
+  const key = claimAuthorizationId(claim);
+  const bound = decisions.find((row) => row.provenance === "owner" && row.authorizationId === key);
+  if (bound) return bound;
+  const ownerSameId = decisions.find((row) => row.provenance === "owner" && row.id === claim.id);
+  if (ownerSameId) return { id: claim.id, text: claim.text, verified: false, provenance: "proposed", note: "stale-id" };
+  return decisions.find((row) => row.id === claim.id && row.text === claim.text);
 }
 
 export function claimPublicationLine(decision: ClaimDecision | undefined): string {

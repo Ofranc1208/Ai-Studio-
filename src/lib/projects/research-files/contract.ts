@@ -73,6 +73,8 @@ export const BriefSchema = z.object({
     quoteMatched: z.boolean(),
     support: z.enum(SUPPORT),
     conflictsWith: z.array(z.string()).optional(),
+    /** Binding of text, source, quotation, support, and attribution. Older files omit it; readers recompute it. */
+    authorizationId: z.string().optional(),
   })),
   limits: z.array(z.string()),
   disclaimer: z.string(),

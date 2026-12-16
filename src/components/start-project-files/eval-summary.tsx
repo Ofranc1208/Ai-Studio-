@@ -32,7 +32,7 @@ export function EvalSummary({
           <>
             <span className="text-sm font-semibold tabular-nums text-zinc-50">Title {evaluation.recommendedId}</span>
             {winner?.overall != null ? <span className="text-xs tabular-nums text-zinc-400">{winner.overall.toFixed(1)} overall</span> : null}
-            {winner?.eligible === false ? <Chip tone="warn">Ineligible winner</Chip> : <Chip tone="brass">Recommended only</Chip>}
+            {winner?.eligible === false ? <Chip tone="warn">Ineligible winner</Chip> : <Chip tone="brass">Sol’s pick, not confirmed.</Chip>}
           </>
         ) : (
           <span className="text-sm font-semibold text-zinc-50">No title qualified</span>

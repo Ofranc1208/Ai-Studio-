@@ -35,7 +35,7 @@ function SelectTitleAction({ selected, onSelect, id }: { selected: boolean; onSe
     return <p className="text-xs text-emerald-300">Selected {id} for confirmation.</p>;
   }
   return (
-    <button type="button" onClick={onSelect} className="btn-secondary h-9 px-3 text-sm">
+    <button type="button" onClick={onSelect} className="btn-primary h-9 px-3 text-sm">
       Select title {id}
     </button>
   );

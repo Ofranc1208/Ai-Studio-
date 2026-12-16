@@ -5,15 +5,15 @@
 import type { ComponentType } from "react";
 import type { PlatformSlug } from "./platform-list";
 import type { PlatformWorkspaceProps } from "./shared/types";
-import { YouTubeShortsWorkspace } from "./youtube-shorts/youtube-shorts-workspace";
-import { YouTubeLongWorkspace } from "./youtube-long/youtube-long-workspace";
-import { TikTokWorkspace } from "./tiktok/tiktok-workspace";
-import { InstagramWorkspace } from "./instagram/instagram-workspace";
-import { FacebookWorkspace } from "./facebook/facebook-workspace";
-import { RedditWorkspace } from "./reddit/reddit-workspace";
-import { XWorkspace } from "./x/x-workspace";
-import { QuoraWorkspace } from "./quora/quora-workspace";
-import { MediumWorkspace } from "./medium/medium-workspace";
+import { YouTubeShortsWorkspace } from "./youtube-shorts/components/youtube-shorts-workspace";
+import { YouTubeLongWorkspace } from "./youtube-long/components/youtube-long-workspace";
+import { TikTokWorkspace } from "./tiktok/components/tiktok-workspace";
+import { InstagramWorkspace } from "./instagram/components/instagram-workspace";
+import { FacebookWorkspace } from "./facebook/components/facebook-workspace";
+import { RedditWorkspace } from "./reddit/components/reddit-workspace";
+import { XWorkspace } from "./x/components/x-workspace";
+import { QuoraWorkspace } from "./quora/components/quora-workspace";
+import { MediumWorkspace } from "./medium/components/medium-workspace";
 
 export const PLATFORM_WORKSPACES: Record<PlatformSlug, ComponentType<PlatformWorkspaceProps>> = {
   "youtube-shorts": YouTubeShortsWorkspace,

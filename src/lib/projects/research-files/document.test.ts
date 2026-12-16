@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { claimAuthorizationId } from "./identity";
 import {
   buildBriefDocument,
   claimPublicationLine,
@@ -135,7 +136,16 @@ describe("master brief document", () => {
       text: "Godnose was a proposed name, not an official one.",
       verified: true,
       provenance: "owner",
+      support: "unsupported",
+      quote: "",
+      source: "",
       note: "needs verification; no external source approve by Owner at 2026-12-14T00:00:00.000Z",
+      authorizationId: claimAuthorizationId({
+        text: "Godnose was a proposed name, not an official one.",
+        sourceId: "",
+        quote: "",
+        support: "unsupported",
+      }),
     }];
     const md = buildBriefDocument(brief({ status: "approved", approval: { status: "approved", by: "Owner", at: "2026-12-14T00:00:00.000Z", notes: "" } }), {
       company: "Zynava",
@@ -170,7 +180,14 @@ describe("master brief document", () => {
   });
 
   it("does not apply an owner decision to a different sentence that reused the id", () => {
-    const decisions: ClaimDecision[] = [{ id: "C3", text: "The first sentence.", verified: true, provenance: "owner", note: "approve by Owner" }];
+    const decisions: ClaimDecision[] = [{
+      id: "C3",
+      text: "The first sentence.",
+      verified: true,
+      provenance: "owner",
+      note: "approve by Owner",
+      authorizationId: claimAuthorizationId({ text: "The first sentence." }),
+    }];
     expect(decisionForSentence(decisions, { id: "C3", text: "The first sentence." })?.verified).toBe(true);
     expect(claimPublicationLine(decisionForSentence(decisions, { id: "C3", text: "A different sentence." }))).toBe("No decision on this sentence.");
   });

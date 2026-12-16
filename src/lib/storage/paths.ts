@@ -18,6 +18,7 @@ export {
   productionsRoot,
   productsRoot,
   projectsRoot,
+  storiesRoot,
   recipesRoot,
   scenesRoot,
   snapshotsRoot,

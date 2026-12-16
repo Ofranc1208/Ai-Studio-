@@ -12,6 +12,7 @@
 import { StudioError } from "@/lib/comfy/errors";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
 import { conflictingAuthorizedIds } from "./research-files/conflicts";
+import { claimAuthorizationId } from "./research-files/identity";
 import { readBrief } from "./research-files/persist";
 import type { Project } from "./schema";
 import { readProject, writeProject } from "./store";
@@ -29,10 +30,8 @@ export async function reviewClaim(
   if (!claim) throw new StudioError("validation", "That sentence is not on this project.");
   const { current, draft } = await readBrief(projectId);
   const brief = draft?.status === "pending_review" ? draft : current;
-  if (brief) {
-    const shown = brief.claims.find((item) => item.id === claim.id && item.text === claim.text);
-    if (!shown) throw new StudioError("validation", "That sentence is not on the brief being reviewed.");
-  }
+  const shown = brief?.claims.find((item) => item.id === claim.id && item.text === claim.text);
+  if (brief && !shown) throw new StudioError("validation", "That sentence is not on the brief being reviewed.");
   if (input.decision === "approve") {
     const row = brief?.claims.find((item) => item.id === claim.id && item.text === claim.text);
     const blocked = row ? conflictingAuthorizedIds(row, brief?.claims ?? [], project.brief.claims) : [];
@@ -41,8 +40,16 @@ export async function reviewClaim(
     }
   }
   const stamp = `${input.decision} by ${by} at ${at}`;
+  const binding = shown
+    ? shown
+    : { text: claim.text, sourceId: claim.source, quote: claim.quote ?? "", support: claim.support, attribution: claim.attribution };
   const next = {
     ...claim,
+    source: shown?.sourceId ?? claim.source,
+    quote: shown?.quote ?? claim.quote,
+    support: shown?.support ?? claim.support,
+    attribution: shown?.attribution ?? claim.attribution,
+    authorizationId: claimAuthorizationId(binding),
     verified: input.decision === "approve",
     provenance: "owner" as const,
     note: [claim.note, stamp].filter(Boolean).join(" "),

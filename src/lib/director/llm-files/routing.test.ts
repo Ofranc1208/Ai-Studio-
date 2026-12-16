@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as providers from "@/lib/cost/providers";
 import { briefFollowEffortOverride, briefPlanningEffortOverride, briefSynthesisEffortOverride, chatFor, DIRECTOR_JOBS, directorJobModels, directorLlm, JOB_LIMITS, modelForJob, type DirectorJob } from "./routing";
 
-const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_GEMINI_ENABLED", "GEMINI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL", "STUDIO_DIRECTOR_BRIEF_EFFORT", "STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT", "STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT", "STUDIO_DIRECTOR_BRIEF_MODEL"] as const;
+const ENV_KEYS = ["STUDIO_OPENAI_ENABLED", "OPENAI_API_KEY", "STUDIO_GEMINI_ENABLED", "GEMINI_API_KEY", "STUDIO_DIRECTOR_TOPICS_MODEL", "STUDIO_DIRECTOR_BRIEF_EFFORT", "STUDIO_DIRECTOR_BRIEF_PLAN_EFFORT", "STUDIO_DIRECTOR_BRIEF_FOLLOW_EFFORT", "STUDIO_DIRECTOR_BRIEF_MODEL", "STUDIO_DIRECTOR_SHORTS_MODEL"] as const;
 const saved: Record<string, string | undefined> = {};
 
 function stubEnv(values: Record<string, string | undefined>) {
@@ -96,6 +96,22 @@ describe("director routing", () => {
     expect(() => chatFor({ provider: "gemini", model: "gemini-3.5-flash-lite" }, "briefSynth", { studio: "briefSynth" }, undefined, { effort: "high" })).toThrow(/uses Luna/);
     stubEnv({ STUDIO_OPENAI_ENABLED: undefined, OPENAI_API_KEY: undefined, STUDIO_GEMINI_ENABLED: "true", GEMINI_API_KEY: "test-key-not-real" });
     expect(directorLlm("briefSynth")).toBeNull();
+    expect(directorLlm("shortsBrief")).toBeNull();
     expect(directorLlm("writer")?.provider).toBe("gemini");
+  });
+
+  it("keeps the YouTube Shorts brief on Luna at low effort and refuses a Sol or Gemini call", async () => {
+    stubEnv({
+      STUDIO_OPENAI_ENABLED: "true",
+      OPENAI_API_KEY: "test-key-not-real",
+      STUDIO_DIRECTOR_SHORTS_MODEL: "gpt-6.2-sol",
+    });
+    expect(modelForJob("shortsBrief")).toBe("gpt-6-luna");
+    expect(directorLlm("shortsBrief")).toEqual({ provider: "openai", model: "gpt-6-luna" });
+    expect(JOB_LIMITS.shortsBrief).toEqual({ maxOutputTokens: 4_000, effort: "low" });
+    const spy = vi.spyOn(providers, "openAiResponse").mockResolvedValue({ text: "{}", usage: null });
+    await chatFor({ provider: "openai", model: "gpt-6.2-sol" }, "shortsBrief", { projectId: "shorts" }, undefined, { effort: "high" })("system", "user");
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ task: "shortsBrief", model: "gpt-6-luna", effort: "low", maxOutputTokens: 4_000 });
+    expect(() => chatFor({ provider: "gemini", model: "gemini-3.5-flash-lite" }, "shortsBrief", { projectId: "shorts" })).toThrow(/uses Luna/);
   });
 });

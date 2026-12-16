@@ -2,7 +2,7 @@
  * Platform isolation guard. Each platform folder may import ../shared and app-wide code,
  * never another platform folder, the registry, or the Content stage.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,8 @@ import { PLATFORMS } from "./platform-list";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SLUGS = PLATFORMS.map((p) => p.slug);
+/** Standard planned tree inside every platform folder. */
+const PLATFORM_SUBFOLDERS = ["components", "knowledge", "prompts", "generation", "evaluation", "tests"] as const;
 const SRC = path.resolve(ROOT, "../../..");
 
 function files(dir: string): string[] {
@@ -73,16 +75,35 @@ describe("platform isolation", () => {
     expect(bad).toEqual([]);
   });
 
+  it("every platform has the standard subfolder tree and its workspace in components/", () => {
+    for (const slug of SLUGS) {
+      const dirs = readdirSync(path.join(ROOT, slug)).filter((n) => statSync(path.join(ROOT, slug, n)).isDirectory()).sort();
+      expect(dirs).toEqual([...PLATFORM_SUBFOLDERS].sort());
+      expect(existsSync(path.join(ROOT, slug, "components", `${slug}-workspace.tsx`))).toBe(true);
+    }
+  });
+
+  it("scans every subfolder of a platform recursively, at any depth", () => {
+    for (const slug of SLUGS) {
+      const scanned = files(path.join(ROOT, slug)).map((f) => path.relative(path.join(ROOT, slug), f).split(path.sep)[0]);
+      expect(scanned).toContain("components");
+    }
+    // The walker itself descends: this very test file lives two levels below src/components.
+    expect(files(path.resolve(ROOT, "..")).some((f) => f.endsWith(path.join("shared", "types.ts")))).toBe(true);
+  });
   it("the registry maps every platform to its own folder", () => {
     const code = readFileSync(path.join(ROOT, "registry.tsx"), "utf8");
-    for (const slug of SLUGS) expect(code).toContain(`from "./${slug}/${slug}-workspace"`);
+    for (const slug of SLUGS) expect(code).toContain(`from "./${slug}/components/${slug}-workspace"`);
   });
 
   it("detects a cross-platform import (guard self-check)", () => {
     const fake = path.join(ROOT, "tiktok", "fake.tsx");
     const spec = specifiers('import { YouTubeShortsWorkspace } from "../youtube-shorts/youtube-shorts-workspace";')[0]!;
     expect(path.relative(ROOT, target(fake, spec)!).split(path.sep)[0]).toBe("youtube-shorts");
-    const alias = specifiers('import x from "@/components/creative-studio/platforms/medium/medium-workspace";')[0]!;
+    const alias = specifiers('import x from "@/components/creative-studio/platforms/medium/components/medium-workspace";')[0]!;
     expect(path.relative(ROOT, target(fake, alias)!).split(path.sep)[0]).toBe("medium");
+    const nested = path.join(ROOT, "tiktok", "components", "deep", "fake.tsx");
+    const nestedSpec = specifiers('import { y } from "../../../youtube-shorts/components/youtube-shorts-workspace";')[0]!;
+    expect(path.relative(ROOT, target(nested, nestedSpec)!).split(path.sep)[0]).toBe("youtube-shorts");
   });
 });

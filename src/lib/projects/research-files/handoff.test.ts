@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { BriefSchema, type MasterBrief } from "./contract";
 import { allowedFacts, handoffFrom } from "./handoff";
+import { claimAuthorizationId } from "./identity";
+
+function ownerDecision(claim: MasterBrief["claims"][number], verified: boolean) {
+  return {
+    id: claim.id,
+    text: claim.text,
+    source: claim.sourceId,
+    quote: claim.quote,
+    support: claim.support,
+    attribution: claim.attribution,
+    authorizationId: claimAuthorizationId(claim),
+    verified,
+    note: "",
+    provenance: "owner" as const,
+  };
+}
 
 function brief(status: MasterBrief["status"]): MasterBrief {
   return BriefSchema.parse({
@@ -50,10 +66,11 @@ describe("brief handoff", () => {
   });
 
   it("keeps the ranked material, the attribution, and each claim's owner standing", () => {
-    const handoff = handoffFrom(brief("approved"), [
-      { id: "C1", text: "The test ran for weeks.", source: "S1", verified: true, note: "", provenance: "owner" },
-      { id: "C3", text: "The name was refused.", source: "S1", verified: false, note: "", provenance: "owner" },
-      { id: "C2", text: "He was a chef.", source: "S1", verified: true, note: "", provenance: "proposed" },
+    const approved = brief("approved");
+    const handoff = handoffFrom(approved, [
+      ownerDecision(approved.claims[0]!, true),
+      ownerDecision(approved.claims[2]!, false),
+      { id: "C2", text: "He was a chef.", source: "S1", verified: true, note: "", provenance: "proposed" as const },
     ]);
     expect(handoff?.centralMessage).toBe("Two teams were chasing the same thing from opposite ends.");
     expect(handoff?.moments.map((m) => m.text)).toEqual(["He found it while looking for something else.", "The test ran for weeks."]);
@@ -71,14 +88,29 @@ describe("brief handoff", () => {
   });
 
   it("lets a platform state only allowed claims, each with its qualification", () => {
-    const handoff = handoffFrom(brief("approved"), [
-      { id: "C1", text: "The test ran for weeks.", source: "S1", verified: true, note: "", provenance: "owner" },
-      { id: "C3", text: "The name was refused.", source: "S1", verified: true, note: "", provenance: "owner" },
+    const approved = brief("approved");
+    const handoff = handoffFrom(approved, [
+      ownerDecision(approved.claims[0]!, true),
+      ownerDecision(approved.claims[2]!, true),
     ]);
     const facts = allowedFacts(handoff);
     expect(facts.map((f) => f.id)).toEqual(["C1", "C3"]);
     expect(facts[0]?.text).toBe("The test ran for weeks. (Later reference article)");
     expect(facts[1]?.text).toBe("The name was refused. (support: partial)");
     expect(allowedFacts(handoffFrom(brief("pending_review"), []))).toEqual([]);
+  });
+
+  it("does not authorize a sentence just because the words match", () => {
+    const approved = brief("approved");
+    const sameWords = handoffFrom(approved, [
+      { id: "C1", text: "The test ran for weeks.", source: "S1", verified: true, note: "", provenance: "owner" },
+    ]);
+    expect(sameWords?.claims.find((claim) => claim.id === "C1")?.standing).toBe("undecided");
+    const rebound = { ...approved.claims[0]!, quote: "A different quotation." };
+    const changedEvidence = handoffFrom(
+      { ...approved, claims: [rebound, ...approved.claims.slice(1)] },
+      [ownerDecision(approved.claims[0]!, true)],
+    );
+    expect(changedEvidence?.claims.find((claim) => claim.id === "C1")?.standing).toBe("undecided");
   });
 });

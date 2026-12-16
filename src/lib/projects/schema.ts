@@ -255,6 +255,9 @@ export const ProjectSchema = z.object({
         support: z.enum(["direct", "partial", "conflict", "unsupported"]).optional(),
         /** owner = allowed in our videos. proposed = not yet. legacy-unprovenanced = an older verified flag with no owner record. */
         provenance: z.enum(["owner", "proposed", "legacy-unprovenanced"]).optional(),
+        /** Evidence binding. A decision without this id does not authorize the sentence. */
+        authorizationId: z.string().optional(),
+        quote: z.string().optional(),
       })).default([]),
       disclaimer: z.string().default(""),
       cta: z.string().default(""),

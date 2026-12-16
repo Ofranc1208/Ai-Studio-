@@ -1,6 +1,26 @@
 # Engineering board archive
 
-Moved from the live board on 2026-12-10. Historical evidence only. The live board remains [ENGINEERING_BOARD.md](ENGINEERING_BOARD.md): writer, open and mitigated debt, the handover checklist, and the newest five handovers.
+Moved from the live board on 2026-12-10. Historical evidence only.
+
+### 2026-12-14 — Cursor (Master Brief document)
+
+Moved here on 2026-12-16 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. No Tavily. The saved Godnose brief was not regenerated and nothing was approved.
+- **Did:** View, copy, and Markdown download share one formatter over the saved brief. The two generation buttons are labeled model knowledge and public research. Claim permission stays separate from factual support and from brief approval.
+- **Verified:** document and research tests. Browser at `http://127.0.0.1:5000/`: full view shows the saved story, four limitations, and unsupported claims; download starts a Markdown file.
+- **Next:** historical. The live brief is now owner-approved, and Content work has moved to the YouTube Shorts brief.
+
+### 2026-12-14 — Cursor (Master Brief coordinator)
+
+Moved here from the live board on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. No Tavily. Godnose was not generated and nothing was approved.
+- **Did:** `research.ts` now reads one snapshot and reserves the external run inside $0.20. A ledger row replaces that step's slice in the same process. Snippets are marked. A failed synthesis does not replace a pending, approved, or rejected brief. Owner claims stay. A changed decision id is not saved. Protocol 13, the model, and low effort are unchanged.
+- **Verified:** `npm test` 677 passed, 1 skipped. Typecheck clean. Lint: existing warnings only. `http://127.0.0.1:5000/` returns 200. Godnose still has only `project.json`. Generate was not clicked.
+- **Next:** owner uses Also read public pages for the first live Godnose brief. No push.
+
+ The live board remains [ENGINEERING_BOARD.md](ENGINEERING_BOARD.md): writer, open and mitigated debt, the handover checklist, and the newest five handovers.
 
 ## Closed debt (full rows)
 
@@ -24,6 +44,51 @@ These paragraphs left §B on 2026-12-10. The live board keeps the one-line index
 | PH1-005 | P3 | Closed | Claims can be marked verified only by a Director re-import or the plan JSON; no claim review button | Closed 2026-12-09. `reviewClaim` sets `provenance: "owner"`. Render refuses `verified: true` without that provenance. Allow / Reject is on the research brief, not the story page. `claims.test.ts`, `script-review.test.ts`. |
 
 ## E. Handover archive (append-only)
+
+### 2026-12-14 — Cursor (Master Brief questions)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. No Tavily. Godnose was not generated and nothing was approved. The project folder still has only `project.json`.
+- **Did:** Public-page research now asks for two search questions before any page is fetched, rejects a pasted story, and checks the $0.20 cap first. Protocol 13 teaches investigation without a required story shape. The search section is not part of the brief prompt. Model and effort stay `gpt-6.2-sol` / low.
+- **Verified:** `research.test.ts` and `mission-governance.test.ts` passed. Typecheck clean. Lint: existing warnings only. `http://127.0.0.1:5000/` loads Creative Studio. A fresh tab has no story selected, so Master Brief stays locked. Generate was not clicked.
+- **Next:** owner uses Also read public pages for the first live Godnose brief. No push.
+
+### 2026-12-11 — Cursor (Godnose brief finish)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none for GPU. One story save was repaired on D: after a browser check set Godnose `pick` and then the story route’s parsed patch cleared `ledgerRefs`. Restored `pick` null, `stage` story, and the three ledger timestamps. Story text, scores 94/91/87, and Sol’s recommendation were not regenerated. Nothing approved. No paid call. No Tavily.
+- **Did:** The Story footer’s primary button is now Select title, then Confirm story and title, then Continue. Continue stays disabled until confirm-topic returns a project. Sol’s chip says “Sol’s pick, not confirmed.” The story PATCH route writes only the fields that were sent.
+- **Verified:** `story-step.test.ts` and `store.test.ts`. Browser at `http://127.0.0.1:5000`: viewing title 01 shows Select title 01; after Select, the button becomes Confirm story and title and Master Brief stays locked. Confirm was not clicked. Godnose left unconfirmed.
+- **Next:** owner selects title 01, confirms it, then uses Also read public pages for the first live brief. No push.
+
+### 2026-12-11 — Cursor (Creative Studio UI)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none. No API or prompt changes. No GPU. No paid call.
+- **Did:** Wider `/` workspace; collapsible story panel; horizontal title tabs with view vs select vs recommend; compact Sol summary + per-tab detailed eval; confirm strip. Report: [CREATIVE_STUDIO_UI_2026-12-11.md](./CREATIVE_STUDIO_UI_2026-12-11.md).
+- **Verified:** `npm test` **629** passed, **1** skipped. Typecheck clean. Lint 0 errors.
+- **Next:** owner visual pass + optional screenshots in evidence folder. No push unless requested.
+
+### 2026-12-11 — Cursor (Zynava creative mission governance)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** D: edits only — live `topic-editorial.md` (snapshot to `topic-editorial.previous.md`), `brands.json` audience, pending research archival note under D.5/D.6. **Did not** approve pending or change `business-research.approved.md`. No GPU. No paid call.
+- **Did:** Facts-only `approvedKnowledgeBlock`; one mission label across Inspire/Explore/Evaluate; title-only inspire history; Sol brand 25% + `brand >= 3`; owner §3 editorial + seed; `mission-governance.test.ts`; `scripts/creative-mission-compare.mjs` + evidence README.
+- **Verified:** `npm test` **627** passed, **1** skipped. Typecheck clean. Lint 2 pre-existing warnings.
+- **Commit:** `efbc86c`. **Next:** owner smoke Inspire; optional 12-call compare after explicit go-ahead. No push.
+
+### 2026-12-10 — Cursor (creative pipeline correction)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none for GPU. One pending-research sentence was added under Zynava D.6. The approved research file and the live topic editorial were not replaced. Nothing was approved. No paid call.
+- **Did:** Inspire now leads with the company card and a short assignment. The Protocol 05 toolbox stays on disk and is not loaded. Owner direction, the story, the title, and the brief are separate inputs. An unmarked story is not labelled an approved narrative. Explore and Evaluate refuse missing approved research. Health rules follow the subject. The brief parser accepts the three shapes from the failed reply. Sol names a researchable fact as awaiting verification. The creative trace stores the assembled request and the score sheet.
+- **Verified:** `npm test` 623 passed, 1 skipped. Typecheck clean. Lint: the existing `<img>` warning, plus one warning in the untracked forensic config.
+- **Next:** owner approves the pending research, then the staged editorial is installed. Live creative testing waits until the assembled request no longer contains the old fence. No push.
 
 ### 2026-12-09 — Cursor (creative research brief)
 
@@ -251,6 +316,42 @@ These paragraphs left §B on 2026-12-10. The live board keeps the one-line index
 - **Fixed:** D1, D2, D4, D5, D6, D8, D9, D10 (honesty), D11, D13, D14, D15, D16, D17, D18; D3 and D12 partly (text); D7 open. Debt rows PH1-001…005 in §B.
 - **Behaviour the owner will see:** older "Studio auto-check" approvals count as awaiting review (32 in the library at baseline); scripts need the owner's approval for a final render; stale images/clips show as "Stale or blocked".
 - **Verified:** `npm test` 79 files 413/413, typecheck and lint clean. No paid calls, GPU runs, installs or D: writes. Path claim released.
+
+### 2026-12-10 — Cursor (documentation archive)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. Pending Zynava research was not approved. No paid call.
+- **Did:** Moved §E and the closed-debt paragraphs to `ENGINEERING_BOARD_ARCHIVE.md`. The live board keeps §§A–D, open and mitigated debt in full, and a one-line closed index. STANDARDS now follows D-018: the local Next.js app is the production UI. CURRENT_STATE no longer describes an empty-field topic assignment.
+- **Verified:** documentation move only.
+- **Next:** owner approves Zynava’s pending research, then the editorial replacement. No push.
+
+### 2026-12-10 — Cursor (writer's toolbox)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none for GPU. Pending research written under Zynava. Approved research file not replaced. Nothing approved. No paid call.
+- **Did:** Optional writer's toolbox in Protocol 05 creative judgment. Protocol 12: a fact is not a story, and educational is not a brand 5. Zynava story audience updated. Revised mission saved as `business-research.pending.md`. `topic-editorial.md` left until the owner approves.
+- **Verified:** `npm test` **635** passed, **1** skipped. Typecheck clean. Lint one pre-existing `<img>` warning.
+- **Next:** owner approves the pending research, then live Inspire. No push.
+
+### 2026-12-10 — Cursor (creative judgment and headlines)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** none for D: or GPU. Dev on **5000** restarted so the next Inspire/Explore reads the new protocols. No paid call. Nothing approved. Approved research unchanged.
+- **Did:** Protocol 05 creative judgment now teaches originality, audience motivation, emotional craft, and an ethical attention check. Explore’s three-line section is headline craft; the “no headlines” output line is gone. Optional shapes are not templates. Inspire’s history note asks for a new territory, not only new wording. Protocol 12 keeps six weights; engagement is the pull to keep watching.
+- **Verified:** `npm test` **635** passed, **1** skipped. `typecheck` clean. `lint` one pre-existing `<img>` warning.
+- **Next:** owner acceptance test on `/`. No push.
+
+### 2026-12-10 — Cursor (structural cleanup closure)
+
+Moved here from §D on 2026-12-14 so the live board stays at five handovers.
+
+- **Writer:** dev on **5000** restarted for smoke only. No GPU. No paid model call. Nothing approved.
+- **Did:** Closed Start Project structural cleanup: kept `start-project.tsx` as the orchestrator; added `confirmReq` / `workflow-guards.ts` so late confirm-topic responses cannot restore a superseded decision; new explore clears in-flight evaluation busy state; removed pre-await session write on confirm. Fourteen regression tests (mocked delayed fetch). Story-first inspire/explore/eval paths and `start-project-files/` presentational split included in this checkpoint.
+- **Verified:** `npm test` **635** passed, **1** skipped (`business-onboarding.live.test.ts`). `typecheck` clean. `lint` one pre-existing warning (`business-profiles-workspace.tsx` `<img>`). `http://127.0.0.1:5000/` **200**; one listener on port **5000**.
+- **Next:** owner returns to creative production. No push.
 
 ### 2026-12-09 — Cursor (optional pages, stable decision)
 

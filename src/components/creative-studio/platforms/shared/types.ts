@@ -10,4 +10,4 @@ export type PlatformContext = Readonly<{
   brief: Readonly<BriefView>;
 }>;
 
-export type PlatformWorkspaceProps = { context: PlatformContext };
+export type PlatformWorkspaceProps = { context: PlatformContext; projectId?: string | null };

@@ -48,7 +48,7 @@ When **any** row is active in the path table, other agents must not edit overlap
 
 | ID | Sev | Status | Summary | Primary location / evidence |
 |---|---|---|---|---|
-| DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes. The research $0.20 hold is also one Node process, not a cross-process lock. | `store.ts`; `research.ts` `holdResearchBudget`; single writer rule §A |
+| DEBT-001 | P1 | Mitigated (ops) | Concurrent `project.json` RMW across processes. The research slice map is one Node process and does not refuse a run for dollars. Inside that process a ledger row replaces the matching slice, so the slice and the provider charge are not added twice. Port 5000 and port 3000 do not share the map. | `store.ts`; `research-files/budget.ts`; single writer rule §A |
 | DEBT-003 | P1 | Mitigated (ops) | Shared mutable repo; agent overlap | §A path claims; not git worktrees (deferred) |
 | DEBT-008 | P2 | Mitigated (docs) | Large `docs/` vs code | AGENTS quick nav + DEVELOPER_GUIDE §1a (2026-12-03); still avoid duplicating rules across chapters |
 | DEBT-009 | P3 | Open | Some API routes lack `errorResponse`. Confirmed 2026-12-09: Creative Studio, research, brief, and claims routes use it. Health, portrait generation, and the media-byte routes still catch locally. | `src/app/api/**/route.ts` |
@@ -106,47 +106,40 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE.md) when this list exceeds five.
 
-### 2026-12-11 — Cursor (Zynava creative mission governance)
+### 2026-12-16 — Cursor (YouTube Shorts content brief)
 
-- **Writer:** D: edits only — live `topic-editorial.md` (snapshot to `topic-editorial.previous.md`), `brands.json` audience, pending research archival note under D.5/D.6. **Did not** approve pending or change `business-research.approved.md`. No GPU. No paid call.
-- **Did:** Facts-only `approvedKnowledgeBlock`; one mission label across Inspire/Explore/Evaluate; title-only inspire history; Sol brand 25% + `brand >= 3`; owner §3 editorial + seed; `mission-governance.test.ts`; `scripts/creative-mission-compare.mjs` + evidence README.
-- **Verified:** `npm test` **627** passed, **1** skipped. Typecheck clean. Lint 2 pre-existing warnings.
-- **Commit:** `efbc86c`. **Next:** owner smoke Inspire; optional 12-call compare after explicit go-ahead. No push.
+- **Writer:** none. No GPU. No paid model call. No web search. Nothing was approved.
+- **Did:** An approved Master Brief can become one Luna YouTube Shorts content brief in the Content tab. The owner edits and approves it. Claim permission now follows the evidence binding, not the sentence alone. The other eight platforms stay reserved.
+- **Verified:** `npm test` 743 passed, 1 skipped. Typecheck clean. Lint on the Phase A files clean. No paid generation.
+- **Next:** the owner reviews this report, then starts the first paid Shorts brief. No script yet. No push.
 
-### 2026-12-10 — Cursor (creative pipeline correction)
+### 2026-12-14 — Cursor (Protocol 13 coda and one comparison)
 
-- **Writer:** none for GPU. One pending-research sentence was added under Zynava D.6. The approved research file and the live topic editorial were not replaced. Nothing was approved. No paid call.
-- **Did:** Inspire now leads with the company card and a short assignment. The Protocol 05 toolbox stays on disk and is not loaded. Owner direction, the story, the title, and the brief are separate inputs. An unmarked story is not labelled an approved narrative. Explore and Evaluate refuse missing approved research. Health rules follow the subject. The brief parser accepts the three shapes from the failed reply. Sol names a researchable fact as awaiting verification. The creative trace stores the assembled request and the score sheet.
-- **Verified:** `npm test` 623 passed, 1 skipped. Typecheck clean. Lint: the existing `<img>` warning, plus one warning in the untracked forensic config.
-- **Next:** owner approves the pending research, then the staged editorial is installed. Live creative testing waits until the assembled request no longer contains the old fence. No push.
+- **Writer:** none. No GPU. No Tavily. The pending Godnose brief was not replaced and nothing was approved.
+- **Did:** Protocol 13 now requires the whole brief to agree with itself and with the cited pages. The synthesis coda is one line: reply with one JSON object and nothing else. Output-contract rules stay in the protocol. One comparison on the four saved pages used `gpt-6.2-sol` at low effort and was written to `master-brief.comparison.json`.
+- **Verified:** research, document, brief-status, and mission-governance tests, 38 passed. Typecheck clean. Lint on the changed TypeScript files clean. The comparison cost $0.035238 (8,939 input tokens, 1,736 output tokens). An independent reviewer subagent could not be started because the weekly usage limit was reached. The lead reading scored the saved brief 66 and the comparison 79. Neither is approved.
+- **Next:** owner reads the comparison. Do not raise effort, change the model, or search again until that reading is accepted. No push.
 
-### 2026-12-10 — Cursor (documentation archive)
+### 2026-12-14 — Cursor (Godnose researched brief)
 
-- **Writer:** none. No GPU. Pending Zynava research was not approved. No paid call.
-- **Did:** Moved §E and the closed-debt paragraphs to `ENGINEERING_BOARD_ARCHIVE.md`. The live board keeps §§A–D, open and mitigated debt in full, and a one-line closed index. STANDARDS now follows D-018: the local Next.js app is the production UI. CURRENT_STATE no longer describes an empty-field topic assignment.
-- **Verified:** documentation move only.
-- **Next:** owner approves Zynava’s pending research, then the editorial replacement. No push.
+- **Writer:** none for GPU. One authorized research run. No second attempt. Nothing approved. The story and title were not regenerated.
+- **Did:** Master Brief generation no longer stops for a dollar total. Creative lists are no longer refused for length. One live run saved a `pending_review` Godnose brief with two search questions, four sources, and nine claims. This run cost $0.060242.
+- **Verified:** research and ledger tests, 36 passed. Typecheck clean. The brief file and Creative Studio both show Pending review. Claim permissions are proposed and unverified.
+- **Next:** owner reviews the brief and approves it only if they want to. No push.
 
-### 2026-12-10 — Cursor (writer's toolbox)
+### 2026-12-14 — Cursor (claim bound and two decisions)
 
-- **Writer:** none for GPU. Pending research written under Zynava. Approved research file not replaced. Nothing approved. No paid call.
-- **Did:** Optional writer's toolbox in Protocol 05 creative judgment. Protocol 12: a fact is not a story, and educational is not a brand 5. Zynava story audience updated. Revised mission saved as `business-research.pending.md`. `topic-editorial.md` left until the owner approves.
-- **Verified:** `npm test` **635** passed, **1** skipped. Typecheck clean. Lint one pre-existing `<img>` warning.
-- **Next:** owner approves the pending research, then live Inspire. No push.
+- **Writer:** none. No GPU. No new paid call. The Godnose brief file was not rewritten and nothing was approved.
+- **Did:** A creative reply may hold 16 findings. A longer list is refused in plain language and the saved brief stays. After a brief exists, the owner chooses Regenerate brief or Approve brief. Factual claim decisions sit in a collapsed section.
+- **Verified:** research tests, 27 passed with the document and status tests. Seven claims save and stay quotation-checked. Seventeen claims leave the saved brief in place. Typecheck clean. Lint: existing warnings only. Browser at `http://127.0.0.1:5000/` shows the saved Godnose brief, View, Copy, Download, Regenerate brief, and Approve brief. Regenerate was not clicked. The brief file is still the rejected knowledge-only document.
+- **Next:** owner clicks Regenerate brief when ready. That is a paid research run. About $0.123 of the $0.20 cap remains. No push.
 
-### 2026-12-10 — Cursor (creative judgment and headlines)
+### 2026-12-14 — Cursor (one research button)
 
-- **Writer:** none for D: or GPU. Dev on **5000** restarted so the next Inspire/Explore reads the new protocols. No paid call. Nothing approved. Approved research unchanged.
-- **Did:** Protocol 05 creative judgment now teaches originality, audience motivation, emotional craft, and an ethical attention check. Explore’s three-line section is headline craft; the “no headlines” output line is gone. Optional shapes are not templates. Inspire’s history note asks for a new territory, not only new wording. Protocol 12 keeps six weights; engagement is the pull to keep watching.
-- **Verified:** `npm test` **635** passed, **1** skipped. `typecheck` clean. `lint` one pre-existing `<img>` warning.
-- **Next:** owner acceptance test on `/`. No push.
-
-### 2026-12-10 — Cursor (structural cleanup closure)
-
-- **Writer:** dev on **5000** restarted for smoke only. No GPU. No paid model call. Nothing approved.
-- **Did:** Closed Start Project structural cleanup: kept `start-project.tsx` as the orchestrator; added `confirmReq` / `workflow-guards.ts` so late confirm-topic responses cannot restore a superseded decision; new explore clears in-flight evaluation busy state; removed pre-await session write on confirm. Fourteen regression tests (mocked delayed fetch). Story-first inspire/explore/eval paths and `start-project-files/` presentational split included in this checkpoint.
-- **Verified:** `npm test` **635** passed, **1** skipped (`business-onboarding.live.test.ts`). `typecheck` clean. `lint` one pre-existing warning (`business-profiles-workspace.tsx` `<img>`). `http://127.0.0.1:5000/` **200**; one listener on port **5000**.
-- **Next:** owner returns to creative production. No push.
+- **Writer:** none. No GPU. No paid model call. No Tavily. The saved Godnose brief was not regenerated and nothing was approved.
+- **Did:** The owner screen has one Generate Master Content Brief action, and that action always requests public pages. A failed page run does not replace a completed brief. Opening the confirmed story loads the saved brief instead of showing Not started.
+- **Verified:** research test with a mocked search failure. Browser shows the saved Godnose brief and one generation button.
+- **Next:** owner clicks Generate Master Content Brief when ready for the researched replacement. No push.
 
 *Template:*
 

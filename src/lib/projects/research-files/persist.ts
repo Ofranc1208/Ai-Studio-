@@ -18,6 +18,7 @@ import type { Project } from "../schema";
 import { researchDisclaimer } from "./brief";
 import { normalizeConflictLinks } from "./conflicts";
 import { BriefSchema, type MasterBrief } from "./contract";
+import { claimAuthorizationId } from "./identity";
 
 const BRIEF = "master-brief.v1.json";
 const DRAFT = "master-brief.draft.json";
@@ -125,8 +126,10 @@ function proposedClaim(c: MasterBrief["claims"][number]) {
     id: c.id,
     text: c.text,
     source: c.sourceId,
+    quote: c.quote,
     ...(c.attribution ? { attribution: c.attribution } : {}),
     support: c.support,
+    authorizationId: claimAuthorizationId(c),
     verified: false,
     provenance: "proposed" as const,
     note: c.quoteMatched ? `support:${c.support}` : c.quote.trim() ? "quotation not in the retrieved text" : "needs verification; no external source",
@@ -165,15 +168,16 @@ export function alignClaimIds(
         && (earlier.attribution ?? "") === (claim.attribution ?? "")
       ))
     );
+    const stamped = { ...claim, authorizationId: claimAuthorizationId(claim) };
     if (same) {
       taken.add(claim.id);
-      return claim;
+      return stamped;
     }
     let id = `${claim.id}-b`;
     while (taken.has(id) || ownerClaims.some((row) => row.id === id)) id = `${id}-b`;
     taken.add(id);
     remap.set(claim.id, id);
-    return { ...claim, id };
+    return { ...stamped, id };
   });
   const remapped = claims.map((claim) => ({
     ...claim,
@@ -185,11 +189,12 @@ export function alignClaimIds(
 function mergeClaims(ownerClaims: Project["brief"]["claims"], brief: MasterBrief) {
   const used = new Set(ownerClaims.map((c) => c.id));
   const proposed = brief.claims.flatMap((c) => {
-    if (ownerClaims.some((o) => o.id === c.id && o.text === c.text)) return [];
+    const key = claimAuthorizationId(c);
+    if (ownerClaims.some((o) => o.authorizationId === key)) return [];
     let id = c.id;
     while (used.has(id)) id = `${id}-b`;
     used.add(id);
-    return [{ ...proposedClaim(c), id }];
+    return [{ ...proposedClaim(c), id, authorizationId: key }];
   });
   return [...ownerClaims, ...proposed];
 }

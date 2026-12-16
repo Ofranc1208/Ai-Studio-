@@ -55,7 +55,7 @@ describe("platform navigation config", () => {
     expect(platformLabel("x")).toBe("X");
   });
 
-  it("claims no implemented platform generation yet", () => {
-    expect(IMPLEMENTED.size).toBe(0);
+  it("implements generation for YouTube Shorts only", () => {
+    expect([...IMPLEMENTED]).toEqual(["youtube-shorts"]);
   });
 });

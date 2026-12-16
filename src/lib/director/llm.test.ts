@@ -81,6 +81,7 @@ describe("Director LLM draft", () => {
     expect(directorLlm("headlines")?.model).toBe("gpt-6.2-sol");
     expect(directorLlm("topicEval")?.model).toBe("gpt-6.2-sol");
     expect(directorLlm("briefSynth")?.model).toBe("gpt-6-luna");
+    expect(directorLlm("shortsBrief")?.model).toBe("gpt-6-luna");
     expect(directorLlm("researchAssign")?.model).toBe("gpt-6.2-sol");
     expect(modelForJob("writer", "gemini")).toBe(DEFAULT_GEMINI_MODEL);
     expect(directorJobModels("openai")).toEqual({
@@ -94,6 +95,7 @@ describe("Director LLM draft", () => {
       topicEval: "gpt-6.2-sol",
       briefSynth: "gpt-6-luna",
       researchAssign: "gpt-6.2-sol",
+      shortsBrief: "gpt-6-luna",
     });
   });
 

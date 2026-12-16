@@ -9,6 +9,7 @@ import type { EvalResult } from "@/lib/projects/start/evaluate";
 import { TOPIC_TEXT_MAX } from "@/lib/projects/start/text";
 import { LAST_BRAND_COOKIE } from "@/lib/projects/home";
 import { parseRememberedDecision } from "@/lib/projects/start/decision-memory";
+import type { ClaimDecision } from "@/lib/projects/research-files/document";
 import type { BriefView } from "./research-brief";
 import { ContentStage } from "./creative-studio/content-stage";
 import { FIRST_PLATFORM, type PlatformSlug } from "./creative-studio/platforms/platform-list";
@@ -16,8 +17,11 @@ import { ReviewStage } from "./creative-studio/review-stage";
 import { StageGate } from "./creative-studio/stage-gate";
 import { StageTabs } from "./creative-studio/stage-tabs";
 import { nextStage, STAGES, stageStates, type StageId } from "./creative-studio/stages";
+import { storyStep, storyStepHint, storyStepLabel } from "./creative-studio/story-step";
 import { CONTINUE_PILL, WorkspaceFooter } from "./creative-studio/workspace-footer";
 import { BrandMenu } from "./start-project-files/brand-menu";
+import { BriefDocumentControls } from "./start-project-files/brief-document";
+import { shownBrief } from "./start-project-files/brief-status";
 import { BriefWorkspace } from "./start-project-files/brief-workspace";
 import { ContentDevelopment } from "./start-project-files/content-development";
 import { CreativeFoundation } from "./start-project-files/creative-foundation";
@@ -25,6 +29,14 @@ import { readDecisionRaw, writeDecision } from "./start-project-files/decision-s
 import { StoryField } from "./start-project-files/story-field";
 import { TopicResults } from "./start-project-files/topic-results";
 import { confirmStillValid, evalResetOnExploreStart } from "./start-project-files/workflow-guards";
+import { StoryLibrary } from "./start-project-files/story-library";
+import {
+  ACTIVE_STORY_SESSION_KEY,
+  applySavedStory,
+  snapshotToPatch,
+  type StoryWorkspaceSnapshot,
+} from "./start-project-files/story-persist";
+import type { SavedStory } from "@/lib/stories/schema";
 
 function remember(id: string) {
   document.cookie = `${LAST_BRAND_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; SameSite=Lax`;
@@ -40,7 +52,15 @@ function exploreKey(brandId: string, idea: string) {
  * stages; creative-studio/ draws the stage tabs, Content (platform modules), and Review.
  * See docs/03-studios/creative-studio.md.
  */
-export function StartProject({ brands: initialBrands, initialBrand }: { brands: Brand[]; initialBrand: string }) {
+export function StartProject({
+  brands: initialBrands,
+  initialBrand,
+  initialStoryId = null,
+}: {
+  brands: Brand[];
+  initialBrand: string;
+  initialStoryId?: string | null;
+}) {
   const [brands, setBrands] = useState(initialBrands);
   const [brand, setBrand] = useState(initialBrand);
   const [source, setSource] = useState("");
@@ -60,8 +80,16 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const [projectId, setProjectId] = useState<string | null>(null);
   const [brief, setBrief] = useState<BriefView | null>(null);
   const [draft, setDraft] = useState<BriefView | null>(null);
-  const [researchBusy, setResearchBusy] = useState<"knowledge" | "pages" | null>(null);
+  const [claimDecisions, setClaimDecisions] = useState<ClaimDecision[]>([]);
+  const [briefLoad, setBriefLoad] = useState<{ id: string; failed: boolean } | null>(null);
+  const [researchBusy, setResearchBusy] = useState(false);
   const [savedDecisionId, setSavedDecisionId] = useState<string | null>(null);
+  const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryBrandFilter, setLibraryBrandFilter] = useState("");
+  const [hydrating, setHydrating] = useState(Boolean(initialStoryId));
+  const libraryHydrated = useRef(false);
+  const [blockSessionRestore, setBlockSessionRestore] = useState(Boolean(initialStoryId));
   /** Presentation only: which stage is in front. Switching never fetches or regenerates. */
   const [stage, setStage] = useState<StageId>("story");
   /** Presentation only: the platform shown in the Content stage. */
@@ -70,7 +98,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const intelApproved = intel.brand === brand && intel.approved;
   const storedRaw = useSyncExternalStore(() => () => {}, readDecisionRaw, () => "");
   const [appliedStore, setAppliedStore] = useState("");
-  if (storedRaw && storedRaw !== appliedStore) {
+  if (!blockSessionRestore && storedRaw && storedRaw !== appliedStore) {
     setAppliedStore(storedRaw);
     const saved = parseRememberedDecision(storedRaw);
     if (saved) {
@@ -90,8 +118,10 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const confirmReq = useRef(0);
   const inspireReq = useRef(0);
   const researchFor = useRef<string | null>(null);
+  const researchFlight = useRef(false);
   const live = useRef({ brand, source, projectId, pick: pick as number | null });
   const brandName = brands.find((b) => b.id === brand)?.name ?? brand;
+  const shownDocument = shownBrief(brief, draft);
 
   const currentKey = useMemo(() => exploreKey(brand, source), [brand, source]);
   const exploreFresh = exploredFor === currentKey && explore !== null;
@@ -101,6 +131,131 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   useEffect(() => {
     live.current = { brand, source, projectId, pick };
   }, [brand, source, projectId, pick]);
+
+  const workspaceSnapshot = useMemo((): StoryWorkspaceSnapshot => ({
+    activeStoryId,
+    brandId: brand,
+    source,
+    storyOrigin,
+    ownerDirection: direction,
+    explore,
+    exploredFor,
+    evaluation,
+    evalFor,
+    pick,
+    titleViewIndex,
+    savedDecisionId,
+    projectId,
+    stage,
+    solRecommendedId: evalFresh ? evaluation?.recommendedId ?? null : null,
+  }), [
+    activeStoryId, brand, source, storyOrigin, direction, explore, exploredFor, evaluation, evalFor,
+    pick, titleViewIndex, savedDecisionId, projectId, stage, evalFresh, evaluation,
+  ]);
+
+  async function hydrateFromSaved(story: SavedStory) {
+    const applied = applySavedStory(story);
+    setBlockSessionRestore(true);
+    writeDecision(null);
+    setAppliedStore("");
+    setBrand(applied.brandId);
+    remember(applied.brandId);
+    setSource(applied.source);
+    setStoryOrigin(applied.storyOrigin);
+    setDirection(applied.direction);
+    setExplore(applied.explore);
+    setExploredFor(applied.exploredFor);
+    setEvaluation(applied.evaluation);
+    setEvalFor(applied.evalFor);
+    setPick(applied.pick);
+    setTitleViewIndex(applied.titleViewIndex);
+    setProjectId(applied.projectId);
+    setSavedDecisionId(applied.savedDecisionId);
+    setStage(applied.stage);
+    setActiveStoryId(applied.activeStoryId);
+    try {
+      sessionStorage.setItem(ACTIVE_STORY_SESSION_KEY, applied.activeStoryId);
+    } catch {
+      /* private tab */
+    }
+    setErr(null);
+  }
+
+  async function loadStoryById(id: string) {
+    setHydrating(true);
+    try {
+      const r = await fetch(`/api/stories/${encodeURIComponent(id)}`);
+      const j = (await r.json()) as { story?: SavedStory; error?: string };
+      if (!r.ok || !j.story) { setErr(j.error ?? "Could not open that story."); return; }
+      await hydrateFromSaved(j.story);
+    } finally {
+      setHydrating(false);
+    }
+  }
+
+  async function syncStoryToLibrary() {
+    if (!source.trim() && !explore) return;
+    const patch = snapshotToPatch(workspaceSnapshot);
+    if (activeStoryId) {
+      await fetch(`/api/stories/${encodeURIComponent(activeStoryId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
+    const id = crypto.randomUUID();
+    const r = await fetch("/api/stories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...patch, id }),
+    });
+    const j = (await r.json()) as { story?: SavedStory };
+    if (r.ok && j.story) {
+      setActiveStoryId(j.story.id);
+      try {
+        sessionStorage.setItem(ACTIVE_STORY_SESSION_KEY, j.story.id);
+      } catch {
+        /* private tab */
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (libraryHydrated.current || !initialStoryId) return;
+    libraryHydrated.current = true;
+    void (async () => {
+      await fetch("/api/stories?importGodnose=1");
+      await loadStoryById(initialStoryId);
+    })();
+  }, [initialStoryId]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (hydrating) return;
+      if (!source.trim() && !explore) return;
+      void syncStoryToLibrary().catch(() => undefined);
+    }, 900);
+    return () => window.clearTimeout(t);
+  }, [workspaceSnapshot, hydrating]);
+
+  function requestNewStory() {
+    const dirty = source.trim().length > 0 || explore !== null || pick !== null || projectId !== null;
+    if (dirty && !window.confirm("Start a new story? Your current work stays in the Story library.")) return;
+    setBlockSessionRestore(false);
+    clearExplore();
+    setDirection("");
+    setStoryOrigin("");
+    setSource("");
+    setActiveStoryId(null);
+    setStage("story");
+    try {
+      sessionStorage.removeItem(ACTIVE_STORY_SESSION_KEY);
+    } catch {
+      /* private tab */
+    }
+    box.current?.focus();
+  }
 
   useEffect(() => {
     let gone = false;
@@ -116,16 +271,24 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   }, [brand]);
 
   useEffect(() => {
-    if (!projectId || !appliedStore) return;
+    if (!projectId || briefLoad?.id === projectId) return;
     let gone = false;
     void fetch(`/api/projects/${projectId}/research`).then(async (r) => {
-      if (gone || !r.ok) return;
-      const both = (await r.json()) as { current: BriefView | null; draft: BriefView | null };
+      if (gone) return;
+      if (!r.ok) {
+        setBriefLoad({ id: projectId, failed: true });
+        return;
+      }
+      const both = (await r.json()) as { current: BriefView | null; draft: BriefView | null; claims?: ClaimDecision[] };
       setBrief(both.current);
       setDraft(both.draft);
-    }).catch(() => undefined);
+      setClaimDecisions(both.claims ?? []);
+      setBriefLoad({ id: projectId, failed: false });
+    }).catch(() => {
+      if (!gone) setBriefLoad({ id: projectId, failed: true });
+    });
     return () => { gone = true; };
-  }, [projectId, appliedStore]);
+  }, [projectId, briefLoad]);
 
   function showStage(next: StageId) {
     setStage(next);
@@ -147,7 +310,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setSaving(false);
     setEvalBusy(false);
     setInspireBusy(false);
-    setResearchBusy(null);
+    setResearchBusy(false);
     setExplore(null);
     setExploredFor(null);
     setPick(null);
@@ -157,6 +320,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setProjectId(null);
     setBrief(null);
     setDraft(null);
+    setClaimDecisions([]);
+    setBriefLoad(null);
     forgetDecision();
   }
 
@@ -229,6 +394,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       }
       applySource(j.direction, "model");
       box.current?.focus();
+      window.setTimeout(() => void syncStoryToLibrary().catch(() => undefined), 0);
     } catch {
       if (mine === inspireReq.current) setErr("Could not fetch inspiration.");
     } finally {
@@ -262,10 +428,13 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       setProjectId(null);
       setBrief(null);
       setDraft(null);
+      setClaimDecisions([]);
+      setBriefLoad(null);
       setEvaluation(null);
       setEvalFor(null);
       setExplore(j);
       setExploredFor(key);
+      void syncStoryToLibrary().catch(() => undefined);
     } catch {
       if (mine === exploreReq.current) setErr("Could not explore topics.");
     } finally {
@@ -283,6 +452,9 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     setProjectId(null);
     setBrief(null);
     setDraft(null);
+    setClaimDecisions([]);
+    setBriefLoad(null);
+    void syncStoryToLibrary().catch(() => undefined);
   }
 
   function storeDecision(decisionId: string, nextProjectId: string | null) {
@@ -340,6 +512,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
       setProjectId(j.id);
       storeDecision(decisionId, j.id);
       showStage("brief");
+      void syncStoryToLibrary().catch(() => undefined);
     } catch {
       if (still()) setErr("Could not save this topic.");
     } finally {
@@ -347,30 +520,43 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
   }
 
-  async function researchTopic(external: boolean) {
-    if (!projectId) return;
+  function researchTopic(revisionNote?: string): boolean {
+    if (!projectId || researchFlight.current) return false;
     const requestedId = projectId;
+    researchFlight.current = true;
     researchFor.current = requestedId;
-    setResearchBusy(external ? "pages" : "knowledge");
+    setResearchBusy(true);
     setErr(null);
+    void runResearch(requestedId, revisionNote);
+    return true;
+  }
+
+  async function runResearch(requestedId: string, revisionNote?: string) {
     try {
+      const credibilityNote = evalFresh && pick !== null ? evaluation?.topics[pick]?.credibilityNote?.trim() ?? "" : "";
       const r = await fetch(`/api/projects/${requestedId}/research`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ external }),
+        body: JSON.stringify({
+          external: true,
+          ...(credibilityNote ? { credibilityNote } : {}),
+          ...(revisionNote ? { revisionNote } : {}),
+        }),
       });
       const j = (await r.json()) as { brief?: BriefView; error?: string };
       if (researchFor.current !== requestedId || live.current.projectId !== requestedId) return;
       if (!r.ok || !j.brief) { setErr(j.error ?? "The brief did not finish."); return; }
       const saved = await fetch(`/api/projects/${requestedId}/research`);
       if (researchFor.current !== requestedId || live.current.projectId !== requestedId) return;
-      const both = (await saved.json()) as { current: BriefView | null; draft: BriefView | null };
+      const both = (await saved.json()) as { current: BriefView | null; draft: BriefView | null; claims?: ClaimDecision[] };
       setBrief(both.current);
       setDraft(both.draft);
+      setClaimDecisions(both.claims ?? []);
     } catch {
       if (researchFor.current === requestedId && live.current.projectId === requestedId) setErr("The brief did not finish.");
     } finally {
-      if (researchFor.current === requestedId) setResearchBusy(null);
+      researchFlight.current = false;
+      if (researchFor.current === requestedId) setResearchBusy(false);
     }
   }
 
@@ -395,6 +581,7 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
         const idx = Number(j.recommendedId) - 1;
         if (idx >= 0 && idx <= 2) setTitleViewIndex(idx);
       }
+      void syncStoryToLibrary().catch(() => undefined);
     } catch {
       if (mine === exploreReq.current) setErr("Could not evaluate topics.");
     } finally {
@@ -402,7 +589,8 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     }
   }
 
-  const confirmedTitle = projectId && pick !== null && exploreFresh ? explore?.topics[pick] : undefined;
+  const pickedTitle = projectId && pick !== null && exploreFresh ? explore?.topics[pick] : undefined;
+  const confirmedTitle = pickedTitle || (projectId && brief?.status === "approved" && brief.topic.trim() ? brief.topic.trim() : undefined);
   const errorLine = err ? <p role="alert" className="text-sm text-red-400">{err}</p> : null;
 
   const storyConfirmed = Boolean(confirmedTitle);
@@ -411,6 +599,14 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
   const following = nextStage(stage);
   const followingState = following ? stateOf(following) : null;
   const briefApproved = stateOf("content").open;
+  const step = storyStep({
+    titlesReady: Boolean(exploreFresh && explore && explore.topics.length === 3),
+    pick,
+    confirmed: storyConfirmed,
+  });
+  const stepHint = storyStepHint(step);
+  const viewedTitleId = String(titleViewIndex + 1).padStart(2, "0");
+  const gateNeeds = (id: StageId) => (!storyConfirmed && stepHint ? stepHint : stateOf(id).needs);
   const gateAction = (id: StageId, label: string) => (
     <button type="button" onClick={() => showStage(id)} className="btn-secondary h-9 px-4 text-sm">{label}</button>
   );
@@ -420,8 +616,25 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
     <div className="w-full space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Creative Studio</h1>
-        <span className="rounded-full border border-ink-600 px-3 py-1 text-xs font-medium text-zinc-300" title="Company">{brandName}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={requestNewStory} className="btn-secondary h-9 px-3 text-sm">New story</button>
+          <button type="button" onClick={() => setLibraryOpen(true)} className="btn-secondary h-9 px-3 text-sm">Story library</button>
+          <span className="rounded-full border border-ink-600 px-3 py-1 text-xs font-medium text-zinc-300" title="Company">{brandName}</span>
+        </div>
       </header>
+
+      <StoryLibrary
+        open={libraryOpen}
+        brands={brands.map((b) => ({ id: b.id, name: b.name ?? b.id }))}
+        brandFilter={libraryBrandFilter}
+        onBrandFilter={setLibraryBrandFilter}
+        onClose={() => setLibraryOpen(false)}
+        activeId={activeStoryId}
+        onOpen={(id) => {
+          setLibraryOpen(false);
+          void loadStoryById(id);
+        }}
+      />
 
       <StageTabs active={stage} states={states} onSelect={showStage} />
 
@@ -477,6 +690,14 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
         <div {...panel("brief")}>
           {projectId && pick !== null && confirmedTitle ? (
             <BriefWorkspace
+              tools={shownDocument ? (
+                <BriefDocumentControls
+                  brief={shownDocument}
+                  company={brandName}
+                  projectId={projectId}
+                  claimDecisions={claimDecisions}
+                />
+              ) : null}
               foundation={
                 <CreativeFoundation
                   title={confirmedTitle}
@@ -494,25 +715,33 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
                   projectId={projectId}
                   brief={brief}
                   draft={draft}
+                  claimDecisions={claimDecisions}
                   researchBusy={researchBusy}
-                  onResearch={(external) => void researchTopic(external)}
-                  onBriefChange={(next) => { setBrief(next.current); setDraft(next.draft); }}
+                  briefPending={Boolean(projectId) && briefLoad?.id !== projectId}
+                  loadFailed={briefLoad?.id === projectId && briefLoad.failed}
+                  onResearch={(revisionNote) => researchTopic(revisionNote)}
+                  onReload={() => setBriefLoad(null)}
+                  onBriefChange={(next) => {
+                    setBrief(next.current);
+                    setDraft(next.draft);
+                    if (next.claims) setClaimDecisions(next.claims);
+                  }}
                   error={err}
                 />
               }
             />
           ) : (
-            <StageGate title="Master Brief" needs={stateOf("brief").needs} action={gateAction("story", "Go to Story")} />
+            <StageGate title="Master Brief" needs={gateNeeds("brief")} action={gateAction("story", "Go to Story")} />
           )}
         </div>
 
         <div {...panel("content")}>
           {briefApproved && brief && confirmedTitle ? (
-            <ContentStage context={{ title: confirmedTitle, brandName, brief }} platform={platform} onPlatform={setPlatform} />
+            <ContentStage context={{ title: confirmedTitle, brandName, brief }} platform={platform} onPlatform={setPlatform} projectId={projectId} />
           ) : (
             <StageGate
               title="Content"
-              needs={stateOf("content").needs}
+              needs={gateNeeds("content")}
               action={storyConfirmed ? gateAction("brief", "Go to Master Brief") : gateAction("story", "Go to Story")}
             />
           )}
@@ -524,18 +753,27 @@ export function StartProject({ brands: initialBrands, initialBrand }: { brands: 
               title={confirmedTitle}
               brief={brief}
               draft={draft}
+              projectId={projectId}
               onOpenPlatform={(slug) => { setPlatform(slug); showStage("content"); }}
             />
           ) : (
-            <StageGate title="Review" needs={stateOf("review").needs} action={gateAction("story", "Go to Story")} />
+            <StageGate title="Review" needs={gateNeeds("review")} action={gateAction("story", "Go to Story")} />
           )}
         </div>
 
         <WorkspaceFooter
           context={STAGES.find((x) => x.id === stage)!.context}
-          hint={followingState && !followingState.open ? followingState.needs : undefined}
+          hint={!storyConfirmed && stepHint ? stepHint : followingState && !followingState.open ? followingState.needs : undefined}
           action={
-            following ? (
+            !storyConfirmed && step === "select" ? (
+              <button type="button" onClick={() => choose(titleViewIndex)} className={CONTINUE_PILL}>
+                {storyStepLabel(step, viewedTitleId)}
+              </button>
+            ) : !storyConfirmed && step === "confirm" ? (
+              <button type="button" onClick={() => void confirmTopic()} disabled={busy || saving} className={CONTINUE_PILL}>
+                {saving ? "Saving…" : storyStepLabel(step, viewedTitleId)}
+              </button>
+            ) : following ? (
               <button
                 type="button"
                 onClick={() => showStage(following)}

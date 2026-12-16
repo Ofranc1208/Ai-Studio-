@@ -67,6 +67,11 @@ export function projectsRoot(): string {
   return path.join(managedLibraryRoot(), "projects");
 }
 
+/** Saved Creative Studio stories (local library; not the AI diagnostic ledger). */
+export function storiesRoot(): string {
+  return path.join(managedLibraryRoot(), "stories");
+}
+
 export function approvedAssetsRoot(): string {
   return path.join(managedLibraryRoot(), "approved");
 }
@@ -130,6 +135,7 @@ export function pathTable(): PathEntry[] {
     { id: "products", role: "permanent", path: productsRoot(), description: "Product references" },
     { id: "brands", role: "permanent", path: brandsRoot(), description: "Brand kits" },
     { id: "projects", role: "permanent", path: projectsRoot(), description: "Production projects" },
+    { id: "stories", role: "permanent", path: storiesRoot(), description: "Creative Studio saved stories (JSON per story)" },
     { id: "ugc", role: "permanent", path: ugcRoot(), description: "UGC talking clips pending or approved" },
     { id: "scenes", role: "permanent", path: scenesRoot(), description: "Scene images (one folder per scene, versioned images, QC evidence, approval)" },
     { id: "productions", role: "permanent", path: productionsRoot(), description: "Final productions: edit manifests, renders, final approval" },
