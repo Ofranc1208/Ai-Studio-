@@ -8,6 +8,7 @@ import { validateDirectorDoc, type DirectorDoc, type ParsedShot, type ParsedStor
 import { emptyState } from "@/lib/production/contract";
 import { requireApprovedBrief } from "@/lib/projects/research-files/persist";
 import type { Outputs, TaskId } from "../tasks";
+import { withRunLock } from "./lock";
 import { taskStates } from "./state";
 
 const T2I = "z-image-turbo-portrait";
@@ -47,6 +48,10 @@ export function assemblePlan(o: Pick<Outputs, "concept" | "story" | "scenes" | "
 
 /** Preview (dryRun) or apply the plan the fresh task outputs make. */
 export async function applyPlan(projectId: string, opts: { dryRun: boolean; at?: string }): Promise<DirectorResult> {
+  return withRunLock(projectId, () => applyPlanBody(projectId, opts));
+}
+
+async function applyPlanBody(projectId: string, opts: { dryRun: boolean; at?: string }): Promise<DirectorResult> {
   await requireApprovedBrief(projectId);
   const states = await taskStates(projectId);
   const need: TaskId[] = ["concept", "story", "scenes", "shots"];

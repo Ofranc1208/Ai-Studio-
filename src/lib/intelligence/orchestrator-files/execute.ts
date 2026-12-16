@@ -14,6 +14,7 @@ import { outputJsonSchema, TASKS, type Outputs, type PlanContext, type TaskId } 
 import { RUN_SCHEMA, sha, type Attempt, type RunDeps, type TaskRun } from "./contract";
 import { planContext } from "./context";
 import { readRun, runCost, saveRun } from "./persist";
+import { withRunLock } from "./lock";
 import { prepare, taskStates } from "./state";
 
 /**
@@ -22,6 +23,10 @@ import { prepare, taskStates } from "./state";
  * refusal stops the run. Each attempt is a separately charged call.
  */
 export async function runTask(projectId: string, id: TaskId, deps: RunDeps = {}): Promise<TaskRun> {
+  return withRunLock(projectId, () => runTaskBody(projectId, id, deps));
+}
+
+async function runTaskBody(projectId: string, id: TaskId, deps: RunDeps): Promise<TaskRun> {
   await requireApprovedBrief(projectId);
   const states = await taskStates(projectId);
   const t = TASKS[id];

@@ -262,6 +262,31 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     expect(state.why).toMatch(/later rerun failed/);
   });
 
+  it("refuses a second plan while the first is calling the provider, and releases the lock afterward", async () => {
+    await setup();
+    const f = fakeOpenAi();
+    await verifyModels(f.doFetch);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let entered = 0;
+    const slow = (async (url: string | URL, init?: RequestInit) => {
+      if (String(url).endsWith("/v1/responses")) {
+        entered += 1;
+        if (entered === 1) await gate;
+      }
+      return f.doFetch(url, init);
+    }) as typeof fetch;
+    const first = runPlan("demo", { doFetch: slow });
+    const began = Date.now();
+    while (entered === 0 && Date.now() - began < 2000) await new Promise((resolve) => setTimeout(resolve, 10));
+    await expect(runPlan("demo", { doFetch: f.doFetch })).rejects.toMatchObject({ message: expect.stringMatching(/already running/), status: 409 });
+    release();
+    const done = await first;
+    expect(done.ran.map((r) => r.taskId)).toEqual(["concept", "story", "scenes", "shots", "review"]);
+    expect(f.calls().filter((name) => name === "concept")).toHaveLength(1);
+    await expect(runTask("demo", "concept", { doFetch: f.doFetch })).resolves.toMatchObject({ status: "ok" });
+  });
+
   it("assembly: one recipe rule for every shot, set lock from the scene location, contract fields carried", () => {
     const doc = assemblePlan({ ...CANNED, scenes: { scenes: [{ ...CANNED.scenes.scenes[0]!, locationId: "corner-cafe" }] } });
     expect(doc.errors).toEqual([]);

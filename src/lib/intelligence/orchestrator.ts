@@ -16,6 +16,7 @@ import { estimatePlan } from "./orchestrator-files/budget";
 import { RUN_SCHEMA, type Attempt, type PlanEstimate, type RunDeps, type TaskRun, type TaskState } from "./orchestrator-files/contract";
 import { planContext } from "./orchestrator-files/context";
 import { runTask } from "./orchestrator-files/execute";
+import { withRunLock } from "./orchestrator-files/lock";
 import { readRun } from "./orchestrator-files/persist";
 import { taskStates } from "./orchestrator-files/state";
 
@@ -27,6 +28,10 @@ export const affectedBy = (id: TaskId): TaskId[] => dependentsOf(id);
 
 /** Run every task that is not fresh, in order; stops at the first failure. Refused up front when it could exceed the maximum. */
 export async function runPlan(projectId: string, deps: RunDeps = {}): Promise<{ ran: TaskRun[]; states: TaskState[] }> {
+  return withRunLock(projectId, () => runPlanBody(projectId, deps));
+}
+
+async function runPlanBody(projectId: string, deps: RunDeps): Promise<{ ran: TaskRun[]; states: TaskState[] }> {
   await requireApprovedBrief(projectId);
   const est = await estimatePlan(projectId);
   if (est.spentUsd + est.outstandingUsd + est.worstUsd > est.maxUsd + 1e-9) {
