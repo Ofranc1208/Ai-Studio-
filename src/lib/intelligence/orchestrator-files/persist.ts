@@ -4,6 +4,7 @@
  */
 import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { StudioError } from "@/lib/comfy/errors";
 import { readLedger, type Scope } from "@/lib/cost/ledger";
 import { projectFile } from "@/lib/projects/store";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
@@ -15,12 +16,21 @@ const failureFile = (projectId: string, id: TaskId) => projectFile(projectId, pa
 const historyFile = (projectId: string) => projectFile(projectId, path.posix.join("intelligence", "history.jsonl"));
 
 export async function readRun(projectId: string, id: TaskId): Promise<TaskRun | null> {
+  let text: string;
   try {
-    const r = JSON.parse(await readFile(runFile(projectId, id), "utf8")) as TaskRun;
-    return r.schema === RUN_SCHEMA ? r : null;
-  } catch {
-    return null;
+    text = await readFile(runFile(projectId, id), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
+  let r: TaskRun;
+  try {
+    r = JSON.parse(text) as TaskRun;
+  } catch {
+    throw new StudioError("validation", `The saved ${id} run is not readable JSON. It was not treated as missing.`);
+  }
+  if (r.schema !== RUN_SCHEMA) throw new StudioError("validation", `The saved ${id} run is not a ${RUN_SCHEMA} record. It was not treated as missing.`);
+  return r;
 }
 
 export async function saveRun(projectId: string, r: TaskRun): Promise<void> {

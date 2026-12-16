@@ -1,6 +1,8 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { guardedCall, readLedger } from "@/lib/cost/ledger";
-import { createProject, readProject, writeProject } from "@/lib/projects/store";
+import { createProject, projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { seedActor, useTempLibrary } from "@/lib/testing/library-fixture";
 import { plan } from "@/lib/testing/project-fixture";
 import { layerStatus, modelForLayer, verifyModels } from "./models";
@@ -285,6 +287,17 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     expect(done.ran.map((r) => r.taskId)).toEqual(["concept", "story", "scenes", "shots", "review"]);
     expect(f.calls().filter((name) => name === "concept")).toHaveLength(1);
     await expect(runTask("demo", "concept", { doFetch: f.doFetch })).resolves.toMatchObject({ status: "ok" });
+  });
+
+  it("does not treat a corrupt or foreign run file as a missing run", async () => {
+    await setup();
+    const file = projectFile("demo", "intelligence/concept.json");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, "{", "utf8");
+    await expect(readRun("demo", "concept")).rejects.toThrow(/not readable JSON/);
+    await writeFile(file, JSON.stringify({ schema: "other" }), "utf8");
+    await expect(readRun("demo", "concept")).rejects.toThrow(/not a studio.task-run.v1/);
+    expect(await readRun("demo", "story")).toBeNull();
   });
 
   it("assembly: one recipe rule for every shot, set lock from the scene location, contract fields carried", () => {
