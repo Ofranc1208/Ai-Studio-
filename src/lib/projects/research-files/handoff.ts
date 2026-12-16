@@ -87,3 +87,15 @@ export async function briefHandoff(projectId: string): Promise<BriefHandoff | nu
   const [{ current }, project] = await Promise.all([readBrief(projectId), readProject(projectId)]);
   return handoffFrom(current, project.brief.claims);
 }
+
+/**
+ * The sentences a platform may state as facts: only claims a person allowed, each with its qualification.
+ * A discovery, an opportunity, or a merged-away claim is context, not permission. Anything else needs the owner's review first.
+ */
+export function allowedFacts(handoff: BriefHandoff | null): Array<{ id: string; text: string; sourceUrl: string }> {
+  if (!handoff) return [];
+  return handoff.claims.filter((claim) => claim.standing === "allowed").map((claim) => {
+    const qualifiers = [claim.attribution.trim(), claim.support !== "direct" ? `support: ${claim.support}` : ""].filter(Boolean);
+    return { id: claim.id, text: qualifiers.length ? `${claim.text} (${qualifiers.join("; ")})` : claim.text, sourceUrl: claim.sourceUrl };
+  });
+}

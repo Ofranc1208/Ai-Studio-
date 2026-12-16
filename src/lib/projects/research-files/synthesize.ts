@@ -20,6 +20,7 @@ import { normalizeConflictLinks } from "./conflicts";
 import { applyEvidence, coerceCreativeReply, creativeResponseSchema, CreativeSchema, type CreativeDraft, type MasterBrief, type ResearchSource } from "./contract";
 import { researchInputs, type ResearchContext } from "./context";
 import { noteBriefGeneration } from "./generation";
+import { consolidateClaims } from "./consolidate";
 import { alignClaimIds, incompleteBrief, readBrief, saveBrief, saveIncomplete, stageClaims } from "./persist";
 
 function validationChanges(creative: CreativeDraft, checked: ReturnType<typeof applyEvidence>): Array<Record<string, string>> {
@@ -112,7 +113,9 @@ export async function synthesizeBrief(
   } catch (error) {
     return saveIncomplete(ctx.projectId, incompleteBrief(ctx.project, ownerReplyFailure(error), queries, sources, savedBits));
   }
-  const checked = applyEvidence(creative, sources);
+  const evidence = applyEvidence(creative, sources);
+  const consolidated = consolidateClaims(evidence.claims);
+  const checked = { ...evidence, claims: consolidated.claims };
   await noteBriefGeneration(ctx.projectId, "synthesis", {
     model: llm?.model ?? null,
     effort,
@@ -120,7 +123,8 @@ export async function synthesizeBrief(
     protocolSha256: messages.protocolSha256,
     editorialReview: "not enabled",
     durationMs: Date.now() - started,
-    validation: validationChanges(creative, checked),
+    validation: validationChanges(creative, evidence),
+    mergedClaims: consolidated.merges,
     initial: creative,
   });
   const recommended = ctx.project.topicDecision?.solRecommendedId;

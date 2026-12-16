@@ -147,7 +147,9 @@ describe("evidence checks", () => {
       extract: async (urls) => urls.filter((url) => url.includes("fda.gov")).map((url) => ({ url, text: FACTS })),
     }, NOW, async (_usd, run) => run());
     expect(found.sources[0]?.url).toContain("fda.gov");
-    expect(found.note).toMatch(/derivative summary/);
+    // A page that declares it is an unreviewed AI draft is a lead, not evidence.
+    expect(found.note).toMatch(/AI-written \(declared\)/);
+    expect(found.leads.map((lead) => lead.url)).toEqual(["https://example.com/draft"]);
     const snippet = [{ ...found.sources[0]!, coverage: "snippet" as const }];
     const fromSnippet = applyEvidence(JSON.parse(creativeReply()) as CreativeDraft, snippet);
     expect(fromSnippet.claims[0]).toMatchObject({ quoteMatched: true, support: "partial" });

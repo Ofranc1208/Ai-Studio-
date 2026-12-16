@@ -18,7 +18,7 @@ import { sha256 } from "@/lib/media/hash";
 import { priceOf } from "@/lib/cost/pricing";
 import { briefFollowEffortOverride, briefPlanningEffortOverride, chatFor, directorLlm, type Chat } from "@/lib/director/llm";
 import { appendCreativeTrace, promptTrace } from "./start/trace";
-import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type Retriever } from "./research-files/retrieval";
+import { acceptFollowUp, acceptResearchQuestions, followPages, pagesFor, type ResearchLead, type Retriever } from "./research-files/retrieval";
 import { followUpMessages, searchQuestionMessages } from "./research-files/brief";
 import {
   briefReserveUsd,
@@ -142,17 +142,20 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       return saveIncomplete(projectId, incompleteBrief(project, failureNote(error, "Research questions stopped.")));
     }
     let sources: ResearchSource[] = [];
+    let leads: ResearchLead[] = [];
     let retrievalNote = "";
     try {
       const retrievalStarted = Date.now();
       const retrievalSpent = await researchSpent(projectId);
       const found = await pagesFor(queries, retriever, now, (usd, run) => settleSlice(projectId, release as (part?: number) => void, usd, run), { projectId, story: ctx.story, title: project.brief.topic });
       sources = found.sources;
+      leads = found.leads;
       retrievalNote = found.note;
       await noteStep(projectId, "retrieval", retrievalStarted, retrievalSpent, {
         queries,
         skipped: found.skipped,
         candidates: found.candidates,
+        leads: found.leads.map((lead) => ({ url: lead.url, reason: lead.reason })),
         sources: sources.map((source) => ({
           id: source.id,
           url: source.url,
@@ -176,7 +179,7 @@ async function writeBrief(projectId: string, deps: { retriever?: Retriever; chat
       if (followAsk) {
         const followStarted = Date.now();
         const followSpent = await researchSpent(projectId);
-        const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, ...researchInputs(ctx) });
+        const follow = followUpMessages({ instructions: ctx.followPrompt, queries, sources, leads, ...researchInputs(ctx) });
         const followTrace = promptTrace("briefSynth", follow.system, follow.user, llm?.model ?? null);
         followTrace.maxOutputTokens = FOLLOW_OUTPUT_TOKENS;
         followTrace.effort = followEffort;

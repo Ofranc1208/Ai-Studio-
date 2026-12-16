@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BriefSchema, type MasterBrief } from "./contract";
-import { handoffFrom } from "./handoff";
+import { allowedFacts, handoffFrom } from "./handoff";
 
 function brief(status: MasterBrief["status"]): MasterBrief {
   return BriefSchema.parse({
@@ -68,5 +68,17 @@ describe("brief handoff", () => {
   it("does not carry an owner decision onto a changed sentence with the same id", () => {
     const handoff = handoffFrom(brief("approved"), [{ id: "C1", text: "The test ran for days.", source: "S1", verified: true, note: "", provenance: "owner" }]);
     expect(handoff?.claims.find((c) => c.id === "C1")?.standing).toBe("undecided");
+  });
+
+  it("lets a platform state only allowed claims, each with its qualification", () => {
+    const handoff = handoffFrom(brief("approved"), [
+      { id: "C1", text: "The test ran for weeks.", source: "S1", verified: true, note: "", provenance: "owner" },
+      { id: "C3", text: "The name was refused.", source: "S1", verified: true, note: "", provenance: "owner" },
+    ]);
+    const facts = allowedFacts(handoff);
+    expect(facts.map((f) => f.id)).toEqual(["C1", "C3"]);
+    expect(facts[0]?.text).toBe("The test ran for weeks. (Later reference article)");
+    expect(facts[1]?.text).toBe("The name was refused. (support: partial)");
+    expect(allowedFacts(handoffFrom(brief("pending_review"), []))).toEqual([]);
   });
 });

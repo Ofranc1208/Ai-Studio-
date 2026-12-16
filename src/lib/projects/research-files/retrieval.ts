@@ -16,7 +16,7 @@ import { sha256 } from "@/lib/media/hash";
 import { writeBufferExclusive } from "@/lib/storage/atomic";
 import { projectFile } from "../store";
 import { assembleExcerpt, selectPassages, splitPassages, type PassageTerms } from "./passages";
-import { weakSource } from "./standing";
+import { aiWritten, leadReason } from "./standing";
 import { EXTRACT_USD, SEARCH_USD } from "./budget";
 import { ResearchQuestionsSchema, type ResearchSource } from "./contract";
 
@@ -183,25 +183,16 @@ function hitScore(hit: { url: string; title: string; content: string }, terms: P
   return score;
 }
 
-export { weakSource } from "./standing";
-
-/** Two or more generated-summary signals. One ordinary heading is not enough. */
-export function looksGenerated(text: string): boolean {
-  const head = text.slice(0, 3_000);
-  const signals = [
-    /key takeaways/i.test(head),
-    /\bFAQs?\b/.test(head),
-    head.split(/\n/).some((line) => line.trim() === "AI"),
-    /sparkles/i.test(head),
-    /ai[- ]generated|ai summary/i.test(head),
-  ].filter(Boolean).length;
-  return signals >= 2;
-}
+export { aiWritten, looksGenerated, weakSource } from "./standing";
 
 const WEAK_REASON = {
   social: "social media post: a lead to other evidence, not evidence",
   store: "a shop's page: a lead to other evidence, not evidence",
+  ai: "AI-written (declared): a lead to the original sources, not evidence",
 } as const;
+
+/** A page kept out of the evidence that may still name the original publication, person, or record. */
+export type ResearchLead = { url: string; title: string; reason: keyof typeof WEAK_REASON; excerpt: string };
 
 /** Years, numbers, and capitalized names in a text. Used to ask whether a new page says anything the first pages did not. */
 function markers(text: string): Set<string> {
@@ -260,7 +251,7 @@ export async function pagesFor(
   at: string,
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   options?: { searches?: 1 | 2; limit?: number; skipUrls?: string[]; idStart?: number; projectId?: string; story?: string; title?: string; allowWeak?: boolean },
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[] }> {
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[] }> {
   const hits: { url: string; title: string; content: string; publishedAt?: string | null }[] = [];
   const searches = options?.searches ?? 2;
   for (const query of queries.slice(0, searches)) {
@@ -288,9 +279,9 @@ export async function pagesFor(
     seen.add(hit.url);
     ranked.push({ url: hit.url, title: hit.title, content: hit.content, publishedAt: hit.publishedAt ?? null, score: hitScore(hit, terms), index });
   }
-  // A social post is known from its address, so it does not take an extract slot from a page that could be evidence.
-  const social = (url: string) => weakSource(url, "") === "social";
-  ranked.sort((a, b) => Number(social(a.url)) - Number(social(b.url)) || b.score - a.score || a.index - b.index);
+  // A lead known from its address alone (a social post, a shop's product page, a declared AI publisher) does not take an extract slot from a page that could be evidence.
+  const lead = (url: string) => leadReason(url, "", "") !== null;
+  ranked.sort((a, b) => Number(lead(a.url)) - Number(lead(b.url)) || b.score - a.score || a.index - b.index);
   const batch = ranked.slice(0, 5);
   let extracted = new Map<string, string>();
   let note = "";
@@ -303,15 +294,22 @@ export async function pagesFor(
     }
   }
   const pagesFirst = [...batch.filter((hit) => extracted.has(hit.url)), ...batch.filter((hit) => !extracted.has(hit.url))];
-  const withoutDrafts = pagesFirst.filter((hit) => !looksGenerated(hit.content) && !/ai-assisted|not yet human-reviewed/i.test(hit.content));
+  const textOf = (hit: { url: string; content: string }) => extracted.get(hit.url) || hit.content;
+  // Suspected AI summaries are set aside when another page came back. They are not declared, so they are not leads.
+  const withoutDrafts = pagesFirst.filter((hit) => aiWritten(hit.url, hit.title, textOf(hit)) !== "suspected");
   const drafted = withoutDrafts.length ? withoutDrafts : pagesFirst;
-  const weakOf = (hit: (typeof drafted)[number]) => weakSource(hit.url, extracted.get(hit.url) || hit.content);
-  const evidence = drafted.filter((hit) => !weakOf(hit));
-  // A weak page is used only when no other page came back, and never by the follow-up.
+  const leadOf = (hit: (typeof drafted)[number]) => leadReason(hit.url, hit.title, textOf(hit));
+  const evidence = drafted.filter((hit) => !leadOf(hit));
+  // A lead is used as a source only when no other page came back, and never by the follow-up.
   const pool = evidence.length || options?.allowWeak === false ? evidence : drafted;
+  const leads: ResearchLead[] = [];
   for (const hit of drafted) {
-    const weak = weakOf(hit);
-    if (weak && !pool.includes(hit)) skipped.push(`${hit.url}: ${WEAK_REASON[weak]}`);
+    const reason = leadOf(hit);
+    if (!reason || pool.includes(hit)) continue;
+    skipped.push(`${hit.url}: ${WEAK_REASON[reason]}`);
+    const parts = splitPassages(textOf(hit));
+    const excerpt = assembleExcerpt(selectPassages(parts, terms, 1_500), parts.length);
+    leads.push({ url: hit.url, title: hit.title, reason, excerpt });
   }
   const chosen: typeof pool = [];
   for (const hit of pool) {
@@ -326,7 +324,7 @@ export async function pagesFor(
   for (const hit of ranked) {
     if (chosen.some((item) => item.url === hit.url)) continue;
     if (skipped.some((line) => line.startsWith(`${hit.url}:`))) continue;
-    const reason = looksGenerated(hit.content) || /ai-assisted|not yet human-reviewed/i.test(hit.content) ? "derivative summary" : "less overlap with the questions";
+    const reason = aiWritten(hit.url, hit.title, textOf(hit)) === "suspected" ? "suspected AI summary" : "less overlap with the questions";
     skipped.push(`${hit.url}: ${reason}`);
   }
   if (skipped.length) {
@@ -369,7 +367,7 @@ export async function pagesFor(
       ? "No page text was extracted. These sources are search snippets, not full pages."
       : `${snippets} of ${sources.length} sources are search snippets. The page text was not extracted.`;
   }
-  return { sources, note, skipped, candidates };
+  return { sources, note, skipped, candidates, leads };
 }
 
 /**
@@ -384,7 +382,7 @@ export async function followPages(
   settle: <T>(reservedUsd: number, run: () => Promise<T>) => Promise<T>,
   projectId?: string,
   story?: { story: string; title: string },
-): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[] }> {
+): Promise<{ sources: ResearchSource[]; note: string; skipped: string[]; candidates: SearchCandidate[]; leads: ResearchLead[] }> {
   const found = await pagesFor([question, question], retriever, at, settle, {
     searches: 1,
     limit: 2,
@@ -403,6 +401,6 @@ export async function followPages(
     return false;
   }).map((source, i) => ({ ...source, id: `S${already.length + 1 + i}` }));
   const candidates = found.candidates.map((row) => (row.chosen && !useful.some((source) => source.url === row.url) ? { ...row, chosen: false, reason: "adds nothing the first pages lack" } : row));
-  if (!useful.length) return { sources: [], note: found.note || "Follow-up search found no page that adds to the first pages.", skipped, candidates };
-  return { sources: useful, note: found.note, skipped, candidates };
+  if (!useful.length) return { sources: [], note: found.note || "Follow-up search found no page that adds to the first pages.", skipped, candidates, leads: found.leads };
+  return { sources: useful, note: found.note, skipped, candidates, leads: found.leads };
 }
