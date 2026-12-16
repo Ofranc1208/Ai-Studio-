@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { guardedCall, readLedger } from "@/lib/cost/ledger";
@@ -169,6 +169,29 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     const { ran } = await runPlan("demo", { doFetch: f.doFetch });
     expect(ran.map((r) => [r.taskId, r.status, r.attempts.length])).toEqual([["concept", "ok", 1], ["story", "failed", 1]]);
     expect(f.calls()).toEqual(["concept", "story"]);
+    await expect(readFile(projectFile("demo", "intelligence/run.lock"), "utf8")).rejects.toThrow();
+    await runPlan("demo", { doFetch: f.doFetch });
+    expect(f.calls().slice(2)).toEqual(["story"]);
+  });
+
+  it("clears an abandoned lock and keeps a lock whose process is still alive", async () => {
+    await setup();
+    const f = fakeOpenAi();
+    await verifyModels(f.doFetch);
+    const file = projectFile("demo", "intelligence/run.lock");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, JSON.stringify({ pid: 4_000_000_000, at: new Date().toISOString() }));
+    await runTask("demo", "concept", { doFetch: f.doFetch });
+    await expect(readFile(file, "utf8")).rejects.toThrow();
+
+    await writeFile(file, "{");
+    await runTask("demo", "story", { doFetch: f.doFetch });
+    await expect(readFile(file, "utf8")).rejects.toThrow();
+
+    const heldSince = new Date(Date.now() - 21 * 60 * 1000).toISOString();
+    await writeFile(file, JSON.stringify({ pid: process.pid, at: heldSince }));
+    await expect(runTask("demo", "scenes", { doFetch: f.doFetch })).rejects.toMatchObject({ message: "A plan is already running for this project.", status: 409 });
+    expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({ pid: process.pid, at: heldSince });
   });
 
   it("repairing one task re-runs only that task; its dependents read stale and only they run again", async () => {
@@ -206,8 +229,9 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     const est = await estimatePlan("demo");
     expect(est.tasks.map((t) => t.id)).toEqual(["concept", "story", "scenes", "shots", "review"]);
     expect(est.spentUsd).toBeCloseTo(0.9, 6);
-    await expect(runPlan("demo", { doFetch: f.doFetch })).rejects.toThrow(/could pass the \$1\.00 maximum.*Nothing was called/);
+    await expect(runPlan("demo", { doFetch: f.doFetch })).rejects.toThrow(/once each could cost up to.*could pass the \$1\.00 maximum.*Nothing was called/);
     expect(f.calls()).toEqual([]);
+    await expect(readFile(projectFile("demo", "intelligence/run.lock"), "utf8")).rejects.toThrow();
   });
 
   it("the estimate of a fresh project stays under the target and counts retries separately", async () => {

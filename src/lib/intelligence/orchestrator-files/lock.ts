@@ -1,7 +1,8 @@
 /**
  * One Mode B run per project. A plan holds the lock and its tasks do not take it again.
- * A lock file survives a hot reload. A dead process or a lock older than 20 minutes is cleared.
- * Must not: start a second paid run, or keep the lock after the run ends.
+ * A lock file survives a hot reload. A dead process, or a lock that cannot be read, is cleared.
+ * A living process keeps the lock however old the file is. A recycled process id can block until that process exits.
+ * Must not: start a second paid run, clear a live execution, or keep the lock after the run ends.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
@@ -10,7 +11,6 @@ import { StudioError } from "@/lib/comfy/errors";
 import { projectFile } from "@/lib/projects/store";
 
 const LOCK = "intelligence/run.lock";
-const STALE_MS = 20 * 60 * 1000;
 const held = new AsyncLocalStorage<Set<string>>();
 
 function pidAlive(pid: number): boolean {
@@ -24,11 +24,8 @@ function pidAlive(pid: number): boolean {
 
 async function lockIsLive(file: string): Promise<boolean> {
   try {
-    const row = JSON.parse(await readFile(file, "utf8")) as { pid?: unknown; at?: unknown };
-    if (typeof row.pid !== "number" || !pidAlive(row.pid)) return false;
-    const at = typeof row.at === "string" ? Date.parse(row.at) : Number.NaN;
-    if (Number.isFinite(at) && Date.now() - at > STALE_MS) return false;
-    return true;
+    const row = JSON.parse(await readFile(file, "utf8")) as { pid?: unknown };
+    return typeof row.pid === "number" && pidAlive(row.pid);
   } catch {
     return false;
   }
