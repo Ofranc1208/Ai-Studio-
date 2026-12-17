@@ -14,7 +14,7 @@ import { readProject } from "@/lib/projects/store";
 import { briefHandoff, type BriefHandoff } from "@/lib/projects/research-files/handoff";
 import { readBrief } from "@/lib/projects/research-files/persist";
 import type { MasterBrief } from "@/lib/projects/research-files/contract";
-import { shortsProtocol } from "./protocol";
+import { loadContentBriefInstruction } from "./instructions";
 
 export type ShortsContext = {
   system: string;
@@ -72,7 +72,7 @@ export async function shortsContext(projectId: string): Promise<ShortsContext | 
     readBrief(projectId),
     readProject(projectId),
     briefHandoff(projectId),
-    shortsProtocol(),
+    loadContentBriefInstruction(),
   ]);
   if (!current || current.status !== "approved" || !handoff) return null;
   const ownerDirection = project.topicDecision?.ownerDirection ?? "";

@@ -7,7 +7,7 @@
  * Side effects: writes cast, locations, or continuity. Does not generate files and does not start a GPU job.
  * Consumers: the Shorts story route.
  * Must not: attach a held board, a pending prop sheet, or a zero-score stand-in.
- * Tests: foundation.test.ts.
+ * Tests: integration.test.ts. A missing chat does not call the actors model.
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { listPropRefs } from "@/lib/library/prop-refs";
@@ -25,11 +25,12 @@ import type { Chat } from "@/lib/director/llm";
 
 export async function offerResources(projectId: string, query: string, chat?: Chat) {
   const project = await readProject(projectId);
+  const talk = chat ?? null;
   const [cast, locations, wardrobe, props] = await Promise.all([
-    suggestCast(project, chat),
-    suggestLocations(project, chat),
-    suggestOutfits(query, chat, undefined, { projectId }),
-    suggestProps(query, chat, undefined, projectId),
+    suggestCast(project, talk),
+    suggestLocations(project, talk),
+    suggestOutfits(query, talk, undefined, { projectId }),
+    suggestProps(query, talk, undefined, projectId),
   ]);
   return { cast, locations, wardrobe, props };
 }

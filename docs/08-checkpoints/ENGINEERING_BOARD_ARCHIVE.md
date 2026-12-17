@@ -2,6 +2,15 @@
 
 Moved from the live board on 2026-12-10. Historical evidence only.
 
+### 2026-12-14 — Cursor (Godnose researched brief)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none for GPU. One authorized research run. No second attempt. Nothing approved. The story and title were not regenerated.
+- **Did:** Master Brief generation no longer stops for a dollar total. Creative lists are no longer refused for length. One live run saved a `pending_review` Godnose brief with two search questions, four sources, and nine claims. This run cost $0.060242.
+- **Verified:** research and ledger tests, 36 passed. Typecheck clean. The brief file and Creative Studio both show Pending review. Claim permissions are proposed and unverified.
+- **Next:** historical. The brief was later approved by the owner. Do not regenerate it.
+
 ### 2026-12-14 — Cursor (claim bound and two decisions)
 
 Moved here on 2026-12-17 so the live board stays at five handovers.

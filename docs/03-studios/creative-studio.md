@@ -61,16 +61,12 @@ src/components/creative-studio/
       <slug>/                        one identical tree per platform (below)
 ```
 
-Every platform folder has the same six standard subfolders. Only `components/` holds code today; the other five hold a `.gitkeep` so the tree is visible and tracked. Add files to them only when that platform is actually developed.
+The eight reserved platforms still have placeholder folders. YouTube Shorts does not. Its instructions and logic live in `src/lib/platforms/youtube-shorts/`.
 
 ```
-platforms/<slug>/
+platforms/<reserved-slug>/
   components/<slug>-workspace.tsx   that platform's own workspace UI (imports ../../shared only)
-  knowledge/                        platform writing techniques. YouTube Shorts: knowledge/content-brief.md
-  prompts/                          platform-specific instructions               (reserved)
-  generation/                       platform content generation logic            (reserved)
-  evaluation/                       platform-specific quality checks             (reserved)
-  tests/                            independent verification for this platform   (reserved)
+  knowledge/  prompts/  generation/  evaluation/  tests/   placeholders only
 ```
 
 `platform-isolation.test.ts` walks every subfolder of every platform recursively (any depth) and also asserts each platform has exactly these six subfolders and its workspace in `components/`.
@@ -94,7 +90,7 @@ The Story and Master Brief stages still live in `start-project.tsx` (workflow st
 
 **Implemented (2026-12-11 foundation):** the four-stage workspace; Story and Master Brief stages wired to the existing, unchanged APIs and approvals; Content stage with nine independent platform modules, each a clean reserved workspace with the read-only brief reference; Review stage with real brief status and the Productions handoff; isolation and stage tests.
 
-**YouTube Shorts content brief (2026-12-16):** the only creative input is the approved Master Brief. The writing rules live in `platforms/youtube-shorts/knowledge/content-brief.md` and are not in the shared reference library. Server logic is `src/lib/platforms/youtube-shorts.ts`. One Luna call writes the brief. The owner edits and approves it. The saved file is `platforms/youtube-shorts/content-brief.v1.json` in the project folder. Script, shots, and media are not built. The other eight platforms stay reserved. `IMPLEMENTED` contains `youtube-shorts` only.
+**YouTube Shorts content brief (2026-12-16):** the only creative input is the approved Master Brief. The writing rules live in `src/lib/platforms/youtube-shorts/head-of-story/instructions/content-brief.md` and are not in the shared reference library. The brief entry is `src/lib/platforms/youtube-shorts/index.ts`. The platform guide is `src/lib/platforms/youtube-shorts/README.md`. One Luna call writes the brief. The owner edits and approves it. The saved file is `platforms/youtube-shorts/content-brief.v1.json` in the project folder. Spoken lines, the outline, and proposals are later steps and do not start a GPU job. The other eight platforms stay reserved. `IMPLEMENTED` contains `youtube-shorts` only.
 
 **Needed later (owner decisions, backend work outside this UI foundation):** where platform outputs are stored on disk (project schema), the approval contract for a platform asset (hash-pinned like other approvals), and API routes for platform generation. Until those exist, Review can only show "No asset generated yet / No approval".
 

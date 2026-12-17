@@ -17,7 +17,7 @@ function stamp(picks: Pick3[], readyOf: (id: string) => boolean): Pick3[] {
 }
 
 /** Top 3 locations. Pending plates can be named and are marked not ready. */
-export async function suggestLocations(project: Project, chat?: Chat, locations?: Location[], castNotes?: string): Promise<SuggestResult> {
+export async function suggestLocations(project: Project, chat?: Chat | null, locations?: Location[], castNotes?: string): Promise<SuggestResult> {
   const listed = (locations ?? (await listLocations())).filter((location) => location.plates.length);
   const query = `${project.brief.topic} ${project.objective}`;
   const places = requestedPlaces(query);

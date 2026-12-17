@@ -106,6 +106,14 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE.md) when this list exceeds five.
 
+### 2026-12-17 — Cursor (YouTube Shorts departments)
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. Godnose was not regenerated.
+- **Did:** The Shorts library is one directory, `src/lib/platforms/youtube-shorts/`. `index.ts` re-exports the Content Brief. The guide is `README.md`, with one README per department. Spoken duration is `timing.ts` at the platform root. A resource offer without an injected chat does not call the actors model. The old `youtube-shorts-files/` folder is gone.
+- **Verified:** `npm test` 751 passed, 1 skipped. Typecheck clean. Lint on the touched files clean. `npm run build` exit 0. The dev server and `npm start` both returned the Content Brief estimate, which reads the instruction file, and neither call sent a model request. Browser at `http://127.0.0.1:5000/` shows the seven Shorts steps and the Script ceiling. Head of Story's import walk does not reach the other departments or ComfyUI generation. No GPU job. Godnose was not written.
+- **Open prerequisites:** there is no audio-bed library. `blender.exe` was not found on PATH. A neutral mannequin and an owner-licensed action are not installed. None of the nine recipes take a motion video, a pose sequence, or a depth sequence.
+- **Next:** the Head of Story only. Do not start the Visual Director, Production Manager, or Motion Director.
+
 ### 2026-12-17 — Cursor (YouTube Shorts production path)
 
 - **Writer:** none. No GPU. No paid model call.
@@ -134,13 +142,6 @@ Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE
 - **Did:** Protocol 13 now requires the whole brief to agree with itself and with the cited pages. The synthesis coda is one line: reply with one JSON object and nothing else. Output-contract rules stay in the protocol. One comparison on the four saved pages used `gpt-6.2-sol` at low effort and was written to `master-brief.comparison.json`.
 - **Verified:** research, document, brief-status, and mission-governance tests, 38 passed. Typecheck clean. Lint on the changed TypeScript files clean. The comparison cost $0.035238 (8,939 input tokens, 1,736 output tokens). An independent reviewer subagent could not be started because the weekly usage limit was reached. The lead reading scored the saved brief 66 and the comparison 79. Neither is approved.
 - **Next:** owner reads the comparison. Do not raise effort, change the model, or search again until that reading is accepted. No push.
-
-### 2026-12-14 — Cursor (Godnose researched brief)
-
-- **Writer:** none for GPU. One authorized research run. No second attempt. Nothing approved. The story and title were not regenerated.
-- **Did:** Master Brief generation no longer stops for a dollar total. Creative lists are no longer refused for length. One live run saved a `pending_review` Godnose brief with two search questions, four sources, and nine claims. This run cost $0.060242.
-- **Verified:** research and ledger tests, 36 passed. Typecheck clean. The brief file and Creative Studio both show Pending review. Claim permissions are proposed and unverified.
-- **Next:** owner reviews the brief and approves it only if they want to. No push.
 
 *Template:*
 

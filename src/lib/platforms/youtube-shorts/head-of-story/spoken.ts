@@ -1,13 +1,13 @@
 /**
- * Spoken-story, visual, and motion proposals for YouTube Shorts.
+ * Spoken-story contract for the Head of Story.
  * Purpose: check a model reply before it can be stored.
  * Inputs: a JSON object from Luna, or an offline fixture.
- * Outputs: a parsed proposal, or the reasons it cannot be stored.
+ * Outputs: a parsed story, or the reasons it cannot be stored.
  * Dependencies: zod.
  * Side effects: none.
- * Consumers: the Shorts story route, when that route is wired.
- * Must not: write project.shots, approve a mock, or treat a proposal as the shot record.
- * Tests: proposals.test.ts.
+ * Consumers: the spoken-story call.
+ * Must not: write shots, approve a mock, or load a visual or motion contract.
+ * Tests: independence.test.ts.
  */
 import { z } from "zod";
 
@@ -44,49 +44,6 @@ export const SpokenStorySchema = z.object({
 
 export type SpokenStoryProposal = z.infer<typeof SpokenStorySchema>;
 
-export const VisualProposalSchema = z.object({
-  pictures: z.array(z.object({
-    beatId: BeatId,
-    intent: z.string().min(1).max(300),
-    stillOrMotion: z.enum(["still", "motion"]),
-    person: z.string().max(120).default(""),
-    place: z.string().max(120).default(""),
-    wardrobe: z.string().max(120).default(""),
-    object: z.string().max(120).default(""),
-    needsCompanyReference: z.boolean().default(false),
-  })).max(40),
-});
-
-export type VisualProposal = z.infer<typeof VisualProposalSchema>;
-
-export const MOTION_PATTERNS = [
-  "talk-to-camera",
-  "walk",
-  "walk-and-talk",
-  "seated",
-  "hold-product",
-  "point-at-screen",
-  "tablet",
-  "phone",
-  "website",
-  "consultation",
-  "two-people",
-  "interview",
-  "hold-still",
-] as const;
-
-export const MotionProposalSchema = z.object({
-  moves: z.array(z.object({
-    beatId: BeatId,
-    pattern: z.enum(MOTION_PATTERNS),
-    motionId: z.string().max(80).default(""),
-    final: z.boolean(),
-    note: z.string().min(1).max(300),
-  })).max(40),
-});
-
-export type MotionProposal = z.infer<typeof MotionProposalSchema>;
-
 function jsonObject(raw: string): unknown {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
@@ -96,14 +53,6 @@ function jsonObject(raw: string): unknown {
 
 export function parseSpokenStory(raw: string): SpokenStoryProposal {
   return SpokenStorySchema.parse(jsonObject(raw));
-}
-
-export function parseVisualProposal(raw: string): VisualProposal {
-  return VisualProposalSchema.parse(jsonObject(raw));
-}
-
-export function parseMotionProposal(raw: string): MotionProposal {
-  return MotionProposalSchema.parse(jsonObject(raw));
 }
 
 /** A story that cites a claim the handoff did not allow, or that leaves a beat without its lines. */
@@ -122,10 +71,4 @@ export function storyProblems(story: SpokenStoryProposal, allowedAuthorizationId
     if (beat.lineIds.some((id) => !lineIds.has(id))) problems.push(`Beat ${beat.id} names a line that was not written.`);
   }
   return problems;
-}
-
-/** A final motion move is refused when the pass had no still and no voice duration. */
-export function motionProblems(proposal: MotionProposal, ready: { still: boolean; voice: boolean }): string[] {
-  if (ready.still && ready.voice) return [];
-  return proposal.moves.filter((move) => move.final).map((move) => `Beat ${move.beatId} was marked final without a selected still and a voice duration.`);
 }

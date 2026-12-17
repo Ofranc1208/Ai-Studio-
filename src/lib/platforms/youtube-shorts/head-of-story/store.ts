@@ -7,7 +7,7 @@
  * Side effects: files under platforms/youtube-shorts/, and youtube-shorts-brief.lock.
  * Consumers: generate, review, and freshness.
  * Must not: delete a brief because a newer one failed, or overwrite a file whose revision changed.
- * Tests: youtube-shorts.test.ts.
+ * Tests: integration.test.ts.
  */
 import { open, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";

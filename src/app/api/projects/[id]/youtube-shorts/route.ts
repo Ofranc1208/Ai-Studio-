@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse } from "@/lib/http/responses";
-import { CreativeSchema } from "@/lib/platforms/youtube-shorts-files/contract";
+import { CreativeSchema } from "@/lib/platforms/youtube-shorts/head-of-story/contract";
 import { editShortsBrief, generateShortsBrief, readShortsWorkspace } from "@/lib/platforms/youtube-shorts";
 
 export const dynamic = "force-dynamic";

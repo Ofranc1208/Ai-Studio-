@@ -8,7 +8,7 @@ import { BriefSchema, type MasterBrief } from "@/lib/projects/research-files/con
 import { claimAuthorizationId } from "@/lib/projects/research-files/identity";
 import { projectFile, readProject, writeProject } from "@/lib/projects/store";
 import { startProject } from "@/lib/projects/start";
-import { creativeProblems, type ShortsCreative } from "./youtube-shorts-files/contract";
+import { creativeProblems, type ShortsCreative } from "./head-of-story/contract";
 import { handoffFrom } from "@/lib/projects/research-files/handoff";
 import {
   editShortsBrief,
@@ -16,11 +16,15 @@ import {
   generateShortsBrief,
   readShortsWorkspace,
   reviewShortsBrief,
-} from "./youtube-shorts";
-import { readShortsBrief } from "./youtube-shorts-files/store";
-import { reviewShortsStory, rebuildOutline, writeMockStory } from "./youtube-shorts-files/story";
-import { applyMotionPlan, applyVisualPlan, writeMotionPlan, writeSpokenStory, writeVisualPlan } from "./youtube-shorts-files/plans";
-import { acceptResource } from "./youtube-shorts-files/resources";
+} from ".";
+import { readShortsBrief } from "./head-of-story/store";
+import { readShortsStory, reviewShortsStory, writeMockStory } from "./head-of-story/story";
+import { writeSpokenStory } from "./head-of-story/speak";
+import { readShortsScreen } from "./screen";
+import { acceptResource } from "./production-manager/resources";
+import { applyMotionPlan, writeMotionPlan } from "./motion-director/plan";
+import { applyVisualPlan, writeVisualPlan } from "./visual-director/plan";
+import { rebuildOutline } from "./visual-director/outline";
 import { importMotion, resolveMotion, reviewMotion } from "@/lib/library/motion";
 import { propsRoot } from "@/lib/library/prop-refs";
 import { applyMotionControl, MOTION_UNSUPPORTED } from "@/lib/production/compiler";
@@ -268,7 +272,7 @@ describe("YouTube Shorts content brief", () => {
 
   it("keeps the other platforms reserved and does not call a GPU tool", () => {
     const root = process.cwd();
-    const shorts = readFileSync(path.join(root, "src/lib/platforms/youtube-shorts.ts"), "utf8");
+    const shorts = readFileSync(path.join(root, "src/lib/platforms/youtube-shorts/index.ts"), "utf8");
     const route = readFileSync(path.join(root, "src/app/api/projects/[id]/youtube-shorts/route.ts"), "utf8");
     const ui = readFileSync(path.join(root, "src/components/creative-studio/platforms/youtube-shorts/components/youtube-shorts-workspace.tsx"), "utf8");
     const tiktok = readFileSync(path.join(root, "src/components/creative-studio/platforms/tiktok/components/tiktok-workspace.tsx"), "utf8");
@@ -284,7 +288,9 @@ describe("YouTube Shorts content brief", () => {
     const { id } = await projectWith("approved");
     const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
     await reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: saved.revision });
-    const story = await writeMockStory(id);
+    await writeMockStory(id);
+    await rebuildOutline(id);
+    const story = await readShortsStory(id);
     expect(story.mock).toBe(true);
     expect(story.lines[0]?.narration).toContain("[Mock]");
     expect(story.shots.length).toBeGreaterThan(0);
@@ -345,7 +351,7 @@ describe("YouTube Shorts content brief", () => {
     await applyMotionPlan(id, { moves: [{ beatId: "b1", pattern: "walk", motionId: "walk-to-camera", final: false, note: "Walks toward the camera." }] });
     const viewed = await readProject(id);
     expect(viewed.shots[0]?.motionId).toBe("walk-to-camera");
-    const storyView = await (await import("./youtube-shorts-files/story")).readShortsStory(id);
+    const storyView = await readShortsScreen(id);
     expect(storyView.shots[0]?.motionWarning).toContain("motionUnsupported");
     expect(storyView.animatic.kind).toBe("stills-and-voice");
     expect(applyMotionControl([], { supported: false }).join(" ")).toBe(MOTION_UNSUPPORTED);

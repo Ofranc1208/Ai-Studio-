@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as llm from "@/lib/director/llm";
+import { ask } from "./suggest/ask";
 import { LocationProfileSchema } from "@/lib/locations/schema";
 import type { Location } from "@/lib/locations/store";
 import { writeActor } from "@/lib/actors/store";
@@ -19,6 +21,16 @@ function outfit(id: string, cut: Outfit["cut"], category: Outfit["category"], ex
 
 describe("top-3 suggestions", () => {
   useTempLibrary();
+
+  it("does not call the live actors model when chat is null", async () => {
+    const spy = vi.spyOn(llm, "directorLlm").mockImplementation(() => {
+      throw new Error("live model");
+    });
+    const result = await ask({ studio: "suggest" }, "system", "user", new Set(["a"]), null, () => [{ id: "a", why: "word match" }]);
+    expect(result).toMatchObject({ source: "match", fallback: "model-off" });
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
 
   it("keeps only known ids, at most 3, no duplicates", () => {
     const known = new Set(["a", "b", "c", "d"]);

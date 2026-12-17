@@ -75,10 +75,11 @@ describe("platform isolation", () => {
     expect(bad).toEqual([]);
   });
 
-  it("every platform has the standard subfolder tree and its workspace in components/", () => {
+  it("reserved platforms keep the placeholder tree, and YouTube Shorts keeps only its workspace", () => {
     for (const slug of SLUGS) {
       const dirs = readdirSync(path.join(ROOT, slug)).filter((n) => statSync(path.join(ROOT, slug, n)).isDirectory()).sort();
-      expect(dirs).toEqual([...PLATFORM_SUBFOLDERS].sort());
+      const expected = slug === "youtube-shorts" ? ["components"] : [...PLATFORM_SUBFOLDERS].sort();
+      expect(dirs).toEqual(expected);
       expect(existsSync(path.join(ROOT, slug, "components", `${slug}-workspace.tsx`))).toBe(true);
     }
   });

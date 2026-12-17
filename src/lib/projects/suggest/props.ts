@@ -24,7 +24,7 @@ function namedProps(props: PropRef[], query: string): PropRef[] {
 }
 
 /** Top 3 generic prop stills. Named held props stay visible in unavailable. */
-export async function suggestProps(query: string, chat?: Chat, props?: PropRef[], projectId?: string): Promise<SuggestResult> {
+export async function suggestProps(query: string, chat?: Chat | null, props?: PropRef[], projectId?: string): Promise<SuggestResult> {
   const source = props ?? (await listPropRefs());
   const listed = source.filter((prop) => !prop.hold && prop.status !== "rejected");
   const named = namedProps(listed, query);

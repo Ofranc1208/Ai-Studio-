@@ -4,20 +4,20 @@
  * Sequence: lock, build the handoff prompt, stop if the reserve would pass $0.10, one chat, validate, save.
  * Inputs: a project id. Tests may pass a chat stand-in and a reserve.
  * Outputs: the saved brief. A failed call does not replace a brief that is already stored.
- * Dependencies: the Shorts files. Writing rules are platforms/youtube-shorts/knowledge/content-brief.md. The only creative input is the approved Master Brief.
+ * Dependencies: this department's instruction, the Master Brief handoff, and the cost reserve.
  * Side effects: the platform brief files, one ledger row when the live model runs, and the generation lock.
- * Consumers: the YouTube Shorts routes.
+ * Consumers: the YouTube Shorts brief route.
  * Must not: call Sol, Gemini, a web search, or a second model pass, approve the brief, or start a GPU job.
- * Tests: youtube-shorts.test.ts.
+ * Tests: integration.test.ts.
  */
 import { randomUUID } from "node:crypto";
 import { StudioError } from "@/lib/comfy/errors";
-import { estimateTokens, priceOf, worstCase } from "@/lib/cost/pricing";
+import { assertUnderCeiling, textReserveUsd } from "@/lib/cost/reserve";
 import { chatFor, directorLlm, JOB_LIMITS, SHORTS_BRIEF_MAX_USD, SHORTS_BRIEF_MODEL, type Chat } from "@/lib/director/llm";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
-import { creativeProblems, factSnap, parseCreative, type ShortsCreative } from "./youtube-shorts-files/contract";
-import { shortsContext } from "./youtube-shorts-files/context";
-import { refreshShortsBrief } from "./youtube-shorts-files/freshness";
+import { creativeProblems, factSnap, parseCreative, type ShortsCreative } from "./contract";
+import { shortsContext } from "./context";
+import { refreshShortsBrief } from "./freshness";
 import {
   acquireShortsLock,
   readPreviousShortsBrief,
@@ -25,25 +25,18 @@ import {
   shortsLockHeld,
   writeShortsBrief,
   replaceShortsBrief,
-} from "./youtube-shorts-files/store";
-
-export type { ShortsBrief, ShortsCreative } from "./youtube-shorts-files/contract";
+} from "./store";
 
 function factsOf(handoff: NonNullable<Awaited<ReturnType<typeof shortsContext>>>["handoff"]) {
   const pick = (standing: "allowed" | "refused" | "undecided") => handoff.claims.filter((claim) => claim.standing === standing).map(factSnap);
   return { allowed: pick("allowed"), undecided: pick("undecided"), refused: pick("refused") };
 }
 
-export function shortsReserveUsd(system: string, user: string): number {
-  const price = priceOf("openai", SHORTS_BRIEF_MODEL);
-  if (!price) throw new StudioError("validation", "Luna has no price. No model call was sent.");
-  return worstCase(price, estimateTokens(system) + estimateTokens(user), JOB_LIMITS.shortsBrief.maxOutputTokens);
-}
-
 export async function estimateShortsBrief(projectId: string): Promise<{ usd: number; ceilingUsd: number } | null> {
   const pack = await shortsContext(projectId);
   if (!pack) return null;
-  return { usd: shortsReserveUsd(pack.system, pack.user), ceilingUsd: SHORTS_BRIEF_MAX_USD };
+  const usd = textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, pack.user, JOB_LIMITS.shortsBrief.maxOutputTokens);
+  return { usd, ceilingUsd: SHORTS_BRIEF_MAX_USD };
 }
 
 export function shortsSummary(status: string | undefined, blocked: boolean): string {
@@ -77,10 +70,8 @@ export async function generateShortsBrief(
   try {
     const pack = await shortsContext(projectId);
     if (!pack) throw new StudioError("validation", "Approve the Master Content Brief before writing a YouTube Shorts brief.");
-    const reserve = opts.reserveUsd ?? shortsReserveUsd(pack.system, pack.user);
-    if (reserve > SHORTS_BRIEF_MAX_USD) {
-      throw new StudioError("validation", `This YouTube Shorts brief would cost about $${reserve.toFixed(4)}, above the $0.10 ceiling. No model call was sent.`);
-    }
+    const reserve = opts.reserveUsd ?? textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, pack.user, JOB_LIMITS.shortsBrief.maxOutputTokens);
+    assertUnderCeiling(reserve, SHORTS_BRIEF_MAX_USD, "YouTube Shorts brief");
     const before = await shortsFileHash(projectId);
     const llm = opts.chat ? null : directorLlm("shortsBrief");
     if (!opts.chat && !llm) throw new StudioError("validation", "The YouTube Shorts brief uses Luna. The model is off. No model call was sent.");

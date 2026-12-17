@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-17. YouTube Shorts can write a spoken story, a visual proposal, and a motion proposal from Luna, or a labeled mock that cannot be approved. Resource picks attach only an approved file. A movement the current recipes cannot follow is shown as a warning. No GPU job is started from these steps. There is no audio-bed library, and `blender.exe` was not on PATH.
+Updated: 2026-12-17. YouTube Shorts lives in `src/lib/platforms/youtube-shorts/`. The guide is `README.md` there. `index.ts` re-exports the Content Brief only. The four departments are Head of Story, Visual Director, Production Manager, and Motion Director. A spoken story, visual proposal, or motion proposal can still be written from Luna, or a labeled mock that cannot be approved. Resource picks attach only an approved file. A movement the current recipes cannot follow is shown as a warning. No GPU job is started from these steps. There is no audio-bed library, and `blender.exe` was not on PATH. The next assignment is the Head of Story only.
 
 ## Production slate (2026-12-09, VERIFIED LOCALLY)
 

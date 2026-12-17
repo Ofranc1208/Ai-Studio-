@@ -18,7 +18,7 @@ function stamp(picks: Pick3[], readyOf: (id: string) => boolean): Pick3[] {
 }
 
 /** Top outfits. Held boards are out. Evening is a time of day, not a dress code. */
-export async function suggestOutfits(query: string, chat?: Chat, outfits?: OutfitRecord[], context?: WardrobeContext): Promise<SuggestResult> {
+export async function suggestOutfits(query: string, chat?: Chat | null, outfits?: OutfitRecord[], context?: WardrobeContext): Promise<SuggestResult> {
   const cuts = allowedCuts(query, context?.actorGender ?? "");
   const styles = requestedStyles(query);
   const fit = requestedFit(query);

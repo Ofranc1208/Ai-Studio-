@@ -22,7 +22,9 @@ export function classifyFallback(error: unknown): "provider-error" | "budget-ref
   return "provider-error";
 }
 
-export async function ask(scope: Scope, system: string, user: string, known: Set<string>, chat: Chat | undefined, fallback: () => Pick3[]): Promise<SuggestResult> {
+export async function ask(scope: Scope, system: string, user: string, known: Set<string>, chat: Chat | null | undefined, fallback: () => Pick3[]): Promise<SuggestResult> {
+  // null means the caller refused a live model. undefined still uses the actors job when it is configured.
+  if (chat === null) return { picks: fallback(), source: "match", fallback: "model-off" };
   const llm = directorLlm("actors");
   const live = chat ?? (llm ? chatFor(llm, "actors", scope) : null);
   if (!live) return { picks: fallback(), source: "match", fallback: "model-off" };

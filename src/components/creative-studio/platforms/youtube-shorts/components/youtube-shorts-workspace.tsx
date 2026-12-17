@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Chip } from "@/components/ui";
-import type { ShortsCreative } from "@/lib/platforms/youtube-shorts-files/contract";
+import type { ShortsCreative } from "@/lib/platforms/youtube-shorts/head-of-story/contract";
 import { BriefReference } from "../../shared/brief-reference";
 import type { PlatformWorkspaceProps } from "../../shared/types";
 import { SHORT_STEPS, ShortsProduction, type ShortStep } from "./production-board";

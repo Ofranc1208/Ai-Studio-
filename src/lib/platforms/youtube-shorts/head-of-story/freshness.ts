@@ -7,7 +7,7 @@
  * Side effects: one in-place write when the status changes.
  * Consumers: read, edit, and review.
  * Must not: delete the brief, call a model, or leave a revoked claim marked approved.
- * Tests: youtube-shorts.test.ts.
+ * Tests: integration.test.ts.
  */
 import { shortsContext } from "./context";
 import type { ShortsBrief } from "./contract";

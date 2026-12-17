@@ -16,7 +16,7 @@ function stamp(picks: Pick3[]): Pick3[] {
 }
 
 /** Top 3 actors from the approved library. A zero word score is not offered. */
-export async function suggestCast(project: Project, chat?: Chat, actors?: Actor[]): Promise<SuggestResult> {
+export async function suggestCast(project: Project, chat?: Chat | null, actors?: Actor[]): Promise<SuggestResult> {
   const all = (actors ?? (await listActors())).filter((actor) => actor.approval.status === "approved" && actor.references.masterPortrait);
   const brand = project.brandId ? await readBrandProfile(project.brandId).catch(() => null) : null;
   const query = `${project.brief.topic} ${project.objective}`;

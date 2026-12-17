@@ -1,54 +1,26 @@
 /**
- * YouTube Shorts spoken story and visual outline.
- * Purpose: turn an approved Content Brief into one script, its beats, and timeline cuts on the same project.
+ * YouTube Shorts spoken story.
+ * Purpose: save, review, and read the spoken lines and beats.
  * The words live only on project.script.lines. A mock draft is labeled and cannot be approved.
- * This file does not call a model and does not start a GPU job.
+ * This file does not call a model, does not build shots, and does not start a GPU job.
  */
 import { StudioError } from "@/lib/comfy/errors";
 import { pendingApproval, effectiveApproval } from "@/lib/quality/approval";
 import { reviewScript, scriptChecks, scriptPins } from "@/lib/projects/script-review";
-import { ShotSchema, type Project, type Shot } from "@/lib/projects/schema";
+import type { Project, Shot } from "@/lib/projects/schema";
 import { effectiveCuts } from "@/lib/projects/shots";
 import { readProject, writeProject } from "@/lib/projects/store";
 import type { ShortsBrief } from "./contract";
 import { refreshShortsBrief } from "./freshness";
+import { spokenSeconds } from "../timing";
 
 export const MOCK_MARK = "[Mock]";
-
-const WORDS_PER_SECOND = 2.5;
-
-export function spokenSeconds(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  if (!words) return 0;
-  return Math.max(0.5, Math.round((words / WORDS_PER_SECOND) * 100) / 100);
-}
-
-/** Split a spoken duration into timeline cuts that each respect maxCutS. */
-export function cutLengths(seconds: number, maxCutS: number): number[] {
-  const max = Math.max(0.5, maxCutS);
-  const total = Math.max(0.5, Math.round(seconds * 100) / 100);
-  const count = Math.max(1, Math.ceil(total / max - 1e-9));
-  const part = Math.round((total / count) * 100) / 100;
-  const lengths: number[] = [];
-  let used = 0;
-  for (let i = 0; i < count; i++) {
-    const last = i === count - 1;
-    const duration = last ? Math.round((total - used) * 100) / 100 : part;
-    lengths.push(Math.min(max, Math.max(0.1, duration)));
-    used += part;
-  }
-  return lengths;
-}
-
-function shotId(index: number): string {
-  return `s${String(index).padStart(2, "0")}`;
-}
 
 function hasMedia(shot: Shot): boolean {
   return shot.candidates.length > 0 || shot.takes.length > 0 || Boolean(shot.selectedTakeId);
 }
 
-export function mockDraft(creative: { opening: string; progression: string; takeaway: string }, briefRevision: string, maxCutS: number) {
+export function mockDraft(creative: { opening: string; progression: string; takeaway: string }, briefRevision: string) {
   const parts = [
     { purpose: "Opening", text: creative.opening.trim() || "The opening has not been written." },
     { purpose: "Progression", text: creative.progression.trim() || "The progression has not been written." },
@@ -70,41 +42,7 @@ export function mockDraft(creative: { opening: string; progression: string; take
     withhold: "",
     lineIds: [lines[index]!.id],
   }));
-  const outline = buildOutline(lines, beats, maxCutS);
-  return { lines, beats, ...outline, mock: true as const, parentBriefRevision: briefRevision };
-}
-
-export function buildOutline(
-  lines: Array<{ id: string; narration: string; authorizationIds: string[] }>,
-  beats: Array<{ id: string; purpose: string; lineIds: string[] }>,
-  maxCutS: number,
-) {
-  const shots: Shot[] = [];
-  const cuts: Project["edit"]["cuts"] = [];
-  let order = 0;
-  for (const beat of beats) {
-    const spoken = beat.lineIds
-      .map((id) => lines.find((line) => line.id === id)?.id)
-      .filter((id): id is string => Boolean(id));
-    const seconds = Math.max(0.5, beat.lineIds.reduce((sum, id) => sum + spokenSeconds(lines.find((line) => line.id === id)?.narration ?? ""), 0));
-    const claimIds = [...new Set(beat.lineIds.flatMap((id) => lines.find((line) => line.id === id)?.authorizationIds ?? []))];
-    for (const durationS of cutLengths(seconds, maxCutS)) {
-      order += 1;
-      const id = shotId(order);
-      shots.push(ShotSchema.parse({
-        id,
-        order,
-        beat: beat.id,
-        durationS,
-        technique: "still-motion",
-        lineIds: spoken,
-        claimIds,
-        notes: `${MOCK_MARK} Visual hold for ${beat.purpose}. No image has been generated.`,
-      }));
-      cuts.push({ shotId: id, inS: 0, durationS, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: "" });
-    }
-  }
-  return { shots, cuts };
+  return { lines, beats, mock: true as const, parentBriefRevision: briefRevision };
 }
 
 function refusedIn(narration: string, refused: string[]): string | null {
@@ -114,32 +52,7 @@ function refusedIn(narration: string, refused: string[]): string | null {
 
 export async function readShortsStory(projectId: string) {
   const [project, brief] = await Promise.all([readProject(projectId), refreshShortsBrief(projectId)]);
-  const view = storyView(project, brief);
-  const { resolveMotion } = await import("@/lib/library/motion");
-  const { motionControlFor } = await import("@/lib/projects/motion");
-  const { applyMotionControl, MOTION_UNSUPPORTED } = await import("@/lib/production/compiler");
-  const { loadFacts, planKeyframe } = await import("@/lib/production/plan");
-  const facts = await loadFacts(project).catch(() => ({ actors: [], locations: [] }));
-  const shots = await Promise.all(view.shots.map(async (shot) => {
-    const source = project.shots.find((item) => item.id === shot.id);
-    let compiledImage = "";
-    let compiledMotion = "";
-    if (source) {
-      try {
-        const planned = await planKeyframe(project, source, facts);
-        compiledImage = planned.compiled.image;
-        compiledMotion = planned.compiled.motion;
-      } catch {
-        compiledImage = "";
-      }
-    }
-    if (!shot.motionId) return { ...shot, motionWarning: "", motionPreview: "", compiledImage, compiledMotion };
-    const resolved = await resolveMotion(shot.motionId);
-    const control = motionControlFor(resolved?.workflows ?? [], shot.motionRecipeId || "ltx-2.5-i2v");
-    const notes = applyMotionControl([], control);
-    return { ...shot, motionWarning: notes.includes(MOTION_UNSUPPORTED) ? MOTION_UNSUPPORTED : "", motionPreview: resolved?.file ?? "", compiledImage, compiledMotion };
-  }));
-  return { ...view, shots };
+  return storyView(project, brief);
 }
 
 export function storyView(project: Project, brief: ShortsBrief | null) {
@@ -216,7 +129,7 @@ export async function writeMockStory(projectId: string) {
     throw new StudioError("validation", "A shot already has generated media. The mock outline will not replace it.");
   }
   const brief = await requireBrief(projectId);
-  const draft = mockDraft(brief.creative, brief.revision, project.format.maxCutS);
+  const draft = mockDraft(brief.creative, brief.revision);
   const next: Project = {
     ...project,
     script: {
@@ -227,8 +140,6 @@ export async function writeMockStory(projectId: string) {
       mock: true,
     },
     beats: draft.beats,
-    shots: draft.shots,
-    edit: { ...project.edit, cuts: draft.cuts },
     updatedAt: new Date().toISOString(),
   };
   await writeProject(next);
@@ -310,45 +221,6 @@ export async function reviewShortsStory(projectId: string, decision: "approve" |
   }
   const reviewed = reviewScript(project, { decision, by }, new Date().toISOString());
   await writeProject({ ...reviewed, script: { ...reviewed.script, source: "youtube-shorts", parentBriefRevision: brief.revision, mock: false } });
-  return readShortsStory(projectId);
-}
-
-export async function rebuildOutline(projectId: string) {
-  const project = await readProject(projectId);
-  if (project.script.source !== "youtube-shorts") throw new StudioError("validation", "Write the YouTube Shorts story before the visual outline.");
-  const kept = project.shots.filter(hasMedia);
-  const outline = buildOutline(project.script.lines, project.beats, project.format.maxCutS);
-  const covered = new Set(kept.map((shot) => shot.beat));
-  const added = outline.shots.filter((shot) => !covered.has(shot.beat));
-  const addedCuts = outline.cuts.filter((cut) => added.some((shot) => shot.id === cut.shotId));
-  await writeProject({
-    ...project,
-    shots: [...kept, ...added],
-    edit: { ...project.edit, cuts: [...project.edit.cuts.filter((cut) => kept.some((shot) => shot.id === cut.shotId)), ...addedCuts] },
-    updatedAt: new Date().toISOString(),
-  });
-  return readShortsStory(projectId);
-}
-
-export async function assignShot(projectId: string, input: { shotId: string; actorId: string | null; setId: string | null; propIds: string[] }) {
-  const project = await readProject(projectId);
-  const shot = project.shots.find((item) => item.id === input.shotId);
-  if (!shot) throw new StudioError("validation", "That shot is not on this project.");
-  if (input.actorId && !project.cast.some((member) => member.actorId === input.actorId)) {
-    throw new StudioError("validation", "Choose an actor that is already on this project, or leave the shot without a person.");
-  }
-  const props = project.continuity.props.map((prop) => prop.id);
-  if (input.propIds.some((id) => !props.includes(id))) throw new StudioError("validation", "That prop is not on this project.");
-  const shots = project.shots.map((item) => item.id === shot.id
-    ? {
-      ...item,
-      refs: { ...item.refs, characterId: input.actorId },
-      lock: { ...item.lock, actor: input.actorId ? true : false, setId: input.setId, props: input.propIds },
-      imageApproval: pendingApproval(),
-      approval: pendingApproval(),
-    }
-    : item);
-  await writeProject({ ...project, shots, updatedAt: new Date().toISOString() });
   return readShortsStory(projectId);
 }
 
