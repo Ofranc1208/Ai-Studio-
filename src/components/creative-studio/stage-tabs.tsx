@@ -20,7 +20,7 @@ export function StageTabs({ active, states, onSelect }: { active: StageId; state
   }
 
   return (
-    <div role="tablist" aria-label="Creative Studio stages" onKeyDown={onKey} className="grid grid-cols-4 gap-1.5 sm:gap-3">
+    <div role="tablist" aria-label="Creative Studio stages" onKeyDown={onKey} className="flex flex-wrap gap-1">
       {STAGES.map((s, i) => {
         const state = states[i]!;
         const selected = s.id === active;
@@ -34,18 +34,15 @@ export function StageTabs({ active, states, onSelect }: { active: StageId; state
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(s.id)}
-            className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-2.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-500/60 sm:py-3 ${
+            className={`relative flex min-w-0 items-center justify-center rounded-lg border px-3 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-500/60 ${
               selected
-                ? "border-brass-500/60 bg-brass-500/15 text-brass-300 after:absolute after:inset-x-4 after:bottom-0 after:border-b-2 after:border-brass-400"
+                ? "border-brass-500/60 bg-brass-500/15 text-brass-300"
                 : "border-ink-700 bg-ink-800/70 text-zinc-100 hover:border-brass-500/40 hover:text-brass-300"
             }`}
           >
-            <span className="truncate text-xs font-semibold tracking-tight sm:text-sm">
+            <span className="truncate text-xs font-semibold tracking-tight">
               {state.done ? <span aria-hidden="true" className="mr-1 text-emerald-300">✓</span> : null}
               {s.label}
-            </span>
-            <span className={`hidden text-[11px] sm:block ${selected ? "text-brass-300/80" : state.open ? "text-zinc-500" : "text-zinc-600"}`}>
-              {state.note}
             </span>
             {state.done ? <span className="sr-only"> (done)</span> : !state.open ? <span className="sr-only"> (locked)</span> : null}
           </button>

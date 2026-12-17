@@ -2,6 +2,24 @@
 
 Moved from the live board on 2026-12-10. Historical evidence only.
 
+### 2026-12-14 — Cursor (claim bound and two decisions)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No new paid call. The Godnose brief file was not rewritten and nothing was approved.
+- **Did:** A creative reply may hold 16 findings. A longer list is refused in plain language and the saved brief stays. After a brief exists, the owner chooses Regenerate brief or Approve brief. Factual claim decisions sit in a collapsed section.
+- **Verified:** research tests, 27 passed with the document and status tests. Seven claims save and stay quotation-checked. Seventeen claims leave the saved brief in place. Typecheck clean. Lint: existing warnings only. Browser at `http://127.0.0.1:5000/` shows the saved Godnose brief, View, Copy, Download, Regenerate brief, and Approve brief. Regenerate was not clicked. The brief file is still the rejected knowledge-only document.
+- **Next:** historical.
+
+### 2026-12-14 — Cursor (one research button)
+
+Moved here on 2026-12-16 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. No Tavily. The saved Godnose brief was not regenerated and nothing was approved.
+- **Did:** The owner screen has one Generate Master Content Brief action, and that action always requests public pages. A failed page run does not replace a completed brief. Opening the confirmed story loads the saved brief instead of showing Not started.
+- **Verified:** research test with a mocked search failure. Browser shows the saved Godnose brief and one generation button.
+- **Next:** historical.
+
 ### 2026-12-14 — Cursor (Master Brief document)
 
 Moved here on 2026-12-16 so the live board stays at five handovers.

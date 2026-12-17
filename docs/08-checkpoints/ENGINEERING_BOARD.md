@@ -106,6 +106,20 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE.md) when this list exceeds five.
 
+### 2026-12-17 — Cursor (YouTube Shorts instructions)
+
+- **Writer:** none. No GPU. No paid model call.
+- **Did:** Story, visual, and motion instructions now sit beside the content brief. Each has a JSON contract and an offline example. The three Luna jobs exist and are not buttons yet. A motion move cannot be marked final without a still and a voice duration.
+- **Verified:** proposals, routing, and Shorts tests, 22 passed. No paid generation.
+- **Next:** Step 3 of the YouTube Shorts production plan. Resource picks and motion import. No GPU batch.
+
+### 2026-12-16 — Cursor (YouTube Shorts story path)
+
+- **Writer:** none. No GPU. No paid model call.
+- **Did:** The Content stage uses a compact stage row and a platform dropdown. An approved Shorts brief can become a labeled mock spoken story, beats, and cuts on the same project. A mock cannot be approved. A Director paste does not replace a Shorts story. A blocked brief fails the render gate. Claim use at render requires an authorization id.
+- **Verified:** `npm test` 745 passed, 1 skipped. Typecheck clean. No paid generation. No GPU.
+- **Next:** the owner replaces the mock with the real spoken story before any GPU job.
+
 ### 2026-12-16 — Cursor (YouTube Shorts content brief)
 
 - **Writer:** none. No GPU. No paid model call. No web search. Nothing was approved.
@@ -126,20 +140,6 @@ Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE
 - **Did:** Master Brief generation no longer stops for a dollar total. Creative lists are no longer refused for length. One live run saved a `pending_review` Godnose brief with two search questions, four sources, and nine claims. This run cost $0.060242.
 - **Verified:** research and ledger tests, 36 passed. Typecheck clean. The brief file and Creative Studio both show Pending review. Claim permissions are proposed and unverified.
 - **Next:** owner reviews the brief and approves it only if they want to. No push.
-
-### 2026-12-14 — Cursor (claim bound and two decisions)
-
-- **Writer:** none. No GPU. No new paid call. The Godnose brief file was not rewritten and nothing was approved.
-- **Did:** A creative reply may hold 16 findings. A longer list is refused in plain language and the saved brief stays. After a brief exists, the owner chooses Regenerate brief or Approve brief. Factual claim decisions sit in a collapsed section.
-- **Verified:** research tests, 27 passed with the document and status tests. Seven claims save and stay quotation-checked. Seventeen claims leave the saved brief in place. Typecheck clean. Lint: existing warnings only. Browser at `http://127.0.0.1:5000/` shows the saved Godnose brief, View, Copy, Download, Regenerate brief, and Approve brief. Regenerate was not clicked. The brief file is still the rejected knowledge-only document.
-- **Next:** owner clicks Regenerate brief when ready. That is a paid research run. About $0.123 of the $0.20 cap remains. No push.
-
-### 2026-12-14 — Cursor (one research button)
-
-- **Writer:** none. No GPU. No paid model call. No Tavily. The saved Godnose brief was not regenerated and nothing was approved.
-- **Did:** The owner screen has one Generate Master Content Brief action, and that action always requests public pages. A failed page run does not replace a completed brief. Opening the confirmed story loads the saved brief instead of showing Not started.
-- **Verified:** research test with a mocked search failure. Browser shows the saved Godnose brief and one generation button.
-- **Next:** owner clicks Generate Master Content Brief when ready for the researched replacement. No push.
 
 *Template:*
 

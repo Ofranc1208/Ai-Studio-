@@ -53,6 +53,6 @@ export async function polishScript(projectId: string, chat?: Chat): Promise<{ ch
     changed++;
     return { ...l, narration: t };
   });
-  if (changed) await writeProject({ ...p, script: { lines: out, approval: pendingApproval() }, history: [...p.history, { at: new Date().toISOString(), event: "script_polished", detail: `${changed} lines polished for natural speech; the script is back in review` }] });
+  if (changed) await writeProject({ ...p, script: { ...p.script, lines: out, approval: pendingApproval() }, history: [...p.history, { at: new Date().toISOString(), event: "script_polished", detail: `${changed} lines polished for natural speech; the script is back in review` }] });
   return { changed };
 }

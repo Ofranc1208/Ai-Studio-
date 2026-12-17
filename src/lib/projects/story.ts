@@ -35,7 +35,7 @@ export function linesFromText(text: string, existing: Line[]): Line[] {
     let i = match[k]!;
     if (i < 0 && existing[k] && !used.has(k)) { i = k; used.add(k); }
     const old = i >= 0 ? existing[i]! : null;
-    return { id: old?.id ?? nextId(), speaker: old?.speaker ?? null, narration: t, voiceDirection: old?.voiceDirection ?? "" };
+    return { id: old?.id ?? nextId(), speaker: old?.speaker ?? null, narration: t, voiceDirection: old?.voiceDirection ?? "", authorizationIds: old?.authorizationIds ?? [] };
   });
 }
 
@@ -46,7 +46,7 @@ export async function saveStory(projectId: string, f: StoryFields, at = new Date
   if (f.script !== undefined) {
     const lines = linesFromText(f.script, p.script.lines);
     if (JSON.stringify(lines.map((l) => [l.id, l.narration])) !== JSON.stringify(p.script.lines.map((l) => [l.id, l.narration]))) {
-      script = { lines, approval: { status: "pending_review", by: null, at: null } };
+      script = { ...p.script, lines, approval: { status: "pending_review", by: null, at: null } };
       detail.push("script");
     }
   }

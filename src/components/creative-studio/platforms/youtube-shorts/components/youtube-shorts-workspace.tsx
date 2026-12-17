@@ -5,6 +5,7 @@ import { Chip } from "@/components/ui";
 import type { ShortsCreative } from "@/lib/platforms/youtube-shorts-files/contract";
 import { BriefReference } from "../../shared/brief-reference";
 import type { PlatformWorkspaceProps } from "../../shared/types";
+import { SHORT_STEPS, ShortsProduction, type ShortStep } from "./production-board";
 
 type BriefRecord = {
   revision: string;
@@ -69,6 +70,7 @@ export function YouTubeShortsWorkspace({ context, projectId }: PlatformWorkspace
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [draft, setDraft] = useState<ShortsCreative>(EMPTY);
   const [lists, setLists] = useState({ develop: "", exclude: "", visual: "", qualifications: "", decisions: "" });
+  const [step, setStep] = useState<ShortStep>("brief");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -112,7 +114,7 @@ export function YouTubeShortsWorkspace({ context, projectId }: PlatformWorkspace
       : brief.status === "pending_review"
         ? "Next: edit if you need to, then approve or reject."
         : brief.status === "approved"
-          ? "Approved. Script writing is a later step."
+          ? "Approved. Continue to the spoken story."
           : "Rejected. Generate again when you want another brief.";
 
   async function reload() {
@@ -193,6 +195,23 @@ export function YouTubeShortsWorkspace({ context, projectId }: PlatformWorkspace
   const tone = brief?.status === "approved" && !blocked ? "ok" : stale ? "warn" : brief?.status === "pending_review" ? "brass" : "muted";
 
   return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="YouTube Shorts steps" className="flex flex-wrap gap-1">
+        {SHORT_STEPS.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={step === item.id}
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${step === item.id ? "border-brass-500/60 bg-brass-500/15 text-brass-300" : "border-ink-700 text-zinc-400 hover:text-zinc-100"}`}
+            onClick={() => setStep(item.id)}
+          >
+            {index + 1} {item.label}
+          </button>
+        ))}
+      </div>
+      {step !== "brief" && projectId ? <ShortsProduction projectId={projectId} step={step} /> : null}
+      {step !== "brief" ? null : (
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -261,6 +280,8 @@ export function YouTubeShortsWorkspace({ context, projectId }: PlatformWorkspace
       ) : null}
 
       <BriefReference context={context} />
+    </div>
+      )}
     </div>
   );
 }

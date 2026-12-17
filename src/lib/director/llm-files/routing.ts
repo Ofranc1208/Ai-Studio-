@@ -15,7 +15,7 @@ import type { Scope } from "@/lib/cost/ledger";
 import type { Usage } from "@/lib/cost/pricing";
 import { isOpenAiEnabled } from "@/lib/openai";
 
-export type DirectorJob = "writer" | "scoring" | "topics" | "topicInspire" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign" | "shortsBrief";
+export type DirectorJob = "writer" | "scoring" | "topics" | "topicInspire" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign" | "shortsBrief" | "shortsStory" | "shortsVisual" | "shortsMotion";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Chat = (system: string, user: string) => Promise<string>;
 
@@ -32,6 +32,9 @@ export const DIRECTOR_JOBS: DirectorJob[] = [
   "briefSynth",
   "researchAssign",
   "shortsBrief",
+  "shortsStory",
+  "shortsVisual",
+  "shortsMotion",
 ];
 
 const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
@@ -46,6 +49,9 @@ const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   briefSynth: "gpt-6-luna",
   researchAssign: "gpt-6.2-sol",
   shortsBrief: "gpt-6-luna",
+  shortsStory: "gpt-6-luna",
+  shortsVisual: "gpt-6-luna",
+  shortsMotion: "gpt-6-luna",
 };
 
 const OPENAI_ENV: Record<DirectorJob, string> = {
@@ -60,6 +66,9 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   briefSynth: "STUDIO_DIRECTOR_BRIEF_MODEL",
   researchAssign: "STUDIO_DIRECTOR_RESEARCH_ASSIGN_MODEL",
   shortsBrief: "STUDIO_DIRECTOR_SHORTS_MODEL",
+  shortsStory: "STUDIO_DIRECTOR_SHORTS_MODEL",
+  shortsVisual: "STUDIO_DIRECTOR_SHORTS_MODEL",
+  shortsMotion: "STUDIO_DIRECTOR_SHORTS_MODEL",
 };
 
 /** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
@@ -76,7 +85,16 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   briefSynth: { maxOutputTokens: 12_000, effort: "medium" },
   researchAssign: { maxOutputTokens: 12_000, effort: "low" },
   shortsBrief: { maxOutputTokens: 4_000, effort: "low" },
+  shortsStory: { maxOutputTokens: 4_000, effort: "low" },
+  shortsVisual: { maxOutputTokens: 4_000, effort: "low" },
+  shortsMotion: { maxOutputTokens: 4_000, effort: "low" },
 };
+
+const SHORTS_LUNA_JOBS = new Set<DirectorJob>(["shortsBrief", "shortsStory", "shortsVisual", "shortsMotion"]);
+
+export function isShortsLunaJob(job: DirectorJob): boolean {
+  return SHORTS_LUNA_JOBS.has(job);
+}
 
 for (const job of DIRECTOR_JOBS) {
   if (!JOB_LIMITS[job] || !OPENAI_DEFAULTS[job] || !OPENAI_ENV[job]) {
@@ -101,7 +119,7 @@ export const BRIEF_SYNTHESIS_EFFORT = "medium" as const;
 
 export function modelForJob(job: DirectorJob, provider: "openai" | "gemini" = "openai"): string {
   if (job === "briefSynth") return BRIEF_MODEL;
-  if (job === "shortsBrief") return SHORTS_BRIEF_MODEL;
+  if (isShortsLunaJob(job)) return SHORTS_BRIEF_MODEL;
   if (provider === "gemini") return process.env.STUDIO_DIRECTOR_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   return process.env[OPENAI_ENV[job]]?.trim() || OPENAI_DEFAULTS[job];
 }
@@ -119,13 +137,16 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
     briefSynth: modelForJob("briefSynth", provider),
     researchAssign: modelForJob("researchAssign", provider),
     shortsBrief: modelForJob("shortsBrief", provider),
+    shortsStory: modelForJob("shortsStory", provider),
+    shortsVisual: modelForJob("shortsVisual", provider),
+    shortsMotion: modelForJob("shortsMotion", provider),
   };
 }
 
 export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
-  if (job === "briefSynth" || job === "shortsBrief") {
+  if (job === "briefSynth" || isShortsLunaJob(job)) {
     if (!isOpenAiEnabled()) return null;
-    return { provider: "openai", model: job === "shortsBrief" ? SHORTS_BRIEF_MODEL : BRIEF_MODEL };
+    return { provider: "openai", model: job === "briefSynth" ? BRIEF_MODEL : SHORTS_BRIEF_MODEL };
   }
   if (isOpenAiEnabled()) return { provider: "openai", model: modelForJob(job, "openai") };
   if (process.env.STUDIO_GEMINI_ENABLED === "true" && process.env.GEMINI_API_KEY) {
@@ -164,15 +185,15 @@ export function chatFor(
   if (!jobLimits) {
     throw new StudioError("validation", `Director job "${job}" has no JOB_LIMITS entry. Add limits in llm-files/routing.ts and restart the dev server.`);
   }
-  if ((job === "briefSynth" || job === "shortsBrief") && llm.provider !== "openai") {
-    throw new StudioError("validation", job === "shortsBrief"
-      ? "The YouTube Shorts brief uses Luna. No model call was sent."
+  if ((job === "briefSynth" || isShortsLunaJob(job)) && llm.provider !== "openai") {
+    throw new StudioError("validation", isShortsLunaJob(job)
+      ? "YouTube Shorts creative work uses Luna. No model call was sent."
       : "The Master Brief uses Luna. No model call was sent.");
   }
   const requested = limits?.maxOutputTokens ?? jobLimits.maxOutputTokens;
   const maxOutputTokens = Math.min(jobLimits.maxOutputTokens, Math.max(1, requested));
   const requestedEffort = limits?.effort ?? jobLimits.effort;
-  const effort = job === "shortsBrief"
+  const effort = isShortsLunaJob(job)
     ? "low"
     : job === "briefSynth" && requestedEffort === "high"
       ? BRIEF_SYNTHESIS_EFFORT
@@ -180,7 +201,7 @@ export function chatFor(
   if (limits?.effort && llm.provider !== "openai") {
     throw new StudioError("validation", `Reasoning effort "${limits.effort}" was requested for ${job}, and ${llm.provider} does not accept it. No model call was sent.`);
   }
-  const model = job === "briefSynth" ? BRIEF_MODEL : job === "shortsBrief" ? SHORTS_BRIEF_MODEL : llm.model;
+  const model = job === "briefSynth" ? BRIEF_MODEL : isShortsLunaJob(job) ? SHORTS_BRIEF_MODEL : llm.model;
   return async (system, user) => {
     const reply = llm.provider === "openai"
       ? await openAiResponse({ scope, task: job, model, instructions: system, text: user, maxOutputTokens, effort })

@@ -265,8 +265,21 @@ export const ProjectSchema = z.object({
     .default({}),
   script: z
     .object({
-      lines: z.array(z.object({ id: z.string().min(1), speaker: z.string().nullable().default(null), narration: z.string(), voiceDirection: z.string().default("") })).default([]),
+      lines: z.array(z.object({
+        id: z.string().min(1),
+        speaker: z.string().nullable().default(null),
+        narration: z.string(),
+        voiceDirection: z.string().default(""),
+        /** Evidence bindings this line is allowed to state. Empty means the line states no brief claim. */
+        authorizationIds: z.array(z.string()).default([]),
+      })).default([]),
       approval: ApprovalRecordSchema.default(pendingApproval()),
+      /** youtube-shorts: this script belongs to the Shorts path, and a Director paste must not replace it. */
+      source: z.enum(["", "youtube-shorts"]).default(""),
+      /** Content-brief revision this script was approved against. */
+      parentBriefRevision: z.string().default(""),
+      /** A structural draft. It is labeled in the narration and cannot be approved. */
+      mock: z.boolean().default(false),
     })
     .default({}),
   /** The actors chosen for this project (Cast step). Empty = derived from the shots' characterId. */

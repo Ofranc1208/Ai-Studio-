@@ -31,7 +31,7 @@ describe("an approved screenplay survives planning", () => {
     expect(summary.screenplayKept).toBe(true);
     expect(summary.scriptApprovalReset).toBe(false);
     const script = input.script!;
-    expect(script.lines).toEqual([line]);
+    expect(script.lines?.[0]).toMatchObject(line);
     expect(script.approval!.status).toBe("approved");
     expect(input.beats![0]).toMatchObject({ id: "B1", purpose: "The worry starts.", lineIds: ["L1"] });
     expect(doc.warnings.join(" ")).toMatch(/Approved screenplay kept/);
@@ -48,5 +48,15 @@ describe("an approved screenplay survives planning", () => {
     expect(first[0]!.shots[0]!.motionPrompt).toContain("one short line");
     const edited = { ...saved, script: { lines: [{ ...line, narration: "I keep thinking about this morning." }] } };
     expect(storySheet(edited, voice)[0]!.lines[0]!.narration).toBe("I keep thinking about this morning.");
+  });
+
+  it("keeps a YouTube Shorts story before it is approved", () => {
+    const current = project();
+    current.script.source = "youtube-shorts";
+    const { input, summary } = planFromDirector(current, doc, "t4");
+    expect(summary.screenplayKept).toBe(true);
+    expect(input.script?.lines?.[0]?.narration).toBe(line.narration);
+    expect(input.shots).toEqual(current.shots);
+    expect(input.beats).toEqual(current.beats);
   });
 });

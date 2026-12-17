@@ -12,7 +12,7 @@ function deps(over: Partial<DraftDeps> = {}): DraftDeps {
     suggestLocations: async () => ({ picks: [], source: "luna" }),
     writeStory: async (id) => {
       const p = await readProject(id);
-      await writeProject({ ...p, script: { ...p.script, lines: [{ id: "L1", speaker: null, narration: "Hi.", voiceDirection: "" }] }, shots: [{ ...p.shots[0]!, id: "s1", order: 1, durationS: 6, technique: "still-motion" } as never] });
+      await writeProject({ ...p, script: { ...p.script, lines: [{ id: "L1", speaker: null, narration: "Hi.", voiceDirection: "", authorizationIds: [] }] }, shots: [{ ...p.shots[0]!, id: "s1", order: 1, durationS: 6, technique: "still-motion" } as never] });
       return { draft: { rounds: [{ scores: { total: 92 } }] } as never, summary: null, paced: [] };
     },
     startStoryboard: async () => { throw new Error("Nothing to generate: every selected shot is approved"); },

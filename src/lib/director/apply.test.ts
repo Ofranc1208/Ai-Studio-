@@ -60,7 +60,7 @@ describe("Director import into project.json", () => {
     expect(p.brief.hook).toBe("Three");
     expect(p.brief.hookOptions).toEqual(["One", "Two", "Three"]);
     expect(p.brief.claims).toEqual([{ id: "C1", text: "UVB does not pass through glass.", source: "NIH ODS", verified: false, provenance: "proposed", note: "model-status:VERIFIED" }]);
-    expect(p.script.lines).toEqual([{ id: "L1", speaker: null, narration: "Sunny window. Making any?", voiceDirection: "" }]);
+    expect(p.script.lines).toEqual([{ id: "L1", speaker: null, narration: "Sunny window. Making any?", voiceDirection: "", authorizationIds: [] }]);
     expect(p.shots.map((s) => [s.id, s.technique, s.durationS, s.refs.characterId])).toEqual([["s01-hook", "talking", 3, "p4"], ["s02-window", "still-motion", 2, null]]);
     expect(p.shots[0]!.claimIds).toEqual(["C1"]);
     expect(editedFields(p.shots[0]!)).toEqual([]);

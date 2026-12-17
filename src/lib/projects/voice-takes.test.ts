@@ -109,7 +109,7 @@ describe("voice text helpers", () => {
   });
 
   it("a shot's direction is its lines' directions in order without repeats; the style keeps the voice's identity first", () => {
-    const p = { script: { lines: [{ id: "a", speaker: null, narration: "x", voiceDirection: "calm" }, { id: "b", speaker: null, narration: "y", voiceDirection: "" }, { id: "c", speaker: null, narration: "z", voiceDirection: "calm" }, { id: "d", speaker: null, narration: "w", voiceDirection: "rising" }] } };
+    const p = { script: { lines: [{ id: "a", speaker: null, narration: "x", voiceDirection: "calm", authorizationIds: [] }, { id: "b", speaker: null, narration: "y", voiceDirection: "", authorizationIds: [] }, { id: "c", speaker: null, narration: "z", voiceDirection: "calm", authorizationIds: [] }, { id: "d", speaker: null, narration: "w", voiceDirection: "rising", authorizationIds: [] }] } };
     expect(shotDirection(p, { lineIds: ["a", "b", "c", "d"] })).toBe("calm; rising");
     expect(shotDirection(p, { lineIds: ["b"] })).toBe("");
   });

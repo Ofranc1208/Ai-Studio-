@@ -190,6 +190,17 @@ function briefPlan(brief: unknown): unknown {
   return copy;
 }
 
+/** An empty claim binding hashes the same as a line saved before the field existed. A real binding changes the plan. */
+function linesPlan(lines: unknown): unknown {
+  if (!Array.isArray(lines)) return lines;
+  return lines.map((line) => {
+    if (!line || typeof line !== "object") return line;
+    const row = { ...(line as Record<string, unknown>) };
+    if (!Array.isArray(row.authorizationIds) || row.authorizationIds.length === 0) delete row.authorizationIds;
+    return row;
+  });
+}
+
 /** A short hash of the plan as it is now (recorded on every generation; equal plans hash equally). */
 export function contractRevision(p: ContractFields): string {
   const plan = {
@@ -197,7 +208,7 @@ export function contractRevision(p: ContractFields): string {
     format: p.format,
     // An empty public title hashes the same as a project saved before the field existed.
     brief: briefPlan(p.brief),
-    lines: p.script.lines,
+    lines: linesPlan(p.script.lines),
     cast: p.cast,
     locations: p.locations,
     storyScenes: p.storyScenes,

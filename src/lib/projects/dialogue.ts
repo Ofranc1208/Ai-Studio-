@@ -59,7 +59,7 @@ export function splitScript(p: Project): { project: Project; map: Record<string,
   if (!changed) return { project: p, map, changed };
   const shots = p.shots.map((s) => ({ ...s, lineIds: s.lineIds.flatMap((id) => map[id] ?? [id]) }));
   // Same words, new line breaks: the script approval stands only if nothing was approved yet anyway.
-  return { project: { ...p, script: { lines, approval: { status: "pending_review", by: null, at: null } }, shots }, map, changed };
+  return { project: { ...p, script: { ...p.script, lines, approval: { status: "pending_review", by: null, at: null } }, shots }, map, changed };
 }
 
 /** Split talking shots that run past MAX_TALK_S into consecutive parts; edit cuts are moved to the part that holds their time window. */

@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-16. Next assignment is the first owner-triggered YouTube Shorts Content Brief. Script writing is not built.
+Updated: 2026-12-17. YouTube Shorts has three Luna jobs prepared (story, visual, motion) with offline contracts. The spoken-story button is not wired yet. A labeled mock still cannot be approved. No GPU job is started from the story step.
 
 ## Production slate (2026-12-09, VERIFIED LOCALLY)
 

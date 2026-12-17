@@ -4,7 +4,7 @@
  * Sequence: lock, build the handoff prompt, stop if the reserve would pass $0.10, one chat, validate, save.
  * Inputs: a project id. Tests may pass a chat stand-in and a reserve.
  * Outputs: the saved brief. A failed call does not replace a brief that is already stored.
- * Dependencies: the Shorts files, director routing, and the cost table.
+ * Dependencies: the Shorts files. Writing rules are platforms/youtube-shorts/knowledge/content-brief.md. The only creative input is the approved Master Brief.
  * Side effects: the platform brief files, one ledger row when the live model runs, and the generation lock.
  * Consumers: the YouTube Shorts routes.
  * Must not: call Sol, Gemini, a web search, or a second model pass, approve the brief, or start a GPU job.

@@ -18,6 +18,7 @@ import {
   reviewShortsBrief,
 } from "./youtube-shorts";
 import { readShortsBrief } from "./youtube-shorts-files/store";
+import { reviewShortsStory, writeMockStory } from "./youtube-shorts-files/story";
 
 const STORY = "A chemist proposed the name Godnose. The story says he worked in Paris.";
 
@@ -271,5 +272,18 @@ describe("YouTube Shorts content brief", () => {
     expect(ui.slice(ui.indexOf("useEffect"), ui.indexOf("const brief"))).not.toContain("POST");
     expect(tiktok).toContain("ReservedWorkspace");
     expect(tiktok).toContain("No TikTok generation is implemented.");
+  });
+
+  it("walks an approved brief into a labeled mock story and refuses to approve the mock", async () => {
+    const { id } = await projectWith("approved");
+    const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
+    await reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: saved.revision });
+    const story = await writeMockStory(id);
+    expect(story.mock).toBe(true);
+    expect(story.lines[0]?.narration).toContain("[Mock]");
+    expect(story.shots.length).toBeGreaterThan(0);
+    expect(story.cuts.every((cut) => cut.durationS <= story.maxCutS + 1e-6)).toBe(true);
+    expect(story.approval.status).not.toBe("approved");
+    await expect(reviewShortsStory(id, "approve", "Owner")).rejects.toThrow(/mock/);
   });
 });

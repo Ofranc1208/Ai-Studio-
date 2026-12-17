@@ -31,10 +31,15 @@ describe("D15: script approval and claims gate the final render", () => {
       { label: "claim C9", ok: false, reason: "shot s2 states a claim that is not in the brief" },
     ]);
     const owned = project({
-      brief: { claims: [{ id: "C1", text: "Magnesium supports sleep", source: "NIH", verified: true, provenance: "owner" }] },
+      brief: { claims: [{ id: "C1", text: "Magnesium supports sleep", source: "NIH", verified: true, provenance: "owner", authorizationId: "bind-1" }] },
       shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", claimIds: ["C1"] }],
     });
     expect(claimChecks(owned, ["s1"])).toEqual([{ label: "claim C1", ok: true }]);
+    const unnamed = project({
+      brief: { claims: [{ id: "C1", text: "Magnesium supports sleep", source: "NIH", verified: true, provenance: "owner" }] },
+      shots: [{ id: "s1", order: 1, durationS: 3, technique: "still-motion", claimIds: ["C1"] }],
+    });
+    expect(claimChecks(unnamed, ["s1"])).toEqual([{ label: "claim C1", ok: false, reason: "allowed before an authorization identity; allow this claim again" }]);
     expect(claimChecks(p, ["s1"]).filter((c) => !c.ok)).toHaveLength(2);
     // the dashboard's Render step says what blocks the final render
     const render = stepsFrom(p, []).find((s) => s.id === "render")!;

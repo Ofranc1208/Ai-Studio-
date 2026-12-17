@@ -9,7 +9,7 @@ vi.mock("@/lib/comfy/client", () => ({}));
 
 describe("story text", () => {
   it("keeps ids for unchanged lines and gives new lines new ids", () => {
-    const old = [{ id: "L1", narration: "One.", speaker: null, voiceDirection: "calm" }, { id: "L2", narration: "Two.", speaker: null, voiceDirection: "" }];
+    const old = [{ id: "L1", narration: "One.", speaker: null, voiceDirection: "calm", authorizationIds: [] }, { id: "L2", narration: "Two.", speaker: null, voiceDirection: "", authorizationIds: [] }];
     const next = linesFromText("One.\n\nTwo changed.\nThree.", old);
     expect(next.map((l) => [l.id, l.narration])).toEqual([["L1", "One."], ["L2", "Two changed."], ["L3", "Three."]]);
     expect(next[0]!.voiceDirection).toBe("calm");

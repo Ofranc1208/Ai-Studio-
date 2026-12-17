@@ -10,7 +10,13 @@ import type { Project } from "./schema";
 
 export const SCRIPT_PIN = "script.lines";
 
-export const scriptPins = (p: Pick<Project, "script">) => ({ [SCRIPT_PIN]: sha256(stableJson(p.script.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration })))) });
+export const scriptPins = (p: Pick<Project, "script">) => ({
+  [SCRIPT_PIN]: sha256(stableJson(p.script.lines.map((l) => {
+    const row: { id: string; speaker: string | null; narration: string; authorizationIds?: string[] } = { id: l.id, speaker: l.speaker, narration: l.narration };
+    if (l.authorizationIds?.length) row.authorizationIds = l.authorizationIds;
+    return row;
+  }))),
+});
 
 /** The script gate: nothing to approve when the video has no spoken lines. */
 export function scriptChecks(p: Pick<Project, "script">): GateCheck[] {
@@ -30,13 +36,14 @@ export function claimChecks(p: Pick<Project, "brief" | "shots">, shotIds: Iterab
       if (seen.has(id)) continue;
       seen.add(id);
       const c = byId.get(id);
-      const authorized = Boolean(c && c.verified && c.provenance === "owner");
+      const authorized = Boolean(c && c.provenance === "owner" && c.authorizationId);
+      const unnamed = Boolean(c && c.provenance === "owner" && !c.authorizationId);
       const legacy = Boolean(c && c.verified && c.provenance !== "owner");
       out.push(!c
         ? { label: `claim ${id}`, ok: false, reason: `shot ${s.id} states a claim that is not in the brief` }
         : authorized
           ? { label: `claim ${id}`, ok: true }
-          : { label: `claim ${id}`, ok: false, reason: legacy ? "verified without owner approval" : `not verified${c.note ? ` (${c.note})` : ""}${c.source ? "" : "; no source"}` });
+          : { label: `claim ${id}`, ok: false, reason: unnamed ? "allowed before an authorization identity; allow this claim again" : legacy ? "verified without owner approval" : `not verified${c.note ? ` (${c.note})` : ""}${c.source ? "" : "; no source"}` });
     }
   }
   return out;

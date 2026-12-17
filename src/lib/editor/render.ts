@@ -15,6 +15,8 @@ import { enforceGate, type GateCheck } from "@/lib/quality/approval";
 import type { Project } from "@/lib/projects/schema";
 import { claimChecks, scriptChecks } from "@/lib/projects/script-review";
 import { projectFile, readProject, writeProject } from "@/lib/projects/store";
+import { refreshShortsBrief } from "@/lib/platforms/youtube-shorts-files/freshness";
+import { shortsStoryChecks } from "@/lib/platforms/youtube-shorts-files/story";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { buildEdl, type Edl } from "./edl";
 import { buildFfmpegArgs } from "./ffmpeg";
@@ -96,7 +98,7 @@ export async function renderProject(id: string, opts: { preview?: boolean; dryRu
   if (!edl.cuts.length) throw new StudioError("validation", `Project ${id} has nothing to render.`);
   const font = textFont(p, edl);
   // D15: the owner's script approval and the claims the edit states gate the final render too.
-  const story = [...scriptChecks(p), ...claimChecks(p, edl.cuts.map((c) => c.shotId))];
+  const story = [...scriptChecks(p), ...claimChecks(p, edl.cuts.map((c) => c.shotId)), ...shortsStoryChecks(p, await refreshShortsBrief(id))];
   const gate = enforceGate(`Render of ${id}`, [...edl.checks, ...font.checks, ...story], { experimental: opts.preview });
   const version = p.renders.length + 1;
   const file = `renders/render_v${version}${gate.experimental ? "_preview" : ""}.mp4`;

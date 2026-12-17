@@ -20,7 +20,7 @@ The Master Content Brief is not a universal screenplay or social post. Each plat
 
 `Story → Master Brief → Content → Review`
 
-- Page heading **Creative Studio** (company chip on the right), then four equal block tabs (`grid-cols-4`), then one full-width bordered workspace panel that shows **only the active stage**, then a footer row: `Creative Studio · <stage>` on the left, and one primary pill on the right. Until a title is confirmed, that pill is the next owner step: **Select title NN**, then **Confirm story and title**. After confirmation it is **Continue →**.
+- Page heading **Creative Studio**, then a compact row of four stages (`Story`, `Master Brief`, `Content`, `Review`), then one workspace. Content chooses the platform from a dropdown. YouTube Shorts is the only implemented platform and has its own steps: Content brief, Script, Scenes, Resources, Prompts, Generate, Timeline.
 - No permanent sidebars. Supporting information sits in collapsibles (`start-project-files/collapsible.tsx`).
 - Existing top navigation, dark theme, brass/gold tokens (`tailwind.config.ts`), and `.panel` / `.btn-*` / `.eyebrow` classes (`globals.css`) are reused; nothing new was added to the design tokens.
 - Switching stages or platforms is presentation only: it never fetches, saves, regenerates, or calls a model. All stage panels stay mounted (hidden with `hidden`) so typed text, open collapsibles, title tabs, and evaluations survive moving back and forth.
@@ -30,7 +30,7 @@ The Master Content Brief is not a universal screenplay or social post. Each plat
 |---|---|---|
 | Story | always | Owner direction, manual entry, Create a story, upload, company menu, collapsible story, title tabs, Sol recommendation, expandable evaluation and factual concerns, explicit **Select title** + **Confirm story and title**. |
 | Master Brief | a project exists for the confirmed title (`confirm-topic` returned an id) | Design 01 two-column workspace: left 39% creative foundation (title, original story, Sol's evaluation, company — read-only), right 61% content development (existing generate / read pages / approve / reject / claims review; **Continue to production →** after approval). |
-| Content | the current brief's `status === "approved"` (the existing owner approval) | Horizontal, scrollable platform tabs; exactly one platform workspace rendered at a time. |
+| Content | the current brief's `status === "approved"` (the existing owner approval) | A platform dropdown. YouTube Shorts is the only implemented workspace. |
 | Review | a project exists | Brief approval status (by / when), each platform's honest status, and the Productions handoff (`/projects/<id>`, after approval). |
 
 Rules are in `src/components/creative-studio/stages.ts` (`stageStates`, tested in `stages.test.ts`). They read state; they do not create approvals.
@@ -53,7 +53,7 @@ src/components/creative-studio/
   review-stage.tsx               brief status, platform statuses, Productions handoff
   platforms/
     platform-list.ts             shared nav config: order, labels, IMPLEMENTED set, FIRST_PLATFORM
-    platform-tabs.tsx            horizontal scrollable platform tab row
+    platform-menu.tsx            platform dropdown; YouTube Shorts is the only implemented workspace
     registry.tsx                 slug → platform component (Record type: a missing platform is a type error)
     platform-isolation.test.ts   fails on any cross-platform import
     shared/                      types.ts, reserved-workspace.tsx, brief-reference.tsx
@@ -66,7 +66,7 @@ Every platform folder has the same six standard subfolders. Only `components/` h
 ```
 platforms/<slug>/
   components/<slug>-workspace.tsx   that platform's own workspace UI (imports ../../shared only)
-  knowledge/                        platform writing techniques and education   (reserved)
+  knowledge/                        platform writing techniques. YouTube Shorts: knowledge/content-brief.md
   prompts/                          platform-specific instructions               (reserved)
   generation/                       platform content generation logic            (reserved)
   evaluation/                       platform-specific quality checks             (reserved)
@@ -94,7 +94,7 @@ The Story and Master Brief stages still live in `start-project.tsx` (workflow st
 
 **Implemented (2026-12-11 foundation):** the four-stage workspace; Story and Master Brief stages wired to the existing, unchanged APIs and approvals; Content stage with nine independent platform modules, each a clean reserved workspace with the read-only brief reference; Review stage with real brief status and the Productions handoff; isolation and stage tests.
 
-**YouTube Shorts content brief (2026-12-16):** one Luna call writes a platform brief from the approved handoff. The owner edits and approves it. The file is `platforms/youtube-shorts/content-brief.v1.json`. Script, shots, and media are not built. The other eight platforms stay reserved. `IMPLEMENTED` contains `youtube-shorts` only.
+**YouTube Shorts content brief (2026-12-16):** the only creative input is the approved Master Brief. The writing rules live in `platforms/youtube-shorts/knowledge/content-brief.md` and are not in the shared reference library. Server logic is `src/lib/platforms/youtube-shorts.ts`. One Luna call writes the brief. The owner edits and approves it. The saved file is `platforms/youtube-shorts/content-brief.v1.json` in the project folder. Script, shots, and media are not built. The other eight platforms stay reserved. `IMPLEMENTED` contains `youtube-shorts` only.
 
 **Needed later (owner decisions, backend work outside this UI foundation):** where platform outputs are stored on disk (project schema), the approval contract for a platform asset (hash-pinned like other approvals), and API routes for platform generation. Until those exist, Review can only show "No asset generated yet / No approval".
 

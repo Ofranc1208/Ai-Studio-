@@ -136,13 +136,15 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
       ? [...ownerClaims, ...pastedClaims.filter((c) => !ownerClaims.some((k) => k.id === c.id))]
       : pastedClaims;
   const lines = doc.lines.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection }));
-  const scriptLocked = Boolean(current && current.script.lines.some((l) => l.narration.trim()) && effectiveApproval(current.script.approval, scriptPins(current)).status === "approved");
-  const incomingDiffers = doc.lines.length > 0 && JSON.stringify(lines) !== JSON.stringify(current?.script.lines ?? []);
-  const screenplayKept = scriptLocked && incomingDiffers;
-  if (screenplayKept) doc.warnings.push("Approved screenplay kept. The plan did not change the spoken lines.");
+  const shortsOwned = Boolean(current?.script.source === "youtube-shorts" && current.script.lines.some((l) => l.narration.trim()));
+  const scriptLocked = shortsOwned || Boolean(current && current.script.lines.some((l) => l.narration.trim()) && effectiveApproval(current.script.approval, scriptPins(current)).status === "approved");
+  const comparable = (rows: Array<{ id: string; speaker: string | null; narration: string; voiceDirection: string }>) => JSON.stringify(rows.map((l) => ({ id: l.id, speaker: l.speaker, narration: l.narration, voiceDirection: l.voiceDirection })));
+  const incomingDiffers = doc.lines.length > 0 && comparable(lines) !== comparable(current?.script.lines ?? []);
+  const screenplayKept = scriptLocked && (incomingDiffers || shortsOwned);
+  if (screenplayKept) doc.warnings.push(shortsOwned ? "YouTube Shorts story kept. The plan did not change the spoken lines, beats, or shots." : "Approved screenplay kept. The plan did not change the spoken lines.");
   const script = screenplayKept
     ? current!.script
-    : doc.lines.length ? { lines, approval: incomingDiffers ? pendingApproval() : current!.script.approval } : current?.script ?? { lines: [], approval: pendingApproval() };
+    : doc.lines.length ? { lines, approval: incomingDiffers ? pendingApproval() : current!.script.approval, source: "" as const, parentBriefRevision: "", mock: false } : current?.script ?? { lines: [], approval: pendingApproval(), source: "" as const, parentBriefRevision: "", mock: false };
   const scriptChanged = !screenplayKept && incomingDiffers;
 
   const frame: Frame = { width: d.width ?? current?.format.width ?? DEFAULT_FORMAT.width, height: d.height ?? current?.format.height ?? DEFAULT_FORMAT.height };
@@ -205,10 +207,10 @@ export function planFromDirector(current: Project | null, doc: DirectorDoc, at: 
     cast: current?.cast ?? [],
     locations: current?.locations ?? [],
     storyScenes,
-    beats: doc.beats.length ? doc.beats : current?.beats ?? [],
+    beats: shortsOwned ? current!.beats : doc.beats.length ? doc.beats : current?.beats ?? [],
     continuity: current?.continuity ?? ProjectInputSchema.shape.continuity.parse(undefined),
-    shots,
-    edit: { ...(current?.edit ?? ProjectInputSchema.shape.edit.parse(undefined)), ...(doc.cuts ? { cuts: doc.cuts } : {}) },
+    shots: shortsOwned ? current!.shots : shots,
+    edit: shortsOwned ? current!.edit : { ...(current?.edit ?? ProjectInputSchema.shape.edit.parse(undefined)), ...(doc.cuts ? { cuts: doc.cuts } : {}) },
   };
   return { input, summary };
 }
