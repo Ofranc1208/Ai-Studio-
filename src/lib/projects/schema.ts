@@ -120,6 +120,8 @@ export const ShotSchema = z.object({
   audio: AssetRefSchema.nullable().default(null),
   /** B-roll motion recipe for this shot (ltx-2.5-i2v | ltx-2.5-a2v-two-stage); null = project default (STUDIO_BROLL_RECIPE or built-in). */
   motionRecipeId: z.string().nullable().default(null),
+  /** Shared motion-library id. Empty means this shot does not ask for a movement reference. */
+  motionId: z.string().max(80).default(""),
   /** Keyframe recipe and its per-shot inputs (e.g. seed, denoise, comp/mask files). */
   recipe: z.object({ id: z.string(), inputs: z.record(z.unknown()).default({}) }).nullable().default(null),
   candidates: z.array(TakeSchema).default([]),
@@ -312,7 +314,7 @@ export const ProjectSchema = z.object({
       /** Wardrobe items a story scene dresses its cast in, each with an optional clothing reference photo. */
       wardrobes: z.array(WardrobeItemSchema).default([]),
       /** Prop lock: name, how it looks, and an optional product sheet (project-relative image: the same product from all angles, several panels). */
-      props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), purpose: z.string().max(200).default(""), /** False when the picture must match one branded product. */ generic: z.boolean().default(true), sheetFile: z.string().nullable().default(null) })).default([]),
+      props: z.array(z.object({ id: ID, name: z.string().min(1).max(80), note: z.string().max(400).default(""), purpose: z.string().max(200).default(""), /** False when the picture must match one branded product. */ generic: z.boolean().default(true), sheetFile: z.string().nullable().default(null), /** company = the owner supplied the file. generated = the studio made it. */ origin: z.enum(["generated", "company"]).default("generated") })).default([]),
       /**
        * Cast lock character sheets per actor id: a project-relative image on flat, shadowless light and a plain gray
        * background with three panels (headless full body for the outfit, back view, tight face close-up), keeping

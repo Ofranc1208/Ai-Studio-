@@ -219,7 +219,7 @@ function storyWriterLines(p: LockProject): string[] {
 export const ContinuityPatchSchema = z
   .object({
     wardrobe: z.string().max(400),
-    props: z.array(z.object({ id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), name: z.string().min(1).max(80), note: z.string().max(400).default(""), purpose: z.string().max(200).default(""), generic: z.boolean().default(true), sheetFile: z.string().max(300).nullable().default(null) })).max(20),
+    props: z.array(z.object({ id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), name: z.string().min(1).max(80), note: z.string().max(400).default(""), purpose: z.string().max(200).default(""), generic: z.boolean().default(true), sheetFile: z.string().max(300).nullable().default(null), origin: z.enum(["generated", "company"]).default("generated") })).max(20),
     castSheets: z.record(z.object({ file: z.string().max(300).nullable().default(null), note: z.string().max(400).default("") })),
   })
   .partial()

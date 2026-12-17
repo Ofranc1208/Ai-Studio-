@@ -106,12 +106,13 @@ When you changed **behavior, APIs, recipes, gates, or workflow contracts**, also
 
 Move older entries to [ENGINEERING_BOARD_ARCHIVE.md](./ENGINEERING_BOARD_ARCHIVE.md) when this list exceeds five.
 
-### 2026-12-17 — Cursor (YouTube Shorts instructions)
+### 2026-12-17 — Cursor (YouTube Shorts production path)
 
 - **Writer:** none. No GPU. No paid model call.
-- **Did:** Story, visual, and motion instructions now sit beside the content brief. Each has a JSON contract and an offline example. The three Luna jobs exist and are not buttons yet. A motion move cannot be marked final without a still and a voice duration.
-- **Verified:** proposals, routing, and Shorts tests, 22 passed. No paid generation.
-- **Next:** Step 3 of the YouTube Shorts production plan. Resource picks and motion import. No GPU batch.
+- **Did:** The spoken story, visual proposal, and motion proposal can be written from a Luna job. A mock stays labeled and cannot be approved. Changing a line marks the shots that used it pending and keeps their takes. An approved prop can be attached. A held wardrobe id is refused. A local motion preview can be imported and stays pending until the owner reviews it. A movement the recipe cannot follow is reported as `motionUnsupported`.
+- **Verified:** `npm test` 750 passed, 1 skipped. Typecheck clean. No paid generation. No GPU.
+- **Open prerequisites:** there is no audio-bed library. `blender.exe` was not found on PATH. A neutral mannequin and an owner-licensed action are not installed. None of the nine recipes take a motion video, a pose sequence, or a depth sequence.
+- **Next:** a paid Godnose story, a named generation batch, or a Blender proof only when the owner asks.
 
 ### 2026-12-16 — Cursor (YouTube Shorts story path)
 

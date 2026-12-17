@@ -24,7 +24,10 @@ type StoryShot = {
   lineIds: string[];
   onScreenText: string;
   imagePrompt: string;
+  compiledImage?: string;
+  compiledMotion?: string;
   motionPrompt: string;
+  motionWarning?: string;
   notes: string;
   actorId: string | null;
   setId: string | null;
@@ -41,7 +44,8 @@ type StoryView = {
   lines: Array<{ id: string; narration: string; authorizationIds: string[] }>;
   beats: Array<{ id: string; purpose: string; question: string; reveal: string; withhold: string; lineIds: string[] }>;
   shots: StoryShot[];
-  cuts: Array<{ shotId: string; inS: number; durationS: number; text: string }>;
+  cuts: Array<{ shotId: string; inS: number; durationS: number; text: string; overCut?: boolean }>;
+  animatic?: { kind: string; voiceReady: boolean; stillReady: boolean; note: string };
   spokenS: number;
   timelineS: number;
   maxCutS: number;
@@ -136,10 +140,11 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
           ))}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void run({ action: "mock" })}>Write mock draft</button>
+            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void run({ action: "speak" })}>Write with Luna</button>
             <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy || story.lines.length === 0} onClick={() => void run({ action: "save", lines: story.lines, beats: story.beats })}>Save story</button>
             <button type="button" className="btn-primary h-10 px-4 text-sm" disabled={busy || story.mock} onClick={() => void run({ action: "review", decision: "approve", by: "Owner" })}>Approve story</button>
           </div>
-          <p className="text-xs text-zinc-500">Approval status: {story.approval.status}{story.approval.reason ? ` — ${story.approval.reason}` : ""}.</p>
+          <p className="text-xs text-zinc-500">Luna, $0.10 ceiling, inside the $1 video cap. A mock cannot be approved. Approval status: {story.approval.status}{story.approval.reason ? ` — ${story.approval.reason}` : ""}.</p>
         </section>
       ) : null}
 
@@ -165,6 +170,7 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
                       <div key={shot.id} className="rounded-lg border border-ink-700 p-2">
                         {actorImage(shot.actorId) ? <img src={actorImage(shot.actorId)!} alt="" className="mb-2 aspect-[9/16] w-full rounded object-cover" /> : <div className="mb-2 grid aspect-[9/16] place-items-center rounded bg-ink-800 text-[11px] text-zinc-500">{shot.hasMedia ? "Media on file" : "No image yet"}</div>}
                         <p className="text-xs text-zinc-200">{shot.id} · {shot.durationS}s · {shot.technique === "still-motion" ? "Still" : shot.technique}</p>
+                        {shot.motionWarning ? <p className="text-[11px] text-amber-200">{shot.motionWarning}</p> : null}
                         <p className="text-[11px] text-zinc-500">{actorName(shot.actorId)}</p>
                       </div>
                     ))}
@@ -206,8 +212,10 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
             <article key={shot.id} className="panel space-y-1 p-4 text-sm">
               <h3 className="font-semibold text-zinc-50">{shot.id}</h3>
               <p className="text-zinc-400">{shot.notes || "No visual note yet."}</p>
-              <p className="text-zinc-300">Image: {shot.imagePrompt || "The production compiler writes this when the shot is generated. Nothing has been sent."}</p>
-              <p className="text-zinc-300">Motion: {shot.motionPrompt || "No motion prompt. A still can hold for this cut."}</p>
+              <p className="text-zinc-300">Image: {shot.compiledImage || shot.imagePrompt || "The production compiler writes this when the shot is generated. Nothing has been sent."}</p>
+              <p className="text-zinc-300">Motion: {shot.compiledMotion || shot.motionPrompt || "No motion prompt. A still can hold for this cut."}</p>
+              <p className="text-xs text-zinc-500">Nothing has been sent to ComfyUI from this screen.</p>
+              {shot.motionWarning ? <p className="text-amber-200">{shot.motionWarning}</p> : null}
             </article>
           ))}
         </section>
@@ -239,7 +247,8 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
               </div>
             ))}
           </div>
-          <p className="text-sm text-zinc-400">A longer generated clip can fill more than one of these cuts. Voice timing replaces these lengths when a voice file is attached. Captions use the approved lines.</p>
+          <p className="text-sm text-zinc-400">{story.animatic?.note} Voice timing replaces these lengths when a voice file is attached.</p>
+          {story.cuts.some((cut) => cut.overCut) ? <p className="text-sm text-amber-200">A cut is longer than the maximum. Shorten it before a final render.</p> : null}
           <a className="text-sm text-brass-300 hover:underline" href={`/projects/${projectId}/render`}>Open the existing render step</a>
         </section>
       ) : null}

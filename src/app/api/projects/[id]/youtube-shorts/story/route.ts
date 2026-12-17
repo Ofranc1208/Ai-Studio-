@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse } from "@/lib/http/responses";
 import { assignShot, readShortsStory, rebuildOutline, reviewShortsStory, saveShortsStory, writeMockStory } from "@/lib/platforms/youtube-shorts-files/story";
+import { applyMotionPlan, applyVisualPlan, writeMotionPlan, writeSpokenStory, writeVisualPlan } from "@/lib/platforms/youtube-shorts-files/plans";
+import { acceptResource, offerResources } from "@/lib/platforms/youtube-shorts-files/resources";
+import { parseMotionProposal, parseVisualProposal } from "@/lib/platforms/youtube-shorts-files/proposals";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +63,29 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (body.action === "review") {
       const review = ReviewBody.parse(body);
       return NextResponse.json(await reviewShortsStory(id, review.decision, review.by));
+    }
+    if (body.action === "speak") return NextResponse.json(await writeSpokenStory(id));
+    if (body.action === "visual") return NextResponse.json(await writeVisualPlan(id));
+    if (body.action === "motion") return NextResponse.json(await writeMotionPlan(id));
+    if (body.action === "apply-plan") {
+      const parsed = z.object({ action: z.literal("apply-plan"), kind: z.enum(["visual", "motion"]), proposal: z.unknown() }).parse(body);
+      if (parsed.kind === "visual") return NextResponse.json(await applyVisualPlan(id, parseVisualProposal(JSON.stringify(parsed.proposal))));
+      return NextResponse.json(await applyMotionPlan(id, parseMotionProposal(JSON.stringify(parsed.proposal))));
+    }
+    if (body.action === "offer") {
+      const parsed = z.object({ action: z.literal("offer"), query: z.string().default("") }).parse(body);
+      return NextResponse.json(await offerResources(id, parsed.query));
+    }
+    if (body.action === "accept") {
+      const parsed = z.object({
+        action: z.literal("accept"),
+        kind: z.enum(["actor", "location", "wardrobe", "prop"]),
+        id: z.string().min(1),
+        shotId: z.string().optional(),
+        origin: z.enum(["generated", "company"]).optional(),
+      }).parse(body);
+      await acceptResource(id, parsed);
+      return NextResponse.json(await readShortsStory(id));
     }
     if (body.action === "assign") return NextResponse.json(await assignShot(id, AssignBody.parse(body)));
     return NextResponse.json({ error: "Unknown story action." }, { status: 400 });

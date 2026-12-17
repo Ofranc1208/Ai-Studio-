@@ -114,7 +114,14 @@ function stateLine(label: string, s: ResolvedShot["start"], r: ResolvedShot): st
 }
 
 /** Compile the prompts of one shot. `image`/`motion` capabilities are null when that step has no recipe. */
-export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCaps: RecipeCapabilities | null, motionCaps: RecipeCapabilities | null): Compiled {
+export const MOTION_UNSUPPORTED = "motionUnsupported: This recipe cannot follow the requested movement. The text prompt was not used as a substitute.";
+
+export function applyMotionControl(notes: string[], control: { supported: boolean } | null | undefined): string[] {
+  if (!control || control.supported) return notes;
+  return [...notes, MOTION_UNSUPPORTED];
+}
+
+export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCaps: RecipeCapabilities | null, motionCaps: RecipeCapabilities | null, motionControl?: { supported: boolean } | null): Compiled {
   const notes: string[] = [];
   const lead = r.cast.find((c) => c.lead) ?? null;
   const peopleFree = r.cast.length === 0 && r.technique !== "talking" && r.technique !== "graphic";
@@ -195,7 +202,7 @@ export function compileShot(r: ResolvedShot, refs: ReferencePlan | null, imageCa
     imageSections,
     motionSections,
     negativeUse: { image: imageNegative, motion: motionCaps?.negative ?? "n/a" },
-    notes,
+    notes: applyMotionControl(notes, motionControl),
   };
 }
 

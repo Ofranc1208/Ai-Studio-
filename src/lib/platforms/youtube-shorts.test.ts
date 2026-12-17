@@ -18,7 +18,13 @@ import {
   reviewShortsBrief,
 } from "./youtube-shorts";
 import { readShortsBrief } from "./youtube-shorts-files/store";
-import { reviewShortsStory, writeMockStory } from "./youtube-shorts-files/story";
+import { reviewShortsStory, rebuildOutline, writeMockStory } from "./youtube-shorts-files/story";
+import { applyMotionPlan, applyVisualPlan, writeMotionPlan, writeSpokenStory, writeVisualPlan } from "./youtube-shorts-files/plans";
+import { acceptResource } from "./youtube-shorts-files/resources";
+import { importMotion, resolveMotion, reviewMotion } from "@/lib/library/motion";
+import { propsRoot } from "@/lib/library/prop-refs";
+import { applyMotionControl, MOTION_UNSUPPORTED } from "@/lib/production/compiler";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const STORY = "A chemist proposed the name Godnose. The story says he worked in Paris.";
 
@@ -285,5 +291,65 @@ describe("YouTube Shorts content brief", () => {
     expect(story.cuts.every((cut) => cut.durationS <= story.maxCutS + 1e-6)).toBe(true);
     expect(story.approval.status).not.toBe("approved");
     await expect(reviewShortsStory(id, "approve", "Owner")).rejects.toThrow(/mock/);
+  });
+
+  it("writes a spoken story from a fake Luna reply, keeps a take when the line changes, and refuses a held or unapproved resource", async () => {
+    const { id } = await projectWith("approved");
+    const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
+    await reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: saved.revision });
+    const spoken = `{
+      "technique": "continuous",
+      "durationS": 12,
+      "lines": [{ "id": "l1", "narration": "The label used a nickname.", "authorizationIds": [] }],
+      "beats": [{ "id": "b1", "purpose": "Open the mistake.", "change": "", "question": "", "reveal": "", "withhold": "", "lineIds": ["l1"] }]
+    }`;
+    const story = await writeSpokenStory(id, { chat: async () => spoken });
+    expect(story.mock).toBe(false);
+    expect(story.lines[0]?.narration).toBe("The label used a nickname.");
+    await rebuildOutline(id);
+    const visual = await writeVisualPlan(id, { chat: async () => JSON.stringify({ pictures: [{ beatId: "b1", intent: "The label fills the frame.", stillOrMotion: "still", person: "", place: "", wardrobe: "", object: "jar", needsCompanyReference: false }] }) });
+    await applyVisualPlan(id, visual);
+    const motion = await writeMotionPlan(id, { chat: async () => JSON.stringify({ moves: [{ beatId: "b1", pattern: "hold-still", motionId: "", final: false, note: "A label does not need a body." }] }) });
+    expect(motion.moves[0]?.final).toBe(false);
+    const project = await readProject(id);
+    const first = project.shots[0]!;
+    project.shots[0] = { ...first, takes: [{ takeId: "t1", kind: "file", id: null, file: "still.png", sha256: "abc", at: "2026-12-17T00:00:00.000Z", version: null, note: "", recipeId: null, recipeFingerprint: null, promptId: null, seed: null, experimental: false, sourceHash: null }] };
+    await writeProject(project);
+    const revised = spoken.replace("The label used a nickname.", "The label used a proposed nickname.");
+    const again = await writeSpokenStory(id, { chat: async () => revised });
+    expect(again.lines[0]?.narration).toContain("proposed");
+    expect(again.shots[0]?.imageStatus).toBe("pending_review");
+    const kept = await readProject(id);
+    expect(kept.shots[0]?.takes).toHaveLength(1);
+
+    await expect(acceptResource(id, { kind: "wardrobe", id: "everyday-masculine" })).rejects.toThrow(/held/);
+    const propDir = path.join(propsRoot(), "supplement-bottle");
+    await mkdir(propDir, { recursive: true });
+    await writeFile(path.join(propDir, "ref_v1.png"), Buffer.from("png"));
+    await writeFile(path.join(propDir, "prop.json"), JSON.stringify({ name: "Supplement bottle", file: "ref_v1.png", approval: { status: "pending_review" } }));
+    await expect(acceptResource(id, { kind: "prop", id: "supplement-bottle" })).rejects.toThrow(/not an approved/);
+    await writeFile(path.join(propDir, "prop.json"), JSON.stringify({ name: "Supplement bottle", file: "ref_v1.png", approval: { status: "approved" } }));
+    const attached = await acceptResource(id, { kind: "prop", id: "supplement-bottle", origin: "company" });
+    expect(attached.continuity.props.find((prop) => prop.id === "supplement-bottle")?.sheetFile).toBe("ref_v1.png");
+    expect(attached.continuity.props.find((prop) => prop.id === "supplement-bottle")?.origin).toBe("company");
+
+    const source = path.join(propDir, "walk.mp4");
+    await writeFile(source, Buffer.from("mp4"));
+    const imported = await importMotion({ id: "walk-to-camera", title: "Walk to camera", sourceFile: source, source: "owner recording", license: { status: "owner", note: "Filmed by the owner." }, durationS: 4, workflows: [] });
+    expect(imported.approval.status).toBe("pending_review");
+    expect(await resolveMotion("walk-to-camera")).toBeNull();
+    await expect(reviewMotion("walk-to-camera", "approve", "Studio auto-check")).rejects.toThrow(/owner/);
+    await reviewMotion("walk-to-camera", "approve", "Owner");
+    const resolved = await resolveMotion("walk-to-camera");
+    expect(resolved?.file).toContain("preview.mp4");
+    await applyMotionPlan(id, { moves: [{ beatId: "b1", pattern: "walk", motionId: "walk-to-camera", final: false, note: "Walks toward the camera." }] });
+    const viewed = await readProject(id);
+    expect(viewed.shots[0]?.motionId).toBe("walk-to-camera");
+    const storyView = await (await import("./youtube-shorts-files/story")).readShortsStory(id);
+    expect(storyView.shots[0]?.motionWarning).toContain("motionUnsupported");
+    expect(storyView.animatic.kind).toBe("stills-and-voice");
+    expect(applyMotionControl([], { supported: false }).join(" ")).toBe(MOTION_UNSUPPORTED);
+    const reloaded = await readProject(id);
+    expect(reloaded.script.lines[0]?.narration).toContain("proposed");
   });
 });

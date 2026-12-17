@@ -114,7 +114,32 @@ function refusedIn(narration: string, refused: string[]): string | null {
 
 export async function readShortsStory(projectId: string) {
   const [project, brief] = await Promise.all([readProject(projectId), refreshShortsBrief(projectId)]);
-  return storyView(project, brief);
+  const view = storyView(project, brief);
+  const { resolveMotion } = await import("@/lib/library/motion");
+  const { motionControlFor } = await import("@/lib/projects/motion");
+  const { applyMotionControl, MOTION_UNSUPPORTED } = await import("@/lib/production/compiler");
+  const { loadFacts, planKeyframe } = await import("@/lib/production/plan");
+  const facts = await loadFacts(project).catch(() => ({ actors: [], locations: [] }));
+  const shots = await Promise.all(view.shots.map(async (shot) => {
+    const source = project.shots.find((item) => item.id === shot.id);
+    let compiledImage = "";
+    let compiledMotion = "";
+    if (source) {
+      try {
+        const planned = await planKeyframe(project, source, facts);
+        compiledImage = planned.compiled.image;
+        compiledMotion = planned.compiled.motion;
+      } catch {
+        compiledImage = "";
+      }
+    }
+    if (!shot.motionId) return { ...shot, motionWarning: "", motionPreview: "", compiledImage, compiledMotion };
+    const resolved = await resolveMotion(shot.motionId);
+    const control = motionControlFor(resolved?.workflows ?? [], shot.motionRecipeId || "ltx-2.5-i2v");
+    const notes = applyMotionControl([], control);
+    return { ...shot, motionWarning: notes.includes(MOTION_UNSUPPORTED) ? MOTION_UNSUPPORTED : "", motionPreview: resolved?.file ?? "", compiledImage, compiledMotion };
+  }));
+  return { ...view, shots };
 }
 
 export function storyView(project: Project, brief: ShortsBrief | null) {
@@ -148,14 +173,23 @@ export function storyView(project: Project, brief: ShortsBrief | null) {
       onScreenText: shot.onScreenText,
       imagePrompt: shot.imagePrompt,
       motionPrompt: shot.motionPrompt,
+      motionId: shot.motionId,
+      motionRecipeId: shot.motionRecipeId,
       notes: shot.notes,
       actorId: shot.refs.characterId,
       setId: shot.lock.setId,
       propIds: shot.lock.props ?? [],
       hasMedia: hasMedia(shot),
       imageStatus: shot.imageApproval.status,
+      overCut: shot.durationS > project.format.maxCutS,
     })),
-    cuts: cuts.map((cut) => ({ shotId: cut.shotId, inS: cut.inS, durationS: cut.durationS, text: cut.text })),
+    cuts: cuts.map((cut) => ({ shotId: cut.shotId, inS: cut.inS, durationS: cut.durationS, text: cut.text, overCut: cut.durationS > project.format.maxCutS })),
+    animatic: {
+      kind: "stills-and-voice" as const,
+      voiceReady: project.shots.some((shot) => Boolean(shot.audio)),
+      stillReady: project.shots.some((shot) => Boolean(shot.startImage)),
+      note: "An animatic uses the stills and the approved voice on the existing timeline. It does not start a motion job.",
+    },
     spokenS,
     timelineS,
     maxCutS: project.format.maxCutS,
@@ -225,6 +259,10 @@ export async function saveShortsStory(
     if (beat.lineIds.some((id) => !ids.has(id))) throw new StudioError("validation", `Beat ${beat.id} names a line that is not in the story.`);
   }
   const mock = input.lines.some((line) => line.narration.includes(MOCK_MARK));
+  const changed = new Set(input.lines.filter((line) => project.script.lines.find((old) => old.id === line.id)?.narration !== line.narration).map((line) => line.id));
+  const shots = project.shots.map((shot) => shot.lineIds.some((id) => changed.has(id))
+    ? { ...shot, imageApproval: pendingApproval(), approval: pendingApproval() }
+    : shot);
   const next: Project = {
     ...project,
     script: {
@@ -250,6 +288,8 @@ export async function saveShortsStory(
       withhold: beat.withhold ?? "",
       lineIds: beat.lineIds,
     })),
+    shots,
+    history: [...project.history, { at: new Date().toISOString(), event: "shorts_story_saved", detail: "Spoken lines saved. Takes were kept. Shots that used a changed line are pending." }],
     updatedAt: new Date().toISOString(),
   };
   await writeProject(next);
@@ -276,12 +316,15 @@ export async function reviewShortsStory(projectId: string, decision: "approve" |
 export async function rebuildOutline(projectId: string) {
   const project = await readProject(projectId);
   if (project.script.source !== "youtube-shorts") throw new StudioError("validation", "Write the YouTube Shorts story before the visual outline.");
-  if (project.shots.some(hasMedia)) throw new StudioError("validation", "A shot already has generated media. The outline will not replace it.");
+  const kept = project.shots.filter(hasMedia);
   const outline = buildOutline(project.script.lines, project.beats, project.format.maxCutS);
+  const covered = new Set(kept.map((shot) => shot.beat));
+  const added = outline.shots.filter((shot) => !covered.has(shot.beat));
+  const addedCuts = outline.cuts.filter((cut) => added.some((shot) => shot.id === cut.shotId));
   await writeProject({
     ...project,
-    shots: outline.shots,
-    edit: { ...project.edit, cuts: outline.cuts },
+    shots: [...kept, ...added],
+    edit: { ...project.edit, cuts: [...project.edit.cuts.filter((cut) => kept.some((shot) => shot.id === cut.shotId)), ...addedCuts] },
     updatedAt: new Date().toISOString(),
   });
   return readShortsStory(projectId);

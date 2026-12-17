@@ -29,6 +29,10 @@ export type BrollRecipeId = (typeof BROLL_RECIPES)[number];
 /** Default after the 2026-12-02 comparison: same visual result as the silent-A2V option, no audio upload, faster. */
 export const DEFAULT_BROLL_RECIPE: BrollRecipeId = "ltx-2.5-i2v";
 
+export function motionControlFor(workflows: string[], recipeId: string): { supported: boolean } {
+  return { supported: workflows.includes(recipeId) };
+}
+
 export function resolveBrollRecipe(...choices: Array<string | null | undefined>): BrollRecipeId {
   const id = [...choices, process.env.STUDIO_BROLL_RECIPE?.trim()].find((c) => c) ?? DEFAULT_BROLL_RECIPE;
   if (!(BROLL_RECIPES as readonly string[]).includes(id)) throw new StudioError("validation", `Unknown B-roll recipe "${id}". Choose one of ${BROLL_RECIPES.join(", ")}.`);

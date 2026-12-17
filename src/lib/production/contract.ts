@@ -177,6 +177,7 @@ function continuityPlan(c: unknown): unknown {
       const prop = { ...(item as Record<string, unknown>) };
       if (typeof prop.purpose !== "string" || !prop.purpose.trim()) delete prop.purpose;
       if (prop.generic === true) delete prop.generic;
+      if (prop.origin === "generated" || prop.origin === undefined) delete prop.origin;
       return prop;
     }),
   };
@@ -215,7 +216,11 @@ export function contractRevision(p: ContractFields): string {
     // Empty beats hash the same as a project saved before beats existed.
     ...((Array.isArray(p.beats) && p.beats.length) ? { beats: p.beats } : {}),
     continuity: continuityPlan(p.continuity),
-    shots: p.shots.map((s) => Object.fromEntries(Object.entries(s).filter(([k, v]) => !SHOT_EXECUTION.has(k) && !(k === "supplement" && v == null)))),
+    shots: p.shots.map((s) => {
+      const row = Object.fromEntries(Object.entries(s).filter(([k, v]) => !SHOT_EXECUTION.has(k) && !(k === "supplement" && v == null)));
+      if (!row.motionId) delete row.motionId;
+      return row;
+    }),
     cuts: p.edit.cuts,
   };
   return `c${CONTRACT_VERSION}:${createHash("sha256").update(stable(plan)).digest("hex").slice(0, 16)}`;

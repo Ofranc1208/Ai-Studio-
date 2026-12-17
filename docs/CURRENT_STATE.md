@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-17. YouTube Shorts has three Luna jobs prepared (story, visual, motion) with offline contracts. The spoken-story button is not wired yet. A labeled mock still cannot be approved. No GPU job is started from the story step.
+Updated: 2026-12-17. YouTube Shorts can write a spoken story, a visual proposal, and a motion proposal from Luna, or a labeled mock that cannot be approved. Resource picks attach only an approved file. A movement the current recipes cannot follow is shown as a warning. No GPU job is started from these steps. There is no audio-bed library, and `blender.exe` was not on PATH.
 
 ## Production slate (2026-12-09, VERIFIED LOCALLY)
 

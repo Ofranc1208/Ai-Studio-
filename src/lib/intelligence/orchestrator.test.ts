@@ -216,7 +216,7 @@ describe("modular intelligence: runs, repair, budget, apply", () => {
     await verifyModels(f.doFetch);
     await runPlan("demo", { doFetch: f.doFetch });
     const p = await readProject("demo");
-    await writeProject({ ...p, continuity: { ...p.continuity, props: [...p.continuity.props, { id: "kettle", name: "Kettle", note: "", purpose: "", generic: true, sheetFile: null }] } });
+    await writeProject({ ...p, continuity: { ...p.continuity, props: [...p.continuity.props, { id: "kettle", name: "Kettle", note: "", purpose: "", generic: true, sheetFile: null, origin: "generated" }] } });
     expect((await taskStates("demo")).map((s) => s.state)).toEqual(["fresh", "fresh", "stale", "waiting", "waiting"]);
   });
 

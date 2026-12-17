@@ -182,7 +182,7 @@ STORY SCENE: lot`);
     const r0 = await importDirector(null, PASTE, { at: "2026-12-02T00:00:00Z" });
     expect(r0.ok).toBe(true);
     const p0 = await readProject("vd-test");
-    await writeProject({ ...p0, cast: [{ actorId: "p4", voiceId: null, role: "lead" }], continuity: { ...p0.continuity, props: [{ id: "keys", name: "Car keys", note: "", purpose: "", generic: true, sheetFile: null }] } });
+    await writeProject({ ...p0, cast: [{ actorId: "p4", voiceId: null, role: "lead" }], continuity: { ...p0.continuity, props: [{ id: "keys", name: "Car keys", note: "", purpose: "", generic: true, sheetFile: null, origin: "generated" }] } });
     const r = await importDirector("vd-test", paste, { at: "2026-12-03T00:00:00Z" });
     expect(r.doc.errors).toEqual([]);
     expect(r.ok).toBe(true);
