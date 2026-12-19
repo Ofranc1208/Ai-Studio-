@@ -1,0 +1,189 @@
+{
+  "agent": "AGENT-19",
+  "mission": "Review voice, TTS boundaries, and audio sync. Do not run TTS.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-19.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 16,
+  "files": [
+    {
+      "path": "src/lib/lipsync/engine.ts",
+      "lines": 47,
+      "bytes": 1517,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/lipsync/ltx-a2v.ts",
+      "lines": 52,
+      "bytes": 1692,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/approval.ts",
+      "lines": 62,
+      "bytes": 3383,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/asr.ts",
+      "lines": 70,
+      "bytes": 3626,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/design.ts",
+      "lines": 100,
+      "bytes": 4773,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/engine-types.ts",
+      "lines": 30,
+      "bytes": 864,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/engine.ts",
+      "lines": 36,
+      "bytes": 1834,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/gemini-tts.ts",
+      "lines": 97,
+      "bytes": 4961,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/generate.ts",
+      "lines": 79,
+      "bytes": 3373,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "orchestrator"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/import.ts",
+      "lines": 55,
+      "bytes": 2184,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/measure.ts",
+      "lines": 156,
+      "bytes": 8607,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/qwen3-designed-engine.ts",
+      "lines": 71,
+      "bytes": 3643,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/qwen3-engine.ts",
+      "lines": 72,
+      "bytes": 3017,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/qwen3-speakers.ts",
+      "lines": 16,
+      "bytes": 1374,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/schema.ts",
+      "lines": 80,
+      "bytes": 2982,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "schema",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/store.ts",
+      "lines": 163,
+      "bytes": 6563,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

@@ -1,0 +1,1265 @@
+{
+  "agentId": "AGENT-06",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "installedNext": "16.4.6",
+  "cacheComponents": false,
+  "notes": "Complete read of the 138 assignment files on the dirty working tree. Installed next is 16.4.6. next.config.ts has no cacheComponents, so force-dynamic remains valid and GET route handlers are uncached unless force-static. No use client or use server appears under src/app. src/lib/ui/unsaved.ts uses useEffect and is imported only by components that already declare use client. Dynamic params and searchParams are Promises and are awaited, or passed to an async server child that awaits them. src/app/page.tsx and src/app/api/projects/[id]/research/route.ts are modified versus baseline. src/app/api/stories/ is untracked.",
+  "unread": [],
+  "coverage": [
+    {
+      "path": "src/app/actors/new/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 16,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/actors/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/actors/[id]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 205,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/directory/route.ts",
+      "lineStart": 1,
+      "lineEnd": 47,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/route.ts",
+      "lineStart": 1,
+      "lineEnd": 23,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/angles/route.ts",
+      "lineStart": 1,
+      "lineEnd": 41,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/approve/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/generate-portrait/route.ts",
+      "lineStart": 1,
+      "lineEnd": 30,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 34,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference/route.ts",
+      "lineStart": 1,
+      "lineEnd": 31,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference-video/route.ts",
+      "lineStart": 1,
+      "lineEnd": 21,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 41,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/route.ts",
+      "lineStart": 1,
+      "lineEnd": 21,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/route.ts",
+      "lineStart": 1,
+      "lineEnd": 22,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/[id]/discover/route.ts",
+      "lineStart": 1,
+      "lineEnd": 45,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/[id]/fill/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/[id]/research/route.ts",
+      "lineStart": 1,
+      "lineEnd": 81,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/[id]/research-prompt/route.ts",
+      "lineStart": 1,
+      "lineEnd": 35,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/brands/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 42,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/director/generate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 49,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/director/prompt/route.ts",
+      "lineStart": 1,
+      "lineEnd": 24,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/health/route.ts",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/intelligence/models/route.ts",
+      "lineStart": 1,
+      "lineEnd": 25,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/locations/route.ts",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/approve/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 29,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/instrumentation.ts",
+      "lineStart": 1,
+      "lineEnd": 7,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/http/form.ts",
+      "lineStart": 1,
+      "lineEnd": 36,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/http/responses.ts",
+      "lineStart": 1,
+      "lineEnd": 64,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/locations/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 31,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/locations/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 29,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/confirm-topic/route.ts",
+      "lineStart": 1,
+      "lineEnd": 44,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/director/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/evaluate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 58,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/explore/route.ts",
+      "lineStart": 1,
+      "lineEnd": 50,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/headline/route.ts",
+      "lineStart": 1,
+      "lineEnd": 30,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/inspire/route.ts",
+      "lineStart": 1,
+      "lineEnd": 51,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/start/route.ts",
+      "lineStart": 1,
+      "lineEnd": 37,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/ai-usage/route.ts",
+      "lineStart": 1,
+      "lineEnd": 17,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/archive/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/brand/route.ts",
+      "lineStart": 1,
+      "lineEnd": 17,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/brief/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/cast/route.ts",
+      "lineStart": 1,
+      "lineEnd": 39,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/claims/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/clips/route.ts",
+      "lineStart": 1,
+      "lineEnd": 34,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/continuity/route.ts",
+      "lineStart": 1,
+      "lineEnd": 16,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/director/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/draft/route.ts",
+      "lineStart": 1,
+      "lineEnd": 23,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/intelligence/route.ts",
+      "lineStart": 1,
+      "lineEnd": 69,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/locations/route.ts",
+      "lineStart": 1,
+      "lineEnd": 31,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/media/[...path]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/plan/route.ts",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/rename/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/render/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/research/route.ts",
+      "lineStart": 1,
+      "lineEnd": 28,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/script/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 21,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/attach/route.ts",
+      "lineStart": 1,
+      "lineEnd": 24,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/generate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/image/route.ts",
+      "lineStart": 1,
+      "lineEnd": 44,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 24,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/use/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/story/route.ts",
+      "lineStart": 1,
+      "lineEnd": 37,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/projects/[id]/storyboard/route.ts",
+      "lineStart": 1,
+      "lineEnd": 33,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/provenance/graph/route.ts",
+      "lineStart": 1,
+      "lineEnd": 17,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/provenance/open/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/provenance/ref/route.ts",
+      "lineStart": 1,
+      "lineEnd": 39,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/provenance/route.ts",
+      "lineStart": 1,
+      "lineEnd": 25,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/route.ts",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/evidence/route.ts",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/finish/route.ts",
+      "lineStart": 1,
+      "lineEnd": 22,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/image/route.ts",
+      "lineStart": 1,
+      "lineEnd": 24,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 32,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/promote/route.ts",
+      "lineStart": 1,
+      "lineEnd": 35,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/regenerate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 29,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/stories/route.ts",
+      "lineStart": 1,
+      "lineEnd": 62,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/stories/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 48,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/plan/route.ts",
+      "lineStart": 1,
+      "lineEnd": 16,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/route.ts",
+      "lineStart": 1,
+      "lineEnd": 22,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 19,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/promote/route.ts",
+      "lineStart": 1,
+      "lineEnd": 35,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 21,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/validate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 16,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/route.ts",
+      "lineStart": 1,
+      "lineEnd": 34,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/design/route.ts",
+      "lineStart": 1,
+      "lineEnd": 28,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/generate/route.ts",
+      "lineStart": 1,
+      "lineEnd": 28,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/import/route.ts",
+      "lineStart": 1,
+      "lineEnd": 36,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 20,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/reference/route.ts",
+      "lineStart": 1,
+      "lineEnd": 25,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 32,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/voices/[id]/takes/[file]/review/route.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/wardrobe/looks/route.ts",
+      "lineStart": 1,
+      "lineEnd": 21,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/wardrobe/route.ts",
+      "lineStart": 1,
+      "lineEnd": 14,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/api/wardrobe/[id]/media/[file]/route.ts",
+      "lineStart": 1,
+      "lineEnd": 31,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/assets/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 62,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/brands/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 7,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/business-profiles/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 41,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/globals.css",
+      "lineStart": 1,
+      "lineEnd": 54,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/health/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 140,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/loading.tsx",
+      "lineStart": 1,
+      "lineEnd": 13,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/icon.png",
+      "lineStart": 0,
+      "lineEnd": 0,
+      "status": "inventory-only",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "lineStart": 1,
+      "lineEnd": 15,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/new/advanced/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 41,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/new/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 9,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 8,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/advanced/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 226,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/brand/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 22,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/cast/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 29,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/data.ts",
+      "lineStart": 1,
+      "lineEnd": 17,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/layout.tsx",
+      "lineStart": 1,
+      "lineEnd": 43,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 12,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/production/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 109,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/render/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 118,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/review/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 13,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/scenes/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 43,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/inspect/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 209,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/made-items.ts",
+      "lineStart": 1,
+      "lineEnd": 26,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 220,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/story/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 79,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/projects/[id]/storyboard/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 101,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/scenes/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 69,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/scenes/[id]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 116,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/system/route.ts",
+      "lineStart": 1,
+      "lineEnd": 5,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/ugc/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 58,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/ugc/[id]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 66,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/voices/new/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/voices/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 42,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/voices/[id]/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 63,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/app/wardrobe/page.tsx",
+      "lineStart": 1,
+      "lineEnd": 54,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/health/inspect.ts",
+      "lineStart": 1,
+      "lineEnd": 161,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/ui/unsaved.ts",
+      "lineStart": 1,
+      "lineEnd": 40,
+      "status": "read",
+      "confidence": "high"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-06-001",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/http/responses.ts",
+      "lines": "7-14",
+      "observed": "errorResponse returns 400 only when the thrown value is a ZodError or a StudioError whose kind is validation or license. Every other StudioError, including kind http which carries StudioError.status, uses fallbackStatus (500 unless the caller passes 400). StudioError.status is never read. Callers that pass 400 therefore label timeouts, missing files, and unexpected exceptions as client errors. generate-portrait does not use this helper: license becomes 403 and every other error, including Zod and GPU failures, becomes 400.",
+      "expected": "One mapper used by route handlers. Preserve an explicit HTTP status on StudioError. Map validation to 400, missing records to 404, upstream Comfy failures to 502 or the upstream status, and unexpected exceptions to 500. Do not let a caller fallback turn every failure into 400.",
+      "evidence": "responses.ts lines 7-14. StudioError in src/lib/comfy/errors.ts stores optional status and kinds unreachable, timeout, http, oom, missing-node, missing-model, validation, license, loopback, unknown. classifyComfyError passes input.status into kind http. Routes that pass fallback 400: src/app/api/actors/route.ts:20, src/app/api/actors/[id]/approve/route.ts:23, src/app/api/actors/[id]/sample/review/route.ts:17, src/app/api/voices/[id]/approve/route.ts:23. generate-portrait local mapper: src/app/api/actors/[id]/generate-portrait/route.ts:22-27. actors GET list and directory GET have no try/catch, so those failures skip the JSON error envelope entirely. Also fallback 400 on src/app/api/voices/route.ts line 31 and src/app/api/voices/[id]/route.ts line 29.",
+      "impact": "The UI cannot tell a bad request from a down ComfyUI or a missing library. Approval and create endpoints report 400 for failures that are not the caller's input. Portrait generation reports 400 for the same failures and 403 for license, which the shared helper would report as 400.",
+      "recommendation": "Map StudioError.status when it is a valid HTTP status, and map kind to a status otherwise. Stop passing 400 as the fallback from mutation routes. Point generate-portrait at the same helper.",
+      "simplerAlternative": "Leave the helper, and change only the three actor routes plus voice approve so they call errorResponse(error) without a 400 fallback. That still leaves http status ignored.",
+      "riskIfUnchanged": "Clients keep treating GPU, filesystem, and programming failures as validation errors, and portrait license failures stay inconsistent with every other route.",
+      "riskOfRemediation": "Any client that branches on 400 for all actor-create or approve failures would start seeing 500 or 502. Local UI copy that says 'check the form' on any non-2xx would still work.",
+      "verification": "Static read of the helper, StudioError, and the cited handlers. Routes were not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-002",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/actors/[id]/route.ts",
+      "lines": "11-22",
+      "observed": "GET maps every StudioError to 400 and every other throw to 404, then returns error.message. readActor uses readFile plus Zod parse and does not throw StudioError for a missing or corrupt record. A missing meta file is a Node ENOENT (404, message includes the path). A corrupt actor JSON file is a SyntaxError or ZodError, also not a StudioError, so it is also returned as 404.",
+      "expected": "Missing actor is 404 with a fixed message. Unreadable or schema-invalid JSON is 500. The response body does not include the filesystem path.",
+      "evidence": "Handler lines 16-21. readActor at src/lib/actors/store.ts:44-46 is readFile then ActorSchema.parse, with no not-found StudioError. Node fs errors put the opened path in Error.message.",
+      "impact": "A damaged actor record looks like a missing actor. The 404 body can contain the library path. The app is bound to 127.0.0.1, so this is local information disclosure, not a remote one.",
+      "recommendation": "Catch ENOENT separately, return a fixed not-found string, and send ZodError and JSON parse failures through errorResponse without relabeling them 404.",
+      "simplerAlternative": "Return { error: 'Not found.' } on any GET failure and log the real error on the server.",
+      "riskIfUnchanged": "Corrupt actors stay indistinguishable from missing ones, and local clients can see library paths in the JSON body.",
+      "riskOfRemediation": "A client that matches on the current ENOENT text would break. The page at src/app/actors/[id]/page.tsx already treats any throw as notFound and does not display this message.",
+      "verification": "Static read of the handler and readActor. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-003",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/actors/[id]/approve/route.ts",
+      "lines": "10-21",
+      "observed": "Actor reference approval defaults by to the string Oscar when the JSON body omits it. Voice profile approval defaults by to owner. Both still require an explicit decision or status. The sample-clip review route requires by and has no default. Brand research approval defaults a missing by to Owner inside the handler.",
+      "expected": "An approval record names the person the client sent. The route does not fill in the owner's name.",
+      "evidence": "actors approve Body.by default Oscar at line 12, then reviewActorReference(await readActor(id), body) at line 20. voices approve by default owner at src/app/api/voices/[id]/approve/route.ts:11. brands research PUT uses body.by ?? Owner at src/app/api/brands/[id]/research/route.ts:69. Sample review requires by with min length 1 and no default at src/app/api/actors/[id]/sample/review/route.ts:9. Routes that require by with no default include script review, brief review, claim review, shot review, scene review, scene promote, and scene regenerate.",
+      "impact": "A caller that posts only the decision stamps the approval as Oscar or owner. That writes an owner attribution the request did not contain. It does not approve by itself; the decision field is still required.",
+      "recommendation": "Require by the same way the sample review route does. Keep the default out of the route.",
+      "simplerAlternative": "Keep the default only in the browser form, and reject an API body that omits by.",
+      "riskIfUnchanged": "Library history can say Oscar or owner approved a reference when the request never named them.",
+      "riskOfRemediation": "Any current client that omits by will start receiving 400 until it sends a name.",
+      "verification": "Static read of the three approval handlers. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-004",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/http/responses.ts",
+      "lines": "36-62",
+      "observed": "fileResponse stats the file, then readFile of the entire contents, then slices a Range. Video and audio seeking therefore allocate the whole object in the Next.js process before returning 206. Invalid Range syntax falls through to 200 of the full body, which is allowed. If-None-Match is honored only when Range is absent.",
+      "expected": "A byte range reads only that span. A full GET can stream. The Next.js process does not hold the whole clip for a seek.",
+      "evidence": "responses.ts:45 readFile(fullPath), then subarray for 206 at lines 51-62. Actor media GET calls fileResponse after an optional thumbnail path at src/app/api/actors/[id]/media/[file]/route.ts:29. The helper comment says it exists so video and audio can seek.",
+      "impact": "Seeking in a long sample or shot clip loads the whole file into memory. One GPU-sized Node process also serves these routes. A large mp4 can stall or exhaust that process. This is local, and one job-at-a-time does not cap file size here.",
+      "recommendation": "Open a file handle and read the satisfiable range, or stream the file when Range is absent.",
+      "simplerAlternative": "Reject Range with 200 streaming via fs.createReadStream and accept that seeking restarts from the beginning until a ranged read exists.",
+      "riskIfUnchanged": "Large media GETs can memory-spike the app that also owns the single GPU job.",
+      "riskOfRemediation": "A wrong range parser would break video controls. The current regex behavior needs to stay: bytes=start-end, suffix ranges, and 416 when unsatisfiable.",
+      "verification": "Static read of fileResponse. Not executed against a media file.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-005",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/actors/[id]/media/[file]/route.ts",
+      "lines": "18-27",
+      "observed": "Image thumbnails are returned with Cache-Control private, max-age=60, must-revalidate and no ETag. The original file response uses private, max-age=0, must-revalidate plus an ETag. The route itself is force-dynamic, so Next does not cache the handler; the browser may keep the JPEG for 60 seconds.",
+      "expected": "A thumbnail of a replaced portrait is not served from a 60-second browser cache when the URL path stays the same.",
+      "evidence": "media route lines 22-23 versus REVALIDATE in src/lib/http/responses.ts:34 and the ETag branch at lines 41-44. Width comes from parseWidthParam(request). The response has no query-keyed validator. The same thumbnail header is in locations media line 21, scenes media lines 20-22, and provenance ref line 30. Wardrobe media line 23 is the same header. All five thumbnail responses in src/app use max-age=60 without an ETag.",
+      "impact": "After a portrait or angle file is replaced in place, a refreshed grid can show the previous thumbnail until max-age expires. Originals revalidate immediately.",
+      "recommendation": "Use the same max-age=0 and ETag as fileResponse, or put the file mtime in the thumbnail URL.",
+      "simplerAlternative": "Set Cache-Control to private, max-age=0, must-revalidate on the thumbnail response and skip ETag.",
+      "riskIfUnchanged": "Reviewers can approve or reject from a thumbnail that is up to 60 seconds behind the file on disk.",
+      "riskOfRemediation": "Actor grids re-download thumbnails on every refresh. That is the same cost the original files already pay.",
+      "verification": "Static read of the two Cache-Control values. Browser cache was not exercised.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-006",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/page.tsx",
+      "lines": "12-25",
+      "observed": "Uncommitted home page awaits ensureGodnoseStoryImported() during render and swallows every rejection. That function reads the creative-studio ledger and can writeStory or patchStory. The page then passes GODNOSE_STORY_ID whenever the story query is empty, including when the import failed. reactStrictMode is true, so React may invoke this render twice in development. The write path is idempotent once the story and its patch fields exist, but the ledger read and possible library write happen on a page GET.",
+      "expected": "A page render reads data. Creating or patching a library story is a POST or an explicit import action. A failed import is not reported as the default story id.",
+      "evidence": "Working-tree diff against baseline adds the import, the story search param, and initialStoryId on src/app/page.tsx. ensureGodnoseStoryImported in src/lib/stories/import-godnose.ts:85-141 calls patchStory or writeStory. next.config.ts sets reactStrictMode true. This finding is working-tree only; it is not in baseline b906bb86e6bdf4612bc5456fbb34ebb1abca8fef.",
+      "impact": "Opening / can create or patch the Godnose story on the library. A failed import still selects that story id, so the studio opens onto a record that was not imported. Errors disappear.",
+      "recommendation": "Move the import to the untracked stories POST or to a button, return the error to the page, and select GODNOSE_STORY_ID only after storyExists is true.",
+      "simplerAlternative": "Keep the call but do not catch it, and gate initialStoryId on the import result's created or an exists check.",
+      "riskIfUnchanged": "Every visit to the studio home keeps a write-capable side effect on the render path, and a bad ledger fails silent.",
+      "riskOfRemediation": "The home screen stops auto-seeding that story until something else imports it. The untracked stories route may already be that something; it is not reviewed yet.",
+      "verification": "Static read of the working-tree page and import-godnose.ts. git diff confirms the import is uncommitted. Page was not loaded.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-007",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/projects/[id]/archive/route.ts",
+      "lines": "8-16",
+      "observed": "Archive and rename pass 404 as the errorResponse fallback. ZodError is still 400. A StudioError of kind validation is still 400. Every other throw, including a JSON.parse SyntaxError from a corrupt project.json and a filesystem error from writeProject, becomes 404. readProject is readFile plus ProjectSchema.parse, so a missing file is ENOENT (404, and the body is error.message, which includes the path) while invalid JSON syntax is also 404. The same 404 fallback is on GET /api/projects/[id] and GET /api/scenes/[id]. GET /api/ugc/[id] uses the same 404 fallback. GET /api/voices/[id] catches every error and returns a fixed Voice not found 404, including a corrupt voice file.",
+      "expected": "A missing project is 404 with a fixed message. A corrupt project file or a failed write is 500. Validation is 400.",
+      "evidence": "archive route line 16 calls errorResponse(error, 404). rename route line 17 calls errorResponse(error, 404). readProject and writeProject are in src/lib/projects/store.ts lines 30-41. errorResponse applies fallbackStatus whenever the value is not a ZodError or a validation or license StudioError. Also src/app/api/projects/[id]/route.ts line 13 and src/app/api/scenes/[id]/route.ts line 16. ugc id route line 18. voices id route lines 13-14.",
+      "impact": "A rename or archive that fails because the disk write failed, or because project.json is not JSON, is reported as not found. The 404 body can include the library path. The UI can tell the owner the project does not exist when the record is damaged.",
+      "recommendation": "Call errorResponse(error) and map ENOENT to a fixed 404 inside the helper. Do not use 404 as a blanket fallback.",
+      "simplerAlternative": "Catch only a missing file and return a fixed Not found message with 404. Let every other error use errorResponse(error).",
+      "riskIfUnchanged": "Failed archive and rename operations look like missing projects, and local responses can contain filesystem paths.",
+      "riskOfRemediation": "Clients that treat any archive failure as 404 would see 500 for write failures. A true missing id still returns 404 if ENOENT is mapped explicitly.",
+      "verification": "Static read of both handlers and readProject/writeProject. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-008",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/projects/explore/route.ts",
+      "lines": "15-26",
+      "observed": "Explore and inspire accept the body with a TypeScript cast, not Zod. Before the topic function they await installBrandTopicEditorialSeedIfMissing, which copies a repo seed onto the brand library when that file is absent. The route comments say these endpoints do not create a project. They do not, but the first call can write a brand file. Evaluate, headline, and start use the same cast style. confirm-topic parses with Zod and does not install a seed.",
+      "expected": "Request bodies at the route boundary are parsed. A library write is part of the route contract, not a side effect of asking for topics.",
+      "evidence": "explore route lines 17 and 25. inspire route lines 17 and 25. installBrandTopicEditorialSeedIfMissing writes at src/lib/brands/topic-editorial.ts lines 46-54 when the destination is missing and a repo seed exists. headline route line 13, evaluate route line 16, and start route lines 13-21 use casts. confirm-topic uses Body.parse at line 25. createProject on POST /api/projects does parse with ProjectInputSchema inside the store.",
+      "impact": "The first Explore or Inspire for a brand can create a topic-editorial file the owner did not save. Unbounded idea, direction, and headline strings are passed through until a later function rejects them. This is localhost-only.",
+      "recommendation": "Parse these bodies with Zod, including max lengths. Install the editorial seed from an explicit brand action, or return a field that says a seed was written.",
+      "simplerAlternative": "Add Zod only. Leave the idempotent seed install, and extend the comment so it mentions the file copy.",
+      "riskIfUnchanged": "A topic request silently copies a seed into the brand library, and oversized text relies on downstream functions to reject it.",
+      "riskOfRemediation": "Brands that depended on the first Explore call to create the seed file would need another install path. Existing clients that post the same JSON still pass a compatible Zod schema.",
+      "verification": "Static read of the five routes and the seed installer. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-009",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/projects/[id]/intelligence/route.ts",
+      "lines": "13-67",
+      "observed": "The intelligence route module defines gist and view, casts task outputs, and joins layer status, task state, review, cost estimate, and the ledger into the JSON body. GET and POST then call view. POST itself branches on a Zod discriminated union and requires paid: true before run or runPlan. Apply does not use that paid flag. It calls applyPlan with dryRun from the body.",
+      "expected": "Route handlers parse, call a library function, and map errors. Response shaping for a multi-source view lives beside the orchestrator.",
+      "evidence": "gist at lines 14-23, view at lines 25-38, GET at lines 41-47, POST at lines 57-67. The paid literal is on the run variant at line 52. apply is a separate variant at line 53 and does not read paid.",
+      "impact": "The handler is the only assembler of this payload. The fresh-review branch uses review.run! after checking state === fresh. A fresh state with no run would throw and become a 500. Apply can write the plan without the paid: true flag the run action requires. The dryRun flag may be why that split exists.",
+      "recommendation": "Move view and gist next to the orchestrator. If a non-dry-run apply spends money or writes production fields, require the same explicit flag the run action uses.",
+      "simplerAlternative": "Keep view in the route. Replace review.run! with a guard that returns null when run is missing.",
+      "riskIfUnchanged": "The route remains the assembler. A dryRun false apply stays easier to call than a paid run.",
+      "riskOfRemediation": "Moving view changes no HTTP shape if the JSON keys stay. Requiring paid on apply would reject current clients that post action apply and dryRun false without paid.",
+      "verification": "Static read of the route. taskStates was not opened, so a fresh state without run is only a possible crash. The location of the logic and the apply-versus-paid split are confirmed from this file.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-010",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/stories/route.ts",
+      "lines": "10-23",
+      "observed": "Untracked GET /api/stories calls ensureGodnoseStoryImported unless the query importGodnose is the string 0. That function can write or patch a library story. A list request therefore writes by default. Unlike the home page, a thrown import fails the whole list through errorResponse. PATCH parses StoryPatchSchema and then passes the raw body to patchStory. patchStory copies only keys present on both the raw object and the parsed object, so omitted fields are not filled with defaults and unknown keys are not written. That PATCH shape is not a validation bypass.",
+      "expected": "GET lists stories. Importing or patching the Godnose story is a POST or an explicit import action. The default query does not write.",
+      "evidence": "stories/route.ts lines 16-18. File is untracked (git status ?? src/app/api/stories/), so this is working-tree code and not in baseline b906bb86e6bdf4612bc5456fbb34ebb1abca8fef. ensureGodnoseStoryImported writes at src/lib/stories/import-godnose.ts lines 105 and 119. patchStory filter is src/lib/stories/store.ts lines 36-47. The home page calls the same import during render (AGENT-06-006).",
+      "impact": "Any client that lists stories, including a poll or a refetch, can create or patch the Godnose story on the library. Opting out requires importGodnose=0. A failed ledger read returns an error instead of the list.",
+      "recommendation": "Default importGodnose to off. Import from POST or from a button. Keep the raw PATCH body only while patchStory filters to parsed keys.",
+      "simplerAlternative": "Change the condition to import only when importGodnose=1, and leave the rest of the handler.",
+      "riskIfUnchanged": "Story list traffic keeps a write on GET, and the home page duplicates it.",
+      "riskOfRemediation": "Clients that rely on GET to seed Godnose will see an empty library until they import. The home page still seeds it today.",
+      "verification": "Static read of the untracked route, patchStory, and the importer. Not executed. git status shows the stories directory untracked.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-011",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/projects/[id]/render/route.ts",
+      "lines": "21-24",
+      "observed": "GET render progress returns the in-memory map for that project and sets no Cache-Control header. GET draft job status does the same. GET clips and GET storyboard, which are also poll endpoints, set Cache-Control no-store. force-dynamic stops Next from caching the handler. It does not set a response cache header.",
+      "expected": "A progress poll response tells the client and any local cache not to store it, the same way the clip and storyboard poll routes do.",
+      "evidence": "render route lines 22-24 call renderProgress, which is progress.get in src/lib/editor/render.ts line 27. draft GET is src/app/api/projects/[id]/draft/route.ts lines 8-9. clips GET sets no-store at src/app/api/projects/[id]/clips/route.ts line 14. storyboard GET sets it at line 13.",
+      "impact": "A client or browser that heuristically caches a GET without validators can keep showing running, done, or failed after the in-memory progress changes. Clip and storyboard polls already avoid that.",
+      "recommendation": "Add Cache-Control no-store on the render and draft GET responses.",
+      "simplerAlternative": "Leave the handlers and set cache: no-store only in the client fetch. That does not cover other callers.",
+      "riskIfUnchanged": "Render progress can look stuck if a caller caches the GET.",
+      "riskOfRemediation": "Polls re-download a few dozen bytes. No library write changes.",
+      "verification": "Static read of the four handlers and renderProgress. No request was sent, so a specific browser cache hit was not observed. The missing header compared with the other poll routes is in the source.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-012",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/voices/[id]/generate/route.ts",
+      "lines": "10-16",
+      "observed": "Speech generation accepts text with only min length 1. instruct, speaker, and language are optional strings with no max. The design route on the same voice caps text and instruct at 1000 characters. generateSpeech trims text and rejects an empty string. It does not cap length before synthesize.",
+      "expected": "The generate route bounds the script the same way the design route bounds a reference line.",
+      "evidence": "generate route Body at lines 10-16. design route Body at src/app/api/voices/[id]/design/route.ts lines 10-14. generateSpeech at src/lib/voices/generate.ts lines 21-37 trims and checks emptiness only.",
+      "impact": "A localhost POST can send a very large script into the TTS engine and write a wav. The design endpoint already shows the cap the studio uses for a voice line.",
+      "recommendation": "Give text and instruct a max on the generate schema, matching design or the longest spoken line the shot page allows.",
+      "simplerAlternative": "Slice text to 1000 characters in the route before generateSpeech.",
+      "riskIfUnchanged": "One request can occupy the voice engine with an unbounded script.",
+      "riskOfRemediation": "A client that already posts more than the new max will receive 400.",
+      "verification": "Static read of both route schemas and generateSpeech. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-013",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/api/actors/route.ts",
+      "lines": "9-12",
+      "observed": "Several list or status GET handlers do not catch. A throw becomes the framework error instead of errorResponse JSON. Confirmed handlers: GET /api/actors, GET /api/actors/directory, GET /api/projects, GET /api/scenes, GET /api/ugc, GET /api/voices, GET /api/wardrobe. GET /api/brands catches only listProjects, then awaits listBrands outside that catch.",
+      "expected": "List endpoints return the same JSON error envelope as the mutation routes.",
+      "evidence": "actors/route.ts lines 9-11 have no try. directory route lines 14-46 have no try. projects/route.ts lines 7-8. scenes/route.ts lines 10-12. ugc/route.ts lines 10-11. voices/route.ts lines 8-9. wardrobe/route.ts lines 6-13. brands/route.ts lines 8-10 catch listProjects only.",
+      "impact": "A missing library root on these lists is a framework 500, while a missing single record on other routes is a JSON body the UI can show. The response shape depends on which list the client called.",
+      "recommendation": "Wrap the list calls in try and return errorResponse(error).",
+      "simplerAlternative": "Leave the lists uncaught. Next already returns 500. Only change them if the UI requires the error string.",
+      "riskIfUnchanged": "Library outages surface as generic framework errors on the list endpoints and as JSON errors on the detail endpoints.",
+      "riskOfRemediation": "Clients that only check res.ok are unaffected. Clients that parse the framework HTML error body would see JSON instead.",
+      "verification": "Static read of the listed handlers. Not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-014",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/health/page.tsx",
+      "lines": "8-9",
+      "observed": "src/app has loading.tsx and not-found.tsx and no error.tsx or global-error.tsx. The health page awaits inspectHealth with no local catch. Actor, asset, and business-profile pages also await library reads in the server component. An exception there is not handled by an app error file.",
+      "expected": "A segment error.tsx renders a recoverable message inside the root layout when a server page throws.",
+      "evidence": "health page lines 8-9. Glob of src/app/**/error.tsx and src/app/**/global-error.tsx returned no files. loading.tsx is a valid root loading convention, not an error boundary. not-found.tsx and loading.tsx were read; both are live root conventions, not unused files.",
+      "impact": "A failed health probe or a thrown library read replaces the page with the framework error instead of a studio message. Dev shows the overlay. This does not by itself change caching or auth.",
+      "recommendation": "Add src/app/error.tsx that shows the message and a link home, and keep the root layout around it.",
+      "simplerAlternative": "Catch inspectHealth on the health page only and render the error row that the page already has for health.comfy.error.",
+      "riskIfUnchanged": "Library and Comfy failures on server pages stay on the framework error screen.",
+      "riskOfRemediation": "An error.tsx that swallows notFound or redirect would hide 404s. Those special errors must be rethrown.",
+      "verification": "Static read of health/page.tsx and a file glob. The default Next fallback UI was not loaded.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    },
+    {
+      "id": "AGENT-06-015",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/app/projects/[id]/data.ts",
+      "lines": "8-14",
+      "observed": "loadProject catches every rejection from readProject and calls notFound(). readProject is readFile plus ProjectSchema.parse, so a missing file, invalid JSON, and a schema failure all become the not-found page. The project layout and every guided step use this helper. The same catch-all notFound is on the advanced project page, the actor page, the scene page, the talking-clip page, and the voice page. notFound() is thrown from the catch, so the framework 404 is not swallowed.",
+      "expected": "A missing id renders not-found. A corrupt record renders an error the owner can tell from a bad address.",
+      "evidence": "data.ts lines 8-14, used by src/app/projects/[id]/layout.tsx line 16. readProject is src/lib/projects/store.ts lines 30-31. The same catch is in advanced/page.tsx lines 67-70, actors/[id]/page.tsx lines 25-29, scenes/[id]/page.tsx lines 18-22, ugc/[id]/page.tsx lines 14-18, and voices/[id]/page.tsx lines 14-18. There is no error.tsx (AGENT-06-014), so a thrown read that was not converted to notFound would be the framework error instead.",
+      "impact": "A damaged project.json, actor file, scene, clip, or voice file is shown as That page doesn't exist. The owner can look for the wrong id while the broken file is still on disk. Guided steps never reach a message that the record failed to parse.",
+      "recommendation": "Call notFound only for ENOENT. Let ZodError and JSON parse errors propagate to an error.tsx, or render a corrupt-record message.",
+      "simplerAlternative": "Keep notFound for every failure, and log the real error on the server before calling it.",
+      "riskIfUnchanged": "Corrupt library records stay indistinguishable from missing pages.",
+      "riskOfRemediation": "A truly missing id still 404s. A corrupt file starts showing an error page instead of not-found, which is the point of the change.",
+      "verification": "Static read of the helpers and the five pages. notFound throws a digest error from the catch, which is the correct way to leave the try. Pages were not loaded.",
+      "breakingChangeJustified": false,
+      "disposition": "report-only"
+    }
+  ]
+}

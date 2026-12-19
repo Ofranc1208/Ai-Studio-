@@ -1,7 +1,7 @@
 /**
  * Spoken-story contract for the Head of Story.
  * Purpose: check a model reply before it can be stored.
- * Inputs: a JSON object from Luna, or an offline fixture.
+ * Inputs: a JSON object from the spoken-story call, or an offline fixture.
  * Outputs: a parsed story, or the reasons it cannot be stored.
  * Dependencies: zod.
  * Side effects: none.
@@ -25,7 +25,7 @@ export const STORY_TECHNIQUES = [
 
 export const SpokenStorySchema = z.object({
   technique: z.enum(STORY_TECHNIQUES),
-  durationS: z.number().positive().max(180),
+  durationS: z.number().int().min(1).max(50),
   lines: z.array(z.object({
     id: LineId,
     narration: z.string().min(1).max(500),
@@ -55,12 +55,15 @@ export function parseSpokenStory(raw: string): SpokenStoryProposal {
   return SpokenStorySchema.parse(jsonObject(raw));
 }
 
-/** A story that cites a claim the handoff did not allow, or that leaves a beat without its lines. */
-export function storyProblems(story: SpokenStoryProposal, allowedAuthorizationIds: ReadonlySet<string>): string[] {
+/** A story that cites a claim the handoff did not allow, speaks a refused sentence, or leaves a beat without its lines. */
+export function storyProblems(story: SpokenStoryProposal, allowedAuthorizationIds: ReadonlySet<string>, refusedTexts: readonly string[] = []): string[] {
   const problems: string[] = [];
   const lineIds = new Set(story.lines.map((line) => line.id));
   if (lineIds.size !== story.lines.length) problems.push("Two spoken lines use the same id.");
   for (const line of story.lines) {
+    const spoken = line.narration.toLowerCase();
+    const refused = refusedTexts.find((text) => text.trim() && spoken.includes(text.trim().toLowerCase()));
+    if (refused) problems.push(`Line ${line.id} speaks a refused claim.`);
     for (const id of line.authorizationIds) {
       if (!allowedAuthorizationIds.has(id)) problems.push(`Line ${line.id} cites a claim that is not allowed.`);
     }

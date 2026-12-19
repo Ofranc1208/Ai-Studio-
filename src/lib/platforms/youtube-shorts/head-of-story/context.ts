@@ -10,11 +10,14 @@
  * Tests: youtube-shorts.test.ts.
  */
 import { createHash } from "node:crypto";
+import { approvedKnowledgeBlock } from "@/lib/brands/business-knowledge";
 import { readProject } from "@/lib/projects/store";
 import { briefHandoff, type BriefHandoff } from "@/lib/projects/research-files/handoff";
 import { readBrief } from "@/lib/projects/research-files/persist";
 import type { MasterBrief } from "@/lib/projects/research-files/contract";
-import { loadContentBriefInstruction } from "./instructions";
+import { loadContentBriefInstruction, loadSpokenStoryInstruction } from "./instructions";
+import { readShortsBrief } from "./store";
+import type { ShortsBrief } from "./contract";
 
 export type ShortsContext = {
   system: string;
@@ -76,8 +79,10 @@ export async function shortsContext(projectId: string): Promise<ShortsContext | 
   ]);
   if (!current || current.status !== "approved" || !handoff) return null;
   const ownerDirection = project.topicDecision?.ownerDirection ?? "";
+  const companyFacts = project.brandId ? await approvedKnowledgeBlock(project.brandId) : null;
   const user = JSON.stringify({
-    title: current.topic,
+    confirmedTitle: current.topic,
+    note: "confirmedTitle is the story title. It is not the public YouTube title.",
     story: {
       text: current.originalTopic,
       note: "Narrative context. Not factual permission.",
@@ -95,12 +100,18 @@ export async function shortsContext(projectId: string): Promise<ShortsContext | 
       type: moment.type,
     })),
     opportunities: handoff.opportunities,
+    comparisons: handoff.comparisons.map((row) => row.text).filter(Boolean),
+    engagement: handoff.engagement,
+    openQuestions: handoff.openQuestions,
+    openQuestionsNote: "Unsettled. Not factual.",
+    engagementNote: "Optional audience involvement. Not a required action.",
+    companyFacts: companyFacts ?? "",
     limits: handoff.limits,
     disclaimer: handoff.disclaimer,
     restrictions: current.restrictions,
     claims: {
       allowed: grouped(handoff, "allowed"),
-      undecided: grouped(handoff, "undecided").map((claim) => ({ ...claim, note: "Not a fact. Flag it in decisions if you use it as a direction." })),
+      undecided: grouped(handoff, "undecided").map((claim) => ({ ...claim, note: "Not a fact. A direction only." })),
       refused: grouped(handoff, "refused").map((claim) => ({ ...claim, note: "Not usable factual material." })),
     },
   });
@@ -111,5 +122,27 @@ export async function shortsContext(projectId: string): Promise<ShortsContext | 
     methodologySha256: protocol.sha256,
     parentSha256: parentFingerprint(current, ownerDirection),
     authorizationSha256: authorizationFingerprint(handoff),
+  };
+}
+
+/** The spoken narration is written from the same handoff, plus the approved brief and its selected title. */
+export async function spokenContext(projectId: string): Promise<{ system: string; user: string; handoff: BriefHandoff; brief: ShortsBrief } | null> {
+  const [pack, brief, instruction] = await Promise.all([
+    shortsContext(projectId),
+    readShortsBrief(projectId),
+    loadSpokenStoryInstruction(),
+  ]);
+  if (!pack || !brief || brief.status !== "approved" || brief.publicationBlocked) return null;
+  const base = JSON.parse(pack.user) as Record<string, unknown>;
+  return {
+    system: instruction.text,
+    user: JSON.stringify({
+      ...base,
+      selectedHeadline: brief.selectedHeadline,
+      intendedDurationSeconds: Math.min(50, brief.creative.targetDurationSeconds),
+      contentBrief: brief.creative,
+    }),
+    handoff: pack.handoff,
+    brief,
   };
 }

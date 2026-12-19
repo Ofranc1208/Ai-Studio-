@@ -27,6 +27,7 @@ import { buildEdl } from "@/lib/editor/edl";
 import { probeMedia } from "@/lib/editor/media";
 import { cancelStoryboard, startStoryboard, storyboardJob, storyboardSettled } from "./storyboard";
 import { suggestCast, suggestLocations, type SuggestResult } from "./suggest";
+import { legacyDraftRefusal } from "./legacy-draft";
 import { readProject, writeProject } from "./store";
 import { writeStory } from "./write-story";
 
@@ -128,8 +129,10 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Start a draft run in the background; returns at once. Poll draftJob(). */
 export async function startDraft(projectId: string, deps: DraftDeps = DEFAULT_DEPS): Promise<DraftJob> {
-  if (store.active) throw new StudioError("validation", `A draft is already running (${store.active}). Wait for it or cancel it.`);
   const p0 = await readProject(projectId);
+  const refused = legacyDraftRefusal(p0);
+  if (refused) throw new StudioError("validation", refused);
+  if (store.active) throw new StudioError("validation", `A draft is already running (${store.active}). Wait for it or cancel it.`);
   if (!p0.brandId) throw new StudioError("validation", "Pick a brand first (Brand step).");
   if (p0.brief.topic.trim().length < 3) throw new StudioError("validation", "Describe the video idea first.");
   if (!p0.briefLocked) throw new StudioError("validation", "Approve the Master Content Brief before drafting the video.");

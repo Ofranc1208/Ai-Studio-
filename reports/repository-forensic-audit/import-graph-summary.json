@@ -1,0 +1,261 @@
+{
+  "limitation": "Regex import scan plus a DFS cycle sample capped at 40 cycles of length <= 12. Not a complete module graph. Dynamic recipe and Next route reachability are not imports.",
+  "edgeCount": 2405,
+  "unresolvedRelativeCount": 4,
+  "unresolvedSample": [
+    {
+      "from": "next-env.d.ts",
+      "spec": "./.next-5000/dev/types/routes.d.ts",
+      "target": ".next-5000/dev/types/routes.d.ts"
+    },
+    {
+      "from": "next-env.d.ts",
+      "spec": "./.next-5000/dev/types/root-params.d.ts",
+      "target": ".next-5000/dev/types/root-params.d.ts"
+    },
+    {
+      "from": "src/components/creative-studio/platforms/platform-isolation.test.ts",
+      "spec": "../youtube-shorts/youtube-shorts-workspace",
+      "target": "src/components/creative-studio/youtube-shorts/youtube-shorts-workspace"
+    },
+    {
+      "from": "src/components/creative-studio/platforms/platform-isolation.test.ts",
+      "spec": "../../../youtube-shorts/components/youtube-shorts-workspace",
+      "target": "src/youtube-shorts/components/youtube-shorts-workspace"
+    }
+  ],
+  "cycleSample": [
+    [
+      "src/lib/brands/business-knowledge.ts",
+      "src/lib/brands/business-knowledge/loader.ts",
+      "src/lib/brands/business-knowledge/parse.ts",
+      "src/lib/director/profiles.ts",
+      "src/lib/brands/business-knowledge.ts"
+    ],
+    [
+      "src/lib/lipsync/engine.ts",
+      "src/lib/lipsync/ltx-a2v.ts",
+      "src/lib/lipsync/engine.ts"
+    ],
+    [
+      "src/components/research-brief.tsx",
+      "src/components/start-project-files/brief-status.ts",
+      "src/components/research-brief.tsx"
+    ]
+  ],
+  "orphanCandidateCount": 10,
+  "orphanCandidates": [
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/run-acceptance.mjs",
+    "eslint.config.mjs",
+    "flow.forensic.ts",
+    "postcss.config.mjs",
+    "remotion/remotion.config.ts",
+    "remotion/src/index.ts",
+    "src/app/loading.tsx",
+    "src/app/not-found.tsx",
+    "src/lib/projects/gpu-lock.probe.ts",
+    "tailwind.config.ts"
+  ],
+  "hubs": [
+    {
+      "file": "src/lib/projects/store.ts",
+      "inbound": 88,
+      "outbound": 6
+    },
+    {
+      "file": "src/lib/http/responses.ts",
+      "inbound": 90,
+      "outbound": 1
+    },
+    {
+      "file": "src/lib/projects/schema.ts",
+      "inbound": 78,
+      "outbound": 2
+    },
+    {
+      "file": "src/lib/actors/store.ts",
+      "inbound": 67,
+      "outbound": 4
+    },
+    {
+      "file": "src/lib/testing/library-fixture.ts",
+      "inbound": 58,
+      "outbound": 11
+    },
+    {
+      "file": "src/lib/quality/approval.ts",
+      "inbound": 52,
+      "outbound": 1
+    },
+    {
+      "file": "src/lib/voices/store.ts",
+      "inbound": 37,
+      "outbound": 9
+    },
+    {
+      "file": "src/lib/projects/generate.ts",
+      "inbound": 12,
+      "outbound": 33
+    },
+    {
+      "file": "src/lib/actors/schema.ts",
+      "inbound": 41,
+      "outbound": 1
+    },
+    {
+      "file": "src/lib/projects/shots.ts",
+      "inbound": 36,
+      "outbound": 2
+    },
+    {
+      "file": "src/lib/brands/store.ts",
+      "inbound": 32,
+      "outbound": 4
+    },
+    {
+      "file": "src/lib/scenes/store.ts",
+      "inbound": 32,
+      "outbound": 4
+    },
+    {
+      "file": "src/lib/director/llm.ts",
+      "inbound": 30,
+      "outbound": 4
+    },
+    {
+      "file": "src/lib/locations/store.ts",
+      "inbound": 28,
+      "outbound": 4
+    },
+    {
+      "file": "src/lib/actors/angles.ts",
+      "inbound": 17,
+      "outbound": 12
+    },
+    {
+      "file": "src/components/start-project.tsx",
+      "inbound": 1,
+      "outbound": 27
+    },
+    {
+      "file": "src/lib/projects/refs.ts",
+      "inbound": 16,
+      "outbound": 12
+    },
+    {
+      "file": "src/lib/production/plan.ts",
+      "inbound": 9,
+      "outbound": 16
+    },
+    {
+      "file": "src/lib/library/continue.ts",
+      "inbound": 7,
+      "outbound": 17
+    },
+    {
+      "file": "src/lib/projects/draft.ts",
+      "inbound": 3,
+      "outbound": 21
+    },
+    {
+      "file": "src/lib/projects/start.ts",
+      "inbound": 7,
+      "outbound": 17
+    },
+    {
+      "file": "src/lib/scenes/approval.ts",
+      "inbound": 16,
+      "outbound": 8
+    },
+    {
+      "file": "src/lib/scenes/register.ts",
+      "inbound": 15,
+      "outbound": 9
+    },
+    {
+      "file": "src/lib/ugc/store.ts",
+      "inbound": 20,
+      "outbound": 4
+    },
+    {
+      "file": "src/app/projects/[id]/shots/[shotId]/page.tsx",
+      "inbound": 0,
+      "outbound": 23
+    },
+    {
+      "file": "src/lib/intelligence/orchestrator.ts",
+      "inbound": 5,
+      "outbound": 18
+    },
+    {
+      "file": "src/lib/projects/edit-shot.ts",
+      "inbound": 10,
+      "outbound": 13
+    },
+    {
+      "file": "src/lib/wardrobe/store.ts",
+      "inbound": 16,
+      "outbound": 7
+    },
+    {
+      "file": "src/lib/projects/research.ts",
+      "inbound": 4,
+      "outbound": 18
+    },
+    {
+      "file": "src/lib/storage/paths.ts",
+      "inbound": 19,
+      "outbound": 3
+    },
+    {
+      "file": "flow.forensic.ts",
+      "inbound": 0,
+      "outbound": 21
+    },
+    {
+      "file": "src/lib/actors/packs.ts",
+      "inbound": 12,
+      "outbound": 9
+    },
+    {
+      "file": "src/lib/director/apply.ts",
+      "inbound": 9,
+      "outbound": 12
+    },
+    {
+      "file": "src/lib/projects/gpu-lock.ts",
+      "inbound": 20,
+      "outbound": 1
+    },
+    {
+      "file": "src/lib/recipes/load.ts",
+      "inbound": 19,
+      "outbound": 2
+    },
+    {
+      "file": "src/lib/ugc/gate.ts",
+      "inbound": 10,
+      "outbound": 11
+    },
+    {
+      "file": "src/app/projects/[id]/storyboard/page.tsx",
+      "inbound": 0,
+      "outbound": 20
+    },
+    {
+      "file": "src/lib/production/references.ts",
+      "inbound": 7,
+      "outbound": 13
+    },
+    {
+      "file": "src/lib/projects/cast.ts",
+      "inbound": 14,
+      "outbound": 6
+    },
+    {
+      "file": "src/lib/projects/progress.ts",
+      "inbound": 9,
+      "outbound": 11
+    }
+  ]
+}

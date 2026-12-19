@@ -81,9 +81,10 @@ describe("Director LLM draft", () => {
     expect(directorLlm("headlines")?.model).toBe("gpt-6.2-sol");
     expect(directorLlm("topicEval")?.model).toBe("gpt-6.2-sol");
     expect(directorLlm("briefSynth")?.model).toBe("gpt-6-luna");
-    expect(directorLlm("shortsBrief")?.model).toBe("gpt-6-luna");
-    expect(directorLlm("shortsStory")?.model).toBe("gpt-6-luna");
-    expect(directorLlm("shortsVisual")?.model).toBe("gpt-6-luna");
+    expect(directorLlm("shortsBrief")?.model).toBe("gpt-6.3-astra");
+    expect(directorLlm("shortsStory")?.model).toBe("gpt-6.3-astra");
+    expect(directorLlm("shortsVisual")?.model).toBe("gpt-6.3-astra");
+    expect(directorLlm("shortsProduction")?.model).toBe("gpt-6.3-astra");
     expect(directorLlm("shortsMotion")?.model).toBe("gpt-6-luna");
     expect(directorLlm("researchAssign")?.model).toBe("gpt-6.2-sol");
     expect(modelForJob("writer", "gemini")).toBe(DEFAULT_GEMINI_MODEL);
@@ -98,10 +99,11 @@ describe("Director LLM draft", () => {
       topicEval: "gpt-6.2-sol",
       briefSynth: "gpt-6-luna",
       researchAssign: "gpt-6.2-sol",
-      shortsBrief: "gpt-6-luna",
-      shortsStory: "gpt-6-luna",
-      shortsVisual: "gpt-6-luna",
+      shortsBrief: "gpt-6.3-astra",
+      shortsStory: "gpt-6.3-astra",
+      shortsVisual: "gpt-6.3-astra",
       shortsMotion: "gpt-6-luna",
+      shortsProduction: "gpt-6.3-astra",
     });
   });
 

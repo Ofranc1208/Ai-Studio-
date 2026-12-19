@@ -15,7 +15,7 @@ export type CardVersion = { takeId: string; label: string; src: string; inUse: b
 export type CardApprove = { kind: "none" } | { kind: "file" } | { kind: "scene"; sceneId: string; ownerChecks: string[]; current: CheckState; notes: string; experimental: boolean; needsEvidence: boolean };
 /** The shot's place in the story: its scene, how it follows the shot before, and what changes during it. */
 export type CardStory = { sceneId: string | null; sceneTitle: string; link: string; linkLabel: string; master: boolean; change: string; waitsForMaster: string | null };
-export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove; lock: ShotLockView; story: CardStory };
+export type CardShot = ShotStatus & { line: string; onScreenText: string; prompt: string; recipe: string | null; versionList: CardVersion[]; approve: CardApprove; lock: ShotLockView; story: CardStory; pictureCut?: boolean };
 
 /** One shot on the storyboard: image, versions, prompt, Regenerate, Approve, Replace image. Everything for the common case, in place. */
 export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }: { projectId: string; shot: CardShot; queued?: { status: string } | null; busyElsewhere: boolean; lockOptions: LockOptions }) {
@@ -120,21 +120,21 @@ export function ShotCard({ projectId, shot, queued, busyElsewhere, lockOptions }
           </label>
         ) : <p className="text-[11px] text-zinc-500">A designed image (no prompt). Use Replace image to swap it.</p>}
 
-        {viewingOther ? (
+        {shot.pictureCut ? <p className="text-xs text-zinc-400">This cut belongs to an accepted picture. Generate and approve it in Creative Studio.</p> : viewingOther ? (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200">
             <span>Viewing an older version.</span>
             <button type="button" disabled={busy} onClick={useVersion} className="btn-secondary px-2 py-1 text-xs">Use this one</button>
           </div>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap items-center gap-2">
+        {shot.pictureCut ? null : <div className="mt-auto flex flex-wrap items-center gap-2">
           {shot.recipe ? <button type="button" disabled={working || busyElsewhere || Boolean(queued) || shot.lock.issues.length > 0} title={shot.lock.issues.length ? shot.lock.issues.join(" ") : undefined} onClick={regenerate} className="btn-primary px-3 py-1.5 text-xs">↻ Regenerate</button> : null}
           {shot.image !== "approved" && shot.approve.kind === "file" ? <button type="button" disabled={busy || !by.trim() || shot.image === "missing" || viewingOther} title={by.trim() ? "Approve the image in use" : "Type your name at the top first"} onClick={approve} className="btn-ok px-3 py-1.5 text-xs">Approve</button> : null}
           {shot.image !== "approved" && shot.approve.kind === "scene" ? <button type="button" disabled={shot.image === "missing"} onClick={() => setReview((x) => !x)} className="btn-ok px-3 py-1.5 text-xs">{review ? "Close" : "Approve…"}</button> : null}
           <ReplaceImage endpoint={`${api}/image`} compact />
-        </div>
-        {shot.approve.kind === "scene" && shot.image !== "missing" ? <FinishButton sceneId={shot.approve.sceneId} disabled={working || busyElsewhere || viewingOther} title={viewingOther ? "Finish works on the version in use" : undefined} /> : null}
-        {review && shot.approve.kind === "scene" ? (
+        </div>}
+        {shot.pictureCut ? null : shot.approve.kind === "scene" && shot.image !== "missing" ? <FinishButton sceneId={shot.approve.sceneId} disabled={working || busyElsewhere || viewingOther} title={viewingOther ? "Finish works on the version in use" : undefined} /> : null}
+        {shot.pictureCut ? null : review && shot.approve.kind === "scene" ? (
           <div className="rounded-xl border border-ink-700 bg-ink-950 p-3">
             {shot.approve.needsEvidence ? <p className="mb-2 text-xs text-amber-300">This image needs a master-vs-still comparison first: open the shot page.</p> : null}
             <ReviewPanel title="Check the image, then decide" endpoint={`/api/scenes/${shot.approve.sceneId}/review`} ownerChecks={shot.approve.ownerChecks} current={shot.approve.current} notes={shot.approve.notes} experimental={shot.approve.experimental} />

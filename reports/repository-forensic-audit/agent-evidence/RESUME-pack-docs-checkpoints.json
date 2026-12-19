@@ -1,0 +1,363 @@
+{
+  "pack": "pack-docs-checkpoints",
+  "filesRead": [
+    {"path": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md", "status": "reviewed", "linesRead": 453, "ranges": null},
+    {"path": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-08.md", "status": "reviewed", "linesRead": 130, "ranges": null},
+    {"path": "docs/08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md", "status": "reviewed", "linesRead": 343, "ranges": null},
+    {"path": "docs/08-checkpoints/baseline-2026-12-07/metrics.json", "status": "reviewed", "linesRead": 409, "ranges": null},
+    {"path": "docs/08-checkpoints/baseline-2026-12-07/README.md", "status": "reviewed", "linesRead": 27, "ranges": null},
+    {"path": "docs/08-checkpoints/CHECKPOINT-1.md", "status": "reviewed", "linesRead": 14, "ranges": null},
+    {"path": "docs/08-checkpoints/CHECKPOINT_E2E_PIPELINE.md", "status": "reviewed", "linesRead": 27, "ranges": null},
+    {"path": "docs/08-checkpoints/CHECKPOINT_UI_VERIFICATION.md", "status": "reviewed", "linesRead": 67, "ranges": null},
+    {"path": "docs/08-checkpoints/CP3B_EXPERIMENTS.md", "status": "reviewed", "linesRead": 39, "ranges": null},
+    {"path": "docs/08-checkpoints/CREATIVE_MISSION_CORRECTION_REPORT_2026-12-11.md", "status": "reviewed", "linesRead": 93, "ranges": null},
+    {"path": "docs/08-checkpoints/CREATIVE_STUDIO_UI_2026-12-11.md", "status": "reviewed", "linesRead": 58, "ranges": null},
+    {"path": "docs/08-checkpoints/CURSOR_CORRECTIVE_ASSIGNMENT_2026-12-11.md", "status": "reviewed", "linesRead": 251, "ranges": null},
+    {"path": "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md", "status": "reviewed", "linesRead": 284, "ranges": null},
+    {"path": "docs/08-checkpoints/D3_FACE_DRIFT.md", "status": "reviewed", "linesRead": 17, "ranges": null},
+    {"path": "docs/08-checkpoints/ENGINEERING_BOARD.md", "status": "reviewed", "linesRead": 158, "ranges": null},
+    {"path": "docs/08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md", "status": "reviewed", "linesRead": 310, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json", "status": "sectioned", "linesRead": 280, "ranges": ["1-200", "1852-1931"]},
+    {"path": "docs/08-checkpoints/evidence/creative-compare-harness-2026-12-09.txt", "status": "reviewed", "linesRead": 362, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/P-vs-niacin.txt", "status": "reviewed", "linesRead": 3, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/pending-sectionD-before-cursor-2026-12-10.md", "status": "reviewed", "linesRead": 169, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-01.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-02.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-03.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-04.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-05.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-06.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-07.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-08.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-09.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-10.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-11.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-12.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-13.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-14.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-15.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-48.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-51.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-54.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-57.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-60.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-63.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-66.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-69.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-72.json", "status": "reviewed", "linesRead": 9, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/creative-mission-compare-README.md", "status": "reviewed", "linesRead": 30, "ranges": null},
+    {"path": "docs/08-checkpoints/evidence/CREATIVE_COMPARE_2026-12-09.md", "status": "reviewed", "linesRead": 25, "ranges": null},
+    {"path": "docs/08-checkpoints/INDEPENDENT_AUDIT_2026-12-10.md", "status": "sectioned", "linesRead": 280, "ranges": ["1-200", "765-844"]},
+    {"path": "docs/08-checkpoints/INDEX.md", "status": "reviewed", "linesRead": 21, "ranges": null},
+    {"path": "docs/08-checkpoints/PHASE1_REPORT_2026-12-07.md", "status": "reviewed", "linesRead": 201, "ranges": null},
+    {"path": "docs/08-checkpoints/PLAN_SOUNDNESS_REVIEW_2026-12-11.md", "status": "reviewed", "linesRead": 98, "ranges": null},
+    {"path": "docs/08-checkpoints/PRODUCT_MATURITY_AUDIT.md", "status": "reviewed", "linesRead": 301, "ranges": null},
+    {"path": "docs/08-checkpoints/STORY_PIPELINE_FINDINGS_2026-12-10.md", "status": "reviewed", "linesRead": 175, "ranges": null},
+    {"path": "docs/08-checkpoints/STORY_PIPELINE_INVESTIGATION_PLAN_2026-12-10.md", "status": "reviewed", "linesRead": 112, "ranges": null},
+    {"path": "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md", "status": "sectioned", "linesRead": 280, "ranges": ["1-200", "941-1020"]},
+    {"path": "docs/08-checkpoints/ZYNAVA_ROOT_CAUSE_2026-12-10.md", "status": "reviewed", "linesRead": 129, "ranges": null}
+  ],
+  "filesUnread": [],
+  "findings": [
+    {
+      "localId": "CKPT-001",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-08.md",
+      "lines": "1-5, 36-46",
+      "observed": "The opening note says the audit's findings are otherwise unchanged, and section 2 still lists SUG-1 through SUG-10 as repairs in suggest.ts, including zero-score fillers, dropped three-letter words, and a substring hit on formal. INDEX.md line 12 and ENGINEERING_BOARD.md line 4 still call this the current audit. suggest/rank.ts now drops a score of zero and matches whole words, and contentWords keeps words of length at least 3. The same audit still tells a reader to split parse.ts under DEBT-007, which the live board lists as closed on 2026-12-09.",
+      "expected": "The 2026-12-08 file remains the responsibility snapshot at f9d8a80, and the index and board send open work to the live debt table.",
+      "impact": "An agent can repeat the ranking repairs or split the parser the board already closed.",
+      "recommendation": "Add one banner that the ranking repairs landed in the suggestion split and that DEBT-007 stays closed. Leave the SUG table as the snapshot."
+    },
+    {
+      "localId": "CKPT-002",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md",
+      "lines": "103-118",
+      "observed": "Section 3 labels pillars, the may-widen preamble at parse.ts:114, and a 10% brand weight at scoring.ts:14-40 as active and reaching Astra and Sol today. In the current tree, may widen appears in src only as a forbidden-phrase check in mission-governance.test.ts, scoring.ts sets brand to 25 and copies the lowest brand mark onto every title, and approvedKnowledgeBlock is the facts-only loader. ZYNAVA_ROOT_CAUSE section 1 and CURSOR_HANDOFF section 1 use the same present tense for that pre-correction request.",
+      "expected": "The cobbler capture stays as evidence, and each of those files says the runtime it describes was replaced by the 2026-12-11 correction.",
+      "impact": "An agent can remove the facts-only loader or put the brand weight back to 10%.",
+      "recommendation": "Add a superseded line on the final verification, the root-cause note, and handoff section 1, pointing at the correction report. Do not re-apply the deletion table."
+    },
+    {
+      "localId": "CKPT-003",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/STORY_PIPELINE_FINDINGS_2026-12-10.md",
+      "lines": "106-114",
+      "observed": "D6 says brandSlug trims hyphens and then slices to 40, so a title can end in a hyphen and Confirm returns 400. brands.ts line 13 slices to 40 and then strips trailing hyphens. D7 says brand is weighted 10% and that the story is judged only through its titles. scoring.ts weights brand at 25 and applies that mark once for the story. The findings file has no later-status line.",
+      "expected": "The file remains the 2026-12-10 investigation of the tree on dde23da, and D6 and D7 are marked as later changed.",
+      "impact": "A later session can patch brandSlug or the score weights a second time.",
+      "recommendation": "Add a banner for D6 and D7. Do not change brands.ts or scoring.ts from this findings file."
+    },
+    {
+      "localId": "CKPT-004",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md",
+      "lines": "3, 235-269",
+      "observed": "The status line says the 12-call compare was not run, and section 8 still specifies four repeats of configs A, P, and C. creative-mission-compare-README.md and scripts/creative-mission-compare.mjs still cap that run at 12. The 2026-12-11 corrective assignment section 9 and the correction report specify the 24-call runner beside the captured request files, and that folder has no grading sheet. The board's 2026-12-11 governance handover still lists the 12-call compare as the next step. The soundness review said four repeats were too small. This is the choice of procedure, separate from the compare script's enable-flag gap.",
+      "expected": "One owner procedure is marked current, and the 12-call design is marked as the test that was not adopted.",
+      "impact": "The owner or an agent can spend on the smaller test, or on both tests.",
+      "recommendation": "Point the handoff, the compare README, and that board next-step at the 24-call runner as the unrun owner test. Do not execute either script."
+    },
+    {
+      "localId": "CKPT-005",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/INDEX.md",
+      "lines": "7-21",
+      "observed": "The chapter index lists the live board, the 2026-12-07 reports, the 2026-12-08 audit, and six early checkpoints. It does not list the independent audit, the story-pipeline pair, the Zynava root cause or final verification, the handoff, the corrective assignment, the correction report, or the evidence directory.",
+      "expected": "The index lists those later files as historical evidence, or says they sit beside the board and are not the current audit.",
+      "impact": "The chapter index hides the correction and leaves the 2026-12-08 audit looking like the latest checkpoint.",
+      "recommendation": "Add one historical group for 2026-12-10 and 2026-12-11. Do not promote those files to current architecture."
+    },
+    {
+      "localId": "CKPT-006",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/08-checkpoints/ENGINEERING_BOARD.md",
+      "lines": "2, 135",
+      "observed": "The header says Updated 2026-12-10, while section D starts with a 2026-12-14 handover whose two-question research claim matches research.ts line 4. Line 135 cites efbc86c. That commit is not an ancestor of HEAD b906bb86. The commit on this history with the same subject is eaf2400, and the tree difference between them is the two hash lines in this board and the handoff. The handoff line 3 also says efbc86c is on master. The board file is modified in the working tree; the bad citation is in that tree and in the committed copy.",
+      "expected": "The header date matches the newest handover, and the governance commit id is eaf2400.",
+      "impact": "Checking out efbc86c leaves this branch. The header date hides the 2026-12-14 entry from a quick read.",
+      "recommendation": "Cite eaf2400 in the board and the handoff, and set the header date to the newest handover. Leave the working-tree handover text in place."
+    }
+  ],
+  "docDispositions": {
+    "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md": {
+      "disposition": "archive",
+      "note": "Keep this generation-path snapshot at 7a92fca; its open PH1-004, PH1-005, and DEBT-007 rows were closed on the live board and should not be reopened from the snapshot."
+    },
+    "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-08.md": {
+      "disposition": "update",
+      "note": "Keep the responsibility snapshot, and add a banner that SUG-1 through SUG-10 were repaired and that DEBT-007 is closed."
+    },
+    "docs/08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md": {
+      "disposition": "archive",
+      "note": "Keep the Phases 2–7 implementation record; section 13's remaining-debt list is not the live register, and the sixteen knowledge cards it names are still the card count."
+    },
+    "docs/08-checkpoints/baseline-2026-12-07/metrics.json": {
+      "disposition": "archive",
+      "note": "This is the frozen Phase 0 project-count snapshot at 1aaad50 and should stay as evidence, not a current library census."
+    },
+    "docs/08-checkpoints/baseline-2026-12-07/README.md": {
+      "disposition": "archive",
+      "note": "The readme correctly labels the metrics as the pre-change baseline, including the automated-approval count from that day."
+    },
+    "docs/08-checkpoints/CHECKPOINT-1.md": {
+      "disposition": "archive",
+      "note": "This 2026-12-01 closeout is historical evidence of the first app checkpoint and a pending portrait, and the index already treats it that way."
+    },
+    "docs/08-checkpoints/CHECKPOINT_E2E_PIPELINE.md": {
+      "disposition": "archive",
+      "note": "Keep the 2026-12-02 still, B-roll, and preview measurements; the :3000 URL is that day's server, which the index already warns about."
+    },
+    "docs/08-checkpoints/CHECKPOINT_UI_VERIFICATION.md": {
+      "disposition": "archive",
+      "note": "Keep the 93 HTTP checks and the QA-002 gap they left; the /productions pages it saw were removed later and the file should stay labeled historical."
+    },
+    "docs/08-checkpoints/CP3B_EXPERIMENTS.md": {
+      "disposition": "archive",
+      "note": "This is the B1 versus single-stage lesson record and should stay as the reason the two-stage talking recipe was kept."
+    },
+    "docs/08-checkpoints/CREATIVE_MISSION_CORRECTION_REPORT_2026-12-11.md": {
+      "disposition": "retain",
+      "note": "This is the implementation record of the seven corrections, and its unrun acceptance test matches the request folder, which still has no grading sheet."
+    },
+    "docs/08-checkpoints/CREATIVE_STUDIO_UI_2026-12-11.md": {
+      "disposition": "retain",
+      "note": "The UI note matches HEAD's four-stage studio commit and points the built-or-not list at the studio chapter rather than claiming the platforms generate."
+    },
+    "docs/08-checkpoints/CURSOR_CORRECTIVE_ASSIGNMENT_2026-12-11.md": {
+      "disposition": "archive",
+      "note": "This is the assignment the correction report says was implemented, so it should stay as the spec and not as open work."
+    },
+    "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md": {
+      "disposition": "update",
+      "note": "The implemented header is right, but section 1 still describes the old request as today's request and section 8 still prescribes the 12-call test."
+    },
+    "docs/08-checkpoints/D3_FACE_DRIFT.md": {
+      "disposition": "archive",
+      "note": "Keep this 2026-12-02 face-drift root cause as the reason blend and unapproved inputs were rejected."
+    },
+    "docs/08-checkpoints/ENGINEERING_BOARD.md": {
+      "disposition": "update",
+      "note": "Keep it as the live board; the header date, the current-audit pointer, the efbc86c citation, and the 12-call next step are behind the tree, while DEBT-009 still matches the health route's local catch."
+    },
+    "docs/08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md": {
+      "disposition": "retain",
+      "note": "This file already labels itself historical and now holds the handovers moved off the live board so section D stays at five."
+    },
+    "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json": {
+      "disposition": "archive",
+      "note": "This is the captured 24-call stdout from 2026-12-09, including spend and replies, and it is not a protocol to rerun."
+    },
+    "docs/08-checkpoints/evidence/creative-compare-harness-2026-12-09.txt": {
+      "disposition": "archive",
+      "note": "The harness is stored as text so it is not compiled, and the companion note says production stayed on protocols 05 and 12."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/P-vs-niacin.txt": {
+      "disposition": "archive",
+      "note": "These three lines are the mocked size comparison of the niacin request and should stay with the acceptance fixtures."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/pending-sectionD-before-cursor-2026-12-10.md": {
+      "disposition": "archive",
+      "note": "This is the Section D backup the corrective assignment used for the byte restore, and it is not a runtime prompt."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-01.json": {
+      "disposition": "archive",
+      "note": "P-01 is one copy of the corrected Astra Inspire body, with facts-only company text and no API key, held for the unrun owner test."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-02.json": {
+      "disposition": "archive",
+      "note": "P-02 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-03.json": {
+      "disposition": "archive",
+      "note": "P-03 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-04.json": {
+      "disposition": "archive",
+      "note": "P-04 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-05.json": {
+      "disposition": "archive",
+      "note": "P-05 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-06.json": {
+      "disposition": "archive",
+      "note": "P-06 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-07.json": {
+      "disposition": "archive",
+      "note": "P-07 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-08.json": {
+      "disposition": "archive",
+      "note": "P-08 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-09.json": {
+      "disposition": "archive",
+      "note": "P-09 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-10.json": {
+      "disposition": "archive",
+      "note": "P-10 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-11.json": {
+      "disposition": "archive",
+      "note": "P-11 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-12.json": {
+      "disposition": "archive",
+      "note": "P-12 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-13.json": {
+      "disposition": "archive",
+      "note": "P-13 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-14.json": {
+      "disposition": "archive",
+      "note": "P-14 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-15.json": {
+      "disposition": "archive",
+      "note": "P-15 is the same corrected Inspire body as P-01, kept as a separate sample slot."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-48.json": {
+      "disposition": "archive",
+      "note": "S-48 is the corrected Sol request for the sheep's-wool story, with brand at 25% and no API key."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-51.json": {
+      "disposition": "archive",
+      "note": "S-51 is the corrected Sol request for the push-and-turn vitamin-cap story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-54.json": {
+      "disposition": "archive",
+      "note": "S-54 is the corrected Sol request for the vitamin B8 label story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-57.json": {
+      "disposition": "archive",
+      "note": "S-57 is the corrected Sol request for the protein-scoop memory story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-60.json": {
+      "disposition": "archive",
+      "note": "S-60 is the corrected Sol request for the pineapple-juice story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-63.json": {
+      "disposition": "archive",
+      "note": "S-63 is the corrected Sol request for the rummage-sale bookcase story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-66.json": {
+      "disposition": "archive",
+      "note": "S-66 is the corrected Sol request for the oatmeal-letters story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-69.json": {
+      "disposition": "archive",
+      "note": "S-69 is the corrected Sol request for the peach-cobbler story."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-72.json": {
+      "disposition": "archive",
+      "note": "S-72 is the corrected Sol request for the niacin story, including the five-letters title the accuracy rule was meant to catch."
+    },
+    "docs/08-checkpoints/evidence/creative-mission-compare-README.md": {
+      "disposition": "update",
+      "note": "This README still tells the owner to run the 12-call A/P/C compare, which the later 24-call acceptance procedure replaced."
+    },
+    "docs/08-checkpoints/evidence/CREATIVE_COMPARE_2026-12-09.md": {
+      "disposition": "archive",
+      "note": "The note already says this was one captured run and that proposed Luna was not adopted."
+    },
+    "docs/08-checkpoints/INDEPENDENT_AUDIT_2026-12-10.md": {
+      "disposition": "archive",
+      "note": "This is the dde23da read, its addendum is still marked pending, and its uncommitted-working-tree claims describe that afternoon rather than HEAD."
+    },
+    "docs/08-checkpoints/INDEX.md": {
+      "disposition": "update",
+      "note": "The index should list the 2026-12-10 and 2026-12-11 files as historical evidence and stop calling the 2026-12-08 responsibility audit the current audit."
+    },
+    "docs/08-checkpoints/PHASE1_REPORT_2026-12-07.md": {
+      "disposition": "archive",
+      "note": "The file already says it is historical and names the sources.ts and Qwen-topology claims that the same day's architecture report superseded."
+    },
+    "docs/08-checkpoints/PLAN_SOUNDNESS_REVIEW_2026-12-11.md": {
+      "disposition": "archive",
+      "note": "This is the pre-implementation review whose corrections were folded into the corrective assignment and then reported as implemented."
+    },
+    "docs/08-checkpoints/PRODUCT_MATURITY_AUDIT.md": {
+      "disposition": "archive",
+      "note": "The banner already retires the /productions and /lab claims, and QA-001 and QA-002 remain the open items the live board still lists."
+    },
+    "docs/08-checkpoints/STORY_PIPELINE_FINDINGS_2026-12-10.md": {
+      "disposition": "update",
+      "note": "Keep the investigation, and mark D6 and D7 as later changed so they are not treated as open bugs."
+    },
+    "docs/08-checkpoints/STORY_PIPELINE_INVESTIGATION_PLAN_2026-12-10.md": {
+      "disposition": "archive",
+      "note": "This was the read-only plan for the findings file, and the findings file is the record of that pass."
+    },
+    "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md": {
+      "disposition": "update",
+      "note": "Keep the cobbler quotations, and mark section 3's active-today table as the pre-correction capture."
+    },
+    "docs/08-checkpoints/ZYNAVA_ROOT_CAUSE_2026-12-10.md": {
+      "disposition": "update",
+      "note": "Keep the diagnosis of the recorded cobbler request, and say the prompt assembly it calls current was replaced on 2026-12-11."
+    }
+  }
+}

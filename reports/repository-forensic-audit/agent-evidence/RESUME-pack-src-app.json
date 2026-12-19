@@ -1,0 +1,561 @@
+{
+  "pack": "pack-src-app",
+  "filesRead": [
+    {
+      "path": "src/app/api/actors/directory/route.ts",
+      "status": "reviewed",
+      "linesRead": 47
+    },
+    {
+      "path": "src/app/api/actors/route.ts",
+      "status": "reviewed",
+      "linesRead": 22
+    },
+    {
+      "path": "src/app/api/actors/[id]/angles/route.ts",
+      "status": "reviewed",
+      "linesRead": 40
+    },
+    {
+      "path": "src/app/api/actors/[id]/generate-portrait/route.ts",
+      "status": "reviewed",
+      "linesRead": 29
+    },
+    {
+      "path": "src/app/api/actors/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference/route.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference-video/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/actors/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 40
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/brands/route.ts",
+      "status": "reviewed",
+      "linesRead": 21
+    },
+    {
+      "path": "src/app/api/brands/[id]/discover/route.ts",
+      "status": "reviewed",
+      "linesRead": 45
+    },
+    {
+      "path": "src/app/api/brands/[id]/fill/route.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/app/api/brands/[id]/research/route.ts",
+      "status": "reviewed",
+      "linesRead": 81
+    },
+    {
+      "path": "src/app/api/brands/[id]/research-prompt/route.ts",
+      "status": "reviewed",
+      "linesRead": 35
+    },
+    {
+      "path": "src/app/api/brands/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/app/api/director/generate/route.ts",
+      "status": "reviewed",
+      "linesRead": 48
+    },
+    {
+      "path": "src/app/api/director/prompt/route.ts",
+      "status": "reviewed",
+      "linesRead": 23
+    },
+    {
+      "path": "src/app/api/health/route.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/app/api/intelligence/models/route.ts",
+      "status": "reviewed",
+      "linesRead": 24
+    },
+    {
+      "path": "src/app/api/locations/route.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/app/api/locations/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/app/api/locations/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 28
+    },
+    {
+      "path": "src/app/api/projects/confirm-topic/route.ts",
+      "status": "reviewed",
+      "linesRead": 43
+    },
+    {
+      "path": "src/app/api/projects/director/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/evaluate/route.ts",
+      "status": "reviewed",
+      "linesRead": 57
+    },
+    {
+      "path": "src/app/api/projects/explore/route.ts",
+      "status": "reviewed",
+      "linesRead": 50
+    },
+    {
+      "path": "src/app/api/projects/headline/route.ts",
+      "status": "reviewed",
+      "linesRead": 29
+    },
+    {
+      "path": "src/app/api/projects/inspire/route.ts",
+      "status": "reviewed",
+      "linesRead": 51
+    },
+    {
+      "path": "src/app/api/projects/route.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/app/api/projects/start/route.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/app/api/projects/[id]/ai-usage/route.ts",
+      "status": "reviewed",
+      "linesRead": 16
+    },
+    {
+      "path": "src/app/api/projects/[id]/archive/route.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/app/api/projects/[id]/brand/route.ts",
+      "status": "reviewed",
+      "linesRead": 16
+    },
+    {
+      "path": "src/app/api/projects/[id]/brief/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/cast/route.ts",
+      "status": "reviewed",
+      "linesRead": 38
+    },
+    {
+      "path": "src/app/api/projects/[id]/claims/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/clips/route.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/app/api/projects/[id]/continuity/route.ts",
+      "status": "reviewed",
+      "linesRead": 15
+    },
+    {
+      "path": "src/app/api/projects/[id]/director/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/draft/route.ts",
+      "status": "reviewed",
+      "linesRead": 22
+    },
+    {
+      "path": "src/app/api/projects/[id]/intelligence/route.ts",
+      "status": "reviewed",
+      "linesRead": 68
+    },
+    {
+      "path": "src/app/api/projects/[id]/locations/route.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/app/api/projects/[id]/media/[...path]/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/plan/route.ts",
+      "status": "reviewed",
+      "linesRead": 26
+    },
+    {
+      "path": "src/app/api/projects/[id]/rename/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/render/route.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/app/api/projects/[id]/research/route.ts",
+      "status": "reviewed",
+      "linesRead": 27
+    },
+    {
+      "path": "src/app/api/projects/[id]/script/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/attach/route.ts",
+      "status": "reviewed",
+      "linesRead": 23
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/generate/route.ts",
+      "status": "reviewed",
+      "linesRead": 26
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/image/route.ts",
+      "status": "reviewed",
+      "linesRead": 43
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 23
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/route.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/use/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/projects/[id]/story/route.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/app/api/projects/[id]/storyboard/route.ts",
+      "status": "reviewed",
+      "linesRead": 32
+    },
+    {
+      "path": "src/app/api/provenance/graph/route.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/app/api/provenance/open/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/provenance/ref/route.ts",
+      "status": "reviewed",
+      "linesRead": 39
+    },
+    {
+      "path": "src/app/api/provenance/route.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/app/api/scenes/route.ts",
+      "status": "reviewed",
+      "linesRead": 26
+    },
+    {
+      "path": "src/app/api/scenes/[id]/evidence/route.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/app/api/scenes/[id]/finish/route.ts",
+      "status": "reviewed",
+      "linesRead": 21
+    },
+    {
+      "path": "src/app/api/scenes/[id]/image/route.ts",
+      "status": "reviewed",
+      "linesRead": 23
+    },
+    {
+      "path": "src/app/api/scenes/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 31
+    },
+    {
+      "path": "src/app/api/scenes/[id]/promote/route.ts",
+      "status": "reviewed",
+      "linesRead": 34
+    },
+    {
+      "path": "src/app/api/scenes/[id]/regenerate/route.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/app/api/scenes/[id]/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 26
+    },
+    {
+      "path": "src/app/api/scenes/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 28
+    },
+    {
+      "path": "src/app/api/stories/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 48
+    },
+    {
+      "path": "src/app/api/ugc/plan/route.ts",
+      "status": "reviewed",
+      "linesRead": 15
+    },
+    {
+      "path": "src/app/api/ugc/route.ts",
+      "status": "reviewed",
+      "linesRead": 21
+    },
+    {
+      "path": "src/app/api/ugc/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/app/api/ugc/[id]/promote/route.ts",
+      "status": "reviewed",
+      "linesRead": 34
+    },
+    {
+      "path": "src/app/api/ugc/[id]/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/app/api/ugc/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/ugc/[id]/validate/route.ts",
+      "status": "reviewed",
+      "linesRead": 15
+    },
+    {
+      "path": "src/app/api/voices/route.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/app/api/voices/[id]/design/route.ts",
+      "status": "reviewed",
+      "linesRead": 27
+    },
+    {
+      "path": "src/app/api/voices/[id]/generate/route.ts",
+      "status": "reviewed",
+      "linesRead": 27
+    },
+    {
+      "path": "src/app/api/voices/[id]/import/route.ts",
+      "status": "reviewed",
+      "linesRead": 35
+    },
+    {
+      "path": "src/app/api/voices/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/app/api/voices/[id]/reference/route.ts",
+      "status": "reviewed",
+      "linesRead": 24
+    },
+    {
+      "path": "src/app/api/voices/[id]/route.ts",
+      "status": "reviewed",
+      "linesRead": 31
+    },
+    {
+      "path": "src/app/api/voices/[id]/takes/[file]/review/route.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/app/api/wardrobe/looks/route.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/app/api/wardrobe/route.ts",
+      "status": "reviewed",
+      "linesRead": 13
+    },
+    {
+      "path": "src/app/api/wardrobe/[id]/media/[file]/route.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/app/business-profiles/page.tsx",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/app/globals.css",
+      "status": "reviewed",
+      "linesRead": 53
+    },
+    {
+      "path": "src/app/loading.tsx",
+      "status": "reviewed",
+      "linesRead": 12
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "status": "reviewed",
+      "linesRead": 14
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/made-items.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/app/system/route.ts",
+      "status": "reviewed",
+      "linesRead": 4
+    }
+  ],
+  "filesUnread": [],
+  "findings": [
+    {
+      "localId": "RESUME-APP-001",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "path-handling",
+      "file": "src/app/api/brands/[id]/research/route.ts",
+      "lines": "50-51",
+      "observed": "POST passes the URL id to savePendingResearch with no safe-id check. That writer creates the brand folder and writes the pending markdown through brandDir, which is path.join(brandsRoot(), brandId) with no resolveUnder. Discovery POST (discover/route.ts lines 27-29) and the research-assignment POST (research-prompt/route.ts lines 26-30) use the same join for onboarding files. Explore and inspire pass a body brandId that is only a cast string into installBrandTopicEditorialSeedIfMissing, which joins that id onto brandsRoot and onto the repo seed path. PUT /api/projects/[id]/brand (brand/route.ts lines 11-12) and confirm-topic accept any brand id string, and listBrands treats whatever id it is given as a brand. Actor, project, scene, voice, location, and story ids go through assertSafeId and resolveUnder before a path is used. No request was sent.",
+      "expected": "A brand id is one safe path segment, and every brand file stays inside brandsRoot.",
+      "impact": "On Windows, an id containing dot-dot or a backslash is a path. A research upload can write the posted markdown, up to 500,000 characters, outside the brands folder. A discovery run can write its page snapshot and overview through the same join.",
+      "recommendation": "Reject a brand id that fails the existing safe-id check, and build brandDir with resolveUnder, before any mkdir or write."
+    },
+    {
+      "localId": "RESUME-APP-002",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "production",
+      "file": "src/app/api/projects/[id]/shots/[shotId]/generate/route.ts",
+      "lines": "9-16,21-22",
+      "observed": "The clip body leaves benchmarkId and seed optional and forwards the omissions to generateShot. The production clip queue is the caller that sets benchmarkId to b1-cp3b-official-two-stage and seed 42 for a talking shot. The advanced project page posts { step: \"clip\" } with neither field. prepareTalkingClip then uses a random seed and stores no benchmark. The run is not marked experimental. The B1 benchmark record itself defaults seed to 42.",
+      "expected": "A non-experimental talking clip uses the proven B1 benchmark and seed 42 unless the body names another registered benchmark.",
+      "impact": "Generate clip can produce an approvable talking clip that is not the benchmark the production queue treats as proven. The seed is random instead of 42.",
+      "recommendation": "When the shot is a talking clip and experimental is false, default benchmarkId and seed to the same pair the clip queue uses. Keep an explicit benchmarkId for a named rerun."
+    },
+    {
+      "localId": "RESUME-APP-003",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "data-integrity",
+      "file": "src/app/api/actors/[id]/route.ts",
+      "lines": "32-35",
+      "observed": "PATCH parses displayName, appearance, and personality, and if any of those keys are present it calls updateActorText before it parses casting. CastingSchema.partial() runs only after that write. A body with a valid name and a casting value the schema rejects, such as goodFor longer than 200 characters, renames the actor and then returns the validation error.",
+      "expected": "The handler validates the whole body, then writes. A rejected casting patch leaves the actor text unchanged.",
+      "impact": "The client shows a failure while the name, appearance, or personality has already been saved.",
+      "recommendation": "Parse casting before either write. If that parse throws, do not call updateActorText."
+    },
+    {
+      "localId": "RESUME-APP-004",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "data-integrity",
+      "file": "src/app/api/brands/route.ts",
+      "lines": "8-10",
+      "observed": "GET catches a failure from listProjects and continues with an empty id list. listBrands adds a brand that exists only as a project brandId when that id is passed in. An empty list drops those brands and returns the built-in and custom brands as if the project index were empty. The business-profiles page (page.tsx lines 15-16) uses the same catch before listBrandProfiles, then redirects to the first remaining profile when the requested id is no longer in the list. The failure is not shown.",
+      "expected": "If the project index cannot be read, the brand list fails with that error. It does not look like a complete list that omits project-only brands.",
+      "impact": "An unreadable project index hides brands that only a project names, and the company page can leave the brand that was open.",
+      "recommendation": "Let listProjects throw into errorResponse on both the brand list and the company page. Do not replace the failure with an empty id list."
+    },
+    {
+      "localId": "RESUME-APP-005",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "api",
+      "file": "src/app/api/actors/[id]/generate-portrait/route.ts",
+      "lines": "10-13",
+      "observed": "The portrait body accepts prompt as an optional string with no maximum. The angle generate action in angles/route.ts line 14 caps prompt at 2000 characters. generateActorPortrait trims the portrait prompt and patches it into the workflow with no further cap.",
+      "expected": "The portrait prompt has the same maximum as the angle prompt.",
+      "impact": "A portrait request can place an arbitrarily long prompt in the Comfy workflow and on the actor source record.",
+      "recommendation": "Cap prompt at 2000 characters on this body, matching the angle route."
+    },
+    {
+      "localId": "RESUME-APP-006",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "prompts",
+      "file": "src/app/api/actors/directory/route.ts",
+      "lines": "18",
+      "observed": "The directory payload includes a rules string that tells writers and models to keep shots 3 seconds or shorter. PROFILE_MAX_CUT_S sets cinematic-short to 6 seconds and the other profiles to 3. The route comment says this payload is the cast list those writers and models use.",
+      "expected": "The directory does not state one max cut that contradicts the cinematic profile.",
+      "impact": "A writer that follows the directory will cap a cinematic-short shot at 3 seconds while that profile allows 6.",
+      "recommendation": "Take the duration sentence out of the directory rules, or state that the shorts profiles are 3 seconds and cinematic-short is 6."
+    }
+  ]
+}

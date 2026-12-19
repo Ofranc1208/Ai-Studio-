@@ -1,0 +1,107 @@
+{
+  "files": 911,
+  "unreviewed": 844,
+  "highRisk": 237,
+  "primaryCounts": {
+    "AGENT-22": 13,
+    "AGENT-10": 91,
+    "AGENT-18": 7,
+    "AGENT-21": 116,
+    "AGENT-12": 11,
+    "AGENT-04": 2,
+    "AGENT-17": 36,
+    "AGENT-20": 58,
+    "AGENT-06": 138,
+    "AGENT-07": 61,
+    "AGENT-15": 51,
+    "AGENT-27": 144,
+    "AGENT-14": 28,
+    "AGENT-16": 24,
+    "AGENT-26": 1,
+    "AGENT-09": 62,
+    "AGENT-13": 26,
+    "AGENT-11": 10,
+    "AGENT-05": 2,
+    "AGENT-08": 14,
+    "AGENT-19": 16
+  },
+  "assignmentCounts": {
+    "AGENT-22": 13,
+    "AGENT-30": 237,
+    "AGENT-21": 135,
+    "AGENT-23": 30,
+    "AGENT-24": 9,
+    "AGENT-10": 91,
+    "AGENT-03": 76,
+    "AGENT-29": 62,
+    "AGENT-18": 7,
+    "AGENT-28": 46,
+    "AGENT-12": 11,
+    "AGENT-04": 11,
+    "AGENT-05": 36,
+    "AGENT-02": 77,
+    "AGENT-26": 44,
+    "AGENT-01": 40,
+    "AGENT-17": 36,
+    "AGENT-20": 58,
+    "AGENT-25": 36,
+    "AGENT-06": 138,
+    "AGENT-07": 61,
+    "AGENT-15": 51,
+    "AGENT-27": 144,
+    "AGENT-14": 28,
+    "AGENT-16": 24,
+    "AGENT-09": 62,
+    "AGENT-13": 26,
+    "AGENT-11": 10,
+    "AGENT-08": 14,
+    "AGENT-19": 16
+  },
+  "edges": 2405,
+  "orphanCandidates": 10,
+  "cycles": 3,
+  "porcelainModified": 32,
+  "porcelainUntracked": 65,
+  "untrackedFiles": 70,
+  "deleted": 9,
+  "possibleSecretFiles": [
+    {
+      "path": "docs/08-checkpoints/CREATIVE_MISSION_CORRECTION_REPORT_2026-12-11.md",
+      "lines": [
+        82
+      ]
+    },
+    {
+      "path": "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md",
+      "lines": [
+        269
+      ]
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-compare-README.md",
+      "lines": [
+        23
+      ]
+    },
+    {
+      "path": "src/lib/director/llm-files/routing.test.ts",
+      "lines": [
+        43
+      ]
+    },
+    {
+      "path": "src/lib/director/llm.test.ts",
+      "lines": [
+        63,
+        105
+      ]
+    },
+    {
+      "path": "src/lib/projects/start/inspire.test.ts",
+      "lines": [
+        81,
+        112
+      ]
+    }
+  ]
+}

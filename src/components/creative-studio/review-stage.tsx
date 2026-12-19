@@ -86,10 +86,10 @@ export function ReviewStage({
       <section aria-labelledby="review-productions" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-700/80 px-4 py-3">
         <div>
           <h3 id="review-productions" className="text-sm font-semibold text-zinc-50">Productions</h3>
-          <p className="text-xs text-zinc-500">Physical media generation (screenplay, storyboard, clips, render) runs in Productions, not here.</p>
+          <p className="text-xs text-zinc-500">Continue stays in Creative Studio. Productions remains available for advanced manual control.</p>
         </div>
         <span className="text-xs text-zinc-500">
-          {approved ? <>Open it with <span className="text-zinc-300">Continue to Productions →</span> below.</> : "Available after the Master Content Brief is approved."}
+          {approved ? <>Use <span className="text-zinc-300">Continue</span> for the next department, or <span className="text-zinc-300">Advanced: Productions</span> for the seven-stage pages.</> : "Available after the Master Content Brief is approved."}
         </span>
       </section>
     </div>

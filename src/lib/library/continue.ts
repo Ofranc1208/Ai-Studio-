@@ -213,15 +213,15 @@ export async function generateLocationMaster(spec: { id: string; name: string; c
   return { dryRun: false as const, skipped: false as const, id: spec.id };
 }
 
-/** A new version only when the current master was rejected. An approved plate is left as the current file. */
-export async function regenerateRejectedMaster(id: string, prompt: string, seed = 43101, dryRun = false) {
+/** A new version when the current master was rejected. `force` writes the next version for an owner Replace and leaves the earlier file. */
+export async function regenerateRejectedMaster(id: string, prompt: string, seed = 43101, dryRun = false, force = false) {
   const dir = path.join(managedLibraryRoot(), "scenes-bg", id, "cinematic");
   const names = await readdir(dir).catch(() => [] as string[]);
   const versions = names.map((n) => /^(.+_master_wide)_v(\d+)\.png$/.exec(n)).filter((m): m is RegExpExecArray => Boolean(m));
   const latest = versions.sort((a, b) => Number(a[2]) - Number(b[2])).at(-1);
   if (!latest) return { dryRun: false as const, skipped: true as const, id, reason: "no master" };
   const side = JSON.parse(await readFile(path.join(dir, `${latest[1]}_v${latest[2]}.json`), "utf8")) as { approval?: { status?: string } };
-  if (side.approval?.status !== "rejected") return { dryRun: false as const, skipped: true as const, id, reason: side.approval?.status ?? "unknown" };
+  if (!force && side.approval?.status !== "rejected") return { dryRun: false as const, skipped: true as const, id, reason: side.approval?.status ?? "unknown" };
   const recipe = loadStill(BOARD_RECIPE);
   const next = Number(latest[2]) + 1;
   const filenamePrefix = `studio/scenes-bg/${id}/master-v${next}`;

@@ -1,0 +1,371 @@
+{
+  "phase": "consolidation-complete",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "branch": "master",
+  "startedAt": "2026-12-14T03:14:49.309Z",
+  "corpus": {
+    "files": 911,
+    "unreviewed": 844,
+    "reviewedEmpty": 45,
+    "inventoryOnly": 21,
+    "excludedSecret": 1,
+    "highRisk": 237,
+    "primaryCounts": {
+      "AGENT-22": 13,
+      "AGENT-10": 91,
+      "AGENT-18": 7,
+      "AGENT-21": 116,
+      "AGENT-12": 11,
+      "AGENT-04": 2,
+      "AGENT-17": 36,
+      "AGENT-20": 58,
+      "AGENT-06": 138,
+      "AGENT-07": 61,
+      "AGENT-15": 51,
+      "AGENT-27": 144,
+      "AGENT-14": 28,
+      "AGENT-16": 24,
+      "AGENT-26": 1,
+      "AGENT-09": 62,
+      "AGENT-13": 26,
+      "AGENT-11": 10,
+      "AGENT-05": 2,
+      "AGENT-08": 14,
+      "AGENT-19": 16
+    },
+    "assignmentCounts": {
+      "AGENT-22": 13,
+      "AGENT-30": 237,
+      "AGENT-21": 135,
+      "AGENT-23": 30,
+      "AGENT-24": 9,
+      "AGENT-10": 91,
+      "AGENT-03": 76,
+      "AGENT-29": 62,
+      "AGENT-18": 7,
+      "AGENT-28": 46,
+      "AGENT-12": 11,
+      "AGENT-04": 11,
+      "AGENT-05": 36,
+      "AGENT-02": 77,
+      "AGENT-26": 44,
+      "AGENT-01": 40,
+      "AGENT-17": 36,
+      "AGENT-20": 58,
+      "AGENT-25": 36,
+      "AGENT-06": 138,
+      "AGENT-07": 61,
+      "AGENT-15": 51,
+      "AGENT-27": 144,
+      "AGENT-14": 28,
+      "AGENT-16": 24,
+      "AGENT-09": 62,
+      "AGENT-13": 26,
+      "AGENT-11": 10,
+      "AGENT-08": 14,
+      "AGENT-19": 16
+    },
+    "unreviewedAfterAgent15": 829,
+    "agent15MarkedReviewed": 15,
+    "unreviewedNow": 0,
+    "reviewedNow": 824,
+    "sectionedNow": 20
+  },
+  "git": {
+    "trackedChanges": 32,
+    "porcelainUntrackedEntries": 65,
+    "untrackedFiles": 70,
+    "deletedFiles": 9,
+    "note": "An earlier 96 untracked figure counted every porcelain line because ? is a PowerShell wildcard. Corrected here."
+  },
+  "agents": [
+    {
+      "id": "AGENT-01",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "6e214e31-0e3b-4d15-9357-71663bb8845c",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-01.json",
+      "parentDisposition": "AUD-005 P2 doc rewrite; AUD-006 P2 gpu lock; AUD-007 P2 duplicate writers; findings 004-009 not promoted"
+    },
+    {
+      "id": "AGENT-02",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "5ca5bd46-4390-4c9e-8ee0-b1f3d76a06e9",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-02.json",
+      "parentDisposition": "AUD-032 lock exception, AUD-037 wardrobe list writes starters, AUD-038 whole-file project saves. The brand and Director cycle remains AUD-015. The lip-sync and brief cycles were accepted as type-only. Recipe path joining remains AUD-014."
+    },
+    {
+      "id": "AGENT-03",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "6db0746e-a90e-4a4d-a550-f43b04a0465e",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-03.json",
+      "parentDisposition": "Platform scaffold repeats AUD-001 and was not re-filed. AUD-015 extracts mdSection. AUD-016 guide. Four untracked leftovers agree with AGENT-04."
+    },
+    {
+      "id": "AGENT-04",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "9868ad2c-61a0-4d19-a8a6-cad1e1fc1730",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-04.json",
+      "parentDisposition": "AUD-017 do not commit four untracked scratch files. In-use entries were not marked dead."
+    },
+    {
+      "id": "AGENT-05",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "b432d21b-45cd-48b1-afc7-249778d71821",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-05.json",
+      "parentDisposition": "AUD-033 save-by-document-id, AUD-034 duplicate claim ids, AUD-035 verified chip, AUD-036 clip gate skips technical status. Image lint suppressions were not re-checked."
+    },
+    {
+      "id": "AGENT-06",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "f294cc89-679e-4314-b69e-e0ce5df45692",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-06.json",
+      "parentDisposition": "AUD-018 actor default, AUD-020 status mapping, AUD-021 range reads, AUD-030 read-time import. Route handlers matching Next.js async params were accepted."
+    },
+    {
+      "id": "AGENT-07",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "8d223224-976f-4823-bf3f-d3fedd37cbe8",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-07.json",
+      "parentDisposition": "AUD-018 UI names and AUD-031 stage autosave. The wide StartProject component was not filed as its own defect. Shot cards and stage tabs were accepted as already split."
+    },
+    {
+      "id": "AGENT-08",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "83431e61-4a92-468e-90fe-a19ad7f797e7",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-08.json",
+      "parentDisposition": "AUD-045 provenance copy, AUD-046 exclusive rename race, AUD-047 png without json, AUD-048 vision path, AUD-049 storiesRoot is uncommitted and must be kept. The second pack job is AUD-032. History leftover counts and provenance file counts were not re-counted. resolveUnder refuses a path that escapes its root. Nothing on D: was written."
+    },
+    {
+      "id": "AGENT-09",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "f8501518-273a-4789-b914-a1ba6e73fc96",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-09.json",
+      "parentDisposition": "AUD-019 partial project update. Topic stored in three places, frozen brand defaults, and topic-history replacement were not re-checked, so they are not findings yet."
+    },
+    {
+      "id": "AGENT-10",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "7a4f7511-dec0-4fc9-8def-41a24ee75e68",
+      "wave": 1,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-10.json",
+      "parentDisposition": "AUD-040 plate approval script, AUD-041 scene pipeline cannot start, AUD-042 paid scripts skip the enable flag, AUD-043 enrich wait, AUD-044 tracked face still left for the owner. The 2026-12-07 note of 32 automated shot approvals is a snapshot. Current decide() already refuses that reviewer name, so it was not filed as a live defect. The junction and the actor-studio worktree match the baseline: master b906bb8 and worktree 59f1b15. Next 16.4.6 was not re-installed."
+    },
+    {
+      "id": "AGENT-11",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "73534817-a5c1-472c-8411-c14c84ae77b9",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-11.json",
+      "parentDisposition": "accepted-AUD-004-downgraded-from-high-to-P3"
+    },
+    {
+      "id": "AGENT-12",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "35825cf3-f9e8-4608-9ae6-99f4245738c7",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-12.json",
+      "parentDisposition": "AUD-008 speech quotes; AUD-009 health gate; AUD-010 Zynava CTA. Other prompt findings not promoted. The count of 51 texts was not re-counted."
+    },
+    {
+      "id": "AGENT-13",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "e491b47e-4529-4fe8-8bb6-fa2eaa6489ec",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-13.json",
+      "parentDisposition": "AUD-022 through AUD-025. The import cycle is AUD-015 and was not filed again. The research prompt already says an approved story is not verified evidence, so that label was not treated as a separate defect."
+    },
+    {
+      "id": "AGENT-14",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "21923926-e2c6-43df-8532-bc051a8ff24d",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-14.json",
+      "parentDisposition": "Story file path story.json under storiesRoot was confirmed. The confirm-creates-a-project sequence was not re-traced, so it is not a finding yet."
+    },
+    {
+      "id": "AGENT-15",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "4740b560-c791-4600-83a0-a17d2ca28e68",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-15.json",
+      "parentDisposition": "accepted-scaffold-conclusion"
+    },
+    {
+      "id": "AGENT-16",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "1ae58f8f-05d9-487a-81be-be445e119025",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-16.json",
+      "parentDisposition": "accepted-AUD-002-and-AUD-003-other-items-not-promoted"
+    },
+    {
+      "id": "AGENT-17",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "57c23ee2-f73a-495a-a2dc-91493f05eab4",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-17.json",
+      "parentDisposition": "AUD-011 queue probe fails open. AUD-014 recipe id join. AUD-016 superseded recipe. Single Comfy submit adapter accepted. No request was sent to 8188."
+    },
+    {
+      "id": "AGENT-18",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "9a3a475d-e48f-4ccd-9b39-9db34e2d1000",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-18.json",
+      "parentDisposition": "AUD-039 filename mismatch. Blender is not imported by the app. The camera-aim arithmetic was not recomputed, and Blender was not launched."
+    },
+    {
+      "id": "AGENT-19",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "b032edb1-85e9-4ef5-b8cc-90ce97885acd",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-19.json",
+      "parentDisposition": "AUD-006 refined: project voice batch uses claimGpu. Library routes do not. AUD-012 owner default. AUD-013 designed-voice pin. Lip-sync cycle left as type-only, not re-filed."
+    },
+    {
+      "id": "AGENT-20",
+      "state": "complete",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": "4bbd299d-351d-4c16-a402-dd52384040c4",
+      "wave": 2,
+      "evidence": "reports/repository-forensic-audit/agent-evidence/AGENT-20.json",
+      "parentDisposition": "AUD-026 through AUD-029. Four generation paths and one assembly path were accepted as a description, not a defect. The scene and render crash paths were not re-traced."
+    },
+    {
+      "id": "AGENT-21",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-22",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-23",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-24",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-25",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-26",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-27",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-28",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-29",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    },
+    {
+      "id": "AGENT-30",
+      "state": "not-launched",
+      "modelRequested": "grok-4.7-xhigh-fast",
+      "taskId": null,
+      "wave": 3
+    }
+  ],
+  "next": "Reports 00-19 are written. Do not start remediation without owner authorization.",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "executionNote": "generalPurpose subagents. No custom readonly agent files were created. Task tool has no readonly flag. Usage remaining is not visible.",
+  "verification": {
+    "npmTest": "fail",
+    "typecheck": "fail",
+    "lint": "pass-with-warnings",
+    "detail": "reports/repository-forensic-audit/verification-results.json"
+  },
+  "lastCompleted": "AGENT-08",
+  "resumedAt": "2026-12-14T11:00:00.000Z",
+  "gitDriftSinceBaseline": [
+    " M src/lib/director/llm-files/routing.ts",
+    " M src/lib/projects/research-files/contract.ts",
+    "?? docs/reference/13-research-brief-reference.md"
+  ],
+  "gitDriftNote": "Recorded when the audit resumed. The audit did not make these edits and must not revert them. The frozen porcelain stays at baseline/git-status.porcelain.txt.",
+  "lastResumePack": "pack-tests",
+  "findings": 86,
+  "consolidation": {
+    "completedAt": "2026-12-14T11:40:00.000Z",
+    "ledgerFiles": 912,
+    "frozenCorpus": 911,
+    "unreviewed": 0,
+    "reviewed": 837,
+    "sectioned": 8,
+    "inventoryOnly": 21,
+    "reviewedEmpty": 45,
+    "excludedSecret": 1,
+    "severity": { "P2": 44, "P3": 41, "P4": 1 },
+    "challengers": [
+      "e0bee1be-fab4-4cf3-830f-30269558b02f",
+      "0481aa70-ac2a-4453-8536-c250f669da35",
+      "3cdc1ff2-aa9b-4146-95ce-c18ddc4faf55",
+      "6869ce3f-0e0c-4693-adcc-918b92146dad"
+    ],
+    "status": "AUDIT COMPLETE — READY FOR REMEDIATION"
+  }
+}

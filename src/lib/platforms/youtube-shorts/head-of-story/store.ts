@@ -9,7 +9,7 @@
  * Must not: delete a brief because a newer one failed, or overwrite a file whose revision changed.
  * Tests: integration.test.ts.
  */
-import { open, readFile, rm } from "node:fs/promises";
+import { copyFile, open, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { StudioError } from "@/lib/comfy/errors";
 import { writeJsonAtomic } from "@/lib/storage/atomic";
@@ -19,7 +19,22 @@ import { ShortsBriefSchema, type ShortsBrief } from "./contract";
 const DIR = "platforms/youtube-shorts";
 const CURRENT = `${DIR}/content-brief.v1.json`;
 const PREVIOUS = `${DIR}/content-brief.previous.json`;
+const FAILURE = `${DIR}/generation-failure.json`;
 const LOCK = "youtube-shorts-brief.lock";
+
+export type ShortsFailure = {
+  at: string;
+  stage: "contract" | "rules" | "provider";
+  summary: string;
+  issues: string[];
+  reply: string;
+};
+
+const SECRET = /sk-[A-Za-z0-9_-]{8,}|Bearer\s+\S+/g;
+
+function diagnosticReply(reply: string): string {
+  return reply.replace(SECRET, "[redacted]").slice(0, 12_000);
+}
 
 function pidAlive(pid: number): boolean {
   try {
@@ -46,6 +61,32 @@ export function readPreviousShortsBrief(projectId: string): Promise<ShortsBrief 
   return readOne(projectId, PREVIOUS);
 }
 
+export async function readShortsFailure(projectId: string): Promise<ShortsFailure | null> {
+  try {
+    const value = JSON.parse(await readFile(projectFile(projectId, FAILURE), "utf8")) as Partial<ShortsFailure>;
+    if (!value || (value.stage !== "contract" && value.stage !== "rules" && value.stage !== "provider")) return null;
+    if (typeof value.summary !== "string" || !Array.isArray(value.issues)) return null;
+    return {
+      at: typeof value.at === "string" ? value.at : "",
+      stage: value.stage,
+      summary: value.summary,
+      issues: value.issues.filter((issue): issue is string => typeof issue === "string"),
+      reply: typeof value.reply === "string" ? value.reply : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Records why a generation was refused. It does not replace a saved brief. */
+export async function writeShortsFailure(projectId: string, failure: ShortsFailure): Promise<void> {
+  await writeJsonAtomic(projectFile(projectId, FAILURE), { ...failure, reply: diagnosticReply(failure.reply) });
+}
+
+export async function clearShortsFailure(projectId: string): Promise<void> {
+  await rm(projectFile(projectId, FAILURE), { force: true });
+}
+
 export async function shortsFileHash(projectId: string): Promise<string> {
   try {
     const raw = await readFile(projectFile(projectId, CURRENT), "utf8");
@@ -55,14 +96,18 @@ export async function shortsFileHash(projectId: string): Promise<string> {
   }
 }
 
-/** Copy the current brief aside, then write the new current file. */
+/** Copy the current file aside, even when it does not match the live contract, then write the new current file. */
 export async function writeShortsBrief(projectId: string, brief: ShortsBrief): Promise<ShortsBrief> {
   const saved = ShortsBriefSchema.parse(brief);
-  const current = await readOne(projectId, CURRENT);
-  if (current) {
+  const source = projectFile(projectId, CURRENT);
+  try {
+    await readFile(source);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    await writeJsonAtomic(projectFile(projectId, `${DIR}/content-brief.rev.${stamp}.json`), current);
-    await writeJsonAtomic(projectFile(projectId, PREVIOUS), current);
+    await copyFile(source, projectFile(projectId, `${DIR}/content-brief.rev.${stamp}.json`));
+    await copyFile(source, projectFile(projectId, PREVIOUS));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT") throw error;
   }
   await writeJsonAtomic(projectFile(projectId, CURRENT), saved);
   return saved;

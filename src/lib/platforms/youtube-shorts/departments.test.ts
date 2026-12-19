@@ -10,7 +10,7 @@ describe("YouTube Shorts department instructions", () => {
     const motion = await loadMotionInstruction();
     expect(visual.text).toContain("YouTube Shorts visual direction");
     expect(motion.text).toContain("YouTube Shorts motion direction");
-    const pictures = parseVisualProposal(`{ "pictures": [{ "beatId": "b1", "intent": "The label fills the frame.", "stillOrMotion": "still", "person": "", "place": "", "wardrobe": "", "object": "jar", "needsCompanyReference": false }] }`);
+    const pictures = parseVisualProposal(`{ "pictures": [{ "beatId": "b1", "shotIds": ["s01"], "intent": "The label fills the frame.", "framing": "Close on the label, eye level, light from the left.", "stillOrMotion": "still", "person": "", "place": "", "wardrobe": "", "object": "a jar", "personNeed": "none", "placeNeed": "none", "wardrobeNeed": "none", "objectNeed": "create", "needsCompanyReference": false }] }`);
     expect(pictures.pictures).toHaveLength(1);
     const early = parseMotionProposal(`{ "moves": [{ "beatId": "b1", "pattern": "hold-still", "motionId": "", "final": false, "note": "The label does not need a body." }] }`);
     expect(motionProblems(early, { still: false, voice: false })).toEqual([]);

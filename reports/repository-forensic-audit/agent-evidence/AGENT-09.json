@@ -1,0 +1,782 @@
+{
+  "agentId": "AGENT-09",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "unread": [],
+  "coverage": [
+    {
+      "path": "src/lib/brands/brands.ts",
+      "lineStart": 1,
+      "lineEnd": 165,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/html-text.ts",
+      "lineStart": 1,
+      "lineEnd": 32,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/index.ts",
+      "lineStart": 1,
+      "lineEnd": 15,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/overview.ts",
+      "lineStart": 1,
+      "lineEnd": 82,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/paths.ts",
+      "lineStart": 1,
+      "lineEnd": 22,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/store.ts",
+      "lineStart": 1,
+      "lineEnd": 89,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/fill.ts",
+      "lineStart": 1,
+      "lineEnd": 18,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/store.ts",
+      "lineStart": 1,
+      "lineEnd": 67,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/topic-editorial.ts",
+      "lineStart": 1,
+      "lineEnd": 55,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/topic-history.ts",
+      "lineStart": 1,
+      "lineEnd": 120,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/brands/used-topics.ts",
+      "lineStart": 1,
+      "lineEnd": 66,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/attach.ts",
+      "lineStart": 1,
+      "lineEnd": 46,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/baseline.ts",
+      "lineStart": 1,
+      "lineEnd": 95,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/captions.ts",
+      "lineStart": 1,
+      "lineEnd": 137,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/cards.ts",
+      "lineStart": 1,
+      "lineEnd": 166,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/cast.ts",
+      "lineStart": 1,
+      "lineEnd": 57,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/claims.ts",
+      "lineStart": 1,
+      "lineEnd": 41,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/clip-queue.ts",
+      "lineStart": 1,
+      "lineEnd": 93,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/context.ts",
+      "lineStart": 1,
+      "lineEnd": 57,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/continuity-store.ts",
+      "lineStart": 1,
+      "lineEnd": 28,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/continuity.ts",
+      "lineStart": 1,
+      "lineEnd": 240,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/dialogue.ts",
+      "lineStart": 1,
+      "lineEnd": 248,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/draft.ts",
+      "lineStart": 1,
+      "lineEnd": 275,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/freshness.ts",
+      "lineStart": 1,
+      "lineEnd": 57,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/home.ts",
+      "lineStart": 1,
+      "lineEnd": 57,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/identity-check.ts",
+      "lineStart": 1,
+      "lineEnd": 84,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/locations.ts",
+      "lineStart": 1,
+      "lineEnd": 27,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/motion.ts",
+      "lineStart": 1,
+      "lineEnd": 64,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/pacing.ts",
+      "lineStart": 1,
+      "lineEnd": 39,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/polish.ts",
+      "lineStart": 1,
+      "lineEnd": 58,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/production-intent.ts",
+      "lineStart": 1,
+      "lineEnd": 81,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/progress.ts",
+      "lineStart": 1,
+      "lineEnd": 233,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/prop-notes.ts",
+      "lineStart": 1,
+      "lineEnd": 6,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/refs.ts",
+      "lineStart": 1,
+      "lineEnd": 97,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/replace-image.ts",
+      "lineStart": 1,
+      "lineEnd": 116,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/review.ts",
+      "lineStart": 1,
+      "lineEnd": 54,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/schema.ts",
+      "lineStart": 1,
+      "lineEnd": 334,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/script-review.ts",
+      "lineStart": 1,
+      "lineEnd": 49,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/decision-memory.ts",
+      "lineStart": 1,
+      "lineEnd": 53,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/discover-files/contract.ts",
+      "lineStart": 1,
+      "lineEnd": 71,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/discover.ts",
+      "lineStart": 1,
+      "lineEnd": 50,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/explore-source.ts",
+      "lineStart": 1,
+      "lineEnd": 17,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/failure.ts",
+      "lineStart": 1,
+      "lineEnd": 43,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/text.ts",
+      "lineStart": 1,
+      "lineEnd": 59,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start/trace.ts",
+      "lineStart": 1,
+      "lineEnd": 32,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/start.ts",
+      "lineStart": 1,
+      "lineEnd": 193,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/steps.ts",
+      "lineStart": 1,
+      "lineEnd": 14,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/still-check.ts",
+      "lineStart": 1,
+      "lineEnd": 149,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/store.ts",
+      "lineStart": 1,
+      "lineEnd": 75,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/ask.ts",
+      "lineStart": 1,
+      "lineEnd": 36,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/cast.ts",
+      "lineStart": 1,
+      "lineEnd": 30,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/lines.ts",
+      "lineStart": 1,
+      "lineEnd": 44,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/locations.ts",
+      "lineStart": 1,
+      "lineEnd": 43,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/props.ts",
+      "lineStart": 1,
+      "lineEnd": 46,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/rank.ts",
+      "lineStart": 1,
+      "lineEnd": 62,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/rules.ts",
+      "lineStart": 1,
+      "lineEnd": 83,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest/wardrobe.ts",
+      "lineStart": 1,
+      "lineEnd": 44,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/suggest.ts",
+      "lineStart": 1,
+      "lineEnd": 12,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/text-check.ts",
+      "lineStart": 1,
+      "lineEnd": 100,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/voice-takes.ts",
+      "lineStart": 1,
+      "lineEnd": 173,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/__golden__/zynava.exploreSystem.txt",
+      "lineStart": 1,
+      "lineEnd": 89,
+      "status": "read",
+      "confidence": "high"
+    },
+    {
+      "path": "src/lib/projects/__golden__/zynava.exploreUser.txt",
+      "lineStart": 1,
+      "lineEnd": 10,
+      "status": "read",
+      "confidence": "high"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-09-001",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/store.ts",
+      "lines": "51-56",
+      "observed": "updateProject parses the request with ProjectInputSchema, then spreads the parsed object over the current project. Zod 3 fills missing keys that have .default(). A body that contains only id, displayName, and format therefore becomes brandId null, brief with empty topic and audience, shots [], and the same treatment for script, cast, locations, storyScenes, beats, masters, continuity, edit, style, and objective. PUT /api/projects/[id] passes request JSON straight into updateProject. Optional topicDecision and briefLocked are omitted by Zod when absent, so those two survive. schema, renders, history, createdAt, and archived are omitted from the input schema and also survive.",
+      "expected": "A replace API either rejects a body that omits plan fields, or leaves omitted fields untouched. It does not turn a missing shots array into an empty one.",
+      "evidence": "store.ts updateProject spreads parsed input over current. schema.ts gives .default([]) or .default({}) to shots, brief, script, cast, locations, continuity, and edit, and .default(null) to brandId. Verified with zod 3.25 in this repo: parsing {id, displayName, format:{durationS:45}} yields brandId null, brief {topic:'', audience:''}, shots [], and no topicDecision key.",
+      "impact": "One partial save clears the brand link and the plan while leaving renders and history in place. The folder still looks like a project.",
+      "recommendation": "Before parse, require the plan keys the caller intends to replace. Parse those keys without applying defaults for absent keys, then copy only present keys onto the current project.",
+      "simplerAlternative": "Reject the PUT unless the body has its own shots, brief, and script properties.",
+      "riskIfUnchanged": "Any client that sends a partial project document erases the production plan and the brand id.",
+      "riskOfRemediation": "A caller that omitted shots on purpose in order to clear them would keep the old shots instead. Full documents that already include those keys stay the same.",
+      "verification": "Call updateProject with only displayName and format on a fixture project that has shots and a brandId. The saved project should still have those shots and that brandId.",
+      "breakingChangeJustified": true,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-002",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/store.ts",
+      "lines": "34-41",
+      "observed": "writeProject is the only function that writes project.json. It validates ProjectSchema and projectIssues, then writeJsonAtomic replaces the whole file. It does not compare updatedAt or any revision to the file on disk. Callers that read once, do slow work, and write the whole document therefore replace newer saves. Confirmed stale full writes: text-check.ts checkClipsForText (read at 75, write of that same object at 98 after OCR), cards.ts makeTextCards (read at 120, write at 164 after FFmpeg), polish.ts polishScript (read at 40, write at 56 after the model call), draft.ts cutAtPauses (read at 86, write at 91 after speech timing), draft.ts fitToClips (read at 96, write at 106 after media probes). still-check.ts and voice-takes.ts re-read immediately before write. replace-image.ts re-reads before the project write. captions.ts re-reads before setting captionsFile, so the JSON window is short, but the ASS file was built from the earlier read.",
+      "expected": "The module that owns project.json either merges a patch into the latest file or refuses a write whose base revision is stale.",
+      "evidence": "Grep of src shows the path segment project.json used as a real path only in store.ts metaPath. writeJsonAtomic renames a temp file over the target and does not compare previous contents. The stale callers listed above pass the earlier object to writeProject.",
+      "impact": "A caption pass, a card render, a script polish, or a draft recut can drop cast, claim, voice, or shot edits saved while that work was running. One process is enough: the awaits yield between requests.",
+      "recommendation": "Keep writeProject as the only writer. Change the slow callers so they re-read and change only the field they own, as voice-takes.ts already does per shot.",
+      "simplerAlternative": "Re-read immediately before each writeProject and copy only the new field onto that latest object. Do not add a second project file.",
+      "riskIfUnchanged": "Overlapping studio steps silently drop each other's project.json edits.",
+      "riskOfRemediation": "A caller that truly needs a consistent snapshot across many shots must merge field by field. A global lock would stall the UI for the length of OCR or FFmpeg.",
+      "verification": "Start checkClipsForText, and during OCR call setBrand or reviewClaim. After the text check finishes, the brand or claim change should still be in project.json.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-003",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/brands/topic-history.ts",
+      "lines": "38-47",
+      "observed": "readRaw returns an empty studio.topicHistory.v1 document when the file is missing, JSON.parse throws, or FileSchema.safeParse fails. appendConfirmedTopic then writeJsonAtomic writes that empty document plus the new row. recordHeadline returns before writing when the project id is not in the emptied list, so a headline update does not wipe the file. The next confirmed topic does.",
+      "expected": "A file that fails the schema is left on disk and the append fails. Empty is only for a missing file.",
+      "evidence": "topic-history.ts lines 38-47 treat parse failure like a new file. lines 96-104 always write after building from that value. The schema literal studio.topicHistory.v1 is enforced on a successful read.",
+      "impact": "One bad field, or a future schema mismatch, drops up to 200 confirmed topics per brand on the next owner confirmation. usedTopicsForBrand then forgets that history and can offer a repeated topic. Live project briefs are still scanned, so only the history log is destroyed.",
+      "recommendation": "If the file exists and safeParse fails, throw and do not write. Keep the empty document only for ENOENT.",
+      "simplerAlternative": "Write the previous raw bytes aside when parse fails, and refuse the append.",
+      "riskIfUnchanged": "The next confirmed topic replaces a corrupt or migrated history file with a one-row log.",
+      "riskOfRemediation": "A file that is almost valid stays unreadable until someone migrates it. That is safer than deleting it.",
+      "verification": "Put a topic-history.json with schema set to a wrong literal in the library fixture, call appendConfirmedTopic, and expect a thrown error and an unchanged file.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-004",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/brands/store.ts",
+      "lines": "11-66",
+      "observed": "brands.json has no schema name and no Zod parse. readFileJson casts JSON. saveBrandProfile reads the file, builds a full profile by spreading readBrandProfile (defaults from brands.ts plus any saved fields) under the patch, then writes the whole brands object from the first read with that one profile replaced. addBrand does the same with a second read of the brands array and the first read of profiles. The comment on saveBrandProfile says a save marks the profile confirmed. The function never sets status. The first save of a built-in brand persists the entire in-code profile, including status confirmed for Zynava. After that, saved keys win over later edits to DEFAULT_PROFILES because readBrandProfile spreads saved over the code default. runCompanyDiscovery saves {website} through this function, which is enough to freeze the whole default profile.",
+      "expected": "One validated document, one write path, and a patch that does not snapshot untouched defaults or drop another brand's concurrent edit. Confirmed status changes only when the caller sets status.",
+      "evidence": "store.ts writeAll is the only brands.json writer found. brands.ts defaultProfile and DEFAULT_PROFILES are the code copy. saveBrandProfile lines 62-65 write the merged full profile. addBrand lines 42-43 reuse a stale file object for profiles. business-onboarding/discover.ts line 17 calls saveBrandProfile with only website.",
+      "impact": "Two overlapping profile saves, or an addBrand between a profile read and its write, drop the other change. The in-code brand text and the disk profile diverge after the first save, and the disk copy wins. A draft brand is not confirmed by the save itself, contrary to the comment.",
+      "recommendation": "Parse brands.json with a versioned schema. On failure, refuse to write. Re-read immediately before write and patch one profile. Stop spreading the full default into the file; persist the patch and let read time apply defaults for missing keys. Set status confirmed only in the editor caller that means it.",
+      "simplerAlternative": "Re-read brands.json inside writeAll immediately before the atomic write, and reject the write if the file no longer matches the read the caller started from.",
+      "riskIfUnchanged": "Brand profile edits and new brands can erase each other. Code updates to a built-in profile do not reach a brand that has been saved once.",
+      "riskOfRemediation": "A stricter schema will reject a hand-edited brands.json until it is migrated. Existing saved profiles should keep parsing if unknown keys are stripped rather than required.",
+      "verification": "Save two different profile patches with awaits interleaved in a test double, and save a new brand with no brands.json present. The resulting file should contain both profiles, and a second save of one field should not be the only way the Zynava default text appears on disk.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-005",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/start.ts",
+      "lines": "169-191",
+      "observed": "createOnce writes the same accepted source string to brief.topic and, when a decision id is present, to topicDecision.selectedTopic. It then calls appendConfirmedTopic with that same string as topic. setProjectHeadline writes brief.youtubeHeadline and recordHeadline writes the same headline onto the history row. The project does not copy the brand profile. It stores brandId. displayName is a separate internal name.",
+      "expected": "One canonical topic sentence per decision. History may cite the project id without storing a second editable copy of the sentence.",
+      "evidence": "start.ts lines 169 and 177 set both fields from text. lines 186 and 191 append the same text to topic-history.json. topic-history.ts lines 98-100 dedupe only by projectId, so the row is a snapshot, not a live view. used-topics.ts reads the history and, separately, each project's brief.topic. production-intent.ts storyState treats brief.topic as the title and topicDecision.originalTopic as the story, so selectedTopic is a third topic string beside those two.",
+      "impact": "Later edits to brief.topic do not update topicDecision.selectedTopic or the history row. Review of the master brief copies selectedTopic back over brief.topic (research.ts reviewBrief), which can resurrect the older sentence. Explore dedup can disagree with the project if only one copy changed.",
+      "recommendation": "Keep brief.topic as the live sentence the rest of the app reads. Treat topic-history as an append-only citation (project id, confirmedAt) and read the sentence from the project when showing history. Stop writing selectedTopic as a second string, or define it as the immutable confirmation snapshot and stop copying it back over brief.topic.",
+      "simplerAlternative": "Leave the three writes, and add a comment plus a test that names which field wins after a headline or topic edit.",
+      "riskIfUnchanged": "Topic dedup and brief approval can use a different sentence than the one on the project the owner is editing.",
+      "riskOfRemediation": "Removing selectedTopic changes studio.project.v1 and breaks readers that already stored it. Prefer a documented winner over a schema deletion.",
+      "verification": "Confirm a topic, then change only brief.topic through a full valid update. Compare brief.topic, topicDecision.selectedTopic, and the history row.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-09-006",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/research.ts",
+      "lines": "84-88",
+      "observed": "Research keeps a second document, master-brief.v1.json (and draft and previous files), inside the project folder. saveBrief writes that file with BriefSchema. stageClaims and reviewBrief also write project.json. On approval, reviewBrief copies audience, centralMessage (into takeaway and, if empty, objective), disclaimer, and claims into project.brief, and sets briefLocked. It does not copy the brand profile. production-intent.ts reads the sidecar with JSON.parse and a cast, not BriefSchema, and treats status === approved as briefApproved. The production contract comment in contract.ts says the shot plan has no second editable copy. That claim is about the shot contract. The research brief is a separate editable document whose fields are copied into the project at approval and can drift afterward.",
+      "expected": "Either the master brief is the only editable research record and the project stores an id, or project.brief is the only editable copy and the sidecar is a generated snapshot that is not read back as authority.",
+      "evidence": "research.ts BRIEF constant and saveBrief at 84-88. reviewBrief writes the sidecar at 324-328 and project.json at 340-354, including audience, takeaway, disclaimer, and claims. production-intent.ts lines 44-59 read centralMessage, discoveries, limits, and status without BriefSchema. blank() at research.ts 98 copies project.brief.topic into the sidecar at creation, so the topic exists in both from the start.",
+      "impact": "After approval, an edit to project.brief.audience does not change the master brief, and a later sidecar rewrite does not update the project unless reviewBrief runs again. A file that fails BriefSchema is invisible to readBrief and can still look approved to productionIntent if status is the string approved.",
+      "recommendation": "Parse the sidecar with BriefSchema in production-intent.ts, the same way readBrief does. Name one field owner for audience, takeaway, disclaimer, and claims after approval.",
+      "simplerAlternative": "Make production-intent call readBrief and ignore a file that fails BriefSchema.",
+      "riskIfUnchanged": "Story and research screens can show two audiences and two claim lists for one project. A damaged sidecar can still count as an approved brief.",
+      "riskOfRemediation": "Choosing a single owner means one of the two current readers has to change. Validating the read does not change a valid file.",
+      "verification": "Approve a brief in the fixture, then change only project.brief.audience. productionIntent and readProject should be compared on purpose. A sidecar that fails BriefSchema should not report briefApproved.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-09-007",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/schema.ts",
+      "lines": "16-26",
+      "observed": "studio.project.v1 is a Zod literal and writeProject plus readProject both parse it, so that document version is enforced. Other version fields are not. AssetRef.version is a positive int or null, default null. resolveRef compares it only for kind scene, and only when version is truthy. replace-image.ts sets the new start-image ref version to null even when the scene candidate stores scene.version. voice-takes.ts writes audio version null and sha256 null. File and voiceTake refs do not consult version. UGC refs do not compare ref.version to the clip. sourceHash is an unconstrained string. baseline.ts treats a v2: prefix as meaningful, and the schema does not. renders[].version must be a positive int, and projectIssues does not require unique or increasing render versions. CONTRACT_VERSION is 2 inside contractRevision and renderInputsHash (prefixes c2: and r2:). It is not a field on project.json. updatedAt is stored and never compared on write. brief.topic has no max length in the schema; start.ts caps input at 12000 characters before create. brands.json, onboarding pages.json, and research-assignment.json have no schema version. Company overview is Zod-checked on read and has no schema name. topic-history's schema name is enforced only when parse succeeds (see AGENT-09-003).",
+      "expected": "A version that gates freshness or approval is either required and checked, or not stored. A hash prefix that changes meaning is part of the schema that reads it.",
+      "evidence": "schema.ts AssetRefSchema.version and ProjectSchema.schema. refs.ts lines 32-33 check scene version; the voiceTake branch at 41-46 ignores ref.version and ref.sha256. shots.ts projectIssues lines 63-89 check duplicate shot ids and orders, not render versions. contract.ts lines 21 and 194-210 compute c2 hashes and do not persist CONTRACT_VERSION on the project. baseline.ts SOURCE_V is v2:.",
+      "impact": "A scene ref with a null version follows the scene's current image. A file can change under a voice take ref that stored no hash. Render version numbers can repeat without a save error. Contract shape changes are visible only when a stored render inputs hash no longer matches.",
+      "recommendation": "When attaching a scene, store the scene version on the ref that the gate already knows how to compare. Keep null for legacy refs. Do not require a new project schema version for that. Check duplicate render versions inside projectIssues if versions are shown as identity.",
+      "simplerAlternative": "Leave version optional, and stop writing a version field on refs that nothing reads.",
+      "riskIfUnchanged": "Replace-image and voice takes look versioned in the type and are not pinned. Stale scene media can pass a gate that only checks version when it is present.",
+      "riskOfRemediation": "Requiring version on old refs would reject existing project files. Filling version only on new scene attaches avoids that.",
+      "verification": "Attach a scene through replaceShotImage and resolve the start image after the scene version increments. The gate should report the pin mismatch once version is stored. Existing refs with null version should still resolve.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-008",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/start.ts",
+      "lines": "89-94",
+      "observed": "A decision id is supposed to open the same project on retry. projectForDecisionId scans every project and returns the first match. createProject only refuses a duplicate project id. Nothing in ProjectSchema makes topicDecision.decisionId unique. The in-memory inflight and finished maps collapse retries inside one process and disappear on restart. Two overlapping creates, or two server processes, can both pass the scan before either file exists and write two projects with the same decision id.",
+      "expected": "One decision id maps to one project id, enforced at create time by the store.",
+      "evidence": "start.ts projectForDecisionId lines 89-94 and the existing check at 155-156. store.ts createProject lines 44-48 check only the folder id. schema.ts topicDecision.decisionId is a string length check, not a uniqueness check.",
+      "impact": "A retry can open a different project than the one just created. Topic history can then hold two rows for one confirmation, because history dedupes by project id.",
+      "recommendation": "After create, if another project already has the decision id, keep the older project and do not treat the second as the confirmation. A lock around the scan-and-create in one process closes the single-server race.",
+      "simplerAlternative": "Derive the project id from the decision id so the existing createProject existence check is the uniqueness check.",
+      "riskIfUnchanged": "Double submits create two productions for one owner confirmation.",
+      "riskOfRemediation": "Deriving the project id from the decision id changes ids for new projects. A post-create check does not change ids of projects already on disk.",
+      "verification": "Call startProject twice with the same decision id without awaiting the first createProject. Expect one project folder.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-009",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/brands/business-onboarding/discover.ts",
+      "lines": "27-34",
+      "observed": "savePendingOverview writes overview.pending.json even when overview.confirmed.json already exists. getCompanyDiscoveryState, which index.ts re-exports, sets status to confirmed whenever the confirmed file parses, returns that overview, and sets pending to false whenever a confirmed file exists. A replacement overview sitting in the pending file is hidden. confirmCompanyOverview still promotes whatever is pending, overwriting the confirmed file. Confirming an overview does not copy its fields into BrandProfile. The profile and the overview stay two brand descriptions. Pages snapshots and research-assignment.json are written without a schema version or a Zod parse.",
+      "expected": "If a pending overview exists beside a confirmed one, the state says a replacement is waiting. Confirmation of an overview updates only the overview files, which is what the code does today, and the UI can see that pending file.",
+      "evidence": "store.ts savePendingOverview lines 42-45 has no confirmed-file guard. confirmOverview lines 55-61 copies pending over confirmed. discover.ts getCompanyDiscoveryState lines 27-34 uses confirmed ?? pending and pending && !confirmed. confirmCompanyOverview lines 37-39 returns the overview and does not call saveBrandProfile.",
+      "impact": "The owner can be shown the old company overview while a new one is on disk, then confirm the unseen file. Profile text and overview text can disagree with no error.",
+      "recommendation": "Report pending true when the pending file parses, including when a confirmed file also exists. Return both overviews.",
+      "simplerAlternative": "Refuse savePendingOverview when a confirmed overview exists, until the owner discards or replaces it explicitly.",
+      "riskIfUnchanged": "A second website discovery can be confirmed without being shown.",
+      "riskOfRemediation": "Clients that treat status confirmed as 'no pending file' need to read the new pending flag. The confirmed file itself is unchanged.",
+      "verification": "Write both overview files for one brand id in the fixture and call getCompanyDiscoveryState. pending should be true and the pending text should be visible.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-recommended"
+    },
+    {
+      "id": "AGENT-09-010",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/__golden__/zynava.exploreSystem.txt",
+      "lines": "1-7",
+      "observed": "The golden explore system prompt repeats the Zynava identity block that brandTopicRulesText builds from DEFAULT_PROFILES in brands.ts (name, what it is, audience, tone, and don't-rules). The company-facts section below that uses fixture placeholders, not a second live profile. The repo seed for topic editorial is a third in-repo copy of brand mission text, installed to the brand directory only when the disk file is missing.",
+      "expected": "A golden file may snapshot a prompt. The identity sentences should have one source so a profile edit updates the test input.",
+      "evidence": "brands.ts brandTopicRulesText lines 118-126 and the Zynava default profile lines 73-102. The golden file lines 1-7 match that shape and wording. topic-editorial.ts lines 42-54 copy the repo seed once and never overwrite the library file.",
+      "impact": "A change to the in-code profile or the editorial seed does not change the golden, and the reverse is also true. Tests can pass against a prompt the app no longer builds.",
+      "recommendation": "Build the identity section in the test from defaultProfile and keep the golden limited to the fixture-only company facts and the task contract.",
+      "simplerAlternative": "When the default profile changes, regenerate this golden in the same change.",
+      "riskIfUnchanged": "Brand-rule edits and the explore prompt test drift apart.",
+      "riskOfRemediation": "Generating the block in the test makes the golden diff noisier whenever the default profile changes. That is the point of the check.",
+      "verification": "Compare brandTopicRulesText(defaultProfile(zynava)) to the golden identity section after a one-word profile change.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    }
+  ],
+  "dataModel": {
+    "canonicalRecords": [
+      {
+        "record": "project.json",
+        "owner": "src/lib/projects/store.ts writeProject, createProject, updateProject",
+        "schema": "studio.project.v1 enforced by ProjectSchema on read and write",
+        "path": "projectsRoot()/<id>/project.json",
+        "pathFunction": "src/lib/storage/roots.ts projectsRoot joins managedLibraryRoot()/projects. managedLibraryRoot is libraryRoot()/_library. Unset STUDIO_LIBRARY_ROOT resolves to D:\\AI-Movie-Studio, so the default file is D:\\AI-Movie-Studio\\_library\\projects\\<id>\\project.json. No production file was opened."
+      },
+      {
+        "record": "brands.json",
+        "owner": "src/lib/brands/store.ts writeAll, called by addBrand and saveBrandProfile",
+        "schema": "none",
+        "path": "brandsRoot()/brands.json",
+        "pathFunction": "brandsRoot is managedLibraryRoot()/brands, default D:\\AI-Movie-Studio\\_library\\brands\\brands.json"
+      },
+      {
+        "record": "topic-history.json",
+        "owner": "src/lib/brands/topic-history.ts appendConfirmedTopic and recordHeadline",
+        "schema": "studio.topicHistory.v1 enforced on successful read only",
+        "path": "brandsRoot()/topic-history.json",
+        "pathFunction": "same brands root as brands.json"
+      },
+      {
+        "record": "topic-editorial.md",
+        "owner": "src/lib/brands/topic-editorial.ts installBrandTopicEditorialSeedIfMissing. Runtime reads do not write. The repo seed is docs/reference/seeds/topic-editorial/<brandId>.md and is copied only when the library file is missing.",
+        "schema": "markdown, no version field",
+        "path": "brandsRoot()/<brandId>/topic-editorial.md",
+        "pathFunction": "brandTopicEditorialPath"
+      },
+      {
+        "record": "business research markdown",
+        "owner": "src/lib/brands/business-knowledge/store.ts writes the markdown with writeFile. Status, hashes, and reviewer fields are saved through saveBrandProfile into brands.json. Traced because the onboarding paths call brandDir. Not in the assigned file list.",
+        "schema": "markdown plus BrandProfile.businessResearch",
+        "path": "brandDir(brandId)/business-research.approved.md, .pending.md, .previous.md",
+        "pathFunction": "src/lib/brands/business-knowledge/paths.ts brandDir joins brandsRoot()/<brandId>"
+      },
+      {
+        "record": "onboarding JSON",
+        "owner": "src/lib/brands/business-onboarding/store.ts",
+        "schema": "CompanyOverviewDoc on overview read. pages.json and research-assignment.json are unversioned.",
+        "path": "brandDir(brandId)/onboarding/pages.json, overview.pending.json, overview.confirmed.json, research-assignment.json",
+        "pathFunction": "src/lib/brands/business-onboarding/paths.ts"
+      },
+      {
+        "record": "master-brief.v1.json",
+        "owner": "src/lib/projects/research.ts saveBrief and reviewBrief. Not the owner of project.json. production-intent.ts only reads it.",
+        "schema": "studio.masterBrief.v1 via BriefSchema on the research write and read path. production-intent does not use that schema.",
+        "path": "projectFile(id, master-brief.v1.json) plus master-brief.draft.json and master-brief.v1.previous.json",
+        "pathFunction": "inside the project folder next to project.json"
+      },
+      {
+        "record": "in-code brand defaults",
+        "owner": "src/lib/brands/brands.ts DEFAULT_BRANDS and DEFAULT_PROFILES. Read path merges them under brands.json. They are not a disk record until the first saveBrandProfile.",
+        "schema": "BrandProfile TypeScript type, not validated on disk",
+        "path": "source only",
+        "pathFunction": "none"
+      },
+      {
+        "record": "creative-studio.jsonl",
+        "owner": "src/lib/projects/start/trace.ts appendCreativeTrace. Research appends brief prompts here. It is a log, not the brand or project record.",
+        "schema": "JSON lines, no version",
+        "path": "managedLibraryRoot()/ai-ledger/creative-studio.jsonl",
+        "pathFunction": "creativeStudioTracePath. Default D:\\AI-Movie-Studio\\_library\\ai-ledger\\creative-studio.jsonl"
+      }
+    ],
+    "duplicateWriters": [
+      {
+        "record": "project.json",
+        "byteWriter": "writeProject only",
+        "logicalWriters": [
+          "createProject and updateProject in store.ts",
+          "start.ts createOnce and setProjectHeadline",
+          "locations.ts setLocations and setBrand",
+          "cast.ts setCast",
+          "continuity-store.ts patchContinuity",
+          "claims.ts reviewClaim",
+          "attach.ts attachToShot",
+          "replace-image.ts replaceShotImage",
+          "review.ts selectShotTake and reviewShot",
+          "voice-takes.ts makeVoiceTakes (re-reads per shot)",
+          "still-check.ts checkStills (re-reads)",
+          "captions.ts makeCaptions (re-reads, then sets captionsFile)",
+          "cards.ts makeTextCards (stale full document)",
+          "text-check.ts checkClipsForText (stale full document)",
+          "polish.ts polishScript (stale full document)",
+          "draft.ts pacing, cutAtPauses, fitToClips, and the final history append",
+          "research.ts stageClaims and reviewBrief"
+        ],
+        "note": "One byte writer, many full-document callers, no revision check. See AGENT-09-002."
+      },
+      {
+        "record": "brands.json",
+        "byteWriter": "brands/store.ts writeAll",
+        "logicalWriters": [
+          "addBrand",
+          "saveBrandProfile",
+          "business-onboarding/discover.ts runCompanyDiscovery via saveBrandProfile",
+          "business-knowledge/store.ts pending, approve, reject, remove, and restore via saveBrandProfile"
+        ],
+        "note": "Two functions read-modify-write the same file from a stale snapshot. See AGENT-09-004."
+      },
+      {
+        "record": "selected topic sentence",
+        "byteWriter": "project.json and topic-history.json",
+        "logicalWriters": [
+          "start.ts writes brief.topic and topicDecision.selectedTopic",
+          "appendConfirmedTopic writes topic-history.json",
+          "research.ts blank copies brief.topic into the master brief",
+          "reviewBrief copies selectedTopic back onto brief.topic"
+        ],
+        "note": "Confirmed duplication. The brand profile is not copied into the project. See AGENT-09-005."
+      },
+      {
+        "record": "audience, takeaway, disclaimer, claims",
+        "byteWriter": "master-brief.v1.json and project.json",
+        "logicalWriters": [
+          "research.ts saveBrief",
+          "research.ts reviewBrief and stageClaims"
+        ],
+        "note": "Confirmed copy from the sidecar into the project at approval. Brand profile fields are inputs to synthesis, not the bytes that are copied. See AGENT-09-006."
+      },
+      {
+        "record": "brand narrative layers",
+        "byteWriter": "separate files, not one record written twice",
+        "logicalWriters": [
+          "DEFAULT_PROFILES in brands.ts",
+          "brands.json profiles",
+          "topic-editorial.md",
+          "onboarding overview JSON",
+          "business-research markdown"
+        ],
+        "note": "Parallel brand records. Confirming an overview does not update the profile. Approving research updates the markdown and businessResearch metadata, not whatItIs or audience. The project stores brandId only (locations.ts setBrand)."
+      }
+    ],
+    "lifecycle": [
+      "Create: startProject in start.ts validates the decision id and source text, picks a new project id, and calls createProject. createProject stamps schema studio.project.v1, an empty renders list, createdAt, updatedAt, and a history event created. It refuses an existing id. If no display name was supplied, it then re-reads and may writeProject a new displayName. It then appendConfirmedTopic. Those two writes are not one transaction.",
+      "Brand link: setBrand writes brandId and a history event. It does not copy profile fields. loadProductionContext and writer prompts read the profile live via readBrandProfile. Cards and captions read colors, logo, and name at generation time and bake them into PNG or ASS files.",
+      "Plan replace: PUT /api/projects/[id] calls updateProject, which keeps renders and history and replaces plan fields. Missing plan keys become schema defaults (AGENT-09-001).",
+      "Field updates: cast, locations, continuity, claims, shots, takes, captions, and voice audio all call writeProject with a full document. Approval of the script is a pure function in script-review.ts; the caller must write.",
+      "Research: saveBrief writes the master brief beside project.json. Approval copies audience, takeaway, disclaimer, and claims into the project and sets briefLocked.",
+      "List: listProjects skips any folder whose project.json fails ProjectSchema. The file remains on disk and readProject still throws. Invalid projects disappear from the home list.",
+      "In-memory jobs: clip queue and draft jobs live on globalThis and are not project records. They are lost on process restart. The project file remains the durable state.",
+      "Client cache: decision-memory.ts parses sessionStorage key studio.creativeDecision.v1. It does not write the project. home.ts LAST_BRAND_COOKIE and LAST_PROJECT_COOKIE are browser hints. DEFAULT_BRAND_ID is the hardcoded string zynava.",
+      "Brand create and edit: addBrand appends to brands.json. saveBrandProfile replaces one profile object with the merged full profile. Topic editorial is installed from the repo seed only when missing. Onboarding pages, overviews, and the research assignment are separate files under the brand directory. Business research markdown is approved by copying pending over approved and updating brands.json metadata."
+    ]
+  }
+}

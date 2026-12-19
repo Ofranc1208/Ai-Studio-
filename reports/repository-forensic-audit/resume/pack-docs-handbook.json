@@ -1,0 +1,330 @@
+{
+  "name": "pack-docs-handbook",
+  "files": [
+    {
+      "path": "docs/01-foundation/DECISIONS.md",
+      "lines": 134,
+      "bytes": 18533
+    },
+    {
+      "path": "docs/01-foundation/INDEX.md",
+      "lines": 8,
+      "bytes": 285
+    },
+    {
+      "path": "docs/01-foundation/VISION.md",
+      "lines": 36,
+      "bytes": 2292
+    },
+    {
+      "path": "docs/02-engines/A2V_ARCHITECTURE.md",
+      "lines": 33,
+      "bytes": 2963
+    },
+    {
+      "path": "docs/02-engines/COMFYUI.md",
+      "lines": 77,
+      "bytes": 5176
+    },
+    {
+      "path": "docs/02-engines/HISTORY.md",
+      "lines": 31,
+      "bytes": 1833
+    },
+    {
+      "path": "docs/02-engines/INDEX.md",
+      "lines": 8,
+      "bytes": 312
+    },
+    {
+      "path": "docs/02-engines/MODELS.md",
+      "lines": 62,
+      "bytes": 7829
+    },
+    {
+      "path": "docs/03-studios/actor-studio.md",
+      "lines": 13,
+      "bytes": 785
+    },
+    {
+      "path": "docs/03-studios/creative-studio.md",
+      "lines": 148,
+      "bytes": 16431
+    },
+    {
+      "path": "docs/03-studios/INDEX.md",
+      "lines": 12,
+      "bytes": 900
+    },
+    {
+      "path": "docs/03-studios/planned.md",
+      "lines": 12,
+      "bytes": 523
+    },
+    {
+      "path": "docs/03-studios/ugc-studio.md",
+      "lines": 29,
+      "bytes": 2129
+    },
+    {
+      "path": "docs/03-studios/voice-studio.md",
+      "lines": 33,
+      "bytes": 2533
+    },
+    {
+      "path": "docs/03-studios/VOICE_IDENTITY.md",
+      "lines": 20,
+      "bytes": 1756
+    },
+    {
+      "path": "docs/04-intelligence/AGENTS_AND_APIS.md",
+      "lines": 7,
+      "bytes": 526
+    },
+    {
+      "path": "docs/04-intelligence/INDEX.md",
+      "lines": 5,
+      "bytes": 233
+    },
+    {
+      "path": "docs/05-engineering/AUDIT_CP3B.md",
+      "lines": 30,
+      "bytes": 4015
+    },
+    {
+      "path": "docs/05-engineering/INDEX.md",
+      "lines": 8,
+      "bytes": 189
+    },
+    {
+      "path": "docs/05-engineering/PATHS.md",
+      "lines": 22,
+      "bytes": 1930
+    },
+    {
+      "path": "docs/05-engineering/QUALITY_VALIDATION.md",
+      "lines": 18,
+      "bytes": 1815
+    },
+    {
+      "path": "docs/05-engineering/STANDARDS.md",
+      "lines": 51,
+      "bytes": 3265
+    },
+    {
+      "path": "docs/05-engineering/TESTING.md",
+      "lines": 21,
+      "bytes": 2652
+    },
+    {
+      "path": "docs/07-research/DEFERRED.md",
+      "lines": 16,
+      "bytes": 1116
+    },
+    {
+      "path": "docs/07-research/HANNAH_LAB_EXPERIMENTS_2026-12-03.md",
+      "lines": 116,
+      "bytes": 11641
+    },
+    {
+      "path": "docs/07-research/INDEX.md",
+      "lines": 10,
+      "bytes": 442
+    },
+    {
+      "path": "docs/07-research/LTX_A2V_SOURCES.md",
+      "lines": 47,
+      "bytes": 6057
+    },
+    {
+      "path": "docs/07-research/PLOTPARTY_GAP_ANALYSIS_2026-12-04.md",
+      "lines": 40,
+      "bytes": 3973
+    },
+    {
+      "path": "docs/07-research/REPOSITORIES.md",
+      "lines": 120,
+      "bytes": 14438
+    },
+    {
+      "path": "docs/07-research/REUSE_MANIFEST.md",
+      "lines": 20,
+      "bytes": 3399
+    },
+    {
+      "path": "docs/07-research/STORY_QUALITY_DIAGNOSIS_2026-12-05.md",
+      "lines": 43,
+      "bytes": 6195
+    },
+    {
+      "path": "docs/07-research/UGC_RESEARCH.md",
+      "lines": 55,
+      "bytes": 5255
+    },
+    {
+      "path": "docs/07-research/UPSCALE_AND_CUTOUT_RESEARCH.md",
+      "lines": 560,
+      "bytes": 47654
+    },
+    {
+      "path": "docs/09-runbooks/INDEX.md",
+      "lines": 6,
+      "bytes": 114
+    },
+    {
+      "path": "docs/09-runbooks/RECOVERY.md",
+      "lines": 14,
+      "bytes": 671
+    },
+    {
+      "path": "docs/09-runbooks/STARTUP.md",
+      "lines": 10,
+      "bytes": 676
+    },
+    {
+      "path": "docs/09-runbooks/TROUBLESHOOTING.md",
+      "lines": 17,
+      "bytes": 1752
+    },
+    {
+      "path": "docs/benchmark/briefs/doors-open.json",
+      "lines": 248,
+      "bytes": 6971
+    },
+    {
+      "path": "docs/benchmark/briefs/wrong-car.json",
+      "lines": 282,
+      "bytes": 7853
+    },
+    {
+      "path": "docs/benchmark/README.md",
+      "lines": 65,
+      "bytes": 4500
+    },
+    {
+      "path": "docs/benchmark/reports/doors-open.dry-run.json",
+      "lines": 168,
+      "bytes": 7736
+    },
+    {
+      "path": "docs/benchmark/reports/doors-open.dry-run.md",
+      "lines": 97,
+      "bytes": 5078
+    },
+    {
+      "path": "docs/benchmark/reports/wrong-car.dry-run.json",
+      "lines": 210,
+      "bytes": 10482
+    },
+    {
+      "path": "docs/benchmark/reports/wrong-car.dry-run.md",
+      "lines": 113,
+      "bytes": 6877
+    },
+    {
+      "path": "docs/benchmark/runs/wrong-car-2026-12-07.md",
+      "lines": 62,
+      "bytes": 5220
+    },
+    {
+      "path": "docs/CURRENT_STATE.md",
+      "lines": 135,
+      "bytes": 30870
+    },
+    {
+      "path": "docs/INDEX.md",
+      "lines": 159,
+      "bytes": 20453
+    },
+    {
+      "path": "docs/knowledge/cards/camera-light.md",
+      "lines": 14,
+      "bytes": 889
+    },
+    {
+      "path": "docs/knowledge/cards/claims.md",
+      "lines": 14,
+      "bytes": 770
+    },
+    {
+      "path": "docs/knowledge/cards/continuity.md",
+      "lines": 15,
+      "bytes": 975
+    },
+    {
+      "path": "docs/knowledge/cards/hard-rules.md",
+      "lines": 16,
+      "bytes": 910
+    },
+    {
+      "path": "docs/knowledge/cards/hooks.md",
+      "lines": 14,
+      "bytes": 929
+    },
+    {
+      "path": "docs/knowledge/cards/pacing-edit.md",
+      "lines": 14,
+      "bytes": 799
+    },
+    {
+      "path": "docs/knowledge/cards/performance.md",
+      "lines": 14,
+      "bytes": 822
+    },
+    {
+      "path": "docs/knowledge/cards/qc-rubric.md",
+      "lines": 14,
+      "bytes": 1041
+    },
+    {
+      "path": "docs/knowledge/cards/shot-choice.md",
+      "lines": 14,
+      "bytes": 846
+    },
+    {
+      "path": "docs/knowledge/cards/story-spine.md",
+      "lines": 15,
+      "bytes": 1097
+    },
+    {
+      "path": "docs/knowledge/cards/terms.md",
+      "lines": 14,
+      "bytes": 871
+    },
+    {
+      "path": "docs/knowledge/cards/topic.md",
+      "lines": 12,
+      "bytes": 593
+    },
+    {
+      "path": "docs/knowledge/cards/visual-qc.md",
+      "lines": 14,
+      "bytes": 875
+    },
+    {
+      "path": "docs/knowledge/cards/voice.md",
+      "lines": 14,
+      "bytes": 701
+    },
+    {
+      "path": "docs/knowledge/README.md",
+      "lines": 13,
+      "bytes": 1509
+    },
+    {
+      "path": "docs/licences/MINIMAX_H3_AUTHORIZATION.md",
+      "lines": 32,
+      "bytes": 1443
+    },
+    {
+      "path": "docs/licences/QWEN_IMAGE_2.1_SCOPE.md",
+      "lines": 9,
+      "bytes": 482
+    },
+    {
+      "path": "docs/USER_GUIDE.md",
+      "lines": 38,
+      "bytes": 6701
+    }
+  ]
+}

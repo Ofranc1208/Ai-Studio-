@@ -10,4 +10,10 @@ export type PlatformContext = Readonly<{
   brief: Readonly<BriefView>;
 }>;
 
-export type PlatformWorkspaceProps = { context: PlatformContext; projectId?: string | null };
+export type PlatformWorkspaceProps = {
+  context: PlatformContext;
+  projectId?: string | null;
+  /** One-shot request to open Production Manager. This is not a second copy of the session. */
+  continueSignal?: number;
+  onVisualHandoff?: (current: boolean) => void;
+};

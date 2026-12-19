@@ -1,0 +1,231 @@
+{
+  "agentId": "AGENT-17",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "unread": [],
+  "conclusion": {
+    "comfyBehindOneAdapter": false,
+    "generationApiBehindOneModule": true,
+    "generationModule": "src/lib/comfy/client.ts",
+    "statement": "Upload, POST /prompt, history polling, and GET /view go through one adapter, src/lib/comfy/client.ts, via runWorkflow. ComfyUI is not exclusively behind that adapter: src/lib/projects/gpu-lock.ts curls http://127.0.0.1:8188/queue, and scripts/launch-studio.ps1 probes /system_stats on the same hardcoded host. Neither uses resolveComfyBaseUrl."
+  },
+  "coverage": {
+    "assignedFiles": 36,
+    "filesRead": 36,
+    "recipeFoldersParsed": 9,
+    "workflowGraphsParsed": 10,
+    "fingerprintsRecomputedLocally": 9,
+    "fingerprintsMatchingManifest": 9,
+    "comfyUiRequests": 0,
+    "workflowsQueued": 0,
+    "recipesEdited": 0
+  },
+  "recipeInventory": [
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage",
+      "purpose": "Active local LTX-2.5 audio-to-video talking clip. Two-stage distilled graph, SaveVideo node 26, model id ltx-2.5-a2v. Default lip-sync recipe. Benchmark b1-cp3b-official-two-stage is the approved run of this graph."
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v",
+      "purpose": "Active LTX-2.5 image-to-video. Two-stage distilled graph with a generated soundtrack, no driving-audio input. SaveVideo node 26. Default b-roll recipe."
+    },
+    {
+      "path": "recipes/ltx-2.5-talking-clip",
+      "purpose": "Superseded single-stage LTX-2.5 talking clip, kept for reproduction. SaveVideo node 26. supersededBy ltx-2.5-a2v-two-stage. modelIds lists ltx-2.5-i2v."
+    },
+    {
+      "path": "recipes/minimax-h3-i2v",
+      "purpose": "Active MiniMax H3 first-frame image-to-video (FL2VA int8, 20 steps). SaveVideo node 17. One of three allow-listed b-roll recipes."
+    },
+    {
+      "path": "recipes/minimax-h3-ref2va",
+      "purpose": "Active MiniMax H3 reference-to-video (three images plus one voice sample). SaveVideo node 18. Not on the b-roll allow-list."
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-reference",
+      "purpose": "Active Qwen-Image-Edit-2511 still from one actor master. SaveImage node 15. Hardcoded person-lock recipe."
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-multiref",
+      "purpose": "Active Qwen-Image-Edit-2511 still with up to three reference images. SaveImage node 15. Used when a person shot has two or more references."
+    },
+    {
+      "path": "recipes/z-image-turbo-facelock-inpaint",
+      "purpose": "Active Z-Image Turbo masked inpaint still (exact-face composite). SaveImage node 7. Selected when a shot's recipe id points here."
+    },
+    {
+      "path": "recipes/z-image-turbo-portrait",
+      "purpose": "Active Z-Image Turbo text-to-image portrait. SaveImage node 9. Hardcoded for actor portraits, wardrobe boards, locations, and props."
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-17-001",
+      "severity": "high",
+      "confidence": "high",
+      "status": "open",
+      "file": "docs/01-foundation/ARCHITECTURE.md",
+      "lines": "3-15",
+      "observed": "The 2026-11-30 architecture table says Recipes are \"APPROVED (P-002); none built\" (line 13) and the Studio CLI is \"APPROVED (P-001, P-008); not built\" (line 15). The tree contains nine recipe folders, each with manifest.json and workflow.api.json, plus recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/benchmark.json (schema studio.recipe-benchmark.v1, status approved). A local recompute of fingerprint v2 matched all nine manifest fingerprints. The benchmark file's SHA-256 matches benchmark.json run.graphSha256, and that run graph has the same 39 node ids and class types as the recipe workflow. package.json has no bin and no recipe-runner script. scripts/launch-studio.ps1 only starts ComfyUI and the dev server.",
+      "expected": "A foundation doc dated after the recipes landed would say the recipe package is built, and would separate \"no studio CLI binary\" from \"run, wait, and fetch now live in the app.\"",
+      "evidence": "docs/01-foundation/ARCHITECTURE.md:13 recipes \"none built\"; :15 Studio CLI \"not built\"; :3 Updated 2026-11-30. recipes/ltx-2.5-a2v-two-stage/manifest.json:1-6 id and active status; recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/benchmark.json:1-6. src/lib/comfy/jobs.ts:114-126 is the in-app run/wait/fetch. No CLI entry point in package.json scripts.",
+      "impact": "An agent that trusts this file can treat the generation stack as unbuilt and rewrite recipes or a CLI that already exist in another form. The CLI sentence is still literally true: there is no studio CLI. The recipes sentence is false.",
+      "recommendation": "Revise ARCHITECTURE.md lines 13 and 15 so recipes are described as nine checked-in workflows, and the CLI row says the binary was not built while run/wait/fetch is src/lib/comfy/jobs.ts runWorkflow.",
+      "simplerAlternative": "Add a one-line superseded note under the 2026-11-30 table pointing at recipes/ and runWorkflow, and leave the old status words in place as history.",
+      "riskIfUnchanged": "Later work duplicates the recipe loader or ignores the checked-in graphs.",
+      "riskOfRemediation": "Doc-only. No runtime change.",
+      "verification": "Read ARCHITECTURE.md:1-68. Parsed every recipes/*/manifest.json and workflow.api.json. Recomputed fingerprint v2 offline. Hashed the benchmark graph. Did not call 127.0.0.1:8188.",
+      "breakingChangeJustified": false,
+      "disposition": "fix-doc"
+    },
+    {
+      "id": "AGENT-17-002",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/comfy/client.ts",
+      "lines": "12-152",
+      "observed": "Generation uses one private fetch helper. resolveComfyBaseUrl accepts only 127.0.0.1, localhost, or ::1, defaulting to http://127.0.0.1:8188. queuePrompt POSTs {prompt, client_id} to /prompt and returns prompt_id. uploadInput POSTs multipart to /upload/image for images and audio. waitForPrompt polls /history/{id} and, if the id is absent, /queue. pickOutput reads images, videos, or gifs on one node id and requires the path to start with the job prefix. viewFile GETs /view and returns a Buffer. There is no WebSocket and no /interrupt. Two other programs talk to port 8188 without this helper: gpu-lock.ts execFileSync curl.exe to http://127.0.0.1:8188/queue, and on any failure returns false (treats the queue as idle). launch-studio.ps1 calls http://127.0.0.1:8188/system_stats directly. open-comfy-link.tsx only stores the URL for the browser. provenance/to-ui.ts opens the Comfy editor in a headless browser to convert a graph; it does not POST /prompt.",
+      "expected": "Every server call that decides whether ComfyUI is busy or reachable should go through resolveComfyBaseUrl and comfyRequest, so STUDIO_COMFY_URL and the loopback check cannot diverge.",
+      "evidence": "src/lib/comfy/client.ts:14-32 loopback gate; :73-89 queuePrompt; :110-128 upload; :98-103 history; :144-152 view. src/lib/comfy/jobs.ts:57-81 poll; :88-99 pickOutput; :114-126 submit then fetch. src/lib/projects/gpu-lock.ts:69-79 curl, catch returns false; :113-119 releaseFile deletes the lock without asking Comfy. scripts/launch-studio.ps1:12-13 hardcoded /system_stats. src/lib/recipes/preflight.ts:33-40 is the adapter-based idle check, and only if the caller invokes it.",
+      "impact": "If STUDIO_COMFY_URL is a loopback port other than 8188, generation follows the env var and the GPU lock still inspects 8188. A failed curl is treated as an idle queue, so a dead lock file can be deleted while ComfyUI is busy. The first lock acquire, when no lock file exists, does not query ComfyUI at all.",
+      "recommendation": "Replace the curl in gpu-lock.ts with fetchQueue from the adapter. Treat an unreachable ComfyUI as busy when deciding whether to delete a stale lock. Point the launcher probe at the same resolver.",
+      "simplerAlternative": "Leave the launcher probe hardcoded, and change only gpu-lock.ts to call fetchQueue and fail closed.",
+      "riskIfUnchanged": "Two jobs can be admitted when the lock file is missing or curl fails, unless the caller also runs assertQueueIdle against the adapter.",
+      "riskOfRemediation": "A fail-closed lock blocks generation when ComfyUI is down. That matches the existing adapter, which already throws unreachable.",
+      "verification": "Read client.ts, jobs.ts, preflight.ts, gpu-lock.ts, launch-studio.ps1, and open-comfy-link.tsx. Grep of src for /prompt and 8188. No request was sent.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-17-003",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/recipes/fingerprint.ts",
+      "lines": "14-55",
+      "observed": "Fingerprint v2 blanks every non-link input whose name is in FREE_INPUT_KEYS, even when that input is not a manifest target. On ltx-2.5-a2v-two-stage the untargeted values ImageScale node 1b width 864 and height 1536, SolidMask nodes 15 and 33 width/height 1024, and TrimAudioDuration node 3 start_index 0 are excluded. The same ImageScale 864x1536 exclusion applies to ltx-2.5-i2v. talking-clip excludes its SolidMask size and start_index. Targeted width/height are also blank, including z-image-turbo-portrait node 57:13 at 720x1280, and the portrait runner patches only prompt, seed, and filenamePrefix, so those defaults are what actually run.",
+      "expected": "The fingerprint comment says it hashes every input except run-time patch values. A structural size that is not an allow-listed target should change the fingerprint.",
+      "evidence": "src/lib/recipes/fingerprint.ts:14-26 FREE_INPUT_KEYS; :49-55 blanks free keys or target keys. recipes/ltx-2.5-a2v-two-stage/workflow.api.json:11-21 ImageScale 864x1536; :165-171 SolidMask value 0, width 1024, height 1024. Manifest targets (manifest.json:48-92) do not list node 1b or node 15. Local recompute still matched manifest fingerprint 3fa53f859ff9708b57e3c072244e8eb3a190920e9d7db1ab4cd9584b265bf427, which shows the exclusion is live, not a mismatch.",
+      "impact": "Editing the A2V or I2V reference-resize size, or the freeze-mask size, keeps the stored fingerprint. patchWorkflow then accepts the edited graph. Sampler steps, cfg, sigmas, and checkpoint names are still covered, because those keys are not in the free set.",
+      "recommendation": "Blank a free-key input only when manifest.targets names that node and input. Recompute fingerprints for ltx-2.5-a2v-two-stage, ltx-2.5-i2v, and ltx-2.5-talking-clip in the same change. The other six recipes had no untargeted free-key inputs.",
+      "simplerAlternative": "Remove width, height, and start_index from FREE_INPUT_KEYS and keep blanking only declared targets. Targeted fields stay unpinned; the ImageScale and SolidMask sizes become pinned.",
+      "riskIfUnchanged": "A recipe can ship a different conditioning resolution or mask size under the fingerprint the benchmark was approved against.",
+      "riskOfRemediation": "The three affected manifests will fail closed until their fingerprint fields are rewritten. Do both in one change. The other six fingerprints stayed stable under that rule in the local recompute of current files only if their free keys are all targets; confirm before editing.",
+      "verification": "Reimplemented fingerprint v2 in a local Node script and compared each workflow to its manifest. Listed every non-link free key that is not a target. No ComfyUI call.",
+      "breakingChangeJustified": true,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-17-004",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/recipes/load.ts",
+      "lines": "8-16",
+      "observed": "loadRecipe, patchWorkflow, and runWorkflow are generic: any folder id with a manifest and an API graph can be patched on manifest.targets and submitted. The checkpoint file name lives only in the workflow widgets and manifest.requiredModels (for example UNETLoader unet_name at recipes/ltx-2.5-a2v-two-stage/workflow.api.json:63). The HTTP client never names a model. Selection is not generic. B-roll is the closed union ltx-2.5-i2v, ltx-2.5-a2v-two-stage, minimax-h3-i2v, with a per-id value builder. Lip-sync registers one engine whose recipeId is ltx-2.5-a2v-two-stage. Person stills are forced to qwen-image-edit-2511-reference or qwen-image-edit-2511-multiref. Portraits and boards hardcode z-image-turbo-portrait. Registry models qwen-image-2.1 and ltx-2.5-flf2v have no recipe folder. minimax-h3-ref2va has a recipe and is not on the b-roll list.",
+      "expected": "If a model or recipe could be replaced without rewriting the app, changing the workflow file and manifest would be sufficient for every caller. That is true only when the new graph keeps the same target keys and output node, and an existing caller already passes that recipe id.",
+      "evidence": "src/lib/recipes/load.ts:8-16 loads recipes/<id>/manifest.json and workflow.api.json. src/lib/recipes/validate.ts:39-64 patches allow-listed targets only. src/lib/projects/motion.ts:13 and :32-35 reject any other b-roll id. src/lib/lipsync/engine.ts:39-45 registers only LTX_A2V_TWO_STAGE. src/lib/lipsync/ltx-a2v.ts:5-26 builds that recipe's value keys. src/lib/projects/continuity.ts:24-25 PERSON_RECIPE. src/lib/actors/generate-portrait.ts:14-15 and :37 RECIPE_ID z-image-turbo-portrait. src/lib/models/registry.ts:63 and :129 have no matching recipe folder.",
+      "impact": "Swapping a safetensors name inside an existing graph, then updating requiredModels and the fingerprint, does not require a client rewrite. Pointing talking clips, b-roll, or identity stills at a different recipe id does. The lip-sync comment says a new engine can be added without touching studio code; the engine list is code, while ugc/generate.ts itself only calls the engine interface.",
+      "recommendation": "Treat client.ts, jobs.ts, and validate.ts as the stable adapter. Change a model by editing the recipe JSON and fingerprint. Add a new talking-clip or b-roll engine by registering it, and do not expect a new folder alone to be selected.",
+      "simplerAlternative": "Keep the closed b-roll union and the single lip-sync engine. Replace weights only inside the current graphs.",
+      "riskIfUnchanged": "A new model folder will load only if some caller already passes its id. Person shots will still render on Qwen.",
+      "riskOfRemediation": "Opening selection to every folder would let an unreviewed or superseded graph run. The superseded check is not inside patchWorkflow.",
+      "breakingChangeJustified": false,
+      "disposition": "accept"
+    },
+    {
+      "id": "AGENT-17-005",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/comfy/jobs.ts",
+      "lines": "114-126",
+      "observed": "runWorkflow queues the object it is given. It does not call assertNoPartnerNodes, assertFingerprint, assertRecipeActive, assertLicensed, assertModelFiles, or assertQueueIdle. Those live in patchWorkflow and preflight, and current callers do use them before runWorkflow. requiredNodes is not read on this path. Health checks object_info for z-image-turbo-portrait only. Superseded status is enforced only by assertRecipeActive. talking-clip is superseded but patchWorkflow will still patch it. After a successful /prompt, recordSubmission runs before the poll; if that record throws, the function never waits and the client has no interrupt. releaseGpu then deletes the lock file without reading the Comfy queue.",
+      "expected": "The single submit function should refuse a partner node, a fingerprint mismatch, a superseded recipe, and a busy queue, so a new caller cannot skip the gates.",
+      "evidence": "src/lib/comfy/jobs.ts:114-126. src/lib/recipes/validate.ts:39-46 checks run inside patchWorkflow only. src/lib/recipes/preflight.ts:9-12 and :33-40 are separate exports. src/lib/health/inspect.ts:75-77 and :131-136 check one recipe. recipes/ltx-2.5-talking-clip/manifest.json:95-96 status superseded. src/lib/projects/gpu-lock.ts:151-155 release does not call the queue.",
+      "impact": "A caller that passes a raw graph to runWorkflow can submit a partner node or a second GPU job. A provenance failure after accept leaves a running prompt with the app lock already releasable.",
+      "recommendation": "Call the partner check and assertQueueIdle inside runWorkflow before queuePrompt. Add interrupt only if a post-accept failure must cancel the prompt; until then, do not release the GPU lock until history shows the prompt finished or the queue no longer has it.",
+      "simplerAlternative": "Keep the checks at the callers, and add a one-line comment on runWorkflow that it is not a gate. That documents the hole and does not close it.",
+      "riskIfUnchanged": "The one-job rule and the partner-node block depend on every future caller remembering the preflight.",
+      "riskOfRemediation": "Putting assertQueueIdle inside runWorkflow double-checks the queue with the callers that already check it. A slow /queue adds one request per job. An interrupt endpoint needs a real ComfyUI contract and was not exercised here.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-17-006",
+      "severity": "low",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/comfy/jobs.ts",
+      "lines": "67-70",
+      "observed": "When history status_str is error, waitForPrompt throws StudioError kind \"unknown\" with a sliced JSON of status.messages. It does not call classifyComfyError. classifyComfyError can label oom, missing-node, and missing-model, and it never returns kind validation or license. A finished prompt whose completed flag is not strictly true keeps polling until timeout.",
+      "expected": "An execution error that contains an out-of-memory or missing-model message should keep the kind those classifiers already define.",
+      "evidence": "src/lib/comfy/jobs.ts:67-71. src/lib/comfy/errors.ts:26-50. The kind union includes validation and license at errors.ts:1-11, used by preflight throws, not by HTTP classification.",
+      "impact": "Callers that branch on kind oom or missing-model will treat a failed generation as unknown. The message text is still in the error string, truncated to 600 characters.",
+      "recommendation": "Pass the history message string through classifyComfyError, and use unknown only when that classifier returns unknown.",
+      "simplerAlternative": "Leave the kind as unknown and keep the raw message, since the text already contains the ComfyUI error.",
+      "riskIfUnchanged": "Retry and operator messaging cannot tell an OOM from a graph error after the run has started.",
+      "riskOfRemediation": "Mis-classifying a message that happens to contain \"file not found\" would label a non-model failure as missing-model. The existing classifier already has that behavior for HTTP bodies.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-17-007",
+      "severity": "low",
+      "confidence": "high",
+      "status": "open",
+      "file": "src/lib/recipes/load.ts",
+      "lines": "8-16",
+      "observed": "loadRecipe joins recipesRoot() with the id and JSON-parses the two files, checking only that manifest.id equals the folder name. There is no slug check and no Zod schema. benchmark.ts does both: BenchmarkSchema and path.basename(id). Shot recipe ids in the project schema are unconstrained strings. A manifest whose targets are missing throws a TypeError later in patchWorkflow rather than StudioError. talking-clip modelIds is [\"ltx-2.5-i2v\"] while the graph is the single-stage A2V recipe and status is superseded.",
+      "expected": "A recipe id should be a single path segment, and a manifest should fail with the same validation error type as a bad benchmark.",
+      "evidence": "src/lib/recipes/load.ts:8-16. src/lib/recipes/benchmark.ts:14-20 and :36-44. src/lib/projects/schema.ts:124 recipe.id is z.string(). recipes/ltx-2.5-talking-clip/manifest.json:39-41 and :95-98.",
+      "impact": "On this single-user local app, a crafted recipe id in project.json can make loadRecipe read manifest.json and workflow.api.json outside recipes/. The superseded model-id label does not run through generate.ts, because loadActiveRecipe calls assertRecipeActive, but the catalog row is the I2V id.",
+      "recommendation": "Reject recipe ids that are not a single slug before path.join. Parse manifests with a Zod object that requires id, fingerprint, targets, and requiredModels.",
+      "simplerAlternative": "Apply path.basename and a slug test in loadRecipe only, and leave manifest shape to the existing patch errors.",
+      "riskIfUnchanged": "The path case matters only if a project file is edited to a parent path. The model-id mismatch matters only if talking-clip is marked active again without a catalog correction.",
+      "riskOfRemediation": "A stricter id check rejects any future recipe folder that uses characters outside the slug. Current nine ids are slugs.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-17-008",
+      "severity": "info",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/media/thumbnail.ts",
+      "lines": "67-92",
+      "observed": "The assignment flags thumbnail.ts as destructive. The only unlink is the pid-scoped temp JPEG under the OS temp dir, in a finally block. The source image is read and not deleted. Thumbnail bytes are cached JPEGs for grids. hash.ts is the only media helper on the Comfy return path (sha256 of the /view bytes). image.ts, normalize.ts, wav.ts, and width.ts prepare or describe local files; they do not parse ComfyUI history. wav.ts silentWav builds a silent PCM buffer for callers that need a silent A2V track. None of these modules queue a workflow.",
+      "expected": "A destructive flag on this file would mean it deletes library or D: masters. It does not.",
+      "evidence": "src/lib/media/thumbnail.ts:67-92. src/lib/media/hash.ts:4. src/lib/comfy/jobs.ts:123-125 uses sha256 on the fetched bytes. src/lib/media/wav.ts:43-59 silentWav.",
+      "impact": "No library deletion from the assigned media modules. Comfy outputs return as raw bytes from viewFile; these helpers do not sniff the returned mp4 or png.",
+      "recommendation": "Leave the media modules as local file helpers. Do not route Comfy fetches through them.",
+      "simplerAlternative": "No code change.",
+      "riskIfUnchanged": "None for library files. A failed ffmpeg still removes only its temp JPEG.",
+      "riskOfRemediation": "None if left unchanged.",
+      "verification": "Read thumbnail.ts, hash.ts, image.ts, normalize.ts, wav.ts, and width.ts in full.",
+      "breakingChangeJustified": false,
+      "disposition": "no-action"
+    },
+    {
+      "id": "AGENT-17-009",
+      "severity": "info",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/recipes/validate.ts",
+      "lines": "11-64",
+      "observed": "How a workflow moves, as implemented: selection picks a recipe id in caller code, not in the adapter. loadRecipe reads the folder. patchWorkflow rejects class types matching the partner/API pattern, rejects a fingerprint mismatch, and writes only allow-listed target inputs. Callers then upload bytes with unique names and uploadUnique refuses a renamed file. runWorkflow POSTs the patched graph, polls history, picks the manifest output node, checks the filename prefix, and GETs the bytes. All nine graphs are API-format objects. Every requiredNodes entry is a class_type present in that graph, every target node and input exists, no class_type matches the partner pattern, and each outputNode is SaveImage or SaveVideo. The B1 run graph matches the A2V recipe fingerprint once run-time values are blanked.",
+      "expected": "The assigned modules implement select-by-id, validate-by-fingerprint, submit-by-/prompt, and return-by-history-and-/view. They do.",
+      "evidence": "src/lib/recipes/load.ts:8-16. src/lib/recipes/validate.ts:11-64. src/lib/comfy/jobs.ts:27-38 and :114-126. src/lib/comfy/client.ts:73-89 and :144-152. Local parse of all nine workflows plus the benchmark graph: zero missing targets, zero extra required node classes, zero partner class types, nine fingerprint matches, benchmark hash match.",
+      "impact": "The submit and return path is one code path. Recipe choice and model choice are data plus a few hardcoded ids, as in AGENT-17-004.",
+      "recommendation": "Keep this split. Do not add a second prompt client.",
+      "simplerAlternative": "None. The current split is the simple one.",
+      "riskIfUnchanged": "No defect in the happy-path wiring. The gaps are AGENT-17-002, 003, and 005.",
+      "riskOfRemediation": "Reworking the path into a new runner would risk the prefix check and the partner block.",
+      "verification": "Read every assigned source file. Parsed every assigned workflow JSON locally. No GPU and no port 8188.",
+      "breakingChangeJustified": false,
+      "disposition": "no-action"
+    }
+  ]
+}

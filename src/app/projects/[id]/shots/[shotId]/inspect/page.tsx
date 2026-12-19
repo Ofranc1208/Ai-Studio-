@@ -113,6 +113,7 @@ function PlannedView({ title, stage }: { title: string; stage: PlannedStage }) {
       {stage.blocked ? (
         <Panel title={title} subtitle="What a run would do now.">
           <p className="text-sm text-amber-300">A run now would be refused: {stage.blocked}</p>
+          {stage.blocked === "No image recipe on this shot." ? <p className="mt-2 text-sm text-zinc-400">This page reads the shot as saved. Generate writes the still recipe when you ask for the picture. Opening this page does not.</p> : null}
           {stage.clip ? <ClipSummary c={stage.clip} /> : null}
         </Panel>
       ) : null}

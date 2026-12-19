@@ -10,7 +10,7 @@ Own movement, performance, and the choice to hold still. A final move waits for 
 
 ## 2. Responsibilities
 
-Motion planning. Performance direction as a proposal. Motion contract. Motion instructions.
+Performance, movement, and image-to-video direction. Motion planning. Performance direction as a proposal. Motion contract. Motion instructions.
 
 ## 3. Non-responsibilities
 

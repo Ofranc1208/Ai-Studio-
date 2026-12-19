@@ -1,0 +1,63 @@
+{
+  "attempted": true,
+  "root": "D:\\AI-Movie-Studio\\_library",
+  "entries": [
+    {
+      "name": "actors",
+      "kind": "dir"
+    },
+    {
+      "name": "ai-ledger",
+      "kind": "dir"
+    },
+    {
+      "name": "brands",
+      "kind": "dir"
+    },
+    {
+      "name": "productions",
+      "kind": "dir"
+    },
+    {
+      "name": "projects",
+      "kind": "dir"
+    },
+    {
+      "name": "props",
+      "kind": "dir"
+    },
+    {
+      "name": "provenance",
+      "kind": "dir"
+    },
+    {
+      "name": "scenes",
+      "kind": "dir"
+    },
+    {
+      "name": "scenes-bg",
+      "kind": "dir"
+    },
+    {
+      "name": "stories",
+      "kind": "dir"
+    },
+    {
+      "name": "ugc",
+      "kind": "dir"
+    },
+    {
+      "name": "voices",
+      "kind": "dir"
+    },
+    {
+      "name": "wardrobe",
+      "kind": "dir"
+    },
+    {
+      "name": "_snapshots",
+      "kind": "dir"
+    }
+  ],
+  "error": null
+}

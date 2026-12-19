@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const EditBody = z.object({
   revision: z.string().min(1),
   creative: CreativeSchema,
+  selectedHeadline: z.string().min(2).max(100),
 });
 
 /** Read the saved brief and the cost estimate. This does not call a model. */

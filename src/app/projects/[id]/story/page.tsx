@@ -1,6 +1,4 @@
-import { DirectorPaste } from "@/components/director-paste";
-import { IntelligencePanel } from "@/components/intelligence-panel";
-import { ActionButton, PlanEditor, ReviewerField } from "@/components/project-actions";
+import { ActionButton, ReviewerField } from "@/components/project-actions";
 import { StoryEditor } from "@/components/story-editor";
 import { StorySheet } from "@/components/story-sheet";
 import { Chip, Empty, StepIntro } from "@/components/ui";
@@ -25,11 +23,10 @@ async function voiceSeconds(p: Awaited<ReturnType<typeof loadProject>>): Promise
 
 export const dynamic = "force-dynamic";
 
-/** Step 2 · Story: describe the video, get or write the script. Director paste, claims and JSON live under Advanced. */
+/** Step 2 · Story: describe the video, get or write the script. Director paste and the JSON editor stay on Advanced. */
 export default async function StoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await loadProject(id);
-  const { schema: _s, renders: _r, history: _h, createdAt: _c, updatedAt: _u, ...plan } = p;
   const scriptGate = scriptChecks(p)[0] ?? null;
   const groups = storySheet(p, await voiceSeconds(p));
   return (
@@ -47,14 +44,6 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
       <StorySheet projectId={p.id} groups={groups} />
       <StoryEditor projectId={p.id} hasShots={p.shots.length > 0} initial={{ topic: p.brief.topic, script: scriptText(p.script.lines), hook: p.brief.hook, notes: p.objective }}>
         <section>
-          <h4 className="mb-2 text-sm font-semibold text-zinc-200">Paste from the Director (ChatGPT) or draft blocks</h4>
-          <DirectorPaste endpoint={`/api/projects/${p.id}/director`} mode="update" />
-        </section>
-        <section>
-          <h4 className="mb-2 text-sm font-semibold text-zinc-200">Plan in steps (concept, story, scenes, shots, review)</h4>
-          <IntelligencePanel projectId={p.id} />
-        </section>
-        <section>
           <h4 className="mb-2 text-sm font-semibold text-zinc-200">Claims and sources</h4>
           {p.brief.claims.length ? (
             <ul className="space-y-2">
@@ -67,10 +56,6 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
             </ul>
           ) : <Empty>No claims listed.</Empty>}
           {p.brief.hookOptions.length ? <div className="mt-3 space-y-1.5"><p className="eyebrow">Hook options from the Director</p>{p.brief.hookOptions.map((h) => <p key={h} className="rounded-lg border border-ink-700 px-3 py-2 text-sm text-zinc-400">{h}</p>)}</div> : null}
-        </section>
-        <section>
-          <h4 className="mb-2 text-sm font-semibold text-zinc-200">Edit the whole plan as JSON</h4>
-          <PlanEditor endpoint={`/api/projects/${p.id}`} method="PUT" initial={JSON.stringify(plan, null, 2)} />
         </section>
       </StoryEditor>
     </div>

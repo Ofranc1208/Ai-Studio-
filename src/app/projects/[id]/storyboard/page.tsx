@@ -14,6 +14,7 @@ import { lockIssues, shotLocks } from "@/lib/projects/continuity";
 import { actorFacts } from "@/lib/projects/continuity-store";
 import { StepIntro } from "@/components/ui";
 import { candidateInUse } from "@/lib/projects/edit-shot";
+import { coveredShotIds } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { orderedShots } from "@/lib/projects/shots";
 import type { Shot, Take } from "@/lib/projects/schema";
 import { requiredSceneChecks } from "@/lib/scenes/approval";
@@ -65,6 +66,7 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
   }
   const scenes: BoardScene[] = [...p.storyScenes].sort((a, b) => a.order - b.order).map((x) => ({ id: x.id, title: x.title || x.id, summary: [x.timeOfDay, x.lighting, x.masterShotId ? `master ${x.masterShotId}${masterOk.get(x.id) ? " (approved)" : ""}` : ""].filter(Boolean).join(" · ") }));
   const facts = await actorFacts([...cast.map((c) => c.actorId), ...p.shots.map((s) => s.refs.characterId)]);
+  const covered = await coveredShotIds(p);
   const shots: BoardShot[] = await Promise.all(
     g.shots.map(async (st) => {
       const s = byId.get(st.id)!;
@@ -79,7 +81,7 @@ export default async function StoryboardPage({ params }: { params: Promise<{ id:
       const lock = { tags: r ? lockTagsFromResolved(r, { actor: actorName, set: setName }) : [], issues: lockIssues(p, s, facts), raw: s.lock, actorOn: L.actor.on, actorName, camera: s.camera };
       const waits = scene?.masterShotId && scene.masterShotId !== s.id && !masterOk.get(scene.id) && st.image === "missing" ? scene.masterShotId : null;
       const story = { sceneId: s.sceneId, sceneTitle: scene?.title ?? "", link: s.link, linkLabel: LINK_LABEL[s.link], master: s.role === "scene-master", change: r ? changeOf(r) : "", waitsForMaster: waits };
-      return { ...st, line: s.lineIds.map((l) => lines.get(l) ?? "").join(" "), onScreenText: s.onScreenText, prompt: s.imagePrompt, recipe: s.recipe?.id ?? null, versionList: versions, approve, lock, story };
+      return { ...st, line: s.lineIds.map((l) => lines.get(l) ?? "").join(" "), onScreenText: s.onScreenText, prompt: s.imagePrompt, recipe: s.recipe?.id ?? null, versionList: versions, approve, lock, story, pictureCut: covered.has(s.id) };
     }),
   );
   const n = shots.length;

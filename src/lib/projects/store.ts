@@ -5,7 +5,17 @@ import { writeJsonAtomic } from "@/lib/storage/atomic";
 import { assertSafeId, resolveUnder } from "@/lib/storage/paths";
 import { projectsRoot } from "@/lib/storage/roots";
 import { ProjectInputSchema, ProjectSchema, type Project } from "./schema";
+import { acquireLockFile } from "./project-lock";
 import { projectIssues } from "./shots";
+
+const queues = new Map<string, Promise<unknown>>();
+
+function enqueue<T>(key: string, job: () => Promise<T>): Promise<T> {
+  const previous = queues.get(key) ?? Promise.resolve();
+  const run = previous.then(job, job);
+  queues.set(key, run.then(() => undefined, () => undefined));
+  return run;
+}
 
 export function projectDir(id: string): string {
   return resolveUnder(projectsRoot(), assertSafeId(id));
@@ -31,14 +41,45 @@ export async function readProject(id: string): Promise<Project> {
   return ProjectSchema.parse(JSON.parse(await readFile(metaPath(id), "utf8")));
 }
 
-/** Validates and writes; structural errors (duplicate ids, cuts pointing at unknown shots...) are refused. */
-export async function writeProject(p: Project): Promise<Project> {
-  const parsed = ProjectSchema.parse(p);
+function checked(project: Project): Project {
+  const parsed = ProjectSchema.parse(project);
   const { errors } = projectIssues(parsed);
   if (errors.length) throw new StudioError("validation", `Project ${parsed.id}: ${errors.join("; ")}`);
-  await mkdir(projectDir(parsed.id), { recursive: true });
-  await writeJsonAtomic(metaPath(parsed.id), parsed);
   return parsed;
+}
+
+async function persist(project: Project): Promise<Project> {
+  const dir = projectDir(project.id);
+  await mkdir(dir, { recursive: true });
+  const release = await acquireLockFile(path.join(dir, "project.json.lock"));
+  try {
+    await writeJsonAtomic(metaPath(project.id), project);
+    return project;
+  } finally {
+    await release();
+  }
+}
+
+/** Validates and writes; structural errors (duplicate ids, cuts pointing at unknown shots...) are refused. The lock is only this write. */
+export async function writeProject(p: Project): Promise<Project> {
+  const parsed = checked(p);
+  return enqueue(projectDir(parsed.id), () => persist(parsed));
+}
+
+/** Read, check, and write while holding project.json.lock. The mutate function must not call writeProject. */
+export async function updateLocked(id: string, mutate: (project: Project) => Project | Promise<Project>): Promise<Project> {
+  return enqueue(projectDir(id), async () => {
+    const dir = projectDir(id);
+    await mkdir(dir, { recursive: true });
+    const release = await acquireLockFile(path.join(dir, "project.json.lock"));
+    try {
+      const next = checked(await mutate(await readProject(id)));
+      await writeJsonAtomic(metaPath(id), next);
+      return next;
+    } finally {
+      await release();
+    }
+  });
 }
 
 /** Create a project from a plan (typed in the app or pasted from the Director prompt). Never overwrites. */

@@ -21,6 +21,7 @@ import { shotFreshness } from "./freshness";
 import { resolveRef } from "./refs";
 import type { AssetRef, Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
+import { refuseCoveredCut } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { projectFile, readProject, writeProject } from "./store";
 
 const up32 = (n: number) => Math.ceil(n / 32) * 32;
@@ -72,6 +73,7 @@ async function currentAsCandidate(shot: Shot, at: string): Promise<Omit<Take, "t
 export type ReplaceResult = { project: Project; candidate: Take; target: { width: number; height: number }; from: { width: number; height: number }; cropped: number; upscaled: boolean; staleClips: string[]; note: string };
 
 export async function replaceShotImage(projectId: string, shotId: string, src: ImageSource, at = new Date().toISOString()): Promise<ReplaceResult> {
+  await refuseCoveredCut(projectId, shotId);
   const p0 = await readProject(projectId);
   const shot0 = findShot(p0, shotId);
   const target = targetSize(p0, shot0);

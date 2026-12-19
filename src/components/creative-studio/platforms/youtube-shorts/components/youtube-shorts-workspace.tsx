@@ -1,287 +1,98 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Chip } from "@/components/ui";
-import type { ShortsCreative } from "@/lib/platforms/youtube-shorts/head-of-story/contract";
-import { BriefReference } from "../../shared/brief-reference";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { PlatformWorkspaceProps } from "../../shared/types";
-import { SHORT_STEPS, ShortsProduction, type ShortStep } from "./production-board";
-
-type BriefRecord = {
-  revision: string;
-  status: "pending_review" | "approved" | "rejected" | "stale";
-  publicationBlocked: boolean;
-  blockReason: string;
-  creative: ShortsCreative;
-  facts: {
-    allowed: Array<{ id: string; text: string; support: string; attribution: string }>;
-    undecided: Array<{ id: string; text: string }>;
-    refused: Array<{ id: string; text: string }>;
-  };
-  approval: { by: string; at: string } | null;
-};
-
-type Workspace = {
-  brief: BriefRecord | null;
-  previous: { creative: ShortsCreative; updatedAt: string } | null;
-  estimate: { usd: number; ceilingUsd: number } | null;
-  summary: string;
-};
-
-const EMPTY: ShortsCreative = {
-  angle: "",
-  audience: "",
-  takeaway: "",
-  opening: "",
-  progression: "",
-  develop: [],
-  exclude: [],
-  education: "",
-  visual: [],
-  duration: "",
-  brand: "",
-  qualifications: [],
-  decisions: [],
-};
-
-function money(value: number): string {
-  return value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
-}
-
-function lines(value: string): string[] {
-  return value.split("\n").map((line) => line.trim()).filter(Boolean);
-}
-
-function Field({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (value: string) => void; rows?: number }) {
-  return (
-    <label className="block space-y-1">
-      <span className="eyebrow">{label}</span>
-      <textarea value={value} rows={rows} onChange={(event) => onChange(event.target.value)} className="field min-h-0 w-full text-sm" />
-    </label>
-  );
-}
+import { ShortsProduction, type ShortPanel } from "./production-board";
+import { DepartmentRow } from "./youtube-shorts-workspace-files/department-row";
+import { createShortsSession } from "./youtube-shorts-workspace-files/session";
+import { departmentRows, storyStatus } from "./youtube-shorts-workspace-files/status";
+import { StoryResults } from "./youtube-shorts-workspace-files/story-results";
+import { DEPARTMENTS } from "./youtube-shorts-workspace-files/types";
 
 /**
- * YouTube Shorts content brief.
- * Opening this workspace only reads the saved brief and the cost estimate.
+ * YouTube Shorts Head of Story.
+ * Opening this workspace only reads the saved brief, the spoken lines, and the cost estimate.
  * Generation starts when the owner presses the button.
+ * The session in youtube-shorts-workspace-files/ is the only workflow state.
  */
-export function YouTubeShortsWorkspace({ context, projectId }: PlatformWorkspaceProps) {
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [draft, setDraft] = useState<ShortsCreative>(EMPTY);
-  const [lists, setLists] = useState({ develop: "", exclude: "", visual: "", qualifications: "", decisions: "" });
-  const [step, setStep] = useState<ShortStep>("brief");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  function adopt(next: Workspace) {
-    setWorkspace(next);
-    const creative = next.brief?.creative ?? EMPTY;
-    setDraft(creative);
-    setLists({
-      develop: creative.develop.join("\n"),
-      exclude: creative.exclude.join("\n"),
-      visual: creative.visual.join("\n"),
-      qualifications: creative.qualifications.join("\n"),
-      decisions: creative.decisions.join("\n"),
-    });
-  }
+export function YouTubeShortsWorkspace({ context, projectId, continueSignal = 0, onVisualHandoff }: PlatformWorkspaceProps) {
+  const [session] = useState(createShortsSession);
+  const snap = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
 
   useEffect(() => {
     if (!projectId) return;
-    let gone = false;
-    void fetch(`/api/projects/${projectId}/youtube-shorts`).then(async (response) => {
-      const body = await response.json() as Workspace & { error?: string };
-      if (gone) return;
-      if (!response.ok) {
-        setError(body.error ?? "The YouTube Shorts brief could not be read.");
-        return;
-      }
-      adopt(body);
-    }).catch(() => {
-      if (!gone) setError("The YouTube Shorts brief could not be read.");
-    });
-    return () => { gone = true; };
-  }, [projectId]);
+    return session.open(projectId);
+  }, [projectId, session]);
 
-  const brief = workspace?.brief ?? null;
-  const blocked = Boolean(brief?.publicationBlocked);
-  const stale = brief?.status === "stale" || blocked;
-  const next = !brief
-    ? "Next: generate the YouTube Shorts content brief."
-    : stale
-      ? "Next: generate again from the current Master Brief. This version cannot be approved."
-      : brief.status === "pending_review"
-        ? "Next: edit if you need to, then approve or reject."
-        : brief.status === "approved"
-          ? "Approved. Continue to the spoken story."
-          : "Rejected. Generate again when you want another brief.";
+  useEffect(() => {
+    onVisualHandoff?.(Boolean(snap.spoken?.visualProposal?.handedOff));
+  }, [onVisualHandoff, snap.spoken?.visualProposal?.handedOff]);
 
-  async function reload() {
-    if (!projectId) return;
-    const response = await fetch(`/api/projects/${projectId}/youtube-shorts`);
-    const body = await response.json() as Workspace & { error?: string };
-    if (!response.ok) throw new Error(body.error ?? "The YouTube Shorts brief could not be read.");
-    adopt(body);
-  }
+  useEffect(() => {
+    if (!continueSignal) return;
+    session.requestProduction();
+  }, [continueSignal, session]);
 
-  async function generate() {
-    if (!projectId || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/projects/${projectId}/youtube-shorts`, { method: "POST" });
-      const body = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(body.error ?? "The brief was not written.");
-      await reload();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The brief was not written.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function creative(): ShortsCreative {
-    return {
-      ...draft,
-      develop: lines(lists.develop),
-      exclude: lines(lists.exclude),
-      visual: lines(lists.visual),
-      qualifications: lines(lists.qualifications),
-      decisions: lines(lists.decisions),
-    };
-  }
-
-  async function save() {
-    if (!projectId || !brief || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/projects/${projectId}/youtube-shorts`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ revision: brief.revision, creative: creative() }),
-      });
-      const body = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(body.error ?? "The edit was not saved.");
-      await reload();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The edit was not saved.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function review(decision: "approve" | "reject") {
-    if (!projectId || !brief || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/projects/${projectId}/youtube-shorts/review`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision, by: "Owner", revision: brief.revision }),
-      });
-      const body = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(body.error ?? "The review was not saved.");
-      await reload();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The review was not saved.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const tone = brief?.status === "approved" && !blocked ? "ok" : stale ? "warn" : brief?.status === "pending_review" ? "brass" : "muted";
+  const statusInput = {
+    operation: snap.operation,
+    brief: snap.workspace?.brief ?? null,
+    spoken: snap.spoken,
+    failure: snap.workspace?.failure ?? null,
+    estimate: snap.workspace?.estimate ?? null,
+  };
+  const status = storyStatus(statusInput);
+  const rows = departmentRows(statusInput);
 
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label="YouTube Shorts steps" className="flex flex-wrap gap-1">
-        {SHORT_STEPS.map((item, index) => (
-          <button
+    <div className="space-y-2" aria-label="YouTube Shorts departments">
+      {DEPARTMENTS.map((item, index) => {
+        const open = snap.department === item.id && snap.expanded;
+        const row = rows[item.id];
+        return (
+          <DepartmentRow
             key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={step === item.id}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${step === item.id ? "border-brass-500/60 bg-brass-500/15 text-brass-300" : "border-ink-700 text-zinc-400 hover:text-zinc-100"}`}
-            onClick={() => setStep(item.id)}
+            index={index}
+            item={item}
+            selected={open}
+            expanded={open}
+            detail={row.detail}
+            stateLabel={row.stateLabel}
+            tone={row.tone}
+            actionLabel={row.actionLabel}
+            actionDisabled={row.actionDisabled}
+            onSelect={() => session.selectDepartment(item.id)}
+            onAction={() => {
+              if (row.action === "spoken") void session.generateSpoken();
+              else if (row.action === "approve-story") void session.approveSpoken();
+              else if (row.action === "outline") void session.rebuildOutline();
+              else if (row.action === "visual") void session.generateVisual();
+              else if (row.action === "review") session.openDepartment("visual");
+              else void session.generate();
+            }}
           >
-            {index + 1} {item.label}
-          </button>
-        ))}
-      </div>
-      {step !== "brief" && projectId ? <ShortsProduction projectId={projectId} step={step} /> : null}
-      {step !== "brief" ? null : (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold tracking-tight text-zinc-50">YouTube Shorts</h3>
-          <p className="mt-0.5 text-sm text-zinc-400">Vertical short-form video for YouTube Shorts.</p>
-        </div>
-        <Chip tone={tone}>{workspace?.summary ?? "Not started"}</Chip>
-      </header>
-
-      <p className="text-sm text-zinc-300">{next}</p>
-      {stale && brief?.blockReason ? <p className="text-sm text-amber-200">{brief.blockReason} The text is kept, and it is not approved for use.</p> : null}
-      {error ? <p className="text-sm text-red-300" role="alert">{error}</p> : null}
-
-      <section className="panel space-y-3 p-4">
-        <h4 className="text-sm font-semibold text-zinc-50">Generation</h4>
-        <p className="text-sm text-zinc-400">
-          {workspace?.estimate
-            ? `Estimated maximum for this brief: ${money(workspace.estimate.usd)}. Generation stops if it would pass ${money(workspace.estimate.ceilingUsd)}.`
-            : "The estimate appears after the Master Brief is approved."}
-          {" "}Luna writes one brief. There is no search and no second pass.
-        </p>
-        <button type="button" className={`${brief && !stale ? "btn-secondary" : "btn-primary"} h-10 px-4 text-sm`} disabled={busy || !workspace?.estimate} onClick={() => void generate()}>
-          {busy ? "Working…" : brief ? "Generate again" : "Generate Content Brief"}
-        </button>
-      </section>
-
-      {brief ? (
-        <section className="panel space-y-4 p-4">
-          <h4 className="text-sm font-semibold text-zinc-50">YouTube Shorts Content Brief</h4>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Creative angle" value={draft.angle} onChange={(angle) => setDraft({ ...draft, angle })} />
-            <Field label="Intended audience" value={draft.audience} onChange={(audience) => setDraft({ ...draft, audience })} />
-            <Field label="Central takeaway" value={draft.takeaway} onChange={(takeaway) => setDraft({ ...draft, takeaway })} />
-            <Field label="Opening strategy" value={draft.opening} onChange={(opening) => setDraft({ ...draft, opening })} />
-            <div className="md:col-span-2">
-              <Field label="Narrative progression" value={draft.progression} onChange={(progression) => setDraft({ ...draft, progression })} rows={4} />
-            </div>
-            <Field label="Discoveries to develop" value={lists.develop} onChange={(develop) => setLists({ ...lists, develop })} />
-            <Field label="Material to exclude" value={lists.exclude} onChange={(exclude) => setLists({ ...lists, exclude })} />
-            <Field label="Educational objective" value={draft.education} onChange={(education) => setDraft({ ...draft, education })} />
-            <Field label="Visual opportunities" value={lists.visual} onChange={(visual) => setLists({ ...lists, visual })} />
-            <Field label="Intended duration" value={draft.duration} onChange={(duration) => setDraft({ ...draft, duration })} rows={2} />
-            <Field label="Brand relevance" value={draft.brand} onChange={(brand) => setDraft({ ...draft, brand })} />
-            <Field label="Factual qualifications" value={lists.qualifications} onChange={(qualifications) => setLists({ ...lists, qualifications })} />
-            <Field label="Owner decisions" value={lists.decisions} onChange={(decisions) => setLists({ ...lists, decisions })} />
-          </div>
-          <div className="space-y-2 text-sm text-zinc-400">
-            <p>Allowed facts stay qualified. Undecided facts are not authorized. Refused claims are not usable.</p>
-            {brief.facts.allowed.length ? <p>Allowed: {brief.facts.allowed.map((fact) => fact.text).join(" ")}</p> : null}
-            {brief.facts.undecided.length ? <p>Needs authorization: {brief.facts.undecided.map((fact) => fact.text).join(" ")}</p> : null}
-            {brief.facts.refused.length ? <p>Not usable: {brief.facts.refused.map((fact) => fact.text).join(" ")}</p> : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void save()}>Save edits</button>
-            <button type="button" className="btn-primary h-10 px-4 text-sm" disabled={busy || stale} onClick={() => void review("approve")}>Approve brief</button>
-            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void review("reject")}>Reject</button>
-          </div>
-        </section>
-      ) : null}
-
-      {workspace?.previous ? (
-        <section className="rounded-xl border border-ink-700/80 px-4 py-3 text-sm text-zinc-400">
-          <p className="font-medium text-zinc-200">Previous version kept</p>
-          <p className="mt-1">{workspace.previous.creative.angle}</p>
-        </section>
-      ) : null}
-
-      <BriefReference context={context} />
-    </div>
-      )}
+            {item.id === "visual" && open && snap.spoken?.visualProposal?.handedOff ? (
+              <button type="button" className="btn-primary h-9 px-3 text-xs" onClick={() => session.openDepartment("production")}>Continue</button>
+            ) : null}
+            {item.id !== "story" && open && projectId ? <ShortsProduction key={`${projectId}:${snap.boardEpoch}`} projectId={projectId} panel={item.id as ShortPanel} productionTab={snap.productionTab} onSelectTab={(tab) => session.selectProductionTab(tab)} onChanged={() => void session.refresh()} /> : null}
+            {item.id === "story" && open ? (
+              <StoryResults
+                context={context}
+                snap={snap}
+                status={status}
+                onGenerate={() => void session.generate()}
+                onCopy={() => void session.copyAll(context.title)}
+                onSave={() => void session.save()}
+                onReview={(decision) => void session.review(decision)}
+                onField={(key, value) => session.editField(key, value)}
+                onDuration={(value) => session.editDuration(value)}
+                onHeadline={(index, value) => session.editHeadline(index, value)}
+                onUseTitle={(option) => session.useTitle(option)}
+                onList={(key, value) => session.editList(key, value)}
+              />
+            ) : null}
+          </DepartmentRow>
+        );
+      })}
     </div>
   );
 }

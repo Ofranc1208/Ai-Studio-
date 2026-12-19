@@ -1,0 +1,375 @@
+{
+  "name": "pack-recipes-scripts-config",
+  "files": [
+    {
+      "path": ".env.example",
+      "lines": 46,
+      "bytes": 2056
+    },
+    {
+      "path": "blender/presets/living-room-916.json",
+      "lines": 10,
+      "bytes": 167
+    },
+    {
+      "path": "blender/presets/living-room.json",
+      "lines": 10,
+      "bytes": 198
+    },
+    {
+      "path": "blender/README.md",
+      "lines": 14,
+      "bytes": 870
+    },
+    {
+      "path": "blender/scripts/sets/living_room.py",
+      "lines": 73,
+      "bytes": 3104
+    },
+    {
+      "path": "blender/scripts/sets/__init__.py",
+      "lines": 2,
+      "bytes": 49
+    },
+    {
+      "path": "eslint.config.mjs",
+      "lines": 10,
+      "bytes": 285
+    },
+    {
+      "path": "flow.forensic.ts",
+      "lines": 335,
+      "bytes": 21694
+    },
+    {
+      "path": "next-env.d.ts",
+      "lines": 8,
+      "bytes": 306
+    },
+    {
+      "path": "package-lock.json",
+      "lines": 8210,
+      "bytes": 289683
+    },
+    {
+      "path": "package.json",
+      "lines": 40,
+      "bytes": 1157
+    },
+    {
+      "path": "postcss.config.mjs",
+      "lines": 10,
+      "bytes": 157
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/benchmark.json",
+      "lines": 59,
+      "bytes": 2793
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/run.workflow.api.json",
+      "lines": 445,
+      "bytes": 6663
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/manifest.json",
+      "lines": 112,
+      "bytes": 4123
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/workflow.api.json",
+      "lines": 499,
+      "bytes": 8138
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v/manifest.json",
+      "lines": 98,
+      "bytes": 3174
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v/workflow.api.json",
+      "lines": 411,
+      "bytes": 6535
+    },
+    {
+      "path": "recipes/ltx-2.5-talking-clip/workflow.api.json",
+      "lines": 287,
+      "bytes": 5044
+    },
+    {
+      "path": "recipes/minimax-h3-i2v/manifest.json",
+      "lines": 78,
+      "bytes": 2833
+    },
+    {
+      "path": "recipes/minimax-h3-i2v/workflow.api.json",
+      "lines": 203,
+      "bytes": 3568
+    },
+    {
+      "path": "recipes/minimax-h3-ref2va/manifest.json",
+      "lines": 91,
+      "bytes": 3178
+    },
+    {
+      "path": "recipes/minimax-h3-ref2va/workflow.api.json",
+      "lines": 205,
+      "bytes": 3512
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-multiref/manifest.json",
+      "lines": 77,
+      "bytes": 2533
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-multiref/workflow.api.json",
+      "lines": 224,
+      "bytes": 3513
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-reference/manifest.json",
+      "lines": 68,
+      "bytes": 2280
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-reference/workflow.api.json",
+      "lines": 178,
+      "bytes": 2817
+    },
+    {
+      "path": "recipes/z-image-turbo-facelock-inpaint/manifest.json",
+      "lines": 66,
+      "bytes": 2086
+    },
+    {
+      "path": "recipes/z-image-turbo-facelock-inpaint/workflow.api.json",
+      "lines": 143,
+      "bytes": 2166
+    },
+    {
+      "path": "recipes/z-image-turbo-portrait/manifest.json",
+      "lines": 57,
+      "bytes": 1426
+    },
+    {
+      "path": "recipes/z-image-turbo-portrait/workflow.api.json",
+      "lines": 162,
+      "bytes": 3321
+    },
+    {
+      "path": "remotion/package-lock.json",
+      "lines": 3851,
+      "bytes": 139831
+    },
+    {
+      "path": "remotion/package.json",
+      "lines": 1,
+      "bytes": 220
+    },
+    {
+      "path": "remotion/README.md",
+      "lines": 15,
+      "bytes": 703
+    },
+    {
+      "path": "remotion/remotion.config.ts",
+      "lines": 4,
+      "bytes": 116
+    },
+    {
+      "path": "remotion/src/cards.tsx",
+      "lines": 122,
+      "bytes": 8716
+    },
+    {
+      "path": "remotion/src/index.ts",
+      "lines": 4,
+      "bytes": 92
+    },
+    {
+      "path": "remotion/src/Root.tsx",
+      "lines": 22,
+      "bytes": 1718
+    },
+    {
+      "path": "remotion/tsconfig.json",
+      "lines": 2,
+      "bytes": 213
+    },
+    {
+      "path": "scripts/baseline-metrics.ts",
+      "lines": 84,
+      "bytes": 4173
+    },
+    {
+      "path": "scripts/blender-room.ts",
+      "lines": 23,
+      "bytes": 809
+    },
+    {
+      "path": "scripts/brief-shortlist.ts",
+      "lines": 75,
+      "bytes": 4136
+    },
+    {
+      "path": "scripts/finish-after-batches.ts",
+      "lines": 143,
+      "bytes": 6166
+    },
+    {
+      "path": "scripts/install-desktop-shortcut.ps1",
+      "lines": 40,
+      "bytes": 1917
+    },
+    {
+      "path": "scripts/kandinsky_finish.py",
+      "lines": 151,
+      "bytes": 5201
+    },
+    {
+      "path": "scripts/launch-studio.ps1",
+      "lines": 27,
+      "bytes": 1208
+    },
+    {
+      "path": "scripts/library-audit.ts",
+      "lines": 64,
+      "bytes": 2703
+    },
+    {
+      "path": "scripts/location-gaps.ts",
+      "lines": 31,
+      "bytes": 6426
+    },
+    {
+      "path": "scripts/make_s18_phone.py",
+      "lines": 119,
+      "bytes": 4620
+    },
+    {
+      "path": "scripts/make_vitd_v2_cards.py",
+      "lines": 169,
+      "bytes": 10709
+    },
+    {
+      "path": "scripts/make_vitd_v2_cards2.py",
+      "lines": 199,
+      "bytes": 11453
+    },
+    {
+      "path": "scripts/preserve-history.ts",
+      "lines": 20,
+      "bytes": 539
+    },
+    {
+      "path": "scripts/probe-zynava-html.mjs",
+      "lines": 27,
+      "bytes": 1175
+    },
+    {
+      "path": "scripts/prop-boards.ts",
+      "lines": 65,
+      "bytes": 4559
+    },
+    {
+      "path": "scripts/quality/mouth_motion.py",
+      "lines": 50,
+      "bytes": 2701
+    },
+    {
+      "path": "scripts/quality/validate_av.py",
+      "lines": 139,
+      "bytes": 5637
+    },
+    {
+      "path": "scripts/refresh-suitability.ts",
+      "lines": 57,
+      "bytes": 2426
+    },
+    {
+      "path": "scripts/scenes-bg/all_approved.ps1",
+      "lines": 36,
+      "bytes": 1944
+    },
+    {
+      "path": "scripts/scenes-bg/cinema_runner_pro.py",
+      "lines": 123,
+      "bytes": 12533
+    },
+    {
+      "path": "scripts/scenes-bg/contact.ps1",
+      "lines": 17,
+      "bytes": 2115
+    },
+    {
+      "path": "scripts/scenes-bg/gpu_lock.py",
+      "lines": 103,
+      "bytes": 3296
+    },
+    {
+      "path": "scripts/scenes-bg/status_loop.ps1",
+      "lines": 15,
+      "bytes": 2234
+    },
+    {
+      "path": "scripts/stamp-fingerprints.mts",
+      "lines": 14,
+      "bytes": 875
+    },
+    {
+      "path": "scripts/tts/qwen3_tts_designed.py",
+      "lines": 103,
+      "bytes": 4090
+    },
+    {
+      "path": "scripts/vision-library.ts",
+      "lines": 178,
+      "bytes": 9106
+    },
+    {
+      "path": "scripts/vitd_v2_build_shot_audio.py",
+      "lines": 91,
+      "bytes": 4352
+    },
+    {
+      "path": "scripts/wardrobe-after.ts",
+      "lines": 174,
+      "bytes": 7826
+    },
+    {
+      "path": "scripts/wardrobe-boards.ts",
+      "lines": 103,
+      "bytes": 3679
+    },
+    {
+      "path": "scripts/wardrobe-contact.ts",
+      "lines": 36,
+      "bytes": 1632
+    },
+    {
+      "path": "scripts/wardrobe-looks.ts",
+      "lines": 24,
+      "bytes": 778
+    },
+    {
+      "path": "tailwind.config.ts",
+      "lines": 29,
+      "bytes": 523
+    },
+    {
+      "path": "tsconfig.json",
+      "lines": 46,
+      "bytes": 826
+    },
+    {
+      "path": "vitest.config.ts",
+      "lines": 13,
+      "bytes": 256
+    },
+    {
+      "path": "vitest.forensic.config.mts",
+      "lines": 19,
+      "bytes": 457
+    }
+  ]
+}

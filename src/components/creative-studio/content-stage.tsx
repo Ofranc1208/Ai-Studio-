@@ -14,11 +14,15 @@ export function ContentStage({
   platform,
   onPlatform,
   projectId = null,
+  continueSignal = 0,
+  onVisualHandoff,
 }: {
   context: PlatformContext;
   platform: PlatformSlug;
   onPlatform: (slug: PlatformSlug) => void;
   projectId?: string | null;
+  continueSignal?: number;
+  onVisualHandoff?: (current: boolean) => void;
 }) {
   const Workspace = PLATFORM_WORKSPACES[platform];
   return (
@@ -31,7 +35,7 @@ export function ContentStage({
         <PlatformMenu active={platform} onSelect={onPlatform} />
       </header>
       <div className="min-w-0">
-        <Workspace key={platform} context={context} projectId={projectId} />
+        <Workspace key={platform} context={context} projectId={projectId} continueSignal={continueSignal} onVisualHandoff={onVisualHandoff} />
       </div>
     </div>
   );

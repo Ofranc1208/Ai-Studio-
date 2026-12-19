@@ -58,6 +58,8 @@ export type StructuredRequest = Omit<OpenAiRequest, "images"> & {
   schema: Record<string, unknown>;
   /** Schema name (letters, digits, _ and -). */
   name: string;
+  /** OpenAI processing tier. Omit to leave the account default. "default" is standard. */
+  serviceTier?: "default";
   attempt?: number;
   runId?: string;
 };
@@ -74,7 +76,7 @@ export async function openAiStructured(r: StructuredRequest, doFetch: typeof fet
       method: "POST",
       signal: AbortSignal.timeout(300_000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: r.model, instructions: r.instructions, input: r.text, max_output_tokens: r.maxOutputTokens, reasoning: { effort: r.effort }, text: { format: { type: "json_schema", name: r.name, schema: r.schema, strict: true } } }),
+      body: JSON.stringify({ model: r.model, instructions: r.instructions, input: r.text, max_output_tokens: r.maxOutputTokens, reasoning: { effort: r.effort }, ...(r.serviceTier ? { service_tier: r.serviceTier } : {}), text: { format: { type: "json_schema", name: r.name, schema: r.schema, strict: true } } }),
     });
     const j = (await res.json().catch(() => ({}))) as OpenAiReply;
     if (!res.ok) await rejectOrThrow("OpenAI", res.status, j.error?.message);

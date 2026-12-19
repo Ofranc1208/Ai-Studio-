@@ -12,6 +12,7 @@ import { readBrandProfile } from "@/lib/brands/store";
 import { escapeFilterPath, escapeFilterText } from "@/lib/editor/ffmpeg";
 import { resolveFfmpeg, runProcess, systemFont } from "@/lib/editor/media";
 import { sha256 } from "@/lib/media/hash";
+import { coveredShotIds } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { pendingApproval } from "@/lib/quality/approval";
 import { cardKind, cardProps, remotionCli, remotionColors, renderCard, type CardKind } from "@/lib/remotion/render";
 import type { Project, Shot } from "./schema";
@@ -126,8 +127,10 @@ export async function makeTextCards(projectId: string, deps: CardDeps = DEFAULT_
   const closingId = order.at(-1)?.technique === "graphic" ? order.at(-1)!.id : null;
   const made: string[] = [];
   const skipped: string[] = [];
+  const covered = await coveredShotIds(p);
   for (const s of orderedShots(p)) {
     if (s.technique !== "graphic" || s.startImage) continue;
+    if (covered.has(s.id)) { skipped.push(`${s.id} (accepted picture)`); continue; }
     const text = cardText(s);
     if (!text || !font) { skipped.push(`${s.id} (${text ? "no font found" : "no on-screen text"})`); continue; }
     const v = s.candidates.length + 1;

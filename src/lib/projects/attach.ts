@@ -10,6 +10,7 @@ import { readVoice } from "@/lib/voices/store";
 import { resolveRef } from "./refs";
 import { AssetRefSchema, type AssetRef, type Take } from "./schema";
 import { findShot, nextTakeId, replaceShot, withSelectedTake } from "./shots";
+import { refuseCoveredCut } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { readProject, writeProject } from "./store";
 
 export type AttachRequest =
@@ -26,6 +27,7 @@ export async function attachToShot(projectId: string, shotId: string, req: Attac
     const refs = { ...shot.refs, [req.field === "character" ? "characterId" : "voiceId"]: req.id };
     return writeProject(replaceShot(p, { ...shot, refs }, at, `${req.field}_set ${shotId} ${req.id ?? "none"}`));
   }
+  if (req.field === "startImage") await refuseCoveredCut(projectId, shotId);
   const ref = AssetRefSchema.parse(req.ref);
   const resolved = await resolveRef(p.id, ref);
   if (resolved.sha256 === "missing") throw new StudioError("validation", `${ref.file ?? ref.id} is missing.`);

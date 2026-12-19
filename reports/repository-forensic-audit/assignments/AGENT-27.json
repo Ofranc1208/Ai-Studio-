@@ -1,0 +1,1533 @@
+{
+  "agent": "AGENT-27",
+  "mission": "Judge whether tests would fail if the behavior broke. Do not run the suite; the parent runs it once.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-27.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 144,
+  "files": [
+    {
+      "path": "src/components/creative-studio/platforms/facebook/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/instagram/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/medium/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/platform-isolation.test.ts",
+      "lines": 110,
+      "bytes": 5373,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/quora/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/reddit/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/tiktok/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/x/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/youtube-long/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/platforms/youtube-shorts/tests/.gitkeep",
+      "lines": 0,
+      "bytes": 0,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "reviewed-empty"
+    },
+    {
+      "path": "src/components/creative-studio/stages.test.ts",
+      "lines": 62,
+      "bytes": 2872,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/creative-studio/story-step.test.ts",
+      "lines": 38,
+      "bytes": 1682,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/start-project-files/brief-status.test.ts",
+      "lines": 30,
+      "bytes": 1336,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/start-project-files/score-bar.test.ts",
+      "lines": 16,
+      "bytes": 449,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/start-project-files/workflow-guards.test.ts",
+      "lines": 254,
+      "bytes": 9300,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/angles.test.ts",
+      "lines": 70,
+      "bytes": 4828,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/approval.test.ts",
+      "lines": 32,
+      "bytes": 1752,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/detail-crops.test.ts",
+      "lines": 20,
+      "bytes": 746,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/generate-pack.test.ts",
+      "lines": 18,
+      "bytes": 794,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/packs.test.ts",
+      "lines": 38,
+      "bytes": 2376,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/profile-facts.test.ts",
+      "lines": 41,
+      "bytes": 1825,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/reference-angles.test.ts",
+      "lines": 61,
+      "bytes": 4034,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/reference.test.ts",
+      "lines": 32,
+      "bytes": 2199,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/schema.test.ts",
+      "lines": 41,
+      "bytes": 1766,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/benchmark/harness.test.ts",
+      "lines": 44,
+      "bytes": 2377,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/brands.test.ts",
+      "lines": 36,
+      "bytes": 1812,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/business-knowledge.test.ts",
+      "lines": 305,
+      "bytes": 14468,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding.live.test.ts",
+      "lines": 17,
+      "bytes": 1022,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding.test.ts",
+      "lines": 219,
+      "bytes": 10238,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/profiles.test.ts",
+      "lines": 49,
+      "bytes": 2408,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/topic-editorial.test.ts",
+      "lines": 28,
+      "bytes": 1225,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/topic-history.test.ts",
+      "lines": 35,
+      "bytes": 2078,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/used-topics.test.ts",
+      "lines": 34,
+      "bytes": 1273,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/client.test.ts",
+      "lines": 14,
+      "bytes": 527,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/errors.test.ts",
+      "lines": 15,
+      "bytes": 535,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/jobs.test.ts",
+      "lines": 61,
+      "bytes": 2981,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/cost/ledger.test.ts",
+      "lines": 142,
+      "bytes": 9167,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/cost/paid-calls.test.ts",
+      "lines": 30,
+      "bytes": 1241,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/apply.test.ts",
+      "lines": 301,
+      "bytes": 17649,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/llm-files/routing.test.ts",
+      "lines": 65,
+      "bytes": 2525,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/llm.test.ts",
+      "lines": 140,
+      "bytes": 5227,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/parse.test.ts",
+      "lines": 249,
+      "bytes": 10896,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/profiles.test.ts",
+      "lines": 139,
+      "bytes": 6186,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/screenplay.test.ts",
+      "lines": 53,
+      "bytes": 3140,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/editor/editor.test.ts",
+      "lines": 130,
+      "bytes": 8775,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/editor/render-font.test.ts",
+      "lines": 19,
+      "bytes": 1190,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/editor/render-integrity.test.ts",
+      "lines": 40,
+      "bytes": 2729,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/editor/timeline.test.ts",
+      "lines": 79,
+      "bytes": 5413,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/finish/kandinsky.test.ts",
+      "lines": 100,
+      "bytes": 5533,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/history/preserve.test.ts",
+      "lines": 49,
+      "bytes": 2174,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/http/responses.test.ts",
+      "lines": 41,
+      "bytes": 1803,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/intelligence/orchestrator.test.ts",
+      "lines": 276,
+      "bytes": 18076,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "orchestrator"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/intelligence/tasks.test.ts",
+      "lines": 76,
+      "bytes": 7165,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/knowledge/cards.test.ts",
+      "lines": 53,
+      "bytes": 3454,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/library/continue.test.ts",
+      "lines": 24,
+      "bytes": 1256,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/library/suitability.test.ts",
+      "lines": 23,
+      "bytes": 1101,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/library/vision-notes.test.ts",
+      "lines": 30,
+      "bytes": 1352,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/locations/locations.test.ts",
+      "lines": 70,
+      "bytes": 4302,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/thumbnail.test.ts",
+      "lines": 29,
+      "bytes": 1164,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/wav.test.ts",
+      "lines": 39,
+      "bytes": 1593,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/width.test.ts",
+      "lines": 26,
+      "bytes": 1106,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/models/registry.test.ts",
+      "lines": 25,
+      "bytes": 1169,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/capabilities.test.ts",
+      "lines": 36,
+      "bytes": 2198,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/compiler.test.ts",
+      "lines": 159,
+      "bytes": 12287,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/inspect.test.ts",
+      "lines": 63,
+      "bytes": 3828,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/plan-edit.test.ts",
+      "lines": 71,
+      "bytes": 5184,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/references-flow.test.ts",
+      "lines": 87,
+      "bytes": 6418,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/references.test.ts",
+      "lines": 137,
+      "bytes": 10386,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/resolve.test.ts",
+      "lines": 109,
+      "bytes": 8886,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/captions.test.ts",
+      "lines": 39,
+      "bytes": 2842,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/cards.test.ts",
+      "lines": 86,
+      "bytes": 5251,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/claims.test.ts",
+      "lines": 34,
+      "bytes": 1433,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/clip-queue.test.ts",
+      "lines": 102,
+      "bytes": 3969,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/context.test.ts",
+      "lines": 54,
+      "bytes": 3603,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/continuity.test.ts",
+      "lines": 137,
+      "bytes": 7007,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/dialogue.test.ts",
+      "lines": 153,
+      "bytes": 10132,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/draft.test.ts",
+      "lines": 79,
+      "bytes": 5098,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/edit-shot.test.ts",
+      "lines": 68,
+      "bytes": 5386,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/freshness.test.ts",
+      "lines": 97,
+      "bytes": 6130,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/gpu-lock.file.test.ts",
+      "lines": 77,
+      "bytes": 3376,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/gpu-lock.test.ts",
+      "lines": 42,
+      "bytes": 1720,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/home.test.ts",
+      "lines": 41,
+      "bytes": 2446,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/identity-flow.test.ts",
+      "lines": 84,
+      "bytes": 5725,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/mission-governance.test.ts",
+      "lines": 315,
+      "bytes": 13902,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/motion.test.ts",
+      "lines": 37,
+      "bytes": 1997,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/pacing.test.ts",
+      "lines": 36,
+      "bytes": 1959,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/polish.test.ts",
+      "lines": 33,
+      "bytes": 2282,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/progress.test.ts",
+      "lines": 100,
+      "bytes": 7452,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/projects.test.ts",
+      "lines": 237,
+      "bytes": 17412,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/prop-notes.test.ts",
+      "lines": 9,
+      "bytes": 419,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/replace-image.test.ts",
+      "lines": 101,
+      "bytes": 5745,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/research.test.ts",
+      "lines": 338,
+      "bytes": 19545,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/script-review.test.ts",
+      "lines": 53,
+      "bytes": 3786,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/decision-memory.test.ts",
+      "lines": 38,
+      "bytes": 1762,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/discover.test.ts",
+      "lines": 168,
+      "bytes": 8777,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/evaluate.test.ts",
+      "lines": 279,
+      "bytes": 13117,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/explore-source.test.ts",
+      "lines": 18,
+      "bytes": 642,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/headline.test.ts",
+      "lines": 24,
+      "bytes": 1297,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/inspire.test.ts",
+      "lines": 145,
+      "bytes": 8161,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/text.test.ts",
+      "lines": 20,
+      "bytes": 981,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start.test.ts",
+      "lines": 113,
+      "bytes": 6050,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/still-check.test.ts",
+      "lines": 44,
+      "bytes": 3139,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/story-cast.test.ts",
+      "lines": 58,
+      "bytes": 3515,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/storyboard.test.ts",
+      "lines": 94,
+      "bytes": 3482,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/suggest.test.ts",
+      "lines": 154,
+      "bytes": 11270,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/take-grade.test.ts",
+      "lines": 27,
+      "bytes": 1240,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/text-check.test.ts",
+      "lines": 30,
+      "bytes": 2043,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/voice-takes.test.ts",
+      "lines": 117,
+      "bytes": 9147,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/provenance/graph.test.ts",
+      "lines": 152,
+      "bytes": 8378,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/provenance/store.test.ts",
+      "lines": 79,
+      "bytes": 4798,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/quality/approval.test.ts",
+      "lines": 58,
+      "bytes": 3643,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/quality/gates.test.ts",
+      "lines": 74,
+      "bytes": 4097,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/benchmark.test.ts",
+      "lines": 58,
+      "bytes": 3002,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/fingerprint.test.ts",
+      "lines": 98,
+      "bytes": 4632,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/inputs.test.ts",
+      "lines": 33,
+      "bytes": 1257,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/remotion/render.test.ts",
+      "lines": 33,
+      "bytes": 2318,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/scenes/approval.test.ts",
+      "lines": 103,
+      "bytes": 6468,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "modified",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/scenes/promote.test.ts",
+      "lines": 77,
+      "bytes": 4313,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/scenes/regenerate.test.ts",
+      "lines": 33,
+      "bytes": 1947,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/storage/paths.test.ts",
+      "lines": 19,
+      "bytes": 712,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "storage",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/storage/roots.test.ts",
+      "lines": 25,
+      "bytes": 1116,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "storage",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/stories/ledger-eval.test.ts",
+      "lines": 48,
+      "bytes": 2706,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "test-critical",
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/stories/store.test.ts",
+      "lines": 76,
+      "bytes": 2577,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "test-critical",
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/testing/client-boundary.test.ts",
+      "lines": 62,
+      "bytes": 2822,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/testing/compile-fixture.ts",
+      "lines": 27,
+      "bytes": 2245,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/testing/library-fixture.ts",
+      "lines": 127,
+      "bytes": 6136,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/testing/project-fixture.ts",
+      "lines": 32,
+      "bytes": 1779,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/frames.test.ts",
+      "lines": 47,
+      "bytes": 1907,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/gate.test.ts",
+      "lines": 114,
+      "bytes": 6448,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/movement.test.ts",
+      "lines": 36,
+      "bytes": 1839,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/plan.test.ts",
+      "lines": 51,
+      "bytes": 3023,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/promote.test.ts",
+      "lines": 104,
+      "bytes": 6373,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/recipe.test.ts",
+      "lines": 108,
+      "bytes": 5137,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/schema.test.ts",
+      "lines": 29,
+      "bytes": 1394,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ui/unsaved.test.ts",
+      "lines": 15,
+      "bytes": 563,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/approval.test.ts",
+      "lines": 68,
+      "bytes": 4006,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/designed.test.ts",
+      "lines": 39,
+      "bytes": 1889,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/engine.test.ts",
+      "lines": 19,
+      "bytes": 895,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/measure.test.ts",
+      "lines": 77,
+      "bytes": 4176,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/schema.test.ts",
+      "lines": 25,
+      "bytes": 862,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/wardrobe/collection.test.ts",
+      "lines": 43,
+      "bytes": 2698,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/wardrobe/looks.test.ts",
+      "lines": 28,
+      "bytes": 1457,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/wardrobe/store.test.ts",
+      "lines": 28,
+      "bytes": 1605,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "test-critical"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/wardrobe/vision.test.ts",
+      "lines": 10,
+      "bytes": 376,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

@@ -154,6 +154,8 @@ export const ShotSchema = z.object({
       pose: z.string().max(300).default(""),
       /** Camera style: handheld selfie (phone front camera) or locked-off tripod; "" = not set. */
       cameraStyle: z.enum(["", "handheld-selfie", "tripod"]).default(""),
+      /** Visual proposal revision these resource choices were made for. Empty means they are not current. */
+      visualRevision: z.string().default(""),
     })
     .default({}),
   /** The story scene (project.storyScenes) this shot belongs to; null = the project's implicit single scene. */
@@ -303,6 +305,13 @@ export const ProjectSchema = z.object({
     withhold: z.string().max(400).default(""),
     lineIds: z.array(z.string()).default([]),
   })).default([]),
+  /**
+   * Creative acceptance of one visual proposal. The approval pins `visual.revision`.
+   * It does not approve resources, stills, clips, or the final film.
+   */
+  visualDirection: z.object({
+    approval: ApprovalRecordSchema.default(pendingApproval()),
+  }).default({}),
   /** Locked references: characters (actor ids), voices, locations/props (scene ids or files). */
   masters: z
     .array(z.object({ id: z.string().min(1), kind: z.enum(["character", "voice", "location", "prop", "style"]), ref: AssetRefSchema, note: z.string().default("") }))

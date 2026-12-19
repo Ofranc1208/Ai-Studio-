@@ -11,8 +11,10 @@
  * extraction and actor ranking = gpt-6-luna; YouTube headlines and topic
  * evaluation = gpt-6.2-sol. Each of those can be overridden by its
  * STUDIO_DIRECTOR_*_MODEL variable. The Master Brief is gpt-6-luna and does not
- * read STUDIO_DIRECTOR_BRIEF_MODEL or a Gemini fallback. Gemini fallback for the
- * other jobs, when that path is enabled, is gemini-3.5-flash-lite.
+ * read STUDIO_DIRECTOR_BRIEF_MODEL or a Gemini fallback. The YouTube Shorts
+ * Content Brief and spoken story are gpt-6.3-astra and do not read
+ * STUDIO_DIRECTOR_SHORTS_MODEL. Visual and motion stay on gpt-6-luna. Gemini
+ * fallback for the other jobs, when that path is enabled, is gemini-3.5-flash-lite.
  *
  * Benchmark arm A1 stays one writer call plus scoring so it can be compared
  * with the modular tasks (arm B, src/lib/intelligence). Do not split it.

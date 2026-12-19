@@ -1,0 +1,439 @@
+{
+  "agentId": "AGENT-11",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "unread": [],
+  "coverage": [
+    { "path": "src/lib/cost/ledger.ts", "lineStart": 1, "lineEnd": 187, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/cost/pricing.ts", "lineStart": 1, "lineEnd": 74, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/cost/providers.ts", "lineStart": 1, "lineEnd": 223, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/director/llm-files/routing.ts", "lineStart": 1, "lineEnd": 130, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/director/llm-files/story.ts", "lineStart": 1, "lineEnd": 143, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/director/llm.ts", "lineStart": 1, "lineEnd": 41, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/intelligence/models.ts", "lineStart": 1, "lineEnd": 63, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/intelligence/orchestrator.ts", "lineStart": 1, "lineEnd": 351, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/intelligence/tasks.ts", "lineStart": 1, "lineEnd": 297, "status": "reviewed", "confidence": "high" },
+    { "path": "src/lib/models/registry.ts", "lineStart": 1, "lineEnd": 243, "status": "reviewed", "confidence": "high" }
+  ],
+  "routingMap": {
+    "boundaryClean": false,
+    "verdict": "Replacing one LLM forces edits outside the HTTP adapter, except one narrow case: a Director or Gemini-TTS model id that is already in the price table and is selected by an existing environment variable. Even that case is refused at runtime when the job's output cap makes the worst-case reservation exceed $1. Intelligence layer ids, structured output, and vision are hard-wired to OpenAI outside providers.ts.",
+    "claimedAdapter": "src/lib/cost/providers.ts lines 1-4 say it is the only code that calls paid providers.",
+    "actualHttpBoundary": {
+      "modules": [
+        "src/lib/cost/providers.ts",
+        "src/lib/voices/gemini-tts.ts"
+      ],
+      "enforcedBy": "src/lib/cost/paid-calls.test.ts allows only those two files to contain api.openai.com, generativelanguage.googleapis.com, api.anthropic.com, api.elevenlabs.io, or api.tavily.com.",
+      "endpoints": [
+        { "caller": "openAiStructured", "file": "src/lib/cost/providers.ts", "lines": "69-89", "method": "POST", "url": "https://api.openai.com/v1/responses", "guarded": true, "shape": "Responses API, reasoning.effort, json_schema strict" },
+        { "caller": "openAiResponse", "file": "src/lib/cost/providers.ts", "lines": "104-120", "method": "POST", "url": "https://api.openai.com/v1/responses", "guarded": true, "shape": "Responses API, optional JPEG images, reasoning.effort, free text" },
+        { "caller": "openAiModelIds", "file": "src/lib/cost/providers.ts", "lines": "96-101", "method": "GET", "url": "https://api.openai.com/v1/models", "guarded": false, "shape": "model-list check; comment says it is not billed" },
+        { "caller": "geminiGenerate", "file": "src/lib/cost/providers.ts", "lines": "139-153", "method": "POST", "url": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", "guarded": true, "shape": "systemInstruction plus user text; no images, no JSON schema, no reasoning effort" },
+        { "caller": "tavilySearch", "file": "src/lib/cost/providers.ts", "lines": "162-181", "method": "POST", "url": "https://api.tavily.com/search", "guarded": true, "shape": "basic search, max_results 3, billed as one flat credit" },
+        { "caller": "tavilyExtract", "file": "src/lib/cost/providers.ts", "lines": "185-205", "method": "POST", "url": "https://api.tavily.com/extract", "guarded": true, "shape": "up to 5 URLs, one flat credit" },
+        { "caller": "geminiSpeak", "file": "src/lib/voices/gemini-tts.ts", "lines": "67-95", "method": "POST", "url": "https://generativelanguage.googleapis.com/v1beta/interactions", "guarded": true, "shape": "separate Gemini client; not routed through providers.ts" }
+      ]
+    },
+    "selectors": [
+      {
+        "name": "Director text",
+        "entry": "src/lib/director/llm.ts re-exports src/lib/director/llm-files/routing.ts",
+        "choose": "directorLlm(job) then chatFor",
+        "rule": "If isOpenAiEnabled() (STUDIO_OPENAI_ENABLED and OPENAI_API_KEY), every job uses OpenAI. Otherwise, if STUDIO_GEMINI_ENABLED is true and GEMINI_API_KEY is set, every job uses one Gemini model. Otherwise null. This is a configuration choice, not a fallback after a failed call.",
+        "openaiModels": "Per job: process.env[OPENAI_ENV[job]] or OPENAI_DEFAULTS. writer gpt-6.1-terra via STUDIO_DIRECTOR_MODEL. scoring, topics, topicInspire, brand, actors gpt-6-luna. headlines, topicEval, briefSynth, researchAssign gpt-6.2-sol. topicInspire shares STUDIO_DIRECTOR_TOPICS_MODEL with topics.",
+        "geminiModel": "One id for every job: STUDIO_DIRECTOR_GEMINI_MODEL or DEFAULT_GEMINI_MODEL gemini-3.5-flash-lite. The job argument does not change the Gemini id.",
+        "dispatch": "chatFor calls openAiResponse or geminiGenerate. Effort is sent only on the OpenAI branch."
+      },
+      {
+        "name": "Intelligence layers",
+        "entry": "src/lib/intelligence/models.ts and src/lib/intelligence/orchestrator.ts",
+        "choose": "LAYER_MODEL is a constant: sol gpt-6.2-sol, terra gpt-6.1-terra, luna gpt-6-luna. No environment override. modelForLayer throws unless that exact id was verified against this key's GET /v1/models and is present in PRICES.openai.",
+        "dispatch": "runTask calls openAiStructured only. There is no Gemini branch.",
+        "fallback": "None. The file header says nothing substitutes another model."
+      },
+      {
+        "name": "Vision",
+        "entry": "src/lib/projects/still-check.ts openAiJudge and src/lib/projects/identity-check.ts openAiIdentityJudge",
+        "choose": "modelForJob('scoring', 'openai') so the scoring env override applies, and the provider argument is forced to openai even when directorLlm would return Gemini.",
+        "dispatch": "openAiResponse with JPEG images. If OpenAI is off, the judge is null and the check is recorded as not checked."
+      },
+      {
+        "name": "Search",
+        "entry": "src/lib/projects/research.ts liveRetriever",
+        "choose": "Tavily when TAVILY_API_KEY is set and the caller asked for external pages. Retriever is the seam; the live binding calls tavilySearch and tavilyExtract directly.",
+        "fallback": "A missing key does not substitute a model-only brief when external research was requested."
+      },
+      {
+        "name": "TTS",
+        "entry": "src/lib/voices/gemini-tts.ts geminiTtsModel",
+        "choose": "STUDIO_GEMINI_TTS_MODEL or gemini-3.8-flash-tts. Enablement is GEMINI_API_KEY and STUDIO_GEMINI_TTS not equal to false. Separate from Director Gemini."
+      },
+      {
+        "name": "Cost gate",
+        "entry": "src/lib/cost/ledger.ts guardedCall plus src/lib/cost/pricing.ts priceOf",
+        "rule": "A model id missing from PRICES is refused before HTTP. Worst case is uncached input plus the full output cap. Project scope also refuses when spent plus outstanding plus this reservation would pass maxUsd 1. Studio scope checks only that one reservation against maxUsd."
+      }
+    ],
+    "tokenBudgets": {
+      "estimator": "estimateTokens is ceil((chars/4)*1.33). Images add IMAGE_INPUT_TOKENS 1600 each. TTS reserves TTS_TOKENS_PER_SECOND 25 times a slow speaking estimate.",
+      "directorJobLimits": {
+        "writer": { "maxOutputTokens": 32000, "effort": "medium" },
+        "scoring": { "maxOutputTokens": 6000, "effort": "low" },
+        "topics": { "maxOutputTokens": 6000, "effort": "low" },
+        "topicInspire": { "maxOutputTokens": 2000, "effort": "low" },
+        "brand": { "maxOutputTokens": 6000, "effort": "low" },
+        "actors": { "maxOutputTokens": 6000, "effort": "low" },
+        "headlines": { "maxOutputTokens": 2000, "effort": "low" },
+        "topicEval": { "maxOutputTokens": 4000, "effort": "low" },
+        "briefSynth": { "maxOutputTokens": 8000, "effort": "low" },
+        "researchAssign": { "maxOutputTokens": 12000, "effort": "low" }
+      },
+      "intelligenceTasks": {
+        "concept": { "layer": "sol", "maxOutputTokens": 6000, "effort": "medium", "retries": 1 },
+        "story": { "layer": "sol", "maxOutputTokens": 10000, "effort": "medium", "retries": 1 },
+        "scenes": { "layer": "terra", "maxOutputTokens": 8000, "effort": "medium", "retries": 1 },
+        "shots": { "layer": "terra", "maxOutputTokens": 16000, "effort": "medium", "retries": 1 },
+        "review": { "layer": "luna", "maxOutputTokens": 6000, "effort": "low", "retries": 1 }
+      }
+    },
+    "structuredOutput": {
+      "strictSchema": "Only openAiStructured. Intelligence sends outputJsonSchema from zod, with $schema and safe-integer bounds removed. tasks.test.ts requires additionalProperties false and every property required.",
+      "promptJson": "Director chat, A1 scoring, and both vision judges ask for JSON in the prompt and parse it locally. chatFor does not call openAiStructured. Gemini generateContent has no schema parameter."
+    },
+    "retriesAndFallbacks": {
+      "transport": "providers.ts has no retry and no backoff. HTTP 4xx, including 429, becomes ProviderRejected and is not retried.",
+      "intelligence": "runTask retries only when the reply parsed as JSON but failed zod or semantic validation, up to 1+retries. A provider or budget throw breaks the loop.",
+      "directorA1": "generateDirector scores up to twice and rewrites the writer at most once, and only when a score object parsed and the total is under 90 or a critical failure is present. A score that does not parse stops with no rewrite.",
+      "providerFallback": "No call is retried on the other provider. directorLlm('scoring') ?? writer cannot switch providers because both jobs share the same enablement check."
+    },
+    "costControls": {
+      "projectBudget": { "targetUsd": 0.5, "maxUsd": 1.0, "file": "src/lib/cost/ledger.ts", "lines": "23, 158-174" },
+      "studioBudget": "Scopes without projectId (studio ledger) are capped per call only. The cumulative check is inside the projectId branch.",
+      "unknownPrice": "Refused. An unknown cost is never treated as zero.",
+      "billingRules": "Reported usage is charged exactly. Missing usage, or a failure after the provider was reached, is charged the full reservation. ProviderRejected (4xx) settles at zero. An unsettled reserve stays in outstandingUsd.",
+      "planPreflight": "runPlan refuses when spent + outstanding + worstUsd would pass maxUsd. It does not add worstWithRetriesUsd. Each later attempt is still checked inside guardedCall.",
+      "researchSubcap": "src/lib/projects/research.ts RESEARCH_CAP_USD 0.20 for tasks research-search, research-extract, and briefSynth, with an in-memory hold that the file says is one process. SEARCH_USD and EXTRACT_USD are hardcoded 0.008, matching the Tavily credit price but not read from PRICES."
+    },
+    "pricedModels": {
+      "openai": ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
+      "gemini": ["gemini-3.5-flash-lite", "gemini-4-neon", "gemini-3.8-flash-tts"],
+      "tavily": ["search-basic", "extract-basic"]
+    },
+    "replaceOneLlm": {
+      "directorOpenAiIdAlreadyPriced": {
+        "codeEditsRequired": false,
+        "how": "Set that job's STUDIO_DIRECTOR_*_MODEL. The guard still refuses the call when worstCase exceeds $1. Writer output cap 32000 times gpt-6.2-astra output price $40 per 1M tokens is $1.28 before any input, so that pair is refused in ledger.ts before HTTP.",
+        "files": []
+      },
+      "directorOpenAiDefaultOrUnpricedId": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/director/llm-files/routing.ts",
+          "src/lib/cost/pricing.ts"
+        ],
+        "note": "pricing.ts is required only when the new id is absent from PRICES. routing.ts is required when the code default changes. llm.ts comments name the defaults but the barrel does not select them."
+      },
+      "intelligenceLayerId": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/intelligence/models.ts",
+          "src/lib/cost/pricing.ts"
+        ],
+        "note": "No env override. orchestrator.ts follows LAYER_MODEL and does not need an edit for an OpenAI-to-OpenAI id change. It does hardcode provider openai and openAiStructured, so a different vendor does require it. After the constant changes, the saved models.json check no longer matches and modelForLayer stays blocked until verifyModels runs."
+      },
+      "replaceOpenAiVendor": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/cost/providers.ts",
+          "src/lib/cost/pricing.ts",
+          "src/lib/director/llm-files/routing.ts",
+          "src/lib/intelligence/models.ts",
+          "src/lib/intelligence/orchestrator.ts",
+          "src/lib/projects/still-check.ts",
+          "src/lib/projects/identity-check.ts",
+          "src/lib/openai.ts"
+        ],
+        "notRequiredIfChatSignatureStays": [
+          "src/lib/director/llm.ts",
+          "src/lib/director/llm-files/story.ts",
+          "src/lib/intelligence/tasks.ts",
+          "src/lib/models/registry.ts",
+          "src/lib/projects/start.ts",
+          "src/lib/projects/start/discover.ts",
+          "src/lib/projects/start/evaluate.ts",
+          "src/lib/projects/start/inspire.ts",
+          "src/lib/projects/start/headline.ts",
+          "src/lib/projects/polish.ts",
+          "src/lib/projects/write-story.ts",
+          "src/lib/brands/fill.ts",
+          "src/lib/brands/business-onboarding/overview.ts",
+          "src/lib/brands/business-onboarding/research-assign.ts",
+          "src/app/api/director/generate/route.ts"
+        ],
+        "storyAndTasksCaveat": "story.ts only mentions the env var names in the off switch error. tasks.ts imports the Effort type and builds the strict JSON Schema; it must change only if that dialect or the effort union changes. research.ts prices a missing llm as openai / gpt-6.2-sol when a test chat is injected; production brief synthesis goes through chatFor."
+      },
+      "replaceGeminiText": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/cost/pricing.ts",
+          "src/lib/director/llm-files/routing.ts"
+        ],
+        "note": "An id already in PRICES.gemini can be selected with STUDIO_DIRECTOR_GEMINI_MODEL and no source edit. Changing the default constant requires routing.ts. providers.ts changes only if generateContent is no longer the API. Intelligence and vision do not use this Gemini path. OpenAI, when enabled, always wins, so Gemini cannot replace a single job while OpenAI is on."
+      },
+      "replaceGeminiTts": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/voices/gemini-tts.ts",
+          "src/lib/cost/pricing.ts"
+        ],
+        "note": "This client is outside providers.ts. An id already priced can be selected with STUDIO_GEMINI_TTS_MODEL."
+      },
+      "replaceTavily": {
+        "codeEditsRequired": true,
+        "files": [
+          "src/lib/cost/providers.ts",
+          "src/lib/cost/pricing.ts",
+          "src/lib/projects/research.ts"
+        ],
+        "note": "research.ts owns the live Retriever binding and duplicates the $0.008 credit as SEARCH_USD and EXTRACT_USD."
+      },
+      "doesNotChangeForAnLlmSwap": [
+        "src/lib/models/registry.ts"
+      ]
+    },
+    "testsThatAssertIdsOrHosts": [
+      "src/lib/director/llm.test.ts",
+      "src/lib/director/llm-files/routing.test.ts",
+      "src/lib/intelligence/orchestrator.test.ts",
+      "src/lib/cost/ledger.test.ts",
+      "src/lib/cost/paid-calls.test.ts",
+      "src/lib/projects/start/inspire.test.ts",
+      "src/lib/intelligence/tasks.test.ts"
+    ],
+    "outsideAssignmentReadInFull": [
+      "src/lib/openai.ts",
+      "src/lib/voices/gemini-tts.ts",
+      "src/lib/projects/still-check.ts",
+      "src/lib/projects/identity-check.ts",
+      "src/lib/projects/research.ts",
+      "src/lib/cost/paid-calls.test.ts"
+    ],
+    "namedFromSearchNotFullyRead": [
+      "src/lib/director/llm.test.ts",
+      "src/lib/director/llm-files/routing.test.ts",
+      "src/lib/intelligence/orchestrator.test.ts",
+      "src/lib/intelligence/tasks.test.ts",
+      "src/lib/cost/ledger.test.ts",
+      "src/lib/projects/start/inspire.test.ts",
+      "src/lib/benchmark/harness.ts",
+      "src/lib/projects/start.ts",
+      "src/lib/projects/start/discover.ts",
+      "src/lib/projects/start/evaluate.ts",
+      "src/lib/projects/start/inspire.ts",
+      "src/lib/projects/start/headline.ts",
+      "src/lib/projects/polish.ts",
+      "src/lib/projects/write-story.ts",
+      "src/lib/brands/fill.ts",
+      "src/lib/brands/business-onboarding/overview.ts",
+      "src/lib/brands/business-onboarding/research-assign.ts",
+      "src/app/api/director/generate/route.ts",
+      "src/app/api/projects/evaluate/route.ts",
+      "src/app/api/projects/explore/route.ts",
+      "src/app/api/projects/inspire/route.ts"
+    ]
+  },
+  "findings": [
+    {
+      "id": "AGENT-11-001",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/cost/providers.ts",
+      "lines": "1-4",
+      "observed": "The header says this file is the only code that calls paid providers. Paid HTTP is in fact two modules: providers.ts (OpenAI Responses, Gemini generateContent, Tavily) and src/lib/voices/gemini-tts.ts (Gemini interactions). Model ids, provider choice, structured-output calls, and vision calls live in routing.ts, models.ts, orchestrator.ts, still-check.ts, and identity-check.ts. The price table in pricing.ts is a second gate: an id that is not listed is refused before HTTP.",
+      "expected": "Replacing one LLM would be confined to the adapter plus a price or config entry. Callers would depend on a provider-neutral function.",
+      "evidence": "paid-calls.test.ts GUARDED set is providers.ts and gemini-tts.ts. Production imports of openAiStructured, openAiResponse, geminiGenerate, tavilySearch, and tavilyExtract are routing.ts, orchestrator.ts, models.ts (openAiModelIds), still-check.ts, identity-check.ts, and research.ts. LAYER_MODEL and OPENAI_DEFAULTS are separate constants that must match PRICES.",
+      "impact": "A vendor swap, an intelligence-layer id change, or a vision-provider change cannot be done by editing providers.ts alone. A Director id that is already priced can be switched with STUDIO_DIRECTOR_*_MODEL and no source edit, until the reservation exceeds the $1 cap.",
+      "recommendation": "Treat the routing boundary as the set named in routingMap.replaceOneLlm, not as providers.ts. Do not add another vendor behind chatFor until orchestrator.ts and the two vision judges call the same function.",
+      "simplerAlternative": "Keep OpenAI Responses as the only structured and vision provider. Change a Director model only through its existing env var when the id is already in PRICES. Change an intelligence layer only in LAYER_MODEL and PRICES.",
+      "riskIfUnchanged": "The next model swap will miss a caller. Intelligence or vision will keep calling OpenAI after Director chat has been pointed at a new provider.",
+      "riskOfRemediation": "Unifying the callers into one interface touches the intelligence and vision paths and would change how strict JSON and images are requested. That is a behavior change, not required to keep the current providers.",
+      "verification": "Static read of the ten assigned files plus the HTTP and import sites named above. No model was called. No .env file was read. Tests were not executed. paid-calls.test.ts was read in full and is the source of the two-module HTTP allow-list.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-11-002",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/intelligence/orchestrator.ts",
+      "lines": "212-243",
+      "observed": "runTask resolves the model with modelForLayer, then always calls openAiStructured with that layer's effort, output cap, JSON schema, attempt, and runId. estimatePlan prices every task with priceOf('openai', LAYER_MODEL[layer]). There is no provider argument and no Gemini function on this path.",
+      "expected": "The intelligence runner would call the same chat or structured function the Director selector returns, so one provider change would not require a second call site.",
+      "evidence": "orchestrator.ts imports openAiStructured only. models.ts LAYER_MODEL is { sol: gpt-6.2-sol, terra: gpt-6.1-terra, luna: gpt-6-luna }. verifyModels calls openAiModelIds and blocks a layer whose saved check does not match that exact id. tasks.ts outputJsonSchema is built for the Responses strict dialect (closed objects, every key required).",
+      "impact": "Replacing the intelligence LLM with any non-OpenAI model requires models.ts and orchestrator.ts even if providers.ts grows a new client. Replacing one layer's OpenAI id requires models.ts and, if unpriced, pricing.ts. orchestrator.ts can stay for an id-only change. The owner must run the free model-list check again or the layer stays unchecked.",
+      "recommendation": "Leave the hard-wired OpenAI path in place until a second structured-output provider is actually required. Any layer-id edit must update LAYER_MODEL and PRICES together.",
+      "simplerAlternative": "Add the new OpenAI id to PRICES and change only LAYER_MODEL. Do not route mode B through Gemini generateContent, which has no schema parameter.",
+      "riskIfUnchanged": "Mode B cannot follow a Director Gemini fallback. A layer pointed at an unpriced or unchecked id fails closed, which is the current safety behavior.",
+      "riskOfRemediation": "A Gemini structured path would need a different schema transport and a new price row. A failed port would accept or reject plans the OpenAI strict schema currently pins down.",
+      "verification": "Read models.ts 17-62 and orchestrator.ts 207-285. tasks.test.ts lines 12-20 assert the strict schema shape. Those test lines were read; the rest of that test file was not.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-11-003",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/still-check.ts",
+      "lines": "78-94",
+      "observed": "openAiJudge and openAiIdentityJudge call openAiResponse directly. Both pass modelForJob('scoring', 'openai'), so the provider is forced to OpenAI and images go to the Responses API. Gemini generateContent has no image input. When OpenAI is disabled, DEFAULT_STILL_DEPS and defaultIdentityJudge set the judge to null.",
+      "expected": "Vision would go through the same selector as other Director jobs, including the Gemini branch when that is the enabled provider.",
+      "evidence": "still-check.ts 9-11 and 78-94; identity-check.ts 10-12 and 66-83. routing.ts geminiGenerate request type is system, user, and maxOutputTokens only (providers.ts GeminiRequest, line 123). chatFor is not used.",
+      "impact": "Replacing the scoring model id, while staying on OpenAI Responses, needs no edit here if STUDIO_DIRECTOR_SCORE_MODEL is set and the id is priced. Replacing the vision provider requires both still-check.ts and identity-check.ts, plus an adapter that accepts images. Turning on Gemini does not move these checks.",
+      "recommendation": "Count both vision files in any OpenAI vendor swap. Do not expect directorLlm's Gemini branch to cover still or identity QA.",
+      "simplerAlternative": "Keep vision on the priced OpenAI scoring model. Disable it by leaving OpenAI off; the check is stored as not checked, not as a pass.",
+      "riskIfUnchanged": "A provider migration that only updates routing.ts leaves still and identity checks on OpenAI, or turns them off, without a compile error at the chatFor call sites.",
+      "riskOfRemediation": "Sending portraits and stills through a new vision API changes what leaves the machine. The current judges are advisory and do not approve shots; a new client must keep that.",
+      "verification": "Both vision files were read in full. No request was sent.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-11-004",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/director/llm-files/routing.ts",
+      "lines": "84-129",
+      "observed": "directorLlm returns OpenAI for every job whenever OpenAI is enabled. The Gemini id ignores the job name. chatFor drops JOB_LIMITS.effort on the Gemini branch. generateDirector's scorer ?? writer fallback cannot select a different provider. Writer's 32000-token cap times the priced gpt-6.2-astra output rate ($40 per 1M) is $1.28, which guardedCall rejects because it is above maxUsd $1 even with zero input tokens.",
+      "expected": "One job could change model or provider without retargeting the others, and an env override of a priced id would be callable whenever it is the configured default.",
+      "evidence": "routing.ts modelForJob lines 84-87, directorLlm 104-110, chatFor 116-128. OPENAI_DEFAULTS and JOB_LIMITS lines 36-74. pricing.ts astra output 40. ledger.ts line 165 refuses when reservedUsd > maxUsd. story.ts line 109 uses the same directorLlm enablement for writer and scoring.",
+      "impact": "You cannot replace a single Director job with Gemini while OpenAI stays on. Replacing the Gemini text model replaces it for every Director job at once. Pointing the writer at gpt-6.2-astra by env does not require a source edit and does not succeed: the budget guard stops it before HTTP.",
+      "recommendation": "If the writer model changes, check worstCase(price, input, 32000) against $1 before treating the env override as sufficient. Keep per-job OpenAI ids in OPENAI_DEFAULTS and PRICES aligned.",
+      "simplerAlternative": "Leave JOB_LIMITS.writer at 32000 and keep the writer on gpt-6.1-terra or another priced model whose full output cap is under $1. Use astra only on the small caps (topicInspire is 2000 tokens, $0.08 of output).",
+      "riskIfUnchanged": "An operator can set STUDIO_DIRECTOR_MODEL to a priced expensive id and see a budget refusal rather than a generation. Gemini fallback remains all-or-nothing and ignores reasoning effort.",
+      "riskOfRemediation": "Raising maxUsd or shrinking the writer cap changes how much a video is allowed to spend or how long a story reply can be. Per-job Gemini models would be new configuration, not a fix required for the current single fallback model.",
+      "verification": "Arithmetic: 32000 * 40 / 1000000 = 1.28, compared with DEFAULT_BUDGET.maxUsd 1.0. Code path is ledger.ts 159-165. No model was called.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-11-005",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/intelligence/orchestrator.ts",
+      "lines": "226-236",
+      "observed": "Provider calls are not retried. rejectOrThrow maps every HTTP 4xx to ProviderRejected, and runTask breaks out of the attempt loop on any throw. The retries field (1 on every task) applies only after a JSON reply fails zod or semantic validation. runPlan's preflight compares spent + outstanding + worstUsd to maxUsd and does not use worstWithRetriesUsd, which the estimate computes as worstUsd times (1 + retries).",
+      "expected": "Either the preflight would reserve the retry multiplier it already calculates, or the code would state that the per-call guard is the only cap and that provider errors are terminal.",
+      "evidence": "providers.ts 46-50. tasks.ts retries: 1 on concept, story, scenes, shots, and review. orchestrator.ts 226-243 and 287-291. estimatePlan 281 stores worstWithRetriesUsd. guardedCall 166-171 still checks each later attempt on project scope.",
+      "impact": "A 429 or 5xx spends the reservation (5xx and network errors are not ProviderRejected, so they are charged in full) and stops that task. A plan that fits once can start and then die on the retry when the ledger cap is hit. Spend on one process still cannot walk past maxUsd on project scope, because each attempt reserves first.",
+      "recommendation": "Keep the fail-closed provider behavior. If the preflight message should match the retry math, compare against worstWithRetriesUsd. That refuses more plans up front; it does not raise the cap.",
+      "simplerAlternative": "Leave retries as a validation-only loop and leave the $1 enforcement inside guardedCall. The optimistic preflight is then a warning gap, not an overspend bug.",
+      "riskIfUnchanged": "Owners can be told a plan fits, then the retry is refused after the first attempt has already been charged. Rate limits do not back off.",
+      "riskOfRemediation": "Using worstWithRetriesUsd in runPlan will refuse plans that would have succeeded on the first reply. Adding 429 retries could double a charged reservation if a 429 is ever billed despite the 4xx rule.",
+      "verification": "Read the cited loops. orchestrator.test.ts is named by search as expecting worstWithRetriesUsd to be double worstUsd; that test file was not read in full.",
+      "breakingChangeJustified": false,
+      "disposition": "defer"
+    },
+    {
+      "id": "AGENT-11-006",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/cost/ledger.ts",
+      "lines": "165-172",
+      "observed": "The cumulative budget check runs only when the scope has a projectId. Studio-scoped calls (no project yet: brand fill, topics, a Director draft on the studio ledger) are refused only when that single reservation exceeds maxUsd $1. The in-process queue serializes check-and-reserve per ledger file inside one Node process. ProviderRejected settles at $0; every other thrown error settles at the full reservation even if usage was already parsed, because openAiStructured throws before returning usage when the text is not JSON.",
+      "expected": "The file header documents the studio ledger as capped per call. The process-local lock matches a single production writer. Failures after the provider is reached stay conservative.",
+      "evidence": "ledger.ts 1-12, 141-147, 158-185. providers.ts 80-87 throws StudioError on non-JSON after reading usage, so the catch charges reservedUsd. pricing.ts refuses a missing price at the start of guardedCall.",
+      "impact": "Repeated studio-scoped calls under $1 each are not stopped by a running total. Two processes sharing one ledger file can both pass the check. A non-JSON OpenAI reply is charged the reservation rather than the reported usage. None of these raise the project cap inside one process.",
+      "recommendation": "Keep the documented per-call studio cap and the fail-closed price table. Do not treat the in-memory queue as a cross-process lock.",
+      "simplerAlternative": "No code change. The existing project cap plus the unknown-price refusal is the control that matters for a video.",
+      "riskIfUnchanged": "Studio-ledger jobs can accumulate past $1 across calls. A second dev server could oversubscribe one project ledger. Both are outside the single-writer assumption.",
+      "riskOfRemediation": "A studio cumulative cap would start refusing brand, topic, and headline calls that are allowed today. A cross-process lock is new machinery for a case the operating rule already forbids.",
+      "verification": "Read ledger.ts in full. The studio branch is the absence of the projectId block at lines 166-172. No ledger file on D: was modified.",
+      "breakingChangeJustified": false,
+      "disposition": "accept"
+    },
+    {
+      "id": "AGENT-11-007",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/director/llm-files/story.ts",
+      "lines": "107-128",
+      "observed": "A1 calls chatFor for the writer and the scorer and does not pass attempt or runId, so those rewrites are not counted in ledger totals.retries. parseScores accepts the first {...} span with a numeric total. If that parse returns null, the loop breaks immediately and the draft is still returned. A low score or a critical failure triggers one rewrite.",
+      "expected": "A scorer that does not return the prompt's JSON would be retried or failed closed. Rewrite attempts would be visible as retries in the ledger.",
+      "evidence": "story.ts 70-79 and 120-128. routing.ts chatFor 122-127 calls openAiResponse or geminiGenerate without attempt or runId. ledger.ts 107 increments retries only when reserve.attempt > 1. The scoring prompt asks for JSON only and is not sent through openAiStructured.",
+      "impact": "Replacing the scoring model with one that wraps JSON in prose, or with Gemini on the plain generateContent path, can produce a null score and skip the rewrite. The draft still comes back with rounds[].scores null. Cost is still reserved per call; the retry counter under-counts A1.",
+      "recommendation": "Do not treat A1 as strict structured output. A model swap for scoring has to keep the prompt's raw JSON shape, or story.ts and chatFor have to change together.",
+      "simplerAlternative": "Keep the scorer on gpt-6-luna (or the scoring env override) and the existing parse. Do not add a third model call; the file header forbids that.",
+      "riskIfUnchanged": "A swapped scorer that misses the JSON shape silently skips the red-team rewrite. The ledger will not show those extra writer calls as retries.",
+      "riskOfRemediation": "Switching A1 scoring to openAiStructured would change the benchmark arm the file says must stay one writer call plus scoring. Feeding a null score back for a rewrite would add a model call the current loop does not make.",
+      "verification": "Read story.ts in full and the chatFor call it uses. No generation was run.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-11-008",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/research.ts",
+      "lines": "32-34",
+      "observed": "Tavily is not behind directorLlm. liveRetriever calls tavilySearch and tavilyExtract. The $0.008 credit is copied into SEARCH_USD and EXTRACT_USD instead of being computed from PRICES.tavily. Synthesis of the brief does go through chatFor(directorLlm('briefSynth')). If a chat function is injected and directorLlm is null, the preflight prices openai / gpt-6.2-sol.",
+      "expected": "A search-provider swap would be confined to providers.ts and the price row. The research preflight would use that price row.",
+      "evidence": "research.ts 14, 32-34, 126-131, and 249-256. pricing.ts tavily search-basic and extract-basic use output 8000 per 1M tokens, which is $0.008 for one output token. providers.ts records usage as one output token.",
+      "impact": "Replacing Tavily requires providers.ts, pricing.ts, and research.ts. Changing only the price table leaves the $0.20 preflight on the old $0.008 constants. Replacing the brief model does not require research.ts when directorLlm still returns a priced provider; the hardcoded openai / gpt-6.2-sol pair is the null-llm fallback used when a chat stub is passed.",
+      "recommendation": "On a Tavily or credit-price change, edit the three files together. Leave the Retriever seam; only the live binding is concrete.",
+      "simplerAlternative": "Derive SEARCH_USD and EXTRACT_USD from worstCase(priceOf('tavily', ...), 0, 1) so the preflight cannot drift from the ledger price.",
+      "riskIfUnchanged": "A price-table update can make the ledger reserve a different amount than the research room check, so a step the $0.20 gate allowed can still be refused by guardedCall, or the gate can block a step the ledger would have allowed.",
+      "riskOfRemediation": "Reading the price at runtime changes the preflight as soon as PRICES changes. That is the desired coupling. The $0.20 cap itself would stay.",
+      "verification": "Read research.ts in full. 8000/1000000 = 0.008 matches SEARCH_USD and EXTRACT_USD. No Tavily request was sent.",
+      "breakingChangeJustified": false,
+      "disposition": "defer"
+    },
+    {
+      "id": "AGENT-11-009",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/voices/gemini-tts.ts",
+      "lines": "67-95",
+      "observed": "Gemini TTS is a second paid client. It uses guardedCall with provider gemini and geminiTtsModel(), posts to the interactions endpoint, and maps HTTP 4xx to ProviderRejected. It does not import providers.ts. The default id gemini-3.8-flash-tts is also a key in PRICES.gemini.",
+      "expected": "If providers.ts were the only adapter, TTS HTTP would be there. Replacing the TTS model would not require a separate client file when the id is only a configuration change.",
+      "evidence": "gemini-tts.ts 12-19 and 67-95. pricing.ts 43. paid-calls.test.ts lines 6-7 list this file beside providers.ts. providers.ts header does not mention it.",
+      "impact": "Replacing the TTS model id, when the new id is already priced, is STUDIO_GEMINI_TTS_MODEL and no source edit. Replacing the TTS API, or changing the default constant, requires gemini-tts.ts. A text-model swap in providers.ts does not move TTS.",
+      "recommendation": "Keep TTS on this client. Include gemini-tts.ts and pricing.ts in any Gemini speech change, and do not describe providers.ts as the sole paid caller.",
+      "simplerAlternative": "Leave the HTTP call where it is. The budget guard is already shared. Moving the fetch into providers.ts would not remove the price-table edit.",
+      "riskIfUnchanged": "A reader who trusts the providers.ts header will miss TTS when they replace Gemini. An unpriced STUDIO_GEMINI_TTS_MODEL is refused by guardedCall, same as any other model.",
+      "riskOfRemediation": "Relocating the fetch is churn. The interactions request shape is not the generateContent shape, so a naive merge would mix two Gemini APIs in one function.",
+      "verification": "Read gemini-tts.ts in full and the paid-calls allow-list. No audio request was sent.",
+      "breakingChangeJustified": false,
+      "disposition": "accept"
+    },
+    {
+      "id": "AGENT-11-010",
+      "severity": "info",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/models/registry.ts",
+      "lines": "39-214",
+      "observed": "MODEL_REGISTRY lists local Comfy weights (Z-Image, Qwen, LTX-2.5, MiniMax, Kandinsky) with files, nodes, and licenses. It does not import pricing, providers, director routing, or intelligence models. It has no LLM id, no token budget, and no retry policy.",
+      "expected": "A diffusion-model registry would stay off the LLM routing path. Replacing one LLM would not edit this file.",
+      "evidence": "registry.ts imports only path and comfyModelsRoot. No matches for openai, gemini, tavily, or gpt- in this file. The LLM ids live in pricing.ts, routing.ts, and models.ts.",
+      "impact": "An LLM swap does not require src/lib/models/registry.ts. A Comfy weight swap would, and that is a different boundary.",
+      "recommendation": "Exclude this file from the LLM adapter change list.",
+      "simplerAlternative": "No change. The file is already outside the paid-call path.",
+      "riskIfUnchanged": "None for LLM routing. Someone auditing 'models' can confuse this registry with LAYER_MODEL and edit the wrong list.",
+      "riskOfRemediation": "Editing this registry to 'route' an LLM would mix Comfy filenames into the paid-call path and would not change which API is called.",
+      "verification": "Read registry.ts in full (243 lines).",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    }
+  ]
+}

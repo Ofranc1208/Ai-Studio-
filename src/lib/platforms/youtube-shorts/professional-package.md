@@ -2,13 +2,13 @@
 
 This file is the design reference for the YouTube Shorts path. It is not a runtime prompt. No model call loads it. Each operation that later needs a model gets its own short instruction file, and that file receives only the approved artifact for that step.
 
-About 50 seconds is the target for the first Short. It is not a required length for every later Short. The approved content brief sets the length.
+A Short is planned at or under 50 seconds. The approved content brief sets that length.
 
 Techniques are chosen for the story. A beat does not have to carry a question, a reveal, and a withhold. Do not invent a personal experience, a medical benefit, a conflict, or a historical conversation to hold attention.
 
 ## Responsibilities
 
-- Content brief: angle, audience, opening approach, progression, payoff, duration, what may be said, and qualifications. It does not write the spoken lines or the image prompts.
+- Content brief: strategy, opening, progression, payoff, a planned duration, three titles, and a claim plan. The application stores the selected title. It does not write the spoken lines or the image prompts.
 - Spoken story: the words the viewer hears, the order of information, and the claim bindings those words are allowed to use. One copy, on the project script.
 - Beat: one job. It may hold several spoken lines.
 - Visual shot: one picture setup. Several shots may cover one beat. A timeline cut is at most the project's max cut, about 3 seconds for Shorts. That maximum is not the number of files to generate. One generated clip may be used by more than one cut. A still may hold for the length of the words.

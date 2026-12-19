@@ -75,6 +75,15 @@ describe("scene approval gate", () => {
     expect((await readActor("a1")).approval.status).toBe("approved"); // stored status unchanged; effective status is invalidated
   });
 
+  it("stays open when the named actor file is gone and does not treat the still as usable", async () => {
+    await seedActor("a1", { approve: true });
+    const scene = await seedScene("t1", "a1", { approve: true });
+    const ctx = await loadSceneContext({ ...scene, actorId: "missing-actor" });
+    expect(ctx.actor).toBeNull();
+    expect(sceneChecks(ctx).map((c) => c.reason).join(" ")).toMatch(/actor record is missing/);
+    expect(sceneChecks(ctx).every((c) => c.ok)).toBe(false);
+  });
+
   it("an out-of-band edit of the approved image invalidates it", async () => {
     await seedActor("a1", { approve: true });
     await seedScene("t1", "a1", { approve: true });

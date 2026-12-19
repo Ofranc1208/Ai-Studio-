@@ -1,0 +1,185 @@
+{
+  "name": "pack-docs-prompts",
+  "files": [
+    {
+      "path": ".cursor/rules/studio.mdc",
+      "lines": 17,
+      "bytes": 1852
+    },
+    {
+      "path": "AGENTS.md",
+      "lines": 121,
+      "bytes": 10992
+    },
+    {
+      "path": "CLAUDE.md",
+      "lines": 10,
+      "bytes": 917
+    },
+    {
+      "path": "docs/06-production/APPROVAL_GATES.md",
+      "lines": 56,
+      "bytes": 7105
+    },
+    {
+      "path": "docs/06-production/APPROVAL_UI.md",
+      "lines": 20,
+      "bytes": 2860
+    },
+    {
+      "path": "docs/06-production/ASSET_MANAGEMENT.md",
+      "lines": 61,
+      "bytes": 4073
+    },
+    {
+      "path": "docs/06-production/CONTINUITY_BIBLE.md",
+      "lines": 38,
+      "bytes": 7887
+    },
+    {
+      "path": "docs/06-production/examples/vitamin-d-v2.director.txt",
+      "lines": 540,
+      "bytes": 31404
+    },
+    {
+      "path": "docs/06-production/INDEX.md",
+      "lines": 12,
+      "bytes": 708
+    },
+    {
+      "path": "docs/06-production/LIP_SYNC.md",
+      "lines": 13,
+      "bytes": 976
+    },
+    {
+      "path": "docs/06-production/LTX_BENCHMARK.md",
+      "lines": 20,
+      "bytes": 1905
+    },
+    {
+      "path": "docs/06-production/PIPELINES.md",
+      "lines": 77,
+      "bytes": 5907
+    },
+    {
+      "path": "docs/06-production/PROMOTION_POLICY.md",
+      "lines": 19,
+      "bytes": 2129
+    },
+    {
+      "path": "docs/06-production/QC_PROCEDURE.md",
+      "lines": 38,
+      "bytes": 2601
+    },
+    {
+      "path": "docs/reference/01-hooks.md",
+      "lines": 67,
+      "bytes": 5204
+    },
+    {
+      "path": "docs/reference/02-story-structure.md",
+      "lines": 81,
+      "bytes": 6323
+    },
+    {
+      "path": "docs/reference/03-retention-pacing.md",
+      "lines": 76,
+      "bytes": 5427
+    },
+    {
+      "path": "docs/reference/04-hooked-model.md",
+      "lines": 37,
+      "bytes": 4051
+    },
+    {
+      "path": "docs/reference/05-topic-selection.md",
+      "lines": 158,
+      "bytes": 13784
+    },
+    {
+      "path": "docs/reference/06-cinematography.md",
+      "lines": 155,
+      "bytes": 12621
+    },
+    {
+      "path": "docs/reference/07-brand-and-claims.md",
+      "lines": 77,
+      "bytes": 6290
+    },
+    {
+      "path": "docs/reference/08-checklists.md",
+      "lines": 64,
+      "bytes": 4647
+    },
+    {
+      "path": "docs/reference/08-realistic-short-look.md",
+      "lines": 36,
+      "bytes": 3467
+    },
+    {
+      "path": "docs/reference/09-cinematic-backgrounds.md",
+      "lines": 138,
+      "bytes": 16411
+    },
+    {
+      "path": "docs/reference/10-directing-craft.md",
+      "lines": 94,
+      "bytes": 9999
+    },
+    {
+      "path": "docs/reference/11-youtube-shorts-headlines.md",
+      "lines": 33,
+      "bytes": 1710
+    },
+    {
+      "path": "docs/reference/12-topic-evaluation.md",
+      "lines": 84,
+      "bytes": 8622
+    },
+    {
+      "path": "docs/reference/13-research-brief.md",
+      "lines": 56,
+      "bytes": 5281
+    },
+    {
+      "path": "docs/reference/BACKGROUND_REFERENCES.md",
+      "lines": 68,
+      "bytes": 9050
+    },
+    {
+      "path": "docs/reference/MODEL_CHOICE.md",
+      "lines": 105,
+      "bytes": 9635
+    },
+    {
+      "path": "docs/reference/MODEL_EVIDENCE.md",
+      "lines": 48,
+      "bytes": 7302
+    },
+    {
+      "path": "docs/reference/README.md",
+      "lines": 55,
+      "bytes": 6537
+    },
+    {
+      "path": "docs/reference/REPOS.md",
+      "lines": 39,
+      "bytes": 5661
+    },
+    {
+      "path": "docs/reference/sources.md",
+      "lines": 99,
+      "bytes": 13307
+    },
+    {
+      "path": "README.md",
+      "lines": 75,
+      "bytes": 4425
+    },
+    {
+      "path": "STORY_PIPELINE_FINDINGS_2026-12-10.md",
+      "lines": 175,
+      "bytes": 17323
+    }
+  ]
+}

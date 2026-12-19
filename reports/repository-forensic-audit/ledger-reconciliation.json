@@ -1,0 +1,57 @@
+{
+  "frozenBaseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "frozenCorpus": 911,
+  "ledgerNow": 912,
+  "addedAfterCorpus": [
+    "docs/reference/13-research-brief-reference.md"
+  ],
+  "reviewStatus": {
+    "reviewed": 837,
+    "excluded-secret": 1,
+    "inventory-only": 21,
+    "sectioned": 8,
+    "reviewed-empty": 45
+  },
+  "findings": {
+    "P3": 41,
+    "P2": 44,
+    "P4": 1
+  },
+  "findingIds": "AUD-001 through AUD-086, no gaps, no duplicate ids",
+  "checkpoint49": "After agents 01-20 the register was 49 findings: P2 29, P3 19, P4 1. Resume packs added AUD-050 through AUD-086. 49 was a checkpoint, not a conflicting total.",
+  "tests": "Ledger test-like files: 132, all reviewed. Vitest reported 132 files (130 passed, 1 failed, 1 skipped) and 671 tests (665 passed, 5 failed, 1 skipped). The resume pack's 130 was the unread subset at that moment.",
+  "sectioned": [
+    "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json (1931 lines)",
+    "docs/08-checkpoints/INDEPENDENT_AUDIT_2026-12-10.md (844 lines)",
+    "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md (1020 lines)",
+    "package-lock.json (8210 lines)",
+    "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/run.workflow.api.json (445 lines)",
+    "recipes/ltx-2.5-a2v-two-stage/workflow.api.json (499 lines)",
+    "recipes/ltx-2.5-i2v/workflow.api.json (411 lines)",
+    "remotion/package-lock.json (3851 lines)"
+  ],
+  "inventoryOnly": [
+    ".gitignore",
+    "AI Production Studio.lnk",
+    "blender/scripts/sets/__pycache__/living_room.cpython-313.pyc",
+    "blender/scripts/sets/__pycache__/__init__.cpython-313.pyc",
+    "docs/07-research/hannah_s01_v6_k2x_face_compare.png",
+    "public/brands/zynava-logo.png",
+    "public/studio.ico",
+    "remotion/.gitignore",
+    "remotion/public/_in/b1-shelf.png",
+    "remotion/public/_in/b1v1.png",
+    "remotion/public/_in/b2.png",
+    "remotion/public/_in/b3.png",
+    "remotion/public/_in/c93992c64b-zynava-logo.png",
+    "remotion/public/_in/logo.png",
+    "remotion/public/_in/t2-desk.png",
+    "remotion/public/_in/t3-kitchen-p2.png",
+    "remotion/public/_in/t4-lamp.png",
+    "scripts/scenes-bg/__pycache__/cinema_runner_pro.cpython-312.pyc",
+    "scripts/scenes-bg/__pycache__/gpu_lock.cpython-312.pyc",
+    "src/app/icon.png",
+    "tsconfig.tsbuildinfo"
+  ],
+  "secretExcluded": ".env.local was not read."
+}

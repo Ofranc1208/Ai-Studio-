@@ -9,6 +9,7 @@ import { scriptPins } from "./script-review";
 import { scriptText } from "./story";
 import { intentBlock, productionIntent, storyState } from "./production-intent";
 import { readBrandTopicEditorial } from "@/lib/brands/topic-editorial";
+import { legacyDraftRefusal } from "./legacy-draft";
 import { readProject, writeProject } from "./store";
 
 export type WriteStoryResult = { draft: DirectorDraft; summary: unknown; paced: string[] };
@@ -44,8 +45,10 @@ export function fixReferences(text: string): string {
 }
 
 export async function writeStory(projectId: string, generate: typeof generateDirector = generateDirector): Promise<WriteStoryResult> {
-  if (!directorLlm() && generate === generateDirector) throw new StudioError("validation", "The AI writer is not connected on this computer. Type or paste your own script instead.");
   const p = await readProject(projectId);
+  const refused = legacyDraftRefusal(p);
+  if (refused) throw new StudioError("validation", refused);
+  if (!directorLlm() && generate === generateDirector) throw new StudioError("validation", "The AI writer is not connected on this computer. Type or paste your own script instead.");
   const narrative = productionNarrative(p);
   const state = storyState(p);
   if (narrative.subject.length < 3) throw new StudioError("validation", "Describe your video first.");

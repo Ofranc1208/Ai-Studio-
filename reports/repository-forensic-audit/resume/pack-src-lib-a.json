@@ -1,0 +1,260 @@
+{
+  "name": "pack-src-lib-a",
+  "files": [
+    {
+      "path": "src/lib/benchmark/harness.ts",
+      "lines": 203,
+      "bytes": 11802
+    },
+    {
+      "path": "src/lib/brands/business-knowledge/meta.ts",
+      "lines": 39,
+      "bytes": 1344
+    },
+    {
+      "path": "src/lib/brands/business-knowledge/paths.ts",
+      "lines": 26,
+      "bytes": 817
+    },
+    {
+      "path": "src/lib/brands/business-knowledge/store.ts",
+      "lines": 176,
+      "bytes": 7056
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/discover.ts",
+      "lines": 47,
+      "bytes": 2071
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/fetch-pages.ts",
+      "lines": 331,
+      "bytes": 10714
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/html-text.ts",
+      "lines": 32,
+      "bytes": 1234
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/index.ts",
+      "lines": 15,
+      "bytes": 566
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/overview.ts",
+      "lines": 82,
+      "bytes": 3447
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/paths.ts",
+      "lines": 22,
+      "bytes": 745
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/README.md",
+      "lines": 49,
+      "bytes": 2596
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/research-assign.ts",
+      "lines": 131,
+      "bytes": 7264
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/store.ts",
+      "lines": 89,
+      "bytes": 3104
+    },
+    {
+      "path": "src/lib/brands/fill.ts",
+      "lines": 19,
+      "bytes": 1454
+    },
+    {
+      "path": "src/lib/brands/store.ts",
+      "lines": 68,
+      "bytes": 3015
+    },
+    {
+      "path": "src/lib/brands/topic-editorial.ts",
+      "lines": 56,
+      "bytes": 2056
+    },
+    {
+      "path": "src/lib/brands/topic-history.ts",
+      "lines": 120,
+      "bytes": 4776
+    },
+    {
+      "path": "src/lib/brands/used-topics.ts",
+      "lines": 66,
+      "bytes": 3151
+    },
+    {
+      "path": "src/lib/comfy/client.ts",
+      "lines": 154,
+      "bytes": 6118
+    },
+    {
+      "path": "src/lib/comfy/errors.ts",
+      "lines": 52,
+      "bytes": 1820
+    },
+    {
+      "path": "src/lib/comfy/jobs.ts",
+      "lines": 128,
+      "bytes": 6267
+    },
+    {
+      "path": "src/lib/comfy/types.ts",
+      "lines": 68,
+      "bytes": 1618
+    },
+    {
+      "path": "src/lib/editor/edl.ts",
+      "lines": 88,
+      "bytes": 3639
+    },
+    {
+      "path": "src/lib/editor/ffmpeg.ts",
+      "lines": 73,
+      "bytes": 4775
+    },
+    {
+      "path": "src/lib/editor/media.ts",
+      "lines": 146,
+      "bytes": 7032
+    },
+    {
+      "path": "src/lib/editor/render.ts",
+      "lines": 148,
+      "bytes": 10078
+    },
+    {
+      "path": "src/lib/finish/kandinsky.ts",
+      "lines": 195,
+      "bytes": 9367
+    },
+    {
+      "path": "src/lib/format.ts",
+      "lines": 8,
+      "bytes": 250
+    },
+    {
+      "path": "src/lib/health/inspect.ts",
+      "lines": 161,
+      "bytes": 5075
+    },
+    {
+      "path": "src/lib/history/preserve.ts",
+      "lines": 264,
+      "bytes": 9423
+    },
+    {
+      "path": "src/lib/http/form.ts",
+      "lines": 36,
+      "bytes": 1451
+    },
+    {
+      "path": "src/lib/knowledge/cards.ts",
+      "lines": 115,
+      "bytes": 5333
+    },
+    {
+      "path": "src/lib/library/prop-refs.ts",
+      "lines": 43,
+      "bytes": 1475
+    },
+    {
+      "path": "src/lib/library/suitability.ts",
+      "lines": 49,
+      "bytes": 2072
+    },
+    {
+      "path": "src/lib/media/hash.ts",
+      "lines": 18,
+      "bytes": 577
+    },
+    {
+      "path": "src/lib/media/image.ts",
+      "lines": 22,
+      "bytes": 934
+    },
+    {
+      "path": "src/lib/media/normalize.ts",
+      "lines": 79,
+      "bytes": 4321
+    },
+    {
+      "path": "src/lib/media/thumbnail.ts",
+      "lines": 103,
+      "bytes": 3461
+    },
+    {
+      "path": "src/lib/media/wav.ts",
+      "lines": 61,
+      "bytes": 2231
+    },
+    {
+      "path": "src/lib/media/width.ts",
+      "lines": 16,
+      "bytes": 666
+    },
+    {
+      "path": "src/lib/openai.ts",
+      "lines": 5,
+      "bytes": 249
+    },
+    {
+      "path": "src/lib/production/capabilities.ts",
+      "lines": 123,
+      "bytes": 6024
+    },
+    {
+      "path": "src/lib/production/compiler.ts",
+      "lines": 203,
+      "bytes": 15332
+    },
+    {
+      "path": "src/lib/production/contract.ts",
+      "lines": 248,
+      "bytes": 12193
+    },
+    {
+      "path": "src/lib/production/plan-edit.ts",
+      "lines": 68,
+      "bytes": 4652
+    },
+    {
+      "path": "src/lib/production/plan.ts",
+      "lines": 119,
+      "bytes": 8069
+    },
+    {
+      "path": "src/lib/production/record.ts",
+      "lines": 106,
+      "bytes": 4489
+    },
+    {
+      "path": "src/lib/provenance/graph.ts",
+      "lines": 264,
+      "bytes": 13805
+    },
+    {
+      "path": "src/lib/provenance/open-comfy.ts",
+      "lines": 94,
+      "bytes": 4497
+    },
+    {
+      "path": "src/lib/provenance/query.ts",
+      "lines": 31,
+      "bytes": 1363
+    },
+    {
+      "path": "src/lib/provenance/to-ui.ts",
+      "lines": 190,
+      "bytes": 9741
+    }
+  ]
+}

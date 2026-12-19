@@ -89,8 +89,19 @@ describe("project steps", () => {
     expect(stepsFrom(plan(), [shot("c", { technique: "broll-i2v", clip: "draft", ready: false, blockers: ["clip made from older inputs"] })])[5]!.state).toBe("blocked");
     // a clip made but not approved is awaiting review
     expect(stepsFrom(plan(), [shot("c", { technique: "broll-i2v", clip: "draft", ready: false })])[5]!.state).toBe("review");
-    // no motion shots: nothing to produce
-    expect(stepsFrom(plan(), [shot("a")])[5]!.state).toBe("done");
+    // no motion shots on a project that is not a Short: no clip is required
+    const idle = stepsFrom(plan(), [shot("a")])[5]!;
+    expect(idle.state).toBe("not-required");
+    expect(idle.summary).toBe("No clip is required.");
+    // a Short whose shots are still the outline's still-motion pictures has not prepared motion
+    const shortsPlan = plan({ script: { lines: [{ id: "L1", speaker: null, narration: "Hello", voiceDirection: "" }], approval: { status: "pending_review", by: null, at: null }, source: "youtube-shorts" } });
+    const shorts = stepsFrom(shortsPlan, [shot("a")])[5]!;
+    expect(shorts.state).toBe("todo");
+    expect(shorts.summary).toBe("Motion requirements are not prepared.");
+    expect(stepsFrom(shortsPlan, [])[1]).toMatchObject({ state: "not-required", blockers: [] });
+    const motioned = stepsFrom(shortsPlan, [shot("a", { technique: "broll-i2v", clip: "missing", ready: false, audio: "n/a" })])[5]!;
+    expect(motioned.state).toBe("todo");
+    expect(motioned.summary).toBe("0/1 clips ready");
     // a rejected script is blocked
     expect(stepsFrom(plan({ script: { lines: [{ id: "L1", speaker: null, narration: "Hello", voiceDirection: "" }], approval: { status: "rejected", by: "Owner", at: "t" } } }), [shot("a")])[3]!.state).toBe("blocked");
     // the pinned approval no longer matches these words: the script is awaiting review again, so render is not ready

@@ -1,0 +1,865 @@
+{
+  "agent": "AGENT-03",
+  "mission": "Judge directory placement, naming, and whether a restructure would help. Use the corpus summary plus your assigned files.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-03.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 76,
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "lines": 121,
+      "bytes": 10992,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/05-engineering/STANDARDS.md",
+      "lines": 51,
+      "bytes": 3265,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/06-production/examples/vitamin-d-v2.director.txt",
+      "lines": 540,
+      "bytes": 31404,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/07-research/UPSCALE_AND_CUTOUT_RESEARCH.md",
+      "lines": 560,
+      "bytes": 47654,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md",
+      "lines": 453,
+      "bytes": 25299,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md",
+      "lines": 343,
+      "bytes": 22801,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/baseline-2026-12-07/metrics.json",
+      "lines": 409,
+      "bytes": 10193,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/CURSOR_CORRECTIVE_ASSIGNMENT_2026-12-11.md",
+      "lines": 251,
+      "bytes": 21828,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md",
+      "lines": 284,
+      "bytes": 20448,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md",
+      "lines": 274,
+      "bytes": 35111,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json",
+      "lines": 1931,
+      "bytes": 84169,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-harness-2026-12-09.txt",
+      "lines": 362,
+      "bytes": 18454,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/INDEPENDENT_AUDIT_2026-12-10.md",
+      "lines": 844,
+      "bytes": 69932,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/PRODUCT_MATURITY_AUDIT.md",
+      "lines": 301,
+      "bytes": 21020,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md",
+      "lines": 1020,
+      "bytes": 79748,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/benchmark/briefs/wrong-car.json",
+      "lines": 282,
+      "bytes": 7853,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/DEVELOPER_GUIDE.md",
+      "lines": 283,
+      "bytes": 59234,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction",
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/INDEX.md",
+      "lines": 159,
+      "bytes": 20453,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "flow.forensic.ts",
+      "lines": 335,
+      "bytes": 21694,
+      "role": "cross",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "type-escape",
+        "untracked",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "next.config.ts",
+      "lines": 14,
+      "bytes": 513,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "package-lock.json",
+      "lines": 8210,
+      "bytes": 289683,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "package.json",
+      "lines": 40,
+      "bytes": 1157,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/run.workflow.api.json",
+      "lines": 445,
+      "bytes": 6663,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/workflow.api.json",
+      "lines": 499,
+      "bytes": 8138,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v/workflow.api.json",
+      "lines": 411,
+      "bytes": 6535,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-talking-clip/workflow.api.json",
+      "lines": 287,
+      "bytes": 5044,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "remotion/package-lock.json",
+      "lines": 3851,
+      "bytes": 139831,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "lines": 19,
+      "bytes": 515,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "lines": 29,
+      "bytes": 1430,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/business-profile-intelligence.tsx",
+      "lines": 335,
+      "bytes": 15078,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/start-project-files/workflow-guards.test.ts",
+      "lines": 254,
+      "bytes": 9300,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/components/start-project.tsx",
+      "lines": 744,
+      "bytes": 29752,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/actors/packs.ts",
+      "lines": 207,
+      "bytes": 11102,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/benchmark/harness.ts",
+      "lines": 203,
+      "bytes": 11802,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/business-knowledge.test.ts",
+      "lines": 305,
+      "bytes": 14468,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/brands/business-onboarding/fetch-pages.ts",
+      "lines": 331,
+      "bytes": 10714,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/client.ts",
+      "lines": 154,
+      "bytes": 6118,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/cost/providers.ts",
+      "lines": 223,
+      "bytes": 12910,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/apply.test.ts",
+      "lines": 301,
+      "bytes": 17649,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/apply.ts",
+      "lines": 290,
+      "bytes": 16475,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/director/parse.ts",
+      "lines": 571,
+      "bytes": 32270,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/editor/render.ts",
+      "lines": 148,
+      "bytes": 10078,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/finish/kandinsky.ts",
+      "lines": 195,
+      "bytes": 9367,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/health/inspect.ts",
+      "lines": 161,
+      "bytes": 5075,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/history/preserve.ts",
+      "lines": 264,
+      "bytes": 9423,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/http/responses.ts",
+      "lines": 64,
+      "bytes": 2966,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/intelligence/orchestrator.test.ts",
+      "lines": 276,
+      "bytes": 18076,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "orchestrator"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/intelligence/orchestrator.ts",
+      "lines": 351,
+      "bytes": 21442,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "orchestrator",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/intelligence/tasks.ts",
+      "lines": 297,
+      "bytes": 25727,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/knowledge/cards.ts",
+      "lines": 115,
+      "bytes": 5333,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/library/continue.ts",
+      "lines": 296,
+      "bytes": 22360,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/lipsync/ltx-a2v.ts",
+      "lines": 52,
+      "bytes": 1692,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/locations/store.ts",
+      "lines": 86,
+      "bytes": 4025,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/thumbnail.ts",
+      "lines": 103,
+      "bytes": 3461,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/models/registry.ts",
+      "lines": 243,
+      "bytes": 11573,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/production/references.ts",
+      "lines": 267,
+      "bytes": 17929,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/draft.ts",
+      "lines": 276,
+      "bytes": 18247,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/generate.ts",
+      "lines": 302,
+      "bytes": 23083,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "orchestrator",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/mission-governance.test.ts",
+      "lines": 315,
+      "bytes": 13902,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/research.test.ts",
+      "lines": 338,
+      "bytes": 19545,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/research.ts",
+      "lines": 357,
+      "bytes": 16770,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/schema.ts",
+      "lines": 335,
+      "bytes": 20572,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "schema",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/projects/start/evaluate.test.ts",
+      "lines": 279,
+      "bytes": 13117,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/provenance/graph.ts",
+      "lines": 264,
+      "bytes": 13805,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/quality/approval.ts",
+      "lines": 128,
+      "bytes": 6548,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "approval",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/fingerprint.test.ts",
+      "lines": 98,
+      "bytes": 4632,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/remotion/render.ts",
+      "lines": 102,
+      "bytes": 6891,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/scenes/register.ts",
+      "lines": 153,
+      "bytes": 7230,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/storage/roots.ts",
+      "lines": 153,
+      "bytes": 6409,
+      "role": "cross",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified",
+        "storage",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/stories/import-godnose.ts",
+      "lines": 179,
+      "bytes": 7711,
+      "role": "cross",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/testing/library-fixture.ts",
+      "lines": 127,
+      "bytes": 6136,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ugc/schema.ts",
+      "lines": 123,
+      "bytes": 5610,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "schema",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ui/unsaved.ts",
+      "lines": 40,
+      "bytes": 1480,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/voices/store.ts",
+      "lines": 163,
+      "bytes": 6563,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/wardrobe/store.ts",
+      "lines": 126,
+      "bytes": 4822,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "tsconfig.json",
+      "lines": 46,
+      "bytes": 826,
+      "role": "cross",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

@@ -42,9 +42,14 @@ import { planBroll, type BrollRecipeId } from "./motion";
 import { IMAGE_PIN, resolveRef } from "./refs";
 import type { Project, Shot, Take } from "./schema";
 import { findShot, nextTakeId, replaceShot } from "./shots";
+import { refuseCoveredCut } from "@/lib/platforms/youtube-shorts/production-manager/guard";
+import { shotWithStillRecipe } from "@/lib/platforms/youtube-shorts/production-manager/preview";
 import { projectFile, readProject, writeProject } from "./store";
 
-export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string };
+export type GenerateRequest = { step: "keyframe" | "clip"; dryRun?: boolean; experimental?: boolean; seed?: number; benchmarkId?: string; /** B-roll motion recipe override (see motion.ts). */ recipeId?: string; visualRevision?: string; sharedShotIds?: string[] };
+
+/** picture is not part of the HTTP body. Only generatePicture passes it, and that path defers the project write. */
+export type ShotControl = { picture?: boolean; blankLabel?: boolean };
 
 const TIMEOUT_MS = 20 * 60_000;
 const UPLOAD_SUBFOLDER = "studio/projects";
@@ -60,11 +65,12 @@ function loadActiveRecipe(id: string): { manifest: RecipeManifest; workflow: Com
   return r;
 }
 
-export async function generateShot(projectId: string, shotId: string, req: GenerateRequest) {
+export async function generateShot(projectId: string, shotId: string, req: GenerateRequest, control?: ShotControl) {
+  if (req.step === "keyframe" && !req.dryRun && !control?.picture) await refuseCoveredCut(projectId, shotId);
   const p = await readProject(projectId);
   const shot = findShot(p, shotId);
   const facts = await loadFacts(p);
-  if (req.step === "keyframe") return generateLockedKeyframe(p, shot, req, {}, facts);
+  if (req.step === "keyframe") return generateLockedKeyframe(p, shot, req, {}, facts, control);
   if (shot.technique === "talking") return generateTalking(p, shot, req, facts);
   if (shot.technique === "broll-i2v") return generateBroll(p, shot, req, facts);
   throw new StudioError("validation", `Shot ${shot.id} (${shot.technique}) has no clip step; the editor animates it.`);
@@ -80,21 +86,33 @@ export type LockedKeyframeDeps = { identityJudge?: IdentityJudge | null };
  * check against the portrait and this shot's own locks. The report is saved on the candidate for
  * the owner; nothing is rejected, approved or remade automatically.
  */
-export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, deps: LockedKeyframeDeps = {}, facts?: ResolveFacts) {
-  const actorId = lockedActorId(p, shot);
-  assertLocks(p, shot, await actorFacts([actorId]));
+export async function generateLockedKeyframe(p: Project, shot: Shot, req: GenerateRequest, deps: LockedKeyframeDeps = {}, facts?: ResolveFacts, control?: ShotControl) {
+  const picture = Boolean(control?.picture);
+  const preparedShot = picture ? shotWithStillRecipe(p, shot) : shot;
+  const source = control?.blankLabel && preparedShot.imagePrompt
+    ? { ...preparedShot, imagePrompt: preparedShot.imagePrompt.replace(/["“][^"“”]+["”]/g, " ").replace(/\s+/g, " ").trim() }
+    : preparedShot;
+  const actorId = lockedActorId(p, source);
+  assertLocks(p, source, await actorFacts([actorId]));
   const f = facts ?? (await loadFacts(p));
-  let plan = await planKeyframe(p, shot, f);
+  let plan = await planKeyframe(p, source, f);
   if (!req.dryRun && plan.references.conflict.length) throw new StudioError("validation", plan.references.conflict.join("; "));
   let base = p;
-  if (!req.dryRun && plan.routed.recipe!.id !== shot.recipe?.id) {
-    // the run moves this shot to another recipe: save that on the shot so the card, the stale check and the next run agree
-    const at = new Date().toISOString();
-    base = await writeProject(replaceShot(p, { ...shot, recipe: plan.routed.recipe }, at, `recipe_routed ${shot.id} ${shot.recipe?.id ?? "none"} -> ${plan.routed.recipe!.id} (${plan.route.why})`));
-    plan = await planKeyframe(base, findShot(base, shot.id), f);
+  let prepared = source;
+  if (!req.dryRun && plan.routed.recipe!.id !== source.recipe?.id) {
+    if (picture) {
+      prepared = { ...source, recipe: plan.routed.recipe };
+      plan = await planKeyframe(p, prepared, f);
+    } else {
+      // the run moves this shot to another recipe: save that on the shot so the card, the stale check and the next run agree
+      const at = new Date().toISOString();
+      base = await writeProject(replaceShot(p, { ...source, recipe: plan.routed.recipe }, at, `recipe_routed ${source.id} ${source.recipe?.id ?? "none"} -> ${plan.routed.recipe!.id} (${plan.route.why})`));
+      prepared = findShot(base, shot.id);
+      plan = await planKeyframe(base, prepared, f);
+    }
   }
-  const made = await generateKeyframe(base, findShot(base, shot.id), req, plan);
-  if (made.dryRun) return made;
+  const made = await generateKeyframe(base, prepared, req, plan, picture);
+  if (made.dryRun || ("deferred" in made && made.deferred)) return made;
   const judge = deps.identityJudge === undefined ? defaultIdentityJudge() : deps.identityJudge;
   const identityActorId = plan.route.identityActorId;
   if (!identityActorId || !judge) return { ...made, identity: null };
@@ -118,7 +136,7 @@ async function recordIdentity(projectId: string, shotId: string, actorId: string
 /** The negative a recipe really receives: empty when it has no negative input (D10). */
 export const sentNegative = (plan: Pick<KeyframePlan, "values">): string => (typeof plan.values.negative === "string" ? plan.values.negative : "");
 
-async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, plan: KeyframePlan) {
+async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, plan: KeyframePlan, deferProjectWrite = false) {
   const { manifest, workflow } = loadActiveRecipe(plan.recipe.id);
   const seed = req.seed ?? (typeof shot.recipe?.inputs.seed === "number" ? shot.recipe.inputs.seed : randomSeed());
   const tag = `${p.id}-${shot.id}-${Date.now().toString(36)}`;
@@ -137,7 +155,7 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
   }
   if (req.dryRun) {
     const graph = patchWorkflow(workflow, manifest, values);
-    const record = buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: null, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed, run: null, sourceHash: plan.sourceHash });
+    const record = buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: null, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph, seed, run: null, sourceHash: plan.sourceHash, visualRevision: req.visualRevision, sharedShotIds: req.sharedShotIds });
     return { dryRun: true as const, ...summary, graph, record };
   }
   await assertModelFiles(manifest.requiredModels);
@@ -178,8 +196,9 @@ async function generateKeyframe(p: Project, shot: Shot, req: GenerateRequest, pl
       );
   const at = new Date().toISOString();
   const takeId = nextTakeId(shot, "cand");
-  const recordFile = await writeRecord(buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: takeId, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph: patched, seed, run: { promptId: run.promptId, elapsedMs: run.elapsedMs, output: run.output }, sourceHash: plan.sourceHash, at }));
+  const recordFile = await writeRecord(buildRecord({ kind: "keyframe", projectId: p.id, shot, versionId: takeId, contract: plan.contract, resolved: plan.resolved, route: plan.route, references: plan.references, compiled: plan.compiled, manifest, capabilities: plan.caps, graph: patched, seed, run: { promptId: run.promptId, elapsedMs: run.elapsedMs, output: run.output }, sourceHash: plan.sourceHash, at, visualRevision: req.visualRevision, sharedShotIds: req.sharedShotIds }));
   const candidate: Take = { takeId, kind: "scene", id: scene.id, file: scene.image.file, sha256: scene.image.sha256, version: scene.version, note: shot.imagePrompt, recipeId: manifest.id, recipeFingerprint: manifest.fingerprint, promptId: run.promptId, seed, experimental, source: null, sourceHash: plan.sourceHash, references: plan.references.slots.map((s) => ({ key: s.key, source: s.source, id: s.id, sha256: s.sha256 })), recordFile, at };
+  if (deferProjectWrite) return { dryRun: false as const, deferred: true as const, scene, candidate, recipe: shot.recipe, imagePrompt: shot.imagePrompt };
   // Re-read: a run takes minutes and other shots may have been edited meanwhile; only this shot changes.
   const latest = await readProject(p.id);
   const cur = findShot(latest, shot.id);

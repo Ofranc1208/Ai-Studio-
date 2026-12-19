@@ -12,9 +12,20 @@ export const SCENE_IMAGE_PIN = "scene.image";
 
 export type SceneContext = { scene: Scene; imageSha: string; actor: Actor | null; actorPins: Pins };
 
+function missingFile(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "ENOENT";
+}
+
 export async function loadSceneContext(scene: Scene): Promise<SceneContext> {
   const imageSha = await sha256FileOrMissing(sceneFile(scene.id, scene.image.file));
-  const actor = scene.actorId ? await readActor(scene.actorId) : null;
+  let actor: Actor | null = null;
+  if (scene.actorId) {
+    try {
+      actor = await readActor(scene.actorId);
+    } catch (error) {
+      if (!missingFile(error)) throw error;
+    }
+  }
   return { scene, imageSha, actor, actorPins: actor ? await actorReferencePins(actor) : {} };
 }
 
@@ -33,7 +44,10 @@ export function sceneChecks(ctx: SceneContext, opts: { includeActor?: boolean } 
   const label = `scene ${scene.id} v${scene.version}`;
   if (scene.experimental) return [{ label, ok: false, reason: "experimental scene" }];
   const checks = [approvalCheck(label, scene.approval, scenePins(ctx))];
-  if (actor && opts.includeActor !== false) checks.push(actorReferenceCheck(actor, ctx.actorPins));
+  if (opts.includeActor !== false) {
+    if (scene.actorId && !actor) checks.push({ label: `actor ${scene.actorId}`, ok: false, reason: "actor record is missing" });
+    else if (actor) checks.push(actorReferenceCheck(actor, ctx.actorPins));
+  }
   return checks;
 }
 
@@ -59,6 +73,7 @@ export function reviewScene(ctx: SceneContext, input: SceneReviewInput, at = new
     if (scene.qc.evidence.length === 0) throw new StudioError("validation", "Cannot approve: attach the full-resolution master-vs-still comparison first.");
     const open = openChecks(checks, requiredSceneChecks(scene));
     if (open.length) throw new StudioError("validation", `Cannot approve: checks not passed: ${open.join(", ")}.`);
+    if (scene.actorId && !actor) throw new StudioError("validation", `Cannot approve: actor ${scene.actorId} was not found.`);
     if (actor) {
       const ref = actorReferenceCheck(actor, ctx.actorPins);
       if (!ref.ok) throw new StudioError("validation", `Cannot approve: ${ref.label} is not approved (${ref.reason}).`);

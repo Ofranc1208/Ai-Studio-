@@ -100,18 +100,30 @@ describe("director routing", () => {
     expect(directorLlm("writer")?.provider).toBe("gemini");
   });
 
-  it("keeps the YouTube Shorts brief on Luna at low effort and refuses a Sol or Gemini call", async () => {
+  it("keeps the YouTube Shorts brief on Astra at medium effort and refuses a Sol or Gemini call", async () => {
     stubEnv({
       STUDIO_OPENAI_ENABLED: "true",
       OPENAI_API_KEY: "test-key-not-real",
       STUDIO_DIRECTOR_SHORTS_MODEL: "gpt-6.2-sol",
     });
-    expect(modelForJob("shortsBrief")).toBe("gpt-6-luna");
-    expect(directorLlm("shortsBrief")).toEqual({ provider: "openai", model: "gpt-6-luna" });
-    expect(JOB_LIMITS.shortsBrief).toEqual({ maxOutputTokens: 4_000, effort: "low" });
+    expect(modelForJob("shortsBrief")).toBe("gpt-6.3-astra");
+    expect(modelForJob("shortsStory")).toBe("gpt-6.3-astra");
+    expect(modelForJob("shortsVisual")).toBe("gpt-6.3-astra");
+    expect(modelForJob("shortsMotion")).toBe("gpt-6-luna");
+    expect(directorLlm("shortsBrief")).toEqual({ provider: "openai", model: "gpt-6.3-astra" });
+    expect(directorLlm("shortsStory")).toEqual({ provider: "openai", model: "gpt-6.3-astra" });
+    expect(directorLlm("shortsVisual")).toEqual({ provider: "openai", model: "gpt-6.3-astra" });
+    expect(JOB_LIMITS.shortsBrief).toEqual({ maxOutputTokens: 4_000, effort: "medium" });
+    expect(JOB_LIMITS.shortsStory).toEqual({ maxOutputTokens: 4_000, effort: "medium" });
+    expect(JOB_LIMITS.shortsVisual).toEqual({ maxOutputTokens: 4_000, effort: "medium" });
+    expect(JOB_LIMITS.shortsProduction).toEqual({ maxOutputTokens: 8_000, effort: "medium" });
+    expect(modelForJob("shortsProduction")).toBe("gpt-6.3-astra");
     const spy = vi.spyOn(providers, "openAiResponse").mockResolvedValue({ text: "{}", usage: null });
     await chatFor({ provider: "openai", model: "gpt-6.2-sol" }, "shortsBrief", { projectId: "shorts" }, undefined, { effort: "high" })("system", "user");
-    expect(spy.mock.calls[0]?.[0]).toMatchObject({ task: "shortsBrief", model: "gpt-6-luna", effort: "low", maxOutputTokens: 4_000 });
-    expect(() => chatFor({ provider: "gemini", model: "gemini-3.5-flash-lite" }, "shortsBrief", { projectId: "shorts" })).toThrow(/uses Luna/);
+    await chatFor({ provider: "openai", model: "gpt-6.2-sol" }, "shortsStory", { projectId: "shorts" }, undefined, { effort: "high" })("system", "user");
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ task: "shortsBrief", model: "gpt-6.3-astra", effort: "medium", maxOutputTokens: 4_000 });
+    expect(spy.mock.calls[1]?.[0]).toMatchObject({ task: "shortsStory", model: "gpt-6.3-astra", effort: "medium", maxOutputTokens: 4_000 });
+    expect(() => chatFor({ provider: "gemini", model: "gemini-3.5-flash-lite" }, "shortsBrief", { projectId: "shorts" })).toThrow(/content brief uses Astra/);
+    expect(() => chatFor({ provider: "gemini", model: "gemini-3.5-flash-lite" }, "shortsStory", { projectId: "shorts" })).toThrow(/spoken story uses Astra/);
   });
 });

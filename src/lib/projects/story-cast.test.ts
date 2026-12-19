@@ -51,6 +51,12 @@ describe("cast", () => {
     expect(project.shots.find((s) => s.id === "t1")!.refs).toMatchObject({ characterId: "lead", voiceId: "lead-voice" });
     expect(project.shots.find((s) => s.id === "t2")!.refs.characterId).toBe("other");
     expect(applyCast(project).changed).toEqual([]);
+    const quiet = await setCast("demo", [{ actorId: "lead" }], new Date().toISOString(), { apply: false });
+    expect(quiet.changed).toEqual([]);
+    expect(quiet.project.shots.find((shot) => shot.id === "t1")!.refs.characterId).toBe("lead");
+    await writeProject({ ...quiet.project, shots: quiet.project.shots.map((shot) => shot.id === "t1" ? { ...shot, refs: { ...shot.refs, characterId: null, voiceId: null } } : shot) });
+    const unfilled = await setCast("demo", [{ actorId: "lead" }], new Date().toISOString(), { apply: false });
+    expect(unfilled.project.shots.find((shot) => shot.id === "t1")!.refs.characterId).toBeNull();
     await expect(setCast("demo", [{ actorId: "lead" }, { actorId: "lead" }])).rejects.toThrow(/once/);
     await expect(setCast("demo", [{ actorId: "nobody" }])).rejects.toThrow(/not found/);
   });

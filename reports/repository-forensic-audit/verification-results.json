@@ -1,0 +1,62 @@
+{
+  "note": "Parent ran each command once against the dirty worktree. No config was edited to force a pass. Subagents were told not to run the suite.",
+  "recordedAt": "2026-12-14T11:05:00.000Z",
+  "head": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "worktree": "dirty",
+  "commands": [
+    {
+      "command": "npm test",
+      "script": "vitest run",
+      "exitCode": 1,
+      "summary": "Test Files 1 failed | 130 passed | 1 skipped (132). Tests 5 failed | 665 passed | 1 skipped (671). Duration 7.84s.",
+      "failedFile": "src/lib/projects/research.test.ts",
+      "failedTests": [
+        "research queries and public addresses > builds the subject search and the audience search before any request",
+        "master brief > writes one brief from fixture sources, and a requested search without Tavily stays incomplete",
+        "master brief > reports a requested search that fails and does not replace it with a model brief",
+        "master brief > keeps a model brief when a later page request fails",
+        "master brief > keeps an approved brief when research runs again, and approval does not verify a claim"
+      ],
+      "observedMessages": [
+        "The second and later failures are in the uncommitted research path. One expected /search down/ and received 'The research questions could not be used. No pages were read, and a model-only brief was not substituted.'",
+        "reviewBrief threw StudioError: There is no completed brief to review."
+      ],
+      "scope": "working tree, not a clean HEAD. The audit did not edit the test or the research module."
+    },
+    {
+      "command": "npm run typecheck",
+      "script": "tsc --noEmit",
+      "exitCode": 2,
+      "diagnostics": [
+        "src/lib/projects/research.test.ts(3,61): TS2305 Module './research-files/retrieval' has no exported member 'researchQueries'.",
+        "src/lib/projects/research.ts(255,42): TS2345 Argument of type 'string | null' is not assignable to parameter of type 'string'.",
+        "src/lib/projects/research.ts(264,42): TS2345 Argument of type 'string | null' is not assignable to parameter of type 'string'."
+      ],
+      "scope": "working tree. These three diagnostics are in files that differ from HEAD."
+    },
+    {
+      "command": "npm run lint",
+      "script": "eslint .",
+      "exitCode": 0,
+      "summary": "0 errors, 6 warnings.",
+      "warnings": [
+        ".claude/worktrees/actor-studio/src/components/business-profiles-workspace.tsx:207 @next/next/no-img-element",
+        "src/components/business-profiles-workspace.tsx:207 @next/next/no-img-element",
+        "src/components/start-project.tsx:144 react-hooks/exhaustive-deps duplicate evaluation",
+        "src/components/start-project.tsx:224 react-hooks/exhaustive-deps missing loadStoryById",
+        "src/components/start-project.tsx:233 react-hooks/exhaustive-deps missing explore, source, syncStoryToLibrary",
+        "vitest.forensic.config.mts:7 import/no-anonymous-default-export"
+      ],
+      "note": "eslint . also linted the nested actor-studio worktree. That checkout is not the product under audit."
+    }
+  ],
+  "consolidation": {
+    "recordedAt": "2026-12-14T11:40:00.000Z",
+    "head": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+    "porcelain": "baseline/git-status-final-2026-12-14.porcelain.txt",
+    "frozenPorcelain": "baseline/git-status.porcelain.txt",
+    "applicationFilesEditedByAudit": false,
+    "suiteRerun": false,
+    "reason": "The test, typecheck, and lint results above were already recorded against this dirty tree. They were not run again. The five test failures and three type errors are in the uncommitted research files."
+  }
+}

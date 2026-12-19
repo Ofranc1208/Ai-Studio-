@@ -1,0 +1,943 @@
+{
+  "agent": "AGENT-10",
+  "mission": "Review git, worktrees, junctions, scripts, and build config. Do not stash, clean, or revert.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-10.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 91,
+  "files": [
+    {
+      "path": ".env.example",
+      "lines": 46,
+      "bytes": 2056,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": ".env.local",
+      "lines": 0,
+      "bytes": 1354,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "excluded-secret"
+    },
+    {
+      "path": ".gitignore",
+      "lines": 0,
+      "bytes": 278,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "AI Production Studio.lnk",
+      "lines": 0,
+      "bytes": 2682,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "docs/06-production/examples/vitamin-d-v2.director.txt",
+      "lines": 540,
+      "bytes": 31404,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/07-research/hannah_s01_v6_k2x_face_compare.png",
+      "lines": 0,
+      "bytes": 766706,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "docs/08-checkpoints/baseline-2026-12-07/metrics.json",
+      "lines": 409,
+      "bytes": 10193,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json",
+      "lines": 1931,
+      "bytes": 84169,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-harness-2026-12-09.txt",
+      "lines": 362,
+      "bytes": 18454,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/P-vs-niacin.txt",
+      "lines": 3,
+      "bytes": 142,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-01.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-02.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-03.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-04.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-05.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-06.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-07.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-08.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-09.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-10.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-11.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-12.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-13.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-14.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-15.json",
+      "lines": 9,
+      "bytes": 6182,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-48.json",
+      "lines": 9,
+      "bytes": 14858,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-51.json",
+      "lines": 9,
+      "bytes": 14973,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-54.json",
+      "lines": 9,
+      "bytes": 15859,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-57.json",
+      "lines": 9,
+      "bytes": 15796,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-60.json",
+      "lines": 9,
+      "bytes": 15834,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-63.json",
+      "lines": 9,
+      "bytes": 15949,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-66.json",
+      "lines": 9,
+      "bytes": 15910,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-69.json",
+      "lines": 9,
+      "bytes": 16181,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-72.json",
+      "lines": 9,
+      "bytes": 15790,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/run-acceptance.mjs",
+      "lines": 135,
+      "bytes": 7205,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/benchmark/briefs/doors-open.json",
+      "lines": 248,
+      "bytes": 6971,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/benchmark/briefs/wrong-car.json",
+      "lines": 282,
+      "bytes": 7853,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/benchmark/reports/doors-open.dry-run.json",
+      "lines": 168,
+      "bytes": 7736,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/benchmark/reports/wrong-car.dry-run.json",
+      "lines": 210,
+      "bytes": 10482,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "lines": 10,
+      "bytes": 285,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "next-env.d.ts",
+      "lines": 8,
+      "bytes": 306,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "next.config.ts",
+      "lines": 14,
+      "bytes": 513,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "package-lock.json",
+      "lines": 8210,
+      "bytes": 289683,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "package.json",
+      "lines": 40,
+      "bytes": 1157,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "postcss.config.mjs",
+      "lines": 10,
+      "bytes": 157,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "public/brands/zynava-logo.png",
+      "lines": 0,
+      "bytes": 16459,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "public/studio.ico",
+      "lines": 0,
+      "bytes": 21661,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "scripts/baseline-metrics.ts",
+      "lines": 84,
+      "bytes": 4173,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/blender-compare.ts",
+      "lines": 57,
+      "bytes": 3515,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/blender-room.ts",
+      "lines": 23,
+      "bytes": 809,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/brief-shortlist.ts",
+      "lines": 75,
+      "bytes": 4136,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/creative-mission-compare.mjs",
+      "lines": 53,
+      "bytes": 2189,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/enrich-actors.ts",
+      "lines": 141,
+      "bytes": 4833,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/finish-after-batches.ts",
+      "lines": 143,
+      "bytes": 6166,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/install-desktop-shortcut.ps1",
+      "lines": 40,
+      "bytes": 1917,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/kandinsky_finish.py",
+      "lines": 151,
+      "bytes": 5201,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/launch-studio.ps1",
+      "lines": 27,
+      "bytes": 1208,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/library-audit.ts",
+      "lines": 64,
+      "bytes": 2703,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/location-gaps.ts",
+      "lines": 31,
+      "bytes": 6426,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/make_s18_phone.py",
+      "lines": 119,
+      "bytes": 4620,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/make_vitd_v2_cards.py",
+      "lines": 169,
+      "bytes": 10709,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/make_vitd_v2_cards2.py",
+      "lines": 199,
+      "bytes": 11453,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/preserve-history.ts",
+      "lines": 20,
+      "bytes": 539,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/probe-zynava-html.mjs",
+      "lines": 27,
+      "bytes": 1175,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/prop-boards.ts",
+      "lines": 65,
+      "bytes": 4559,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/quality/mouth_motion.py",
+      "lines": 50,
+      "bytes": 2701,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/quality/validate_av.py",
+      "lines": 139,
+      "bytes": 5637,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/refresh-suitability.ts",
+      "lines": 57,
+      "bytes": 2426,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/all_approved.ps1",
+      "lines": 36,
+      "bytes": 1944,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/apply_qa.py",
+      "lines": 21,
+      "bytes": 1458,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/cinema_pro.py",
+      "lines": 56,
+      "bytes": 8298,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/cinema_runner_pro.py",
+      "lines": 123,
+      "bytes": 12533,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/contact.ps1",
+      "lines": 17,
+      "bytes": 2115,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/gpu_lock.py",
+      "lines": 103,
+      "bytes": 3296,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/profiles_pro.py",
+      "lines": 75,
+      "bytes": 9938,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/pro_queue.ps1",
+      "lines": 9,
+      "bytes": 1072,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/status_loop.ps1",
+      "lines": 15,
+      "bytes": 2234,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/scenes-bg/__pycache__/cinema_runner_pro.cpython-312.pyc",
+      "lines": 0,
+      "bytes": 21905,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "scripts/scenes-bg/__pycache__/gpu_lock.cpython-312.pyc",
+      "lines": 0,
+      "bytes": 6393,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "scripts/stamp-fingerprints.mts",
+      "lines": 14,
+      "bytes": 875,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/tts/qwen3_tts_designed.py",
+      "lines": 103,
+      "bytes": 4090,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/vision-library.ts",
+      "lines": 178,
+      "bytes": 9106,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/vitd_v2_build_shot_audio.py",
+      "lines": 91,
+      "bytes": 4352,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/wardrobe-after.ts",
+      "lines": 174,
+      "bytes": 7826,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/wardrobe-boards.ts",
+      "lines": 103,
+      "bytes": 3679,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/wardrobe-contact.ts",
+      "lines": 36,
+      "bytes": 1632,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "scripts/wardrobe-looks.ts",
+      "lines": 24,
+      "bytes": 778,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "tailwind.config.ts",
+      "lines": 29,
+      "bytes": 523,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "tsconfig.json",
+      "lines": 46,
+      "bytes": 826,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "tsconfig.tsbuildinfo",
+      "lines": 0,
+      "bytes": 307306,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "vitest.config.ts",
+      "lines": 13,
+      "bytes": 256,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

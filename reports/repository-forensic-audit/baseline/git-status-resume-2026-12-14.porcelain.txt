@@ -1,0 +1,100 @@
+ M docs/03-studios/creative-studio.md
+ M docs/08-checkpoints/ENGINEERING_BOARD.md
+ M docs/DEVELOPER_GUIDE.md
+ M docs/reference/13-research-brief.md
+ M src/app/api/projects/[id]/research/route.ts
+ M src/app/page.tsx
+ D src/components/creative-studio/platforms/facebook/facebook-workspace.tsx
+ D src/components/creative-studio/platforms/instagram/instagram-workspace.tsx
+ D src/components/creative-studio/platforms/medium/medium-workspace.tsx
+ M src/components/creative-studio/platforms/platform-isolation.test.ts
+ D src/components/creative-studio/platforms/quora/quora-workspace.tsx
+ D src/components/creative-studio/platforms/reddit/reddit-workspace.tsx
+ M src/components/creative-studio/platforms/registry.tsx
+ D src/components/creative-studio/platforms/tiktok/tiktok-workspace.tsx
+ D src/components/creative-studio/platforms/x/x-workspace.tsx
+ D src/components/creative-studio/platforms/youtube-long/youtube-long-workspace.tsx
+ D src/components/creative-studio/platforms/youtube-shorts/youtube-shorts-workspace.tsx
+ M src/components/start-project-files/content-development.tsx
+ M src/components/start-project-files/eval-summary.tsx
+ M src/components/start-project-files/title-panel.tsx
+ M src/components/start-project.tsx
+ M src/lib/brands/business-knowledge.ts
+ M src/lib/brands/business-knowledge/loader.ts
+ M src/lib/brands/business-knowledge/parse.ts
+ M src/lib/director/llm-files/routing.ts
+ M src/lib/projects/research-files/brief.ts
+ M src/lib/projects/research-files/contract.ts
+ M src/lib/projects/research-files/retrieval.ts
+ M src/lib/projects/research.test.ts
+ M src/lib/projects/research.ts
+ M src/lib/scenes/approval.test.ts
+ M src/lib/scenes/approval.ts
+ M src/lib/storage/paths.ts
+ M src/lib/storage/roots.ts
+?? STORY_PIPELINE_FINDINGS_2026-12-10.md
+?? docs/reference/13-research-brief-reference.md
+?? flow.forensic.ts
+?? reports/
+?? scripts/probe-zynava-html.mjs
+?? src/app/api/stories/
+?? src/components/creative-studio/platforms/facebook/components/
+?? src/components/creative-studio/platforms/facebook/evaluation/
+?? src/components/creative-studio/platforms/facebook/generation/
+?? src/components/creative-studio/platforms/facebook/knowledge/
+?? src/components/creative-studio/platforms/facebook/prompts/
+?? src/components/creative-studio/platforms/facebook/tests/
+?? src/components/creative-studio/platforms/instagram/components/
+?? src/components/creative-studio/platforms/instagram/evaluation/
+?? src/components/creative-studio/platforms/instagram/generation/
+?? src/components/creative-studio/platforms/instagram/knowledge/
+?? src/components/creative-studio/platforms/instagram/prompts/
+?? src/components/creative-studio/platforms/instagram/tests/
+?? src/components/creative-studio/platforms/medium/components/
+?? src/components/creative-studio/platforms/medium/evaluation/
+?? src/components/creative-studio/platforms/medium/generation/
+?? src/components/creative-studio/platforms/medium/knowledge/
+?? src/components/creative-studio/platforms/medium/prompts/
+?? src/components/creative-studio/platforms/medium/tests/
+?? src/components/creative-studio/platforms/quora/components/
+?? src/components/creative-studio/platforms/quora/evaluation/
+?? src/components/creative-studio/platforms/quora/generation/
+?? src/components/creative-studio/platforms/quora/knowledge/
+?? src/components/creative-studio/platforms/quora/prompts/
+?? src/components/creative-studio/platforms/quora/tests/
+?? src/components/creative-studio/platforms/reddit/components/
+?? src/components/creative-studio/platforms/reddit/evaluation/
+?? src/components/creative-studio/platforms/reddit/generation/
+?? src/components/creative-studio/platforms/reddit/knowledge/
+?? src/components/creative-studio/platforms/reddit/prompts/
+?? src/components/creative-studio/platforms/reddit/tests/
+?? src/components/creative-studio/platforms/tiktok/components/
+?? src/components/creative-studio/platforms/tiktok/evaluation/
+?? src/components/creative-studio/platforms/tiktok/generation/
+?? src/components/creative-studio/platforms/tiktok/knowledge/
+?? src/components/creative-studio/platforms/tiktok/prompts/
+?? src/components/creative-studio/platforms/tiktok/tests/
+?? src/components/creative-studio/platforms/x/components/
+?? src/components/creative-studio/platforms/x/evaluation/
+?? src/components/creative-studio/platforms/x/generation/
+?? src/components/creative-studio/platforms/x/knowledge/
+?? src/components/creative-studio/platforms/x/prompts/
+?? src/components/creative-studio/platforms/x/tests/
+?? src/components/creative-studio/platforms/youtube-long/components/
+?? src/components/creative-studio/platforms/youtube-long/evaluation/
+?? src/components/creative-studio/platforms/youtube-long/generation/
+?? src/components/creative-studio/platforms/youtube-long/knowledge/
+?? src/components/creative-studio/platforms/youtube-long/prompts/
+?? src/components/creative-studio/platforms/youtube-long/tests/
+?? src/components/creative-studio/platforms/youtube-shorts/components/
+?? src/components/creative-studio/platforms/youtube-shorts/evaluation/
+?? src/components/creative-studio/platforms/youtube-shorts/generation/
+?? src/components/creative-studio/platforms/youtube-shorts/knowledge/
+?? src/components/creative-studio/platforms/youtube-shorts/prompts/
+?? src/components/creative-studio/platforms/youtube-shorts/tests/
+?? src/components/creative-studio/story-step.test.ts
+?? src/components/creative-studio/story-step.ts
+?? src/components/start-project-files/story-library.tsx
+?? src/components/start-project-files/story-persist.ts
+?? src/lib/stories/
+?? vitest.forensic.config.mts

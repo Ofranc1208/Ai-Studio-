@@ -94,6 +94,8 @@ export function StartProject({
   const [stage, setStage] = useState<StageId>("story");
   /** Presentation only: the platform shown in the Content stage. */
   const [platform, setPlatform] = useState<PlatformSlug>(FIRST_PLATFORM);
+  const [shortsHandoff, setShortsHandoff] = useState(false);
+  const [continueSignal, setContinueSignal] = useState(0);
   const [intel, setIntel] = useState({ brand: initialBrand, approved: false });
   const intelApproved = intel.brand === brand && intel.approved;
   const storedRaw = useSyncExternalStore(() => () => {}, readDecisionRaw, () => "");
@@ -293,6 +295,12 @@ export function StartProject({
   function showStage(next: StageId) {
     setStage(next);
     window.scrollTo({ top: 0 });
+  }
+
+  function openProductionManager() {
+    setPlatform("youtube-shorts");
+    showStage("content");
+    setContinueSignal((current) => current + 1);
   }
 
   function forgetDecision() {
@@ -737,7 +745,7 @@ export function StartProject({
 
         <div {...panel("content")}>
           {briefApproved && brief && confirmedTitle ? (
-            <ContentStage context={{ title: confirmedTitle, brandName, brief }} platform={platform} onPlatform={setPlatform} projectId={projectId} />
+            <ContentStage context={{ title: confirmedTitle, brandName, brief }} platform={platform} onPlatform={setPlatform} projectId={projectId} continueSignal={continueSignal} onVisualHandoff={setShortsHandoff} />
           ) : (
             <StageGate
               title="Content"
@@ -773,6 +781,11 @@ export function StartProject({
               <button type="button" onClick={() => void confirmTopic()} disabled={busy || saving} className={CONTINUE_PILL}>
                 {saving ? "Saving…" : storyStepLabel(step, viewedTitleId)}
               </button>
+            ) : platform === "youtube-shorts" && shortsHandoff && projectId && (stage === "content" || stage === "review") ? (
+              <span className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={openProductionManager} className={CONTINUE_PILL}>Continue →</button>
+                <Link href={`/projects/${projectId}`} className="btn-ghost text-xs">Advanced: Productions</Link>
+              </span>
             ) : following ? (
               <button
                 type="button"
@@ -782,6 +795,11 @@ export function StartProject({
               >
                 Continue →
               </button>
+            ) : briefApproved && projectId && platform === "youtube-shorts" && stage === "review" ? (
+              <span className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => { setPlatform("youtube-shorts"); showStage("content"); }} className={CONTINUE_PILL}>Continue →</button>
+                <Link href={`/projects/${projectId}`} className="btn-ghost text-xs">Advanced: Productions</Link>
+              </span>
             ) : briefApproved && projectId ? (
               <Link href={`/projects/${projectId}`} className={CONTINUE_PILL}>Continue to Productions →</Link>
             ) : null

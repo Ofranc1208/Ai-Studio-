@@ -1,0 +1,10 @@
+---
+description: Mark a plan complete only after the finished work has been checked against the plan.
+alwaysApply: true
+---
+
+# Plan completion
+
+When a plan's work is finished, check the result against every todo before marking it complete. Confirm the files, tests, and reports the plan named are actually in place. Then set each finished todo to completed in the plan file.
+
+If only part of the plan is done, mark those todos completed and leave the rest pending. Do not leave a finished plan open.

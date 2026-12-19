@@ -1,0 +1,429 @@
+{
+  "agentId": "AGENT-20",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "pathCount": {
+    "generation": 4,
+    "assembly": 1,
+    "canonical": "project-shot",
+    "canonicalAssembly": "ffmpeg-edit",
+    "answer": "Four generation paths and one assembly path. The canonical path is the project shot path (project.json contract -> generateShot -> library still or clip, or a project take -> owner approval -> renderProject). UGC and scenes are libraries that path calls. Remotion only makes graphic cards. Kandinsky is a derivative finish and does not approve or assemble."
+  },
+  "unread": [
+    {
+      "path": "remotion/public/_in/b1-shelf.png",
+      "reason": "inventory-only binary; not opened. git check-ignore matches remotion/.gitignore public/_in/; git ls-files at baseline does not track it."
+    },
+    {
+      "path": "remotion/public/_in/b1v1.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/b2.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/b3.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/c93992c64b-zynava-logo.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/logo.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/t2-desk.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/t3-kitchen-p2.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    },
+    {
+      "path": "remotion/public/_in/t4-lamp.png",
+      "reason": "inventory-only binary; not opened. gitignored, not in HEAD."
+    }
+  ],
+  "coverage": {
+    "assigned": 58,
+    "unreviewedAssigned": 48,
+    "reviewed": 48,
+    "inventoryOnlyNotOpened": 9,
+    "gitignoreRead": "remotion/.gitignore",
+    "lockfile": "remotion/package-lock.json scanned (lockfileVersion 3, remotion 4.0.548 at the remotion package entry, only hasInstallScript hit is esbuild). Not a line-by-line logic review.",
+    "modifiedVsBaseline": [
+      {
+        "path": "src/lib/scenes/approval.ts",
+        "note": "Working tree vs b906bb86: a missing actor record is treated as absent and blocks scene checks and approval. Still goes through decide(). Does not mark the owner as having approved."
+      }
+    ],
+    "supportingReadsOutsideAssignment": [
+      "src/lib/storage/atomic.ts",
+      "src/lib/projects/store.ts writeProject",
+      "src/lib/projects/refs.ts",
+      "src/lib/projects/review.ts",
+      "src/lib/projects/cards.ts makeTextCards",
+      "src/lib/projects/continuity.ts assertLocks",
+      "src/lib/projects/continuity-store.ts actorFacts",
+      "src/lib/actors/approval.ts actorReferenceCheck"
+    ],
+    "checkpoints": "Evidence written once after all 48 unreviewed files were read (batches: quality and UGC, scenes and project generation, editor remotion and finish). No intermediate evidence file was left on disk.",
+    "notRun": "No GPU job, no approval write, no source edit, no test run."
+  },
+  "progressFields": [
+    {
+      "name": "clip.job.status",
+      "where": "src/lib/ugc/schema.ts job; written in src/lib/ugc/generate.ts",
+      "meaning": "Schema allows queued, running, success, error. The orchestrator only writes success, and only after the mp4 and clip.json exist.",
+      "onCrash": "Death during ComfyUI leaves no clip.json. Death after the clip directory is created leaves no running record and blocks that id (see AGENT-20-002)."
+    },
+    {
+      "name": "clip.quality.generation / technical.status / production.status",
+      "where": "src/lib/quality/schema.ts; technical updated by src/lib/ugc/review.ts; production updated by src/lib/quality/gates.ts applyReview",
+      "meaning": "generation_completed is stamped when the record is first written. technical_validation_pending until measureClip passes. production_review_pending until a caller reviews. The edit gate reads production.status, not clip.approval.",
+      "onCrash": "Validator failure keeps technical_validation_pending and appends a failure string. That cannot be approved. clip.json updates go through writeJsonAtomic."
+    },
+    {
+      "name": "clip.approval.status",
+      "where": "src/lib/ugc/schema.ts UgcApprovalSchema; set in src/lib/ugc/review.ts withOwnerReview",
+      "meaning": "Legacy mirror of the quality decision (draft, pending_review, approved, rejected). No pins and no invalidated value. clipApprovalCheck ignores it.",
+      "onCrash": "Updated in the same atomic clip.json write as quality."
+    },
+    {
+      "name": "clip.experimental / clip.pins / clip.promotion / clip.sourcePending",
+      "where": "src/lib/ugc/schema.ts; pins and experimental set in generate.ts from the gate",
+      "meaning": "experimental clips cannot be approved. pins are the input hashes plus clip.video. promotion is written only by promoteClip after owner review.",
+      "onCrash": "All live in clip.json. sourcePending is a raw status snapshot and can disagree with pin checks (AGENT-20-008)."
+    },
+    {
+      "name": "scene.version / scene.approval / scene.experimental / scene.pendingRegeneration / scene.qc / scene.finishes / scene.promotion",
+      "where": "src/lib/scenes/schema.ts; writers register.ts, approval.ts, promote.ts, finish.ts",
+      "meaning": "approval is an ApprovalRecord from decide() (status, by, at, pins). pendingRegeneration is a request slot, not a GPU job. finishes never replace the still or its approval. experimental scenes cannot be approved.",
+      "onCrash": "scene.json is writeJsonAtomic. The image file is written first with writeBufferExclusive. A crash between those two leaves an image without a scene.json (AGENT-20-002)."
+    },
+    {
+      "name": "shot.candidates / shot.takes / shot.selectedTakeId / shot.approval / shot.imageApproval / shot.startImage / take.experimental / take.sourceHash",
+      "where": "project.json via src/lib/projects/generate.ts and src/lib/projects/shots.ts",
+      "meaning": "selectedTakeId is selection, not approval. withSelectedTake resets shot.approval to pending_review. Generation auto-selects only when selectedTakeId is null and does not call decide(). Project-file media approval is shot.approval; scene and UGC media keep their own records. sourceHash and recordFile are freshness and provenance.",
+      "onCrash": "project.json is atomic per write. The take or candidate row is written after the media file, so a crash drops the row and the next exclusive write can refuse the same name (AGENT-20-002, AGENT-20-005)."
+    },
+    {
+      "name": "project.renders[] preview / validation.ok / inputs",
+      "where": "src/lib/editor/render.ts; hashes in src/lib/production/contract.ts renderInputsHash and finalMatchesInputs",
+      "meaning": "A render is a current final only when preview is false, validation.ok is true, and inputs still equal renderInputsHash. Preview is forced when the run was a preview or the project changed or story approvals failed during encode.",
+      "onCrash": "In-memory render progress (state running, done, failed) dies with the process. The mp4 is renamed from .partial.mp4 only after ffmpeg exits 0, and the renders row is written after that."
+    },
+    {
+      "name": "contractRevision and generation record status",
+      "where": "src/lib/production/contract.ts contractRevision; src/lib/production/record.ts status executed or dry-run",
+      "meaning": "Freshness and inspector history. Not an approval status. Dry-run records are not written by writeRecord except when a caller asks; inspectShot dry runs do not hold the GPU.",
+      "onCrash": "Record JSON is atomic and is written before the project row that points at it. An orphan record is unused until a row references it. writeRecord overwrites the same record path."
+    },
+    {
+      "name": "GPU lock",
+      "where": "src/lib/projects/gpu-lock.ts file and in-memory owner",
+      "meaning": "One job. File fields are owner, pid, startedAt, at. A lock is live only when that pid still has the same start time. Nested ugc or pack work under a generate or queue owner does not take a second file lock.",
+      "onCrash": "The in-memory owner dies with the process. The file remains. The next acquire deletes it when the pid is dead and the ComfyUI queue looks idle. A curl failure is treated as idle. The lock pid is the Node process, not a Python child (AGENT-20-007)."
+    }
+  ],
+  "paths": [
+    {
+      "name": "project-shot",
+      "canonical": true,
+      "entry": "src/lib/projects/generate.ts generateShot",
+      "steps": [
+        "Creative plan is project.json (contract version 2). contract.ts says approvals are owner-only; execution fields (candidates, takes, approvals) are outside contractRevision.",
+        "plan.ts planKeyframe or planClip is the single planner for dry run, real run, freshness, and the inspector.",
+        "Keyframe: generateLockedKeyframe checks locks, compiles references, holds the GPU, uploads, runs the recipe, then createScene or replaceSceneImage. experimental is only the request flag. Identity check is advisory and writes no approval.",
+        "Talking: requires a character and a voice take, plans motion text, and calls generateTalkingClip. A project-file start image is enforceGate'd with shot.imageApproval. Scene and voice gates run inside the UGC planner. Mouth check may retry once; it never approves. Both clips are kept. selectedTakeId is set only if it was empty.",
+        "B-roll i2v: enforceGate on the start image's resolve checks, silent wav if the recipe needs audio, exclusive mp4 under shots/<id>/<takeId>.mp4, then a project take row.",
+        "Any other technique, including graphic, is not generated here. generateShot says the editor animates it.",
+        "Owner approval of a project file is reviewShot via decide() (src/lib/projects/review.ts, outside this assignment). Scenes and UGC clips are approved on their own records. Selecting a take resets shot.approval to pending_review.",
+        "Assembly is renderProject, not a second generator."
+      ]
+    },
+    {
+      "name": "ugc-talking-clip",
+      "canonical": false,
+      "entry": "src/lib/ugc/generate.ts generateTalkingClip",
+      "steps": [
+        "Same engine the project talking step calls. Direct entry does not write a project take.",
+        "prepareTalkingClip resolves recipe, benchmark, actor, optional scene still, and voice take (ugc/inputs.ts). Voice audio is an existing WAV, not synthesized in this file set.",
+        "gateTalkingInputs uses actor reference pins, scene checks, and dialogue checks, then enforceGate. Unapproved inputs throw unless experimental, which stamps the clip so it can never be approved.",
+        "GPU preflight, unique uploads, run, writeBufferExclusive clip.mp4, atomic workflow JSON, atomic clip.json with approval pending_review and production_review_pending, actor history line that does not change actor approval, then technical validation.",
+        "Owner review is reviewClip -> applyReview. Promotion of an experimental clip adds provenance checks and then the same review. Neither path calls decide()."
+      ]
+    },
+    {
+      "name": "scene-still",
+      "canonical": false,
+      "entry": "src/lib/scenes/register.ts createScene",
+      "steps": [
+        "A still can be registered without a shot. The project keyframe step is the usual writer: scene id <project>-<shot>, versioned scene_vN files, never overwritten.",
+        "New and replaced images start at pending_review. Replace resets QC, clears promotion, and drops a prior approval.",
+        "reviewScene requires not experimental, image hash unchanged, comparison evidence, owner checks, and for talking scenes the current approved master portrait. It calls decide().",
+        "requestSceneRegeneration rejects through decide() and records pendingRegeneration. It starts no GPU job.",
+        "updateScene can change dialogue without touching approval. Clip generation still gates the voice take separately.",
+        "finishScene runs Kandinsky and appends scene.finishes. The still's approval is not modified.",
+        "A scene becomes a clip only through the UGC path (sceneId) or stays a start image on a shot."
+      ]
+    },
+    {
+      "name": "remotion-graphic",
+      "canonical": false,
+      "entry": "src/lib/remotion/render.ts renderCard",
+      "steps": [
+        "Separate package remotion/ (Remotion 4.0.548). Compositions Headline, PriceCard, EndCard, and still LabelStill. Models are not asked to draw the words.",
+        "cardKind reads remotion:headline, remotion:price, or remotion:end from shot notes. The caller that writes the project is src/lib/projects/cards.ts (outside this assignment): it renders an mp4 plus poster, appends a file take, sets selectedTakeId, and sets both approvals to pending. It does not call decide().",
+        "remotion.config.ts sets overwrite on. The CLI writes the final path directly.",
+        "The finished card is assembled only if a project cut includes that shot and renderProject accepts its gates."
+      ]
+    },
+    {
+      "name": "ffmpeg-edit",
+      "canonical": false,
+      "role": "assembly",
+      "entry": "src/lib/editor/render.ts renderProject",
+      "steps": [
+        "buildEdl turns effectiveCuts and voicePlacements into frame-grid cuts. Talking and b-roll use the selected take. Graphics use the selected video take when present, otherwise the start image. Each distinct shot adds library gate checks and freshness checks. Voice refs add dialogue checks.",
+        "enforceGate refuses failing checks unless preview. Preview outputs are stamped preview and finalMatchesInputs will not treat them as the current final.",
+        "Script and claim checks are included in that gate. After encode, renderStillCurrent drops current-final status if the project hash moved or those approvals no longer pass. The file is kept.",
+        "ffmpeg writes <render>.partial.mp4, then rename. Validation is probe, decode, and loudness. The renders row is an atomic project.json update.",
+        "This is the only assembly path in this file set. Remotion does not concatenate the film."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-20-001",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/quality/gates.ts",
+      "lines": "67-94",
+      "observed": "applyReview sets production_approved or production_rejected for whatever by string the caller passes. It does not call decide() and does not refuse AUTOMATED_REVIEWER (\"Studio auto-check\"). withOwnerReview and reviewClip only require a non-blank name, then copy that name into both quality.production.by and clip.approval.by. clipApprovalCheck turns production_approved into an effective approval without passing by, so effectiveApproval's automation demotion never runs for clips. The edit resolves UGC media through that check.",
+      "expected": "The same rule as decide(): a person-supplied name, refusal of the automated reviewer, and a gate that still demotes a stored automated decision. Generation must keep by null, which it does.",
+      "evidence": "decide() refuses a blank name and byAutomation at src/lib/quality/approval.ts 41-42 and 91-98, and effectiveApproval demotes approved or rejected records whose by is that name at 58-59. applyReview writes status from input.decision and by: input.by at src/lib/quality/gates.ts 85-93 with no name check. src/lib/ugc/review.ts 45-62 calls applyReview. src/lib/ugc/promote.ts 94-96 uses the same helper. src/lib/ugc/gate.ts 54-56 builds { status, pins } and omits by. src/lib/ugc/generate.ts 95-96 writes pending_review and by null. CONTRACT_OWNERS in src/lib/production/contract.ts 133 says approvals are owner only, but that table is not enforced for clip review.",
+      "impact": "A caller that can reach review or promote can store production_approved under the automated reviewer name, or any other string, and the final edit will treat the clip as approved while pins match. Nothing in these files fills in the owner's name by itself.",
+      "recommendation": "Make applyReview refuse the same names decide() refuses, and pass quality.production.by into the object clipApprovalCheck gives effectiveApproval.",
+      "simplerAlternative": "One guard at the top of applyReview, shared with decide(), plus adding by to the clip gate object.",
+      "riskIfUnchanged": "An automated or placeholder reviewer string can pass the production gate for talking clips.",
+      "riskOfRemediation": "Clips whose stored by is exactly that automated name would stop counting as approved. Person-named approvals stay valid.",
+      "verification": "Unit-test applyReview and clipApprovalCheck with by set to AUTOMATED_REVIEWER and to a blank string. Confirm generateTalkingClip still writes by null. No GPU run required.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-002",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/ugc/store.ts",
+      "lines": "61-68",
+      "observed": "Indexes are updated only after exclusive media renames. Existence checks follow the index or the directory, not the pair. ugcClipExists is true when the clip directory exists, and writeBufferAtomic creates that directory before clip.json. Project talking ids are <project>-<shot>-<takes.length+1>. B-roll take ids are take-<takes.length+1> and the mp4 is written before project.json. Render versions are renders.length+1 and the final mp4 is renamed before the renders row. Scene create writes scene_v1 with an exclusive rename, then scene.json, while sceneExists looks only for scene.json. JSON record writes themselves use temp file plus rename.",
+      "expected": "A killed process leaves either no id claimed, or a resume that attaches the finished file. A retry of the same shot should not be stuck on an orphan file.",
+      "evidence": "src/lib/storage/atomic.ts 5-28: writeJsonAtomic and writeBufferExclusive write a temp file and rename; exclusive throws if the destination already exists. src/lib/ugc/plan.ts 58 refuses an id when ugcClipExists. src/lib/ugc/generate.ts 50-54 writes clip.mp4 then workflow JSON then clip.json. src/lib/ugc/generate.ts 119 sets job.status success only in that final record. src/lib/projects/generate.ts 207 and 233-254 write UGC clips before the project take rows, including a second clip on mouth retry, and the project write is after both runs. src/lib/projects/generate.ts 266-299 computes takeId before the run and writes the mp4 before writeProject. src/lib/projects/shots.ts 103-106. src/lib/editor/render.ts 101-137 renames .partial.mp4 to the final name, then writeProject; access of an existing final throws. src/lib/scenes/register.ts 40-82 and src/lib/scenes/store.ts 18-24. listUgcClips skips folders whose clip.json does not parse, so the orphan directory is invisible and still blocks the id.",
+      "impact": "After a crash or a lost project.json update, the finished mp4 is on disk and the next click reports that the clip, take file, render, or scene image already exists. The in-memory render progress map and the unwritten job status provide no resume record. Death before the directory or exclusive rename is created does not strand the id. ComfyUI work is still guarded by the GPU lock while the queue is visible.",
+      "recommendation": "Treat a UGC id as existing only when clip.json parses. Write a running record before the GPU call. If an exclusive destination exists and the index has no row, adopt that file or allocate a new id instead of throwing. Keep the final render name unpublished until the renders row commits, or bump the version from files on disk.",
+      "simplerAlternative": "Change ugcClipExists to require clip.json the way sceneExists requires scene.json. That removes the directory stall. B-roll and render still need an adopt-or-bump step.",
+      "riskIfUnchanged": "One killed talking-clip, b-roll, scene-create, or final-render process blocks that same id until someone removes the file by hand.",
+      "riskOfRemediation": "Ignoring a partial directory could allow a second writer to pick the same id. The exclusive rename must stay. Do not delete the orphan media automatically.",
+      "verification": "Fixture test: mkdir a clip folder without clip.json and expect prepare to proceed or to recover, not to throw already-exists. Same for a take mp4 absent from project.json and a render mp4 absent from renders. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-003",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/production/references.ts",
+      "lines": "156-163",
+      "observed": "Keyframe generation never calls enforceGate. A master portrait is admitted when actor.approval.status is the string approved. Pin mismatch and an automated reviewer name are not applied. experimental on the new scene is only the caller's flag, so a stale portrait still produces a non-experimental scene. Lock preflight uses the same raw status. Angle tiles do use effectiveApproval. Wardrobe photos, prop sheets, and a recipe image input are admitted with no approval check; a missing recipe image is kept in the plan and fails later at upload.",
+      "expected": "A production keyframe refuses inputs that effectiveApproval would not call approved, unless the run is experimental, in which case the scene is stamped experimental and cannot be approved later.",
+      "evidence": "src/lib/projects/generate.ts 83-86 calls assertLocks then generateKeyframe. generate.ts 172 sets experimental from req.experimental only. No enforceGate in generateKeyframe. src/lib/production/references.ts 158 skips actors unless approval.status is approved. src/lib/projects/continuity-store.ts 24 sets approved from that same string for assertLocks. src/lib/actors/angles.ts 64 uses effectiveApproval for angles. src/lib/actors/approval.ts 17-19 is the pin-aware portrait check used by scenes and UGC, not by this reference list. src/lib/production/references.ts 170-175 and 196-202 push wardrobe, props, and recipe-input without an approval check. Scene review later calls actorReferenceCheck, so approval of the still can still fail, but the GPU run was not refused.",
+      "impact": "A portrait whose stored status is still approved, but whose pins no longer match or whose by is the automated reviewer, can condition a keyframe that is eligible for later owner approval if the file hash happens to match at review time. Unapproved wardrobe, prop, and recipe-input files can enter the graph without an experimental stamp.",
+      "recommendation": "Admit actor masters only through actorReferenceCheck. Run enforceGate on the assigned slots before the GPU hold. Stamp experimental when any admitted input fails, and refuse when the caller did not ask for an experiment.",
+      "simplerAlternative": "Replace the status string test at references.ts 158 with actorReferenceCheck, and have generateKeyframe throw when that check fails unless req.experimental is set.",
+      "riskIfUnchanged": "Stale or automated actor approvals, and unapproved extra images, can drive a still that is not marked experimental.",
+      "riskOfRemediation": "Keyframes that today run on a status-only approved actor with mismatched pins would start failing until the owner re-approves. That is the stated gate.",
+      "verification": "Fixture: actor status approved, pins pointing at a different hash, experimental omitted. plan or generateKeyframe dry path should refuse. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-004",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/generate.ts",
+      "lines": "258-262",
+      "observed": "B-roll calls enforceGate only with the start image's resolveRef checks. For a project file those checks are missing-file and hash mismatch, not shot.imageApproval. The talking branch adds approvalCheck against imageApproval for a file start. A passing b-roll gate stamps experimental false. The owner can later approve that take because reviewShot also uses resolveRef checks plus decide().",
+      "expected": "An unapproved project-file still is refused for b-roll the same way it is refused for a talking clip, unless the run is experimental and the take is stamped experimental.",
+      "evidence": "src/lib/projects/generate.ts 200-204 adds start.checks and approvalCheck for talking file starts. src/lib/projects/generate.ts 259-262 and 295 pass only start.checks into enforceGate and store gate.experimental on the take. src/lib/projects/refs.ts 47-54 file branch pushes no approval check. src/lib/projects/review.ts 30-33 approves a file take when those same checks pass and the take is not experimental, via decide(). Scene starts are different: sceneChecks include the scene approval, so an unapproved scene still fails the b-roll gate.",
+      "impact": "A b-roll clip can be generated from a project still nobody has approved, without an experimental stamp, and then approved as a shot take. The code does not set the reviewer to the owner; a person still has to call review. The generation gate itself did not refuse the unapproved still.",
+      "recommendation": "Pass the same image approvalCheck used by the talking branch into the b-roll enforceGate.",
+      "simplerAlternative": "Add approvalCheck of shot.imageApproval to the b-roll checks array next to start.checks.",
+      "riskIfUnchanged": "Unapproved uploaded or designed stills can be animated as production b-roll.",
+      "riskOfRemediation": "B-roll jobs that relied on an unapproved file start will refuse until the still is approved or the run is marked experimental.",
+      "verification": "Fixture project with a file start image whose imageApproval is pending. generateBroll dry path should throw unless experimental is true. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-005",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/projects/store.ts",
+      "lines": "35-41",
+      "observed": "writeProject validates and replaces the whole project.json with writeJsonAtomic. Callers read, mutate, and write the full document. The GPU lock serializes Comfy jobs, not ffmpeg renders and not other project writers. renderProject re-reads after encode and writes renders. generateShot re-reads after the GPU job and writes one shot. Whichever write commits last replaces the other writer's fields with its own snapshot.",
+      "expected": "A finished take and a finished render that both completed are both still in project.json.",
+      "evidence": "src/lib/projects/store.ts 35-40 writes the entire parsed project. src/lib/editor/render.ts 132-137 spreads fresh and replaces renders and history. src/lib/projects/generate.ts 184-187, 238-254, and 296-299 do the same for one shot after a long job. src/lib/scenes/finish.ts 27-33 has the same read-then-write pattern on scene.json. No lock around project.json. The render progress map is per process and does not cover a second process.",
+      "impact": "Overlapping a render with a generation, or two non-GPU writers, can drop a new take, candidate, or render row. The media file remains and the next exclusive write for that id hits AGENT-20-002.",
+      "recommendation": "Hold a project file lock across the read-modify-write, or re-read and merge the arrays if updatedAt changed before rename.",
+      "simplerAlternative": "A short lock file beside project.json, released in finally, using the same pid liveness test as the GPU lock.",
+      "riskIfUnchanged": "A completed clip or final can disappear from the project while the file stays on disk.",
+      "riskOfRemediation": "A lock that is not cleared on crash would block saves until the pid check deletes it. Use the existing liveness test.",
+      "verification": "Two fixture writers: one adds a take, one adds a render, overlapping the write. The merged project.json should contain both. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-006",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/editor/render.ts",
+      "lines": "107-109",
+      "observed": "If edit.captionsFile is set but the file is missing, the render passes null and encodes without captions. The gate does not fail. renderInputsHash still records the captions path string, so a validated non-preview file can be the current final without those captions. On-screen text with a missing font does fail the gate.",
+      "expected": "A final render with a captions file named in the project either burns that file in or refuses. The inputs hash should cover the captions bytes that were actually used.",
+      "evidence": "src/lib/editor/render.ts 64-73 textFont fails closed when a cut has text and no font. Lines 107-109 use captions only when existsSync. src/lib/production/contract.ts 227-238 includes captionsFile in the hash as the path, not a content hash, and does not know the file was skipped. finalMatchesInputs at 242-247 treats a non-preview validated row as current when that hash matches.",
+      "impact": "A final can ship without the captions the project says it has, and later freshness checks still call it current.",
+      "recommendation": "If captionsFile is set and missing, add a failing gate check before encode. Hash the captions file contents in renderInputsHash when it is used.",
+      "simplerAlternative": "Throw in renderProject when captionsFile is set and existsSync is false, matching the font check.",
+      "riskIfUnchanged": "Captioned edits can be approved-as-final with no captions on the picture.",
+      "riskOfRemediation": "Projects that name a captions file they have not generated yet will refuse a final until the file exists or the field is cleared. Preview can remain the escape.",
+      "verification": "Fixture project with captionsFile set to a missing path. renderProject should refuse a non-preview run. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-007",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/finish/kandinsky.ts",
+      "lines": "90-93,162-192",
+      "observed": "Finish writes the PNG by telling the side-venv Python the final path. Provenance JSON is exclusive only after that read-back. The GPU lock records the Node pid. If Node dies, the next acquire drops the lock when ComfyUI's queue looks idle, including when the queue request fails. The Python child is not the lock pid and is not a ComfyUI job. assertGpuReady also treats an unreachable ComfyUI as an empty queue and will start.",
+      "expected": "The output PNG is published by exclusive rename. The lock stays while the finish process is alive. An unknown ComfyUI queue does not count as idle if a lock is held or a finish is starting.",
+      "evidence": "src/lib/finish/kandinsky.ts 162-168 claims the GPU, then the runner is given --output outPath. Lines 90-93 catch a queue error as empty arrays. src/lib/projects/gpu-lock.ts 69-79 returns false when curl fails. Lines 100-108 delete a lock when the pid is not live and comfyHasWork is false. finishOutputName skips a name that already exists, so a partial PNG does not stall the next name, but the partial file remains and the lock can be stolen while Python still uses the GPU.",
+      "impact": "A killed studio process during Finish can clear the one-GPU rule while Kandinsky is still running, and a second job can start. A crash also leaves a partial PNG at a finished-looking name.",
+      "recommendation": "Have Python write a temp PNG and let Node publish it with writeBufferExclusive. Keep the lock if the child pid is alive. Treat ComfyUI unreachable as busy when deciding to steal a lock.",
+      "simplerAlternative": "Record the Python pid in the lock file and treat the lock as live while that pid exists, even if the Node pid is gone.",
+      "riskIfUnchanged": "Two heavy GPU jobs can overlap after a studio crash during Finish, and a truncated PNG can sit beside the scene.",
+      "riskOfRemediation": "Treating unreachable ComfyUI as busy will refuse Finish and lock recovery when ComfyUI is simply down. That matches the one-job rule more closely than starting anyway.",
+      "verification": "Read-only review of the lock file shape is done. A later test can spawn the probe child, kill the parent, and confirm the lock remains while the child lives. Do not start Kandinsky to verify this.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-008",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "remotion/remotion.config.ts",
+      "lines": "3",
+      "observed": "Remotion is configured to overwrite outputs. renderRemotion writes props with writeFile and points the CLI at the final mp4 or png. A crash leaves a partial file at the published path. A retry overwrites it. Props JSON files in remotion/out are not removed. This is the opposite of writeBufferExclusive. The card caller resets approval to pending and does not call decide().",
+      "expected": "Graphic media is published by rename onto a new versioned name, and a crash does not replace a file the project already hashed.",
+      "evidence": "remotion/remotion.config.ts 3 Config.setOverwriteOutput(true). src/lib/remotion/render.ts 68-80 writeFile of props and CLI output at job.out. src/lib/remotion/render.ts 84-88 writes the mp4 and then the poster to the caller's paths. src/lib/projects/cards.ts 140-150, outside this assignment, uses those paths and sets imageApproval and approval to pendingApproval. remotion/.gitignore ignores public/_in and out; the staged binaries in the assignment are not in HEAD.",
+      "impact": "A re-render can replace card bytes in place. If a project row still pointed at that path, the hash check on the file ref would fail closed. A crash leaves a partial mp4 where a finished card is expected. Overwrite makes the card retry succeed, unlike the exclusive stall in AGENT-20-002.",
+      "recommendation": "Turn overwrite off and write to a temp path, then rename onto a new version. Delete the props file after the CLI returns.",
+      "simplerAlternative": "Leave overwrite on for retries, but never point the CLI at a path whose hash is already stored on an approved shot.",
+      "riskIfUnchanged": "A partial or replaced card can sit on a path a project already references. Approval is pending on the known caller, so this does not by itself mark the owner as having approved.",
+      "riskOfRemediation": "Retries of a failed card must pick a new filename or an explicit temp path, or they will fail once overwrite is off.",
+      "verification": "Dry-run the CLI argument list and confirm the output path is a temp name. No Remotion render in this audit.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-009",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/ugc/generate.ts",
+      "lines": "112-117",
+      "observed": "sourcePending.portrait and sourcePending.voice are set from approval.status !== approved. They do not use effectiveApproval. New clips also set experimental from the real gate, and the schema only derives experimental from sourcePending when the field is absent.",
+      "expected": "Stored source flags match the pin-aware gate that allowed the run.",
+      "evidence": "src/lib/ugc/generate.ts 112-117. src/lib/ugc/gate.ts 34-37 uses enforceGate on actor, scene, and dialogue checks. src/lib/ugc/schema.ts 61-64 fills experimental from sourcePending only when experimental is undefined.",
+      "impact": "A clip made experimentally because pins were stale can still say the portrait was not pending. Downstream gates use experimental and pins, so this does not by itself approve the clip. UI or recovery that trusts sourcePending can mis-report the run.",
+      "recommendation": "Set sourcePending from the gate's failing checks, or drop the field and keep experimental plus pins.",
+      "simplerAlternative": "Stop writing sourcePending and let readers use experimental and pins.",
+      "riskIfUnchanged": "Misleading provenance on experimental clips. The approval gate still reads experimental and pins.",
+      "riskOfRemediation": "Old readers of sourcePending need to tolerate the field remaining as a legacy snapshot.",
+      "verification": "Fixture actor with status approved and mismatched pins, experimental true. The saved clip should not claim the portrait was approved.",
+      "breakingChangeJustified": false,
+      "disposition": "fix"
+    },
+    {
+      "id": "AGENT-20-010",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/quality/approval.ts",
+      "lines": "91-98",
+      "observed": "decide() is the shared owner decision. It requires a non-blank by and refuses Studio auto-check, including case and surrounding space. It stores the caller-supplied name and, on approve, the pins. It never substitutes an owner name. Scene review, scene regeneration reject, and scene promotion go through it. Shot file review outside this set also goes through it. Generation, technical validation, mouth check, identity check, take auto-select, and Kandinsky finish do not set an approved status. withSelectedTake writes pending_review and by null. initialQuality writes production_review_pending and by null.",
+      "expected": "No production code marks the owner as having approved. Only a caller-supplied person name can approve, and the automated name cannot.",
+      "evidence": "src/lib/quality/approval.ts 36-42 and 91-98. src/lib/scenes/approval.ts 85 calls decide. src/lib/scenes/register.ts 147 calls decide for reject only. src/lib/scenes/promote.ts 48 calls reviewScene. src/lib/projects/shots.ts 92-96 resets approval on selection. src/lib/ugc/generate.ts 95-96 and src/lib/quality/schema.ts 54-65 start at pending. src/lib/projects/generate.ts 109-115 records identity without an approval write. src/lib/quality/mouth.ts 3-4 states the mouth check never approves. The exception is AGENT-20-001: UGC clip review uses applyReview instead of decide().",
+      "impact": "Scene, shot-file, and gate decisions do not impersonate the owner. Clip review is the path that can still store the automated name.",
+      "recommendation": "Keep decide() as the only writer of approved. Point clip review at it.",
+      "simplerAlternative": "No change on the decide() path. Fix AGENT-20-001 so clips use it.",
+      "riskIfUnchanged": "The decide() path stays safe. The clip exception remains until AGENT-20-001 is fixed.",
+      "riskOfRemediation": "Forcing every historical automated by through decide() is already how effectiveApproval treats old scene records. Doing the same for clips is the AGENT-20-001 change.",
+      "verification": "Existing approval.test.ts covers decide() refusal. Re-read applyReview after the clip fix and confirm it throws on AUTOMATED_REVIEWER.",
+      "breakingChangeJustified": false,
+      "disposition": "accept"
+    },
+    {
+      "id": "AGENT-20-011",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/lib/scenes/approval.ts",
+      "lines": "19-29,47-50,76-77",
+      "observed": "Against baseline b906bb86 the working tree catches a missing actor file, leaves actor null, fails the scene gate, and refuses approval. Baseline called readActor and would throw on a missing record instead. The approval write is still decide() with the caller's by.",
+      "expected": "A missing actor does not become an approved scene, and the owner is not written in as the reviewer.",
+      "evidence": "git diff src/lib/scenes/approval.ts versus HEAD b906bb86 adds missingFile, the ENOENT catch in loadSceneContext, the missing-actor gate check, and the review refusal. Line 85 is still decide().",
+      "impact": "Stricter than the baseline. A deleted actor record cannot be skipped on the way to approval.",
+      "recommendation": "Keep the working-tree behavior when this file is committed. It is outside the ownership-impersonation bug.",
+      "simplerAlternative": "None. The diff is already the small fail-closed check.",
+      "riskIfUnchanged": "If the diff is reverted, a missing actor throws from readActor instead of a gate reason. Neither version approves the scene.",
+      "riskOfRemediation": "None for approval safety. Callers must handle the validation error instead of a raw file error.",
+      "verification": "Diff reviewed. A fixture scene whose actor json is absent should fail sceneChecks and reviewScene. No GPU.",
+      "breakingChangeJustified": false,
+      "disposition": "accept"
+    },
+    {
+      "id": "AGENT-20-012",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "remotion/src/Root.tsx",
+      "lines": "13-19",
+      "observed": "Composition and Still components are cast to React.FC<any>, and calculateMetadata is cast to any. Card props are checked in src/lib/remotion/render.ts cardProps before the CLI, not by these compositions. remotion/src/index.ts and remotion.config.ts are flagged orphan-candidate in the inventory; the CLI entry is src/index.ts via remotionArgs, and the config is the Remotion CLI config. They are used.",
+      "expected": "Composition props match CardKind and LabelBox without an any escape, or the boundary stays in the app writer that already builds the props.",
+      "evidence": "remotion/src/Root.tsx 13-19. src/lib/remotion/render.ts 54-56 passes src/index.ts to the CLI. remotion/package.json depends on remotion 4.0.548, matching the lockfile package entry.",
+      "impact": "A bad props JSON can reach the composition without TypeScript catching it. This does not set approval or start a GPU job.",
+      "recommendation": "Type the composition props as HeadlineProps, PriceCardProps, EndCardProps, and LabelStillProps.",
+      "simplerAlternative": "Leave the casts. The app builds props in cardProps and the compositions tolerate missing fields with defaults.",
+      "riskIfUnchanged": "Malformed card props render a wrong card rather than failing the typecheck.",
+      "riskOfRemediation": "Remotion's calculateMetadata typing may need a small adapter. No change to encoded output if props stay the same.",
+      "breakingChangeJustified": false,
+      "disposition": "defer"
+    }
+  ]
+}

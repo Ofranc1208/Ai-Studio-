@@ -2,6 +2,215 @@
 
 Moved from the live board on 2026-12-10. Historical evidence only.
 
+### 2026-12-18 — Cursor (compact storyboard)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU job was started. No model was called. Nothing was approved. Godnose revision `3086a76c-be59-4c2d-a897-c4064d865b53` was not modified.
+- **Did:** Storyboard thumbnails stay 9:16 and fit six across a wide panel. The selected tab is brass, and only that tab's content is shown. A text card passes `recipe: null` explicitly. View this image opens the same file larger. The render size is unchanged.
+- **Verified:** `npm test` 812 passed, 1 skipped (813). `tsc --noEmit` exit 0 with no `stills.ts` error. `eslint .` exit 0, 0 errors, 10 warnings. `npm run build` exit 0. Desktop showed six columns and a brass selected card. A 390px layout showed one column. A temporary library showed decoded stills and a larger preview of the same file. Generate, Approve, and Hand were not pressed.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Creative Studio workspace)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU job was started. No model was called. Nothing was approved. Godnose revision `3086a76c-be59-4c2d-a897-c4064d865b53` was not modified.
+- **Did:** Production Manager is one tab strip, one card per picture, and one still file shared by every covered shot. A failed copy or save does not change the project. A per-shot still change is refused while the shot belongs to the accepted picture. `assignShot`, `assignShots`, `POST /api/projects/start`, `POST /api/projects/headline`, and `GET /api/projects` are removed. The map is `src/lib/platforms/youtube-shorts/production-manager/README.md`.
+- **Verified:** `npm test` 812 passed, 1 skipped (813). `tsc --noEmit` exit 0. `eslint .` exit 0, 0 errors, 8 existing warnings. `npm run build` exit 0 after the picture-set check. A temporary library on `127.0.0.1:3000` showed the tab strip, one card per picture, one Generate control on the lettering card, and Readiness with Hand. Those controls were not pressed. Tab changes sent no project request. Godnose `project.json` stayed 57164 bytes at 2026-12-18T17:59:13.3372856Z and `visual-plan.v1.json` stayed 14838 bytes at 2026-12-18T16:31:39.2245252Z. Live image quality was not verified.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Production Manager workspace)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU job was started. No model was called. Nothing was approved. Godnose revision `3086a76c-be59-4c2d-a897-c4064d865b53` was not modified.
+- **Did:** The production panel is resource review, one card per picture, and motion handoff. The card and Generate share `shotWithStillRecipe` and `planKeyframe`. `productionPreview` no longer plans a keyframe. `assignPicture` and the per-shot production controls are gone. `reviewSharedStartImage` approves or rejects every shot that shares the still in one write. The map is `src/lib/platforms/youtube-shorts/production-manager/README.md`.
+- **Verified:** requirement and phase tests include the dry-run match and the shared review. Full suite, lint, and build are in the engineering report. Live image quality was not verified.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Production Manager phases 2–5)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU job was started. No model was called. Nothing was approved. Godnose revision `3086a76c-be59-4c2d-a897-c4064d865b53` and its earlier proposals were not modified. `shot.lock.visualRevision` was added with a default so old projects still parse.
+- **Did:** Requirements, library offers, compiler inspection, one still or text card per picture, and a motion handoff live in `production-manager/`. The story route refuses those actions when the visual handoff is not current. The content-development busy flag is cleared during render instead of in an effect. The map is `src/lib/platforms/youtube-shorts/production-manager/README.md`.
+- **Verified:** requirement and phase tests, typecheck. Full suite, lint, and build are in the engineering report. Image quality was not verified with a live GPU run.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Production Manager Phase 1)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No model call. Nothing was approved. The Godnose project, brief, narration, and visual proposals were not modified. `projects/schema.ts` gained `visualDirection` because the handoff pin has to live on the project; old files still parse through the default.
+- **Did:** Approve & apply writes shot notes and the `visual.revision` pin in one `writeProject`. Continue opens Production Manager inside Creative Studio when that handoff is current. `startDraft` and `writeStory` refuse an approved YouTube Short, including a stale stored approval, before a model call or a draft write. A Short whose shots are still `still-motion` shows Production as Not started. The file map is `src/lib/platforms/youtube-shorts/production-manager/README.md`.
+- **Verified:** `npm test` 794 passed, 1 skipped. Typecheck clean after the session-test promise annotation. Lint on the Phase 1 files has the existing image and hook warnings only. `npm run build` exit 0. The full `eslint .` still fails on the existing `content-development.tsx` effect. Fixture projects in a temporary library, served on port 3000, showed the handoff, the collapsed departments, Continue from Review, and Approve & apply on a proposal that was not handed off. That button was not pressed. No draft request was sent.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Visual Director Astra comparison)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none for generation. Two exact copies of the existing Godnose visual proposals were written beside them. No GPU. No Astra call. Nothing was approved. The spoken story, outline, Content Brief, and Master Brief were not rewritten.
+- **Did:** `shortsVisual` uses Astra at medium effort and standard processing, with a 4,000-token ceiling and a $0.50 reserve ceiling. Motion stays on Luna. A department row opens and closes one at a time. The visual row asks for an outline, a proposal, a review, or a regeneration according to the saved project. An open review offers Regenerate and Apply. Regeneration uses the same visual call and keeps the previous proposal. Applying a proposal writes shot notes and does not open Production Manager.
+- **Verified:** Shorts, routing, and workspace tests. The live reserve is under $0.50 and under the remaining $1 video budget. Astra was not called.
+- **Next:** historical.
+
+### 2026-12-18 — Cursor (Visual Director)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Luna call. Nothing was approved. Head of Story instructions were not changed.
+- **Did:** The visual call loads `methodology.md` with `visual.md`. Each picture names the existing shots it covers. Person, place, wardrobe, and object each have their own resource request. A changed story or timeline blocks apply. The scene board can show a proposal after an approved spoken story and does not generate one on open. `shortsVisual` stays on Luna.
+- **Verified:** Shorts tests, typecheck, and lint on the touched files. No model call and no production-library write.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Spoken story intelligence)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Astra call. Nothing was approved. The Godnose brief and Master Brief were not rewritten.
+- **Did:** The spoken call loads the methodology with a short assignment. It receives the existing Master Brief handoff, the approved Content Brief, the selected title, and the planned duration. `shortsStory` uses Astra at medium effort and standard processing, and stops above $0.50. The readiness flag is gone. The button says Generate Spoken Story. A stale or blocked brief cannot open later departments.
+- **Verified:** routing, Head of Story, and Shorts tests. Typecheck. Astra was not called. The Godnose files were not rewritten.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Content Brief Astra route)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Astra call. Nothing was approved. The Godnose brief and Master Brief were not rewritten.
+- **Did:** `shortsBrief` now uses `gpt-6.3-astra` at medium effort and standard processing. The call stops above $0.50. Spoken story, visual, and motion stay on Luna. The ten-field contract and the instructions are unchanged.
+- **Verified:** routing tests, Shorts tests, and the structured-output test passed. Typecheck clean. Astra was not called. The Godnose files were not rewritten.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Content Brief creative intelligence)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Luna call. Nothing was approved. The Godnose brief and Master Brief were not rewritten.
+- **Did:** `methodology.md` and `content-brief.md` now tell Luna to choose a fascinating point that can be paid off, to write three approaches to the same story and payoff, and to recommend the most compelling truthful title. The ten-field contract is unchanged.
+- **Verified:** Head of Story and Shorts integration tests, 19 passed. Typecheck clean. This change did not call Luna. The 21:55 Godnose bytes remain in the revision copies.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Shorts foundation acceptance)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Luna call. Nothing was approved. The Master Brief and the Godnose archive were read and left unchanged.
+- **Did:** Each department README states its ownership. Final Production stays the existing render path. UX-003 is closed: a late read keeps owner edits. The live Godnose request was assembled and not sent. One stale claim note that pointed at a removed field was corrected.
+- **Verified:** Shorts tests and client-boundary, 42 passed. Typecheck clean. Lint on the touched files clean. `npm run build` exit 0. The Godnose screen still shows Not generated. Generate was not clicked. No Luna call.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Content Brief ten-field contract)
+
+Moved here on 2026-12-18 so the live board stays at five handovers.
+
+- **Writer:** none for generation. One new file was written on D: — a byte copy of the existing Godnose brief. No GPU. No Luna call. Nothing was approved. The Master Brief was not touched.
+- **Did:** `CreativeSchema` is ten fields. `claimPlan` is `{ id, use }`. `targetDurationSeconds` is an integer the results form shows. `selectedHeadline` is stored on the brief and set from the recommendation. The operation file is the short assignment. The old creative fields, the authorization-phrase check, and the attribution-reprint check are gone. A later save copies the raw current bytes aside even when they do not parse.
+- **Verified:** Shorts tests 41 passed. Client-boundary passed. Typecheck clean. Lint on the touched files clean. `npm run build` exit 0. The Godnose workspace GET returns no live brief. The screen shows Not generated, Copy all stays disabled, and the old strategy fields are gone. Generate was not clicked.
+- **Next:** historical. The ten-field contract stayed in place.
+
+### 2026-12-17 — Cursor (Content Brief structured output)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** the dev server on port 5000 wrote one pending Godnose Content Brief. No GPU job. Nothing was approved. The Master Brief was not regenerated. The spoken story was not written.
+- **Did:** `visual` is gone from the Head of Story contract, instruction, form, and copy text. The live call sends one strict JSON schema projected from `CreativeSchema` through `openAiStructured`. Length, the three-title count, duration, and claim checks stay in the application. The 21:10 refusal is kept for regression.
+- **Verified:** Shorts tests, 40 passed. Typecheck clean. Lint on the touched files clean. `npm run build` exit 0. The 21:52 UTC Luna call settled at $0.0009957. A second POST at 21:55 UTC settled at $0.00062479 and is the saved pending brief. Copy all wrote the Markdown for the first reply. The story title, YouTube headline, and spoken lines are unchanged.
+- **Next:** historical. Spoken-story intelligence was built later.
+
+### 2026-12-17 — Cursor (Shorts workspace orchestrator)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. The Luna contract refusal is unchanged.
+- **Did:** `youtube-shorts-workspace.tsx` now only sequences the department screen. Workflow state lives in one session. Fetch, status, and brief text each have one module. `production-board.tsx` and `generate.ts` were not part of this change.
+- **Verified:** `npm test` 776 passed, 1 skipped, including after the coverage assertions were tightened. Typecheck clean. `npm run build` exit 0. Lint on the new files is clean. `eslint .` still fails on the existing `content-development.tsx` effect warning and the existing image warnings.
+- **Left open:** historical. UX-003 was closed later.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Content Brief failure diagnostic)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No new GPU job. The earlier Godnose Content Brief call had already reached Luna. Nothing was approved. The Master Brief was not regenerated.
+- **Did:** That call settled successfully and the reply was then refused by the contract parser. The reply text had not been kept, so the failing field cannot be named. The next refusal records the field path and a redacted reply, and leaves any saved brief in place. Head of Story opens under its own row. Copy all writes readable Markdown. Foundation stays collapsed.
+- **Verified:** Shorts integration, 12 tests, and client-boundary passed. Typecheck clean. Lint on the touched files clean. Browser check does not click Generate.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Head of Story workspace layout)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. Godnose was not generated.
+- **Did:** Head of Story is one workspace. Generate Content Brief sits on the department row. Titles, the creative strategy, and the spoken-story place appear underneath, with Copy all, Regenerate, Save edits, and Approve. Foundation is a collapsed diagnostics section. The spoken-story call stays separate and is not offered until that intelligence is in place.
+- **Verified:** Shorts integration and client-boundary tests passed. Typecheck clean. Lint on the workspace clean. Browser at `http://127.0.0.1:5000/` shows Generate Content Brief on the Head of Story row, the three result sections, and the collapsed Foundation control. Generate was not clicked. Visual Director still waits for an approved spoken story.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Content Brief intelligence)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. Godnose was not generated.
+- **Did:** The Content Brief loads `methodology.md` with `content-brief.md`. One Luna call writes the strategy and three YouTube titles. The plan is at most 50 seconds. Comparisons, open questions, engagement, and approved company facts are in the user JSON. Source pages stay out. Approval writes `brief.youtubeHeadline` and leaves the story title and spoken lines unchanged. The spoken-story instruction is unchanged.
+- **Verified:** `brief-intelligence.test.ts`, Shorts integration, independence, and client-boundary tests passed. Typecheck clean. Lint on the touched files clean. Browser at `http://127.0.0.1:5000/` showed Godnose Foundation with comparisons, engagement, and open questions available, claims not authorized, and the 50-second note. The Content Brief step showed the estimate and the three-title sentence. Generate Content Brief and Write with Luna were not clicked.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (Head of Story workspace)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. Godnose was not written.
+- **Did:** The Content screen is a temporary evaluation view with five departments and four Head of Story steps. Foundation reports the current handoff, including fields the Content Brief does not receive. A narration edit keeps line ids, beats, and authorizations, or the save is refused. Later story-route actions wait for `spokenStoryReady`. A mock does not build an outline.
+- **Verified:** Shorts integration, narration, independence, and client-boundary tests passed. Typecheck clean. Lint on the touched files has the two existing image warnings. Browser at `http://127.0.0.1:5000/` opened Foundation, Content Brief, Spoken Story, Review, and Visual Director. Those clicks were GET only. Generate Content Brief and Write with Luna were not clicked.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (YouTube Shorts departments)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. Nothing was approved. Godnose was not regenerated.
+- **Did:** The Shorts library is one directory, `src/lib/platforms/youtube-shorts/`. `index.ts` re-exports the Content Brief. The guide is `README.md`, with one README per department. Spoken duration is `timing.ts` at the platform root. A resource offer without an injected chat does not call the actors model. The old `youtube-shorts-files/` folder is gone.
+- **Verified:** `npm test` 751 passed, 1 skipped. Typecheck clean. Lint on the touched files clean. `npm run build` exit 0. The dev server and `npm start` both returned the Content Brief estimate, which reads the instruction file, and neither call sent a model request. Browser at `http://127.0.0.1:5000/` shows the seven Shorts steps and the Script ceiling. Head of Story's import walk does not reach the other departments or ComfyUI generation. No GPU job. Godnose was not written.
+- **Open prerequisites:** there is no audio-bed library. `blender.exe` was not found on PATH. A neutral mannequin and an owner-licensed action are not installed. None of the nine recipes take a motion video, a pose sequence, or a depth sequence.
+- **Next:** historical.
+
+### 2026-12-17 — Cursor (YouTube Shorts production path)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call.
+- **Did:** The spoken story, visual proposal, and motion proposal can be written from a Luna job. A mock stays labeled and cannot be approved. Changing a line marks the shots that used it pending and keeps their takes. An approved prop can be attached. A held wardrobe id is refused. A local motion preview can be imported and stays pending until the owner reviews it. A movement the recipe cannot follow is reported as `motionUnsupported`.
+- **Verified:** `npm test` 750 passed, 1 skipped. Typecheck clean. No paid generation. No GPU.
+- **Next:** historical.
+
+### 2026-12-16 — Cursor (YouTube Shorts story path)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call.
+- **Did:** The Content stage uses a compact stage row and a platform dropdown. An approved Shorts brief can become a labeled mock spoken story, beats, and cuts on the same project. A mock cannot be approved. A Director paste does not replace a Shorts story. A blocked brief fails the render gate. Claim use at render requires an authorization id.
+- **Verified:** `npm test` 745 passed, 1 skipped. Typecheck clean. No paid generation. No GPU.
+- **Next:** historical.
+
+### 2026-12-16 — Cursor (YouTube Shorts content brief)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No paid model call. No web search. Nothing was approved.
+- **Did:** An approved Master Brief can become one Luna YouTube Shorts content brief in the Content tab. The owner edits and approves it. Claim permission now follows the evidence binding, not the sentence alone. The other eight platforms stay reserved.
+- **Verified:** `npm test` 743 passed, 1 skipped. Typecheck clean. Lint on the Phase A files clean. No paid generation.
+- **Next:** historical. The Content Brief intelligence handover supersedes the next step in this note.
+
+### 2026-12-14 — Cursor (Protocol 13 coda and one comparison)
+
+Moved here on 2026-12-17 so the live board stays at five handovers.
+
+- **Writer:** none. No GPU. No Tavily. The pending Godnose brief was not replaced and nothing was approved.
+- **Did:** Protocol 13 now requires the whole brief to agree with itself and with the cited pages. The synthesis coda is one line: reply with one JSON object and nothing else. Output-contract rules stay in the protocol. One comparison on the four saved pages used `gpt-6.2-sol` at low effort and was written to `master-brief.comparison.json`.
+- **Verified:** research, document, brief-status, and mission-governance tests, 38 passed. Typecheck clean. The comparison cost $0.035238. Neither reading is approved.
+- **Next:** historical.
+
 ### 2026-12-14 — Cursor (Godnose researched brief)
 
 Moved here on 2026-12-17 so the live board stays at five handovers.

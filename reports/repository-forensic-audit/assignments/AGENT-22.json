@@ -1,0 +1,173 @@
+{
+  "agent": "AGENT-22",
+  "mission": "Judge documentation authority and conflicting instruction copies.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-22.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 13,
+  "files": [
+    {
+      "path": ".cursor/rules/studio.mdc",
+      "lines": 17,
+      "bytes": 1852,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "AGENTS.md",
+      "lines": 121,
+      "bytes": 10992,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "CLAUDE.md",
+      "lines": 10,
+      "bytes": 917,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/01-foundation/ARCHITECTURE.md",
+      "lines": 69,
+      "bytes": 4638,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/01-foundation/DECISIONS.md",
+      "lines": 134,
+      "bytes": 18533,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/05-engineering/STANDARDS.md",
+      "lines": 51,
+      "bytes": 3265,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/05-engineering/TESTING.md",
+      "lines": 21,
+      "bytes": 2652,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/08-checkpoints/ENGINEERING_BOARD.md",
+      "lines": 180,
+      "bytes": 14800,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction",
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/CURRENT_STATE.md",
+      "lines": 135,
+      "bytes": 30870,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/DEVELOPER_GUIDE.md",
+      "lines": 283,
+      "bytes": 59234,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction",
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/INDEX.md",
+      "lines": 159,
+      "bytes": 20453,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "docs/USER_GUIDE.md",
+      "lines": 38,
+      "bytes": 6701,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "README.md",
+      "lines": 75,
+      "bytes": 4425,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "agent-instruction"
+      ],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

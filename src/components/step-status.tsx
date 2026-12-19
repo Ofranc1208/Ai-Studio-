@@ -3,6 +3,7 @@ import { STEP_STATE_LABEL, type StepState } from "@/lib/projects/steps";
 /** One colour per step status, used by the home rows, the project stepper and the legend. */
 export const STEP_DOT: Record<StepState, string> = {
   todo: "bg-ink-600",
+  "not-required": "bg-zinc-500",
   progress: "bg-brass-400",
   review: "bg-sky-400",
   blocked: "bg-red-400",
@@ -12,6 +13,7 @@ export const STEP_DOT: Record<StepState, string> = {
 
 export const STEP_RING: Record<StepState, string> = {
   todo: "border-ink-500 text-zinc-500",
+  "not-required": "border-zinc-500 text-zinc-400",
   progress: "border-brass-400 text-brass-300",
   review: "border-sky-400 text-sky-300",
   blocked: "border-red-400 text-red-300",
@@ -19,7 +21,7 @@ export const STEP_RING: Record<StepState, string> = {
   done: "border-emerald-400 bg-emerald-400 text-ink-950",
 };
 
-const ORDER: StepState[] = ["todo", "progress", "review", "blocked", "ready", "done"];
+const ORDER: StepState[] = ["todo", "not-required", "progress", "review", "blocked", "ready", "done"];
 
 /** What each colour means. */
 export function StepLegend({ className = "" }: { className?: string }) {

@@ -8,6 +8,7 @@
  */
 import { claimGpu, releaseGpu } from "./gpu-lock";
 import { StudioError } from "@/lib/comfy/errors";
+import { coveredShotIds } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { generateShot } from "./generate";
 import { startImageApproved } from "./refs";
 import type { Project, Shot } from "./schema";
@@ -33,11 +34,13 @@ const inUseApproved = startImageApproved;
  */
 export async function storyboardPlan(p: Project, selected?: string[]): Promise<StoryboardPlan> {
   const want = selected?.length ? new Set(selected) : null;
+  const covered = await coveredShotIds(p);
   const plan: StoryboardPlan = { generate: [], skipped: [] };
   const ordered = orderedShots(p);
   const masters = new Set(p.storyScenes.map((x) => x.masterShotId).filter((x): x is string => Boolean(x)));
   for (const s of [...ordered.filter((x) => masters.has(x.id)), ...ordered.filter((x) => !masters.has(x.id))]) {
     if (want && !want.has(s.id)) continue;
+    if (covered.has(s.id)) { plan.skipped.push({ shotId: s.id, why: "belongs to an accepted picture" }); continue; }
     if (!s.recipe) { plan.skipped.push({ shotId: s.id, why: s.technique === "graphic" ? "graphic (built from the brand kit, not generated)" : "no image recipe" }); continue; }
     const masterId = p.storyScenes.find((x) => x.id === s.sceneId)?.masterShotId ?? null;
     const master = masterId && masterId !== s.id ? p.shots.find((x) => x.id === masterId) : null;

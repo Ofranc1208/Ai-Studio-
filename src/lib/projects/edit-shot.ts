@@ -17,6 +17,7 @@ import { PlannedReferenceSchema, SHOT_LINKS, SHOT_ROLES, ShotStateSchema } from 
 import { ShotLockPatchSchema } from "./continuity";
 import { resolveRef } from "./refs";
 import { TECHNIQUES, type AssetRef, type Project, type Shot, type Take } from "./schema";
+import { refuseCoveredCut } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { findShot, replaceShot } from "./shots";
 import { readProject, writeProject } from "./store";
 
@@ -94,6 +95,7 @@ export function candidateInUse(shot: Shot, cand: Take, currentSceneSha: string |
 }
 
 export async function chooseCandidate(projectId: string, shotId: string, takeId: string, by: string, at = new Date().toISOString()): Promise<Project> {
+  await refuseCoveredCut(projectId, shotId);
   const p = await readProject(projectId);
   const shot = findShot(p, shotId);
   const cand = shot.candidates.find((c) => c.takeId === takeId);

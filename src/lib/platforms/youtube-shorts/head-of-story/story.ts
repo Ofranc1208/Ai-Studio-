@@ -1,7 +1,7 @@
 /**
  * YouTube Shorts spoken story.
  * Purpose: save, review, and read the spoken lines and beats.
- * The words live only on project.script.lines. A mock draft is labeled and cannot be approved.
+ * The words live only on project.script.lines. A line marked as a mock cannot be approved.
  * This file does not call a model, does not build shots, and does not start a GPU job.
  */
 import { StudioError } from "@/lib/comfy/errors";
@@ -20,34 +20,18 @@ function hasMedia(shot: Shot): boolean {
   return shot.candidates.length > 0 || shot.takes.length > 0 || Boolean(shot.selectedTakeId);
 }
 
-export function mockDraft(creative: { opening: string; progression: string; takeaway: string }, briefRevision: string) {
-  const parts = [
-    { purpose: "Opening", text: creative.opening.trim() || "The opening has not been written." },
-    { purpose: "Progression", text: creative.progression.trim() || "The progression has not been written." },
-    { purpose: "Payoff", text: creative.takeaway.trim() || "The payoff has not been written." },
-  ];
-  const lines = parts.map((part, index) => ({
-    id: `l${index + 1}`,
-    speaker: null,
-    narration: `${MOCK_MARK} ${part.text}`,
-    voiceDirection: "",
-    authorizationIds: [] as string[],
-  }));
-  const beats = parts.map((part, index) => ({
-    id: `b${index + 1}`,
-    purpose: part.purpose,
-    change: "",
-    question: "",
-    reveal: "",
-    withhold: "",
-    lineIds: [lines[index]!.id],
-  }));
-  return { lines, beats, mock: true as const, parentBriefRevision: briefRevision };
-}
-
 function refusedIn(narration: string, refused: string[]): string | null {
   const hay = narration.toLowerCase();
   return refused.find((text) => text.trim() && hay.includes(text.trim().toLowerCase())) ?? null;
+}
+
+/** Later production steps wait for an approved story that still matches the current brief. A mock stays inside this department. */
+export function spokenStoryReady(project: Project, brief: ShortsBrief | null = null): string | null {
+  if (project.script.source !== "youtube-shorts") return "Write the YouTube Shorts story before this step.";
+  if (project.script.mock) return "A mock story cannot continue into production.";
+  if (project.script.approval.status !== "approved") return "Approve the spoken story before this step.";
+  const failed = shortsStoryChecks(project, brief).find((check) => !check.ok);
+  return failed?.reason ?? null;
 }
 
 export async function readShortsStory(projectId: string) {
@@ -106,7 +90,7 @@ export function storyView(project: Project, brief: ShortsBrief | null) {
     spokenS,
     timelineS,
     maxCutS: project.format.maxCutS,
-    targetS: 50,
+    targetS: brief ? Math.min(50, brief.creative.targetDurationSeconds) : 50,
     cast: project.cast,
     props: project.continuity.props.map((prop) => ({ id: prop.id, name: prop.name })),
     locations: project.locations,
@@ -121,29 +105,6 @@ async function requireBrief(projectId: string): Promise<ShortsBrief> {
     throw new StudioError("validation", "Approve the YouTube Shorts content brief before writing the story.");
   }
   return brief;
-}
-
-export async function writeMockStory(projectId: string) {
-  const project = await readProject(projectId);
-  if (project.shots.some(hasMedia)) {
-    throw new StudioError("validation", "A shot already has generated media. The mock outline will not replace it.");
-  }
-  const brief = await requireBrief(projectId);
-  const draft = mockDraft(brief.creative, brief.revision);
-  const next: Project = {
-    ...project,
-    script: {
-      lines: draft.lines,
-      approval: pendingApproval(),
-      source: "youtube-shorts",
-      parentBriefRevision: draft.parentBriefRevision,
-      mock: true,
-    },
-    beats: draft.beats,
-    updatedAt: new Date().toISOString(),
-  };
-  await writeProject(next);
-  return readShortsStory(projectId);
 }
 
 export async function saveShortsStory(
@@ -165,6 +126,19 @@ export async function saveShortsStory(
   for (const line of input.lines) {
     if (!line.id.trim() || ids.has(line.id)) throw new StudioError("validation", "Each spoken line needs its own id.");
     ids.add(line.id);
+  }
+  for (const old of project.script.lines) {
+    const incoming = input.lines.find((line) => line.id === old.id);
+    if (old.authorizationIds.length && !incoming) {
+      throw new StudioError("validation", `Line ${old.id} carries a factual authorization. It was not in this save.`);
+    }
+    if (incoming && old.authorizationIds.some((id) => !(incoming.authorizationIds ?? []).includes(id))) {
+      throw new StudioError("validation", `Line ${old.id} lost a factual authorization. Nothing was saved.`);
+    }
+  }
+  for (const beat of project.beats) {
+    const missing = beat.lineIds.filter((id) => project.script.lines.some((line) => line.id === id) && !ids.has(id));
+    if (missing.length) throw new StudioError("validation", `Beat ${beat.id} still needs ${missing.join(", ")}. Nothing was saved.`);
   }
   for (const beat of input.beats) {
     if (beat.lineIds.some((id) => !ids.has(id))) throw new StudioError("validation", `Beat ${beat.id} names a line that is not in the story.`);

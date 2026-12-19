@@ -63,7 +63,7 @@ export function buildOutline(
         technique: "still-motion",
         lineIds: spoken,
         claimIds,
-        notes: "[Mock] Visual hold for " + beat.purpose + ". No image has been generated.",
+        notes: "",
       }));
       cuts.push({ shotId: id, inS: 0, durationS, zoom: [1, 1], focus: [0.5, 0.5], focusTo: null, text: "" });
     }

@@ -1,0 +1,280 @@
+{
+  "name": "pack-docs-checkpoints",
+  "files": [
+    {
+      "path": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-07.md",
+      "lines": 453,
+      "bytes": 25299
+    },
+    {
+      "path": "docs/08-checkpoints/ARCHITECTURE_AUDIT_2026-12-08.md",
+      "lines": 130,
+      "bytes": 11988
+    },
+    {
+      "path": "docs/08-checkpoints/ARCHITECTURE_REPORT_2026-12-07.md",
+      "lines": 343,
+      "bytes": 22801
+    },
+    {
+      "path": "docs/08-checkpoints/baseline-2026-12-07/metrics.json",
+      "lines": 409,
+      "bytes": 10193
+    },
+    {
+      "path": "docs/08-checkpoints/baseline-2026-12-07/README.md",
+      "lines": 27,
+      "bytes": 2216
+    },
+    {
+      "path": "docs/08-checkpoints/CHECKPOINT-1.md",
+      "lines": 14,
+      "bytes": 1159
+    },
+    {
+      "path": "docs/08-checkpoints/CHECKPOINT_E2E_PIPELINE.md",
+      "lines": 27,
+      "bytes": 3167
+    },
+    {
+      "path": "docs/08-checkpoints/CHECKPOINT_UI_VERIFICATION.md",
+      "lines": 67,
+      "bytes": 8992
+    },
+    {
+      "path": "docs/08-checkpoints/CP3B_EXPERIMENTS.md",
+      "lines": 39,
+      "bytes": 3073
+    },
+    {
+      "path": "docs/08-checkpoints/CREATIVE_MISSION_CORRECTION_REPORT_2026-12-11.md",
+      "lines": 93,
+      "bytes": 8240
+    },
+    {
+      "path": "docs/08-checkpoints/CREATIVE_STUDIO_UI_2026-12-11.md",
+      "lines": 58,
+      "bytes": 3543
+    },
+    {
+      "path": "docs/08-checkpoints/CURSOR_CORRECTIVE_ASSIGNMENT_2026-12-11.md",
+      "lines": 251,
+      "bytes": 21828
+    },
+    {
+      "path": "docs/08-checkpoints/CURSOR_HANDOFF_CREATIVE_MISSION_2026-12-10.md",
+      "lines": 284,
+      "bytes": 20448
+    },
+    {
+      "path": "docs/08-checkpoints/D3_FACE_DRIFT.md",
+      "lines": 17,
+      "bytes": 2104
+    },
+    {
+      "path": "docs/08-checkpoints/ENGINEERING_BOARD.md",
+      "lines": 180,
+      "bytes": 14800
+    },
+    {
+      "path": "docs/08-checkpoints/ENGINEERING_BOARD_ARCHIVE.md",
+      "lines": 274,
+      "bytes": 35111
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-2026-12-09.json",
+      "lines": 1931,
+      "bytes": 84169
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-compare-harness-2026-12-09.txt",
+      "lines": 362,
+      "bytes": 18454
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/P-vs-niacin.txt",
+      "lines": 3,
+      "bytes": 142
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/pending-sectionD-before-cursor-2026-12-10.md",
+      "lines": 169,
+      "bytes": 11593
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-01.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-02.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-03.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-04.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-05.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-06.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-07.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-08.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-09.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-10.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-11.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-12.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-13.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-14.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/P-15.json",
+      "lines": 9,
+      "bytes": 6182
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-48.json",
+      "lines": 9,
+      "bytes": 14858
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-51.json",
+      "lines": 9,
+      "bytes": 14973
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-54.json",
+      "lines": 9,
+      "bytes": 15859
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-57.json",
+      "lines": 9,
+      "bytes": 15796
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-60.json",
+      "lines": 9,
+      "bytes": 15834
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-63.json",
+      "lines": 9,
+      "bytes": 15949
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-66.json",
+      "lines": 9,
+      "bytes": 15910
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-69.json",
+      "lines": 9,
+      "bytes": 16181
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-2026-12-11/requests/S-72.json",
+      "lines": 9,
+      "bytes": 15790
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/creative-mission-compare-README.md",
+      "lines": 30,
+      "bytes": 1485
+    },
+    {
+      "path": "docs/08-checkpoints/evidence/CREATIVE_COMPARE_2026-12-09.md",
+      "lines": 25,
+      "bytes": 1539
+    },
+    {
+      "path": "docs/08-checkpoints/INDEPENDENT_AUDIT_2026-12-10.md",
+      "lines": 844,
+      "bytes": 69932
+    },
+    {
+      "path": "docs/08-checkpoints/INDEX.md",
+      "lines": 21,
+      "bytes": 1433
+    },
+    {
+      "path": "docs/08-checkpoints/PHASE1_REPORT_2026-12-07.md",
+      "lines": 201,
+      "bytes": 12760
+    },
+    {
+      "path": "docs/08-checkpoints/PLAN_SOUNDNESS_REVIEW_2026-12-11.md",
+      "lines": 98,
+      "bytes": 9921
+    },
+    {
+      "path": "docs/08-checkpoints/PRODUCT_MATURITY_AUDIT.md",
+      "lines": 301,
+      "bytes": 21020
+    },
+    {
+      "path": "docs/08-checkpoints/STORY_PIPELINE_FINDINGS_2026-12-10.md",
+      "lines": 175,
+      "bytes": 17323
+    },
+    {
+      "path": "docs/08-checkpoints/STORY_PIPELINE_INVESTIGATION_PLAN_2026-12-10.md",
+      "lines": 112,
+      "bytes": 10797
+    },
+    {
+      "path": "docs/08-checkpoints/ZYNAVA_FINAL_VERIFICATION_2026-12-10.md",
+      "lines": 1020,
+      "bytes": 79748
+    },
+    {
+      "path": "docs/08-checkpoints/ZYNAVA_ROOT_CAUSE_2026-12-10.md",
+      "lines": 129,
+      "bytes": 13592
+    }
+  ]
+}

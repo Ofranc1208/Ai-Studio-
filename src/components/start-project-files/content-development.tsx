@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { BRIEF_APPROVAL_DISTINCTION, type ClaimDecision } from "@/lib/projects/research-files/document";
 import { ResearchBrief, type BriefView } from "../research-brief";
@@ -50,16 +50,12 @@ export function ContentDevelopment({
   const [holding, setHolding] = useState(false);
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
+  if (!researchBusy && holding) setHolding(false);
   const researching = researchBusy || holding;
   const canApprove = approvalOpen(shown?.status, researching);
   const statusTone = shown?.status === "approved" ? "text-emerald-300" : shown?.status === "pending_review" ? "text-brass-300" : "text-zinc-500";
   const status = briefPending && !shown ? "Loading…" : briefStatusLabel(shown, researching);
   const failure = approveError || error;
-
-  useEffect(() => {
-    if (researchBusy) setHolding(true);
-    else setHolding(false);
-  }, [researchBusy]);
 
   function regenerate() {
     if (researching || approving || briefPending) return;

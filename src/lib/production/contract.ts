@@ -219,6 +219,12 @@ export function contractRevision(p: ContractFields): string {
     shots: p.shots.map((s) => {
       const row = Object.fromEntries(Object.entries(s).filter(([k, v]) => !SHOT_EXECUTION.has(k) && !(k === "supplement" && v == null)));
       if (!row.motionId) delete row.motionId;
+      // An empty resource stamp hashes the same as a shot saved before the field existed.
+      if (row.lock && typeof row.lock === "object") {
+        const lock = { ...(row.lock as Record<string, unknown>) };
+        if (!lock.visualRevision) delete lock.visualRevision;
+        row.lock = lock;
+      }
       return row;
     }),
     cuts: p.edit.cuts,

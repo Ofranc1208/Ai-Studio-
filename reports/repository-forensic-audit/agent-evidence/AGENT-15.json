@@ -1,0 +1,148 @@
+{
+  "agentId": "AGENT-15",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "status": "complete",
+  "conclusion": "scaffolds",
+  "conclusionDetail": "The new directories are scaffolds around one shared ReservedWorkspace. They are not a split into per-platform generation strategies. Each new workspace is the deleted reserved workspace moved into components/, with ../shared rewritten to ../../shared. generation, prompts, knowledge, and evaluation contain only zero-byte .gitkeep files.",
+  "parentNote": {
+    "facebookWorkspace": "Agrees. 16 lines, 739 bytes, returns ReservedWorkspace with name Facebook and format \"Posts and video for a Facebook page.\" No generation call.",
+    "registry": "Agrees. 29 lines, 1407 bytes. Record maps all nine slugs to their workspace components. The only working-tree diff versus baseline is inserting /components into the nine import paths."
+  },
+  "unread": [],
+  "coverage": {
+    "assignedFiles": 51,
+    "unreviewedSourceRead": 15,
+    "emptyScaffoldsAcknowledged": 36,
+    "emptyScaffoldBytes": 0,
+    "emptyScaffoldNote": "All 36 assigned .gitkeep files are zero bytes and were already marked reviewed-empty. There is no source in them. Acknowledged by directory listing, not by treating the path flag \"prompt\" as prompt content.",
+    "testsRead": [
+      "src/components/creative-studio/platforms/platform-isolation.test.ts",
+      "src/components/creative-studio/stages.test.ts (platform navigation describe, lines 48-60)"
+    ],
+    "wiringRead": [
+      "src/components/creative-studio/content-stage.tsx",
+      "src/components/creative-studio/review-stage.tsx (platform status list)",
+      "src/components/creative-studio/stages.ts (content opens only when the brief is approved)",
+      "src/components/start-project.tsx (ContentStage mount at lines 689-691)"
+    ],
+    "deletedWorkspacesCompared": [
+      "facebook",
+      "instagram",
+      "medium",
+      "quora",
+      "reddit",
+      "tiktok",
+      "x",
+      "youtube-long",
+      "youtube-shorts"
+    ],
+    "deletedReadInFull": [
+      "reports/repository-forensic-audit/baseline/deleted/src/components/creative-studio/platforms/facebook/facebook-workspace.tsx",
+      "reports/repository-forensic-audit/baseline/deleted/src/components/creative-studio/platforms/youtube-shorts/youtube-shorts-workspace.tsx"
+    ],
+    "extraZeroByteGitkeepsOutsideAssignment": [
+      "src/components/creative-studio/platforms/facebook/tests/.gitkeep",
+      "src/components/creative-studio/platforms/instagram/tests/.gitkeep",
+      "src/components/creative-studio/platforms/medium/tests/.gitkeep",
+      "src/components/creative-studio/platforms/quora/tests/.gitkeep",
+      "src/components/creative-studio/platforms/reddit/tests/.gitkeep",
+      "src/components/creative-studio/platforms/tiktok/tests/.gitkeep",
+      "src/components/creative-studio/platforms/x/tests/.gitkeep",
+      "src/components/creative-studio/platforms/youtube-long/tests/.gitkeep",
+      "src/components/creative-studio/platforms/youtube-shorts/tests/.gitkeep"
+    ],
+    "extraGitkeepNote": "Nine tests/.gitkeep files are also 0 bytes. They are not in the 51-file assignment because the corpus routes paths containing /tests/ to AGENT-27. Counted here so hasTests is not guessed.",
+    "head": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+    "testsNotRun": "npm test was not run. The parent runs the suite once."
+  },
+  "platformMatrix": [
+    { "slug": "youtube-shorts", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "youtube-long", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "tiktok", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "instagram", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "facebook", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "reddit", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "x", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "quora", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false },
+    { "slug": "medium", "workspaceLines": 16, "hasGeneration": false, "hasPrompts": false, "hasKnowledge": false, "hasTests": false }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-15-001",
+      "severity": "info",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/components/creative-studio/platforms/shared/reserved-workspace.tsx",
+      "lines": "9-15, 26-46",
+      "observed": "All nine platform workspaces are 16-line wrappers. Each imports ReservedWorkspace and PlatformWorkspaceProps and returns that shared shell with a display name and one format sentence. YouTube Shorts is the only caller that passes firstUp. None pass children. None import another platform, a prompt module, or a generator. The format strings are labels: YouTube Shorts \"Vertical short-form video for YouTube Shorts.\"; YouTube Long-form \"Long-form horizontal video for a YouTube channel.\"; TikTok \"Vertical short-form video for TikTok.\"; Instagram \"Reels, carousels, and captions for Instagram.\"; Facebook \"Posts and video for a Facebook page.\"; Reddit \"A text post written for a specific subreddit.\"; X \"Posts and threads for X.\"; Quora \"An answer to a real question on Quora.\"; Medium \"A long-form written article for Medium.\" ReservedWorkspace renders the name, the format line, a \"Not yet implemented\" chip, a dashed empty state that says writing, generation, and evaluation are not built, and the shared BriefReference. It does not generate, store, or approve.",
+      "expected": "The working-tree studio note says only components/ holds code and the other five folders stay reserved until a platform is actually developed. The running Content stage still shows one shared placeholder per tab.",
+      "evidence": "Read every workspace under src/components/creative-studio/platforms/<slug>/components/<slug>-workspace.tsx, plus registry.tsx, platform-list.ts, platform-tabs.tsx, shared/types.ts, shared/brief-reference.tsx, and shared/reserved-workspace.tsx. content-stage.tsx lines 21-32 resolve PLATFORM_WORKSPACES[platform] and mount that one component. The header there says each platform develops its own content; the shell immediately below says no content has been generated. Directory listing shows no other source file inside any slug folder.",
+      "impact": "Nine folders do not mean nine strategies. A search for platform generation, prompts, or evaluation lands on the shared shell and empty directories. Tabs change the label and the format sentence only.",
+      "recommendation": "Keep the single ReservedWorkspace and the empty per-platform folders. Put the first real strategy in youtube-shorts only, and leave the other eight folders empty until that platform exists.",
+      "simplerAlternative": "The simpler shape is already what runs: one shell parameterized by name, format, and firstUp. The extra directories are reserved paths for later files, not a second implementation.",
+      "riskIfUnchanged": "A later agent can treat the empty tree as a finished split, or start filling all nine folders from the same prompt. The screen itself stays honest: the chip says \"Not yet implemented\" and Review prints the same while IMPLEMENTED is empty.",
+      "riskOfRemediation": "Deleting the six-folder tree would fail the modified platform-isolation.test.ts, which requires components, knowledge, prompts, generation, evaluation, and tests under every slug. Copying the shell into nine real generators would invent behavior the folders do not have.",
+      "verification": "Full read of the nine workspaces and the shared shell. Listing of every file under platforms/. No test run.",
+      "breakingChangeJustified": false,
+      "disposition": "keep"
+    },
+    {
+      "id": "AGENT-15-002",
+      "severity": "info",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/components/creative-studio/platforms/facebook/components/facebook-workspace.tsx",
+      "lines": "7-15",
+      "observed": "The new facebook and youtube-shorts workspaces match the deleted copies except for import depth. The deleted files import ../shared in the comment and in the two import lines. The new files, one directory deeper, import ../../shared in those same three places. The component body is unchanged, including YouTube Shorts firstUp. Replacing the substring ../shared with ../../shared makes all nine deleted copies byte-identical to the new files. Each new file is 9 bytes larger (730→739 facebook, 776→785 youtube-shorts, and the same +9 on the other seven). registry.tsx versus baseline only changes lines 8-16 from ./<slug>/<slug>-workspace to ./<slug>/components/<slug>-workspace. The PLATFORM_WORKSPACES map is unchanged. HEAD is still b906bb86. Git status shows the old workspace paths deleted, the new components/ and empty folders untracked, and registry.tsx plus platform-isolation.test.ts modified. At the baseline commit the workspace lived at <slug>/<slug>-workspace.tsx and the isolation test expected that path. The six-folder layout is working-tree structure, not a new commit and not new behavior.",
+      "expected": "A relocation into components/ plus empty sibling folders, with the same reserved component baseline already had.",
+      "evidence": "Read deleted facebook and youtube-shorts workspaces in full under reports/repository-forensic-audit/baseline/deleted/src/components/creative-studio/platforms/. Normalized compare of all nine pairs returned identicalAfterSharedDepth true. git diff src/components/creative-studio/platforms/registry.tsx. git status --porcelain on the platforms tree. creative-studio.md is also modified: the baseline doc listed <slug>-workspace.tsx at the platform root; the working copy documents components/ plus five reserved .gitkeep folders. That doc edit is not part of commit b906bb86.",
+      "impact": "Calling the new directories a strategy split overstates a path move. Behavior versus baseline is the same reserved shell. The parent note on the new facebook workspace and the new registry matches the files.",
+      "recommendation": "Record the working tree as a relocation and an empty folder contract. Do not describe it as platform content generation.",
+      "simplerAlternative": "Leaving the baseline flat <slug>-workspace.tsx files would be behavior-identical and smaller. It would not satisfy the modified isolation test or the uncommitted folder diagram.",
+      "riskIfUnchanged": "No runtime change versus the deleted workspaces. The move is uncommitted, so a checkout of b906bb86 restores the flat files and drops the empty folders.",
+      "riskOfRemediation": "Reverting the move without reverting the isolation test makes that test expect components/<slug>-workspace.tsx files that would no longer exist.",
+      "verification": "Full read of both facebook copies and both youtube-shorts copies. Byte compare of all nine pairs. git rev-parse HEAD. git diff of registry.tsx.",
+      "breakingChangeJustified": false,
+      "disposition": "record"
+    },
+    {
+      "id": "AGENT-15-003",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/components/creative-studio/platforms/platform-list.ts",
+      "lines": "22-26",
+      "observed": "Generation, prompts, knowledge, and evaluation do not exist as source. IMPLEMENTED is an empty set and the comment says generation is implemented for no platform yet. FIRST_PLATFORM is youtube-shorts, which matches firstUp on that workspace, but that folder's generation, prompts, knowledge, evaluation, and tests directories are empty. The 36 assigned .gitkeep files are 0 bytes. The assignment flag \"prompt\" on prompts/.gitkeep comes from the path name; those files have no prompt text. Nine more tests/.gitkeep files, outside this assignment, are also 0 bytes. No file under src/lib imports a platforms/ generation, prompts, knowledge, or evaluation path. There is no per-platform server folder. platform-isolation.test.ts checks that the six directories exist, that the workspace file is in components/, and that TypeScript or JavaScript under a platform does not import another platform, the registry, or stage code. It does not require generation code. Its files() walker skips non-code names, so .gitkeep and a future markdown prompt would not be scanned. The test titled as scanning every subfolder at any depth only asserts that the scanned code files include components/. stages.test.ts lines 58-59 expect IMPLEMENTED.size to be 0. review-stage.tsx line 54 shows \"Not yet implemented\" for every platform while that set is empty.",
+      "expected": "platform-list.ts line 22 and the studio note's \"not implemented\" section: no platform writing knowledge, prompts, generation, evaluation, drafts, or formatting yet. Review can only say that nothing was generated.",
+      "evidence": "Directory lengths for every generation, prompts, knowledge, evaluation, and tests .gitkeep are 0. Grep of src for those platform subpaths returned no imports. Read platform-list.ts lines 22-26, platform-isolation.test.ts lines 14-21 and 78-109, stages.test.ts lines 48-60, review-stage.tsx lines 47-55. Shared types.ts only passes title, brandName, and a read-only BriefView. Nothing in the platform tree transforms that brief.",
+      "impact": "There is no platform generator, evaluator, prompt, or knowledge module to call. YouTube Shorts is first in the list and still has the same empty folders as the other eight. The isolation test locks the empty shape; it does not protect generation behavior, because there is none.",
+      "recommendation": "Leave IMPLEMENTED empty until one platform generates real content. Add that code under platforms/youtube-shorts/ and that slug's own server folder. Do not mark a platform implemented from a folder name, and do not put its prompts in shared/ or platform-list.ts.",
+      "simplerAlternative": "One shared generator keyed by slug would be less code. The platform comments and the isolation test forbid a platform folder from taking another platform's knowledge, and shared/ is not supposed to hold platform prompts. The reserved folders are the intended place, and they are empty on purpose.",
+      "riskIfUnchanged": "Content and Review stay placeholders. No draft is stored and nothing is marked approved. The empty folders can be mistaken for missing files that used to contain prompts.",
+      "riskOfRemediation": "Filling all nine platforms now would invent storage, approval, and prompt contracts the studio note still lists as owner decisions. Adding a slug to IMPLEMENTED before generation works would make Review say \"No asset generated yet\" for a platform that still cannot generate.",
+      "verification": "Size listing of all gitkeeps. Read of platform-list.ts, the isolation test, and the stages test assertion. Grep for platform subfolder imports. Tests were not executed.",
+      "breakingChangeJustified": false,
+      "disposition": "defer"
+    },
+    {
+      "id": "AGENT-15-004",
+      "severity": "low",
+      "confidence": "high",
+      "status": "confirmed",
+      "file": "src/components/creative-studio/platforms/shared/brief-reference.tsx",
+      "lines": "21-48",
+      "observed": "The only brief UI inside a platform workspace shows the confirmed title, central message, audience, why they care, restrictions when present, and counts of discoveries, claims, and sources. It does not show discovery text, claim text, source titles, before/after, limits, or the disclaimer. PlatformContext still holds the full BriefView. The Approved chip is hardcoded in BriefReference and does not read brief.status. ContentStage is mounted only when the content stage is open, and that stage opens only when the current brief status is approved, so the chip is not shown for an unapproved brief on this path.",
+      "expected": "A read-only reference shared by every reserved workspace. The full brief stays on the prop for later generation. The panel is not itself a knowledge base or an evaluator.",
+      "evidence": "brief-reference.tsx lines 7-48. types.ts lines 7-13. BriefView in src/components/research-brief.tsx lines 9-32. stages.ts lines 47-52. start-project.tsx lines 568 and 689-691.",
+      "impact": "From the Content tab the owner cannot read the claims or discoveries the future generator would be allowed to use. The data is still on context. This is a display subset, not a second brief and not platform-specific knowledge.",
+      "recommendation": "Keep one shared BriefReference. When YouTube Shorts generation needs those fields on screen, extend that shared panel. Do not copy it into each platform folder.",
+      "simplerAlternative": "Leave the counts until generation exists. The Master Brief stage already shows the brief being approved.",
+      "riskIfUnchanged": "The Content stage is a weak place to inspect claims. It does not remove them from the workspace props, and it does not approve anything.",
+      "riskOfRemediation": "Rendering the full brief nine times, or letting a platform edit it, would break the read-only contract in types.ts.",
+      "verification": "Read brief-reference.tsx, types.ts, the BriefView type, the content stage gate, and the ContentStage mount condition.",
+      "breakingChangeJustified": false,
+      "disposition": "defer"
+    }
+  ]
+}

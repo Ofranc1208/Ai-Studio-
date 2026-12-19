@@ -1,0 +1,239 @@
+{
+  "pack": "pack-docs-prompts",
+  "filesRead": [
+    {"path": ".cursor/rules/studio.mdc", "status": "reviewed", "linesRead": 16},
+    {"path": "AGENTS.md", "status": "reviewed", "linesRead": 120},
+    {"path": "CLAUDE.md", "status": "reviewed", "linesRead": 9},
+    {"path": "README.md", "status": "reviewed", "linesRead": 74},
+    {"path": "STORY_PIPELINE_FINDINGS_2026-12-10.md", "status": "reviewed", "linesRead": 174},
+    {"path": "docs/06-production/APPROVAL_GATES.md", "status": "reviewed", "linesRead": 55},
+    {"path": "docs/06-production/APPROVAL_UI.md", "status": "reviewed", "linesRead": 19},
+    {"path": "docs/06-production/ASSET_MANAGEMENT.md", "status": "reviewed", "linesRead": 60},
+    {"path": "docs/06-production/CONTINUITY_BIBLE.md", "status": "reviewed", "linesRead": 37},
+    {"path": "docs/06-production/DIRECTOR_PROMPT.md", "status": "reviewed", "linesRead": 159},
+    {"path": "docs/06-production/INDEX.md", "status": "reviewed", "linesRead": 11},
+    {"path": "docs/06-production/LIP_SYNC.md", "status": "reviewed", "linesRead": 12},
+    {"path": "docs/06-production/LTX_BENCHMARK.md", "status": "reviewed", "linesRead": 19},
+    {"path": "docs/06-production/PIPELINES.md", "status": "reviewed", "linesRead": 76},
+    {"path": "docs/06-production/PROMOTION_POLICY.md", "status": "reviewed", "linesRead": 18},
+    {"path": "docs/06-production/QC_PROCEDURE.md", "status": "reviewed", "linesRead": 37},
+    {"path": "docs/06-production/examples/vitamin-d-v2.director.txt", "status": "reviewed", "linesRead": 539},
+    {"path": "docs/reference/01-hooks.md", "status": "reviewed", "linesRead": 66},
+    {"path": "docs/reference/02-story-structure.md", "status": "reviewed", "linesRead": 80},
+    {"path": "docs/reference/03-retention-pacing.md", "status": "reviewed", "linesRead": 75},
+    {"path": "docs/reference/04-hooked-model.md", "status": "reviewed", "linesRead": 36},
+    {"path": "docs/reference/05-topic-selection.md", "status": "reviewed", "linesRead": 157},
+    {"path": "docs/reference/06-cinematography.md", "status": "reviewed", "linesRead": 154},
+    {"path": "docs/reference/07-brand-and-claims.md", "status": "reviewed", "linesRead": 76},
+    {"path": "docs/reference/08-checklists.md", "status": "reviewed", "linesRead": 63},
+    {"path": "docs/reference/08-realistic-short-look.md", "status": "reviewed", "linesRead": 35},
+    {"path": "docs/reference/09-cinematic-backgrounds.md", "status": "reviewed", "linesRead": 137},
+    {"path": "docs/reference/10-directing-craft.md", "status": "reviewed", "linesRead": 93},
+    {"path": "docs/reference/11-youtube-shorts-headlines.md", "status": "reviewed", "linesRead": 32},
+    {"path": "docs/reference/12-topic-evaluation.md", "status": "reviewed", "linesRead": 83},
+    {"path": "docs/reference/13-research-brief.md", "status": "reviewed", "linesRead": 43},
+    {"path": "docs/reference/BACKGROUND_REFERENCES.md", "status": "reviewed", "linesRead": 67},
+    {"path": "docs/reference/MODEL_CHOICE.md", "status": "reviewed", "linesRead": 104},
+    {"path": "docs/reference/MODEL_EVIDENCE.md", "status": "reviewed", "linesRead": 47},
+    {"path": "docs/reference/README.md", "status": "reviewed", "linesRead": 54},
+    {"path": "docs/reference/REPOS.md", "status": "reviewed", "linesRead": 38},
+    {"path": "docs/reference/sources.md", "status": "reviewed", "linesRead": 98}
+  ],
+  "filesUnread": [],
+  "findings": [
+    {
+      "localId": "RDP-01",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "agent-instructions",
+      "file": "AGENTS.md",
+      "lines": "82",
+      "observed": "AGENTS.md line 82 forbids OpenAI generation and allows Gemini only as imported voice audio. README.md line 25 tells the owner to turn the Director LLM on with STUDIO_OPENAI_ENABLED or STUDIO_GEMINI_ENABLED. MODEL_CHOICE.md lines 45-48 say the OpenAI Director path is on when STUDIO_OPENAI_ENABLED is true, with default model gpt-4.1, and lines 51-63 recommend gpt-6-luna and gpt-6.2-sol for studio writing jobs.",
+      "expected": "The standing rule and the owner-facing model docs should name the same allowed Director text providers.",
+      "impact": "An agent that treats AGENTS.md as authority will refuse the Director path README and MODEL_CHOICE tell the owner to enable. An agent that follows MODEL_CHOICE will turn on a paid text model the standing rule forbids.",
+      "recommendation": "State in AGENTS.md whether an owner-enabled Director text model is allowed. Point MODEL_CHOICE at that sentence, and re-check its 2026-12-02 model ids and prices before anyone sets them."
+    },
+    {
+      "localId": "RDP-02",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "approval",
+      "file": "AGENTS.md",
+      "lines": "58",
+      "observed": "AGENTS.md line 58, studio.mdc line 14, and APPROVAL_GATES.md line 5 say experimental clips and preview renders can never be marked approved. PROMOTION_POLICY.md lines 3-14 say an experimental clip or scene reaches production through promotion, and requirement 5 is explicit owner approval under the ordinary review rules. APPROVAL_UI.md lines 10-12 show a Promote to production control on experimental scenes and clips. src/lib/ugc/promote.ts lines 95-96 clear the experimental flag and require production_approved.",
+      "expected": "The standing rule should name promotion as the only later approval path for an experimental clip or scene, and should keep preview renders unapprovable.",
+      "impact": "An agent following AGENTS.md can refuse or remove the promotion path the production chapter documents as the way an experimental clip enters production.",
+      "recommendation": "Change the standing sentence so preview renders stay unapprovable and experimental clips and scenes become approved only through the promotion checks."
+    },
+    {
+      "localId": "RDP-03",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "prompts",
+      "file": "docs/reference/08-checklists.md",
+      "lines": "59",
+      "observed": "The pre-render checklist requires 1080x1920 at 30 fps. The vitamin-d director example sets SIZE 1080x1920 and FPS 30 (lines 11-12). DIRECTOR_PROMPT.md line 18 and lines 59-60 use the same size and 30 fps. LTX_BENCHMARK.md line 7 records the approved talking-clip output as 1088×1920 at 24 fps. PIPELINES.md line 13 says not to resample LTX output to 30 fps.",
+      "expected": "The director prompt, the worked example, and the checklist should use the frame size and frame rate of the approved talking recipe, or they should say the edit timeline differs and the LTX clip is not resampled.",
+      "impact": "A Director paste will request 30 fps at 1080×1920 while the proven talking recipe emits 24 fps at 1088×1920, which is the resample PIPELINES.md says to avoid.",
+      "recommendation": "Put one delivery line in the director prompt and point the checklist and the example at it. Say whether the edit conforms to 24 fps or the project fps stays 30 without resampling the LTX clip."
+    },
+    {
+      "localId": "RDP-04",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "prompts",
+      "file": "docs/reference/06-cinematography.md",
+      "lines": "5,80,106",
+      "observed": "The Z-Image template on line 106 ends with premium photorealistic vertical 9:16 and negative space for text. Line 80 says to ask the image model for negative space. Line 5 says not to use adjectives such as cinematic. The vitamin-d example repeats Premium photorealistic vertical 9:16 and intentional negative space for later text, first at line 145. 08-realistic-short-look.md lines 5 and 13-15 say that ending produced the stock-photo look, say not to ask for negative space for later text, and require an ending that starts Cinematic film still. DIRECTOR_PROMPT.md line 40 requires that cinematic ending.",
+      "expected": "The cinematography template, the worked example, and the live director prompt should end an image prompt with the same sentence.",
+      "impact": "A writer following the cinematography file or the example will emit the ending the later look guide and the live director prompt replaced, and will also avoid the word those two require.",
+      "recommendation": "Replace the template and the example ending with the director prompt ending, and remove the line that bans the word cinematic."
+    },
+    {
+      "localId": "RDP-05",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "STORY_PIPELINE_FINDINGS_2026-12-10.md",
+      "lines": "25,72,113,137",
+      "observed": "The report says Sol weights brand at 10 percent and curiosity at 25 percent, and that Sol scores titles rather than the story (lines 25 and 113). 12-topic-evaluation.md lines 21-26 weight curiosity 20, audience 20, engagement 15, novelty 10, value 10, and brand 25, and lines 3-9 and 26 say to judge the story first and to score brand once on the story. src/lib/projects/start/evaluate-files/scoring.ts lines 14-21 match the protocol. Lines 72 and 137 tell the owner to delete a protocol 05 sentence that says labels, price, and packaging are not the default. That sentence is not in the current 05-topic-selection.md. The report also cites HEALTH_BRANDS in profiles.ts; the current file has healthRulesApply and no such list, which is already AUD-009.",
+      "expected": "A note that says what to delete should quote the protocol files as they are now.",
+      "impact": "An agent following the report will edit protocol 05 and the Sol weights to repair text and numbers that are already gone, and will treat brand as a 10 percent title score.",
+      "recommendation": "Archive the report as a 2026-12-10 snapshot. Do not apply its deletion list or its weight table to the current protocols."
+    },
+    {
+      "localId": "RDP-06",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "confirmed",
+      "category": "documentation",
+      "file": "docs/06-production/PIPELINES.md",
+      "lines": "3,20,26-27",
+      "observed": "PIPELINES.md line 3, dated 2026-11-30, says every pipeline is PROPOSED and none has been run end to end. Line 20 still specifies Z-Image-Turbo for the actor still, line 26 a studio CLI or Resolve for assembly, and line 27 local Whisper for captions marked unverified. AGENTS.md line 59 says talking clips use the proven LTX-2.5 A2V two-stage recipe unless the shot says otherwise. LIP_SYNC.md lines 6-7 and LTX_BENCHMARK.md lines 1-7 record owner-accepted benchmark B1 for that recipe. APPROVAL_GATES.md line 3 says the gates are implemented.",
+      "expected": "The pipeline chapter should describe the talking-clip path that has been run, and should mark only the unbuilt steps as proposed.",
+      "impact": "An agent sent to docs/06-production for pipelines will treat the live talking-clip path as not yet run and can rebuild the proposed CLI, Whisper, and stills path.",
+      "recommendation": "Replace the sentence that says nothing has been run with what B1 proved, and keep unfinished steps under a separate proposed heading."
+    }
+  ],
+  "docDispositions": [
+    {"path": ".cursor/rules/studio.mdc", "disposition": "update", "note": "Engineering summary for coding agents: it says the creative prompts are sent to the Director LLM and that experimental runs cannot be approved later, both of which the production docs qualify."},
+    {"path": "AGENTS.md", "disposition": "update", "note": "Keep it as the engineering authority, and correct the OpenAI ban and the experimental-approval sentence so they match the Director flag and the promotion policy."},
+    {"path": "CLAUDE.md", "disposition": "retain", "note": "Engineering pointer only: it sends coding agents to AGENTS.md and tells them not to treat DIRECTOR_PROMPT, WRITER_PACK, or PROFILES as their instructions."},
+    {"path": "README.md", "disposition": "update", "note": "Owner run guide: the arrow list matches Cast through Render, then the numbered steps drop Cast and add a separate Shot review step, and it enables the Director LLM AGENTS.md forbids."},
+    {"path": "STORY_PIPELINE_FINDINGS_2026-12-10.md", "disposition": "archive", "note": "Point-in-time 2026-12-10 note whose Sol weights and protocol 05 deletion quote do not match the current runtime protocols."},
+    {"path": "docs/06-production/APPROVAL_GATES.md", "disposition": "update", "note": "Live gate reference that still says experimental runs can never be approved, without the promotion exception in the same folder."},
+    {"path": "docs/06-production/APPROVAL_UI.md", "disposition": "update", "note": "Review map for the library pages and a Promote button; it does not mention the guided Storyboard review AGENTS.md calls the production path."},
+    {"path": "docs/06-production/ASSET_MANAGEMENT.md", "disposition": "update", "note": "November 30 note that still calls the reusable library proposed and not yet created, and its sidecar example uses a recipe id other than the approved A2V recipe."},
+    {"path": "docs/06-production/CONTINUITY_BIBLE.md", "disposition": "retain", "note": "Engineering description of shot locks enforced in code, including the per-shot set lock the later director prompt's SET field uses."},
+    {"path": "docs/06-production/DIRECTOR_PROMPT.md", "disposition": "update", "note": "Runtime creative prompt the app assembles for the Director LLM and for the no-cost ChatGPT paste; its 30 fps default and cinematic image ending disagree with the benchmark and with the worked example."},
+    {"path": "docs/06-production/INDEX.md", "disposition": "retain", "note": "Short chapter list that correctly points at the director prompt as the ChatGPT paste format imported with no LLM cost."},
+    {"path": "docs/06-production/LIP_SYNC.md", "disposition": "update", "note": "Production rule that the talking prompt is visuals only, which the cinematography reference contradicts by telling LTX prompts to quote speech."},
+    {"path": "docs/06-production/LTX_BENCHMARK.md", "disposition": "retain", "note": "Versioned record of owner-accepted benchmark B1, including 1088×1920 at 24 fps, which the prompt defaults should follow."},
+    {"path": "docs/06-production/PIPELINES.md", "disposition": "update", "note": "November 30 chapter that still says no pipeline has been run, while the benchmark and the standing rules describe a proven talking-clip path."},
+    {"path": "docs/06-production/PROMOTION_POLICY.md", "disposition": "retain", "note": "Implemented promotion rules: normal review cannot approve an experiment, and promotion is the path that requires owner approval."},
+    {"path": "docs/06-production/QC_PROCEDURE.md", "disposition": "retain", "note": "Owner QC steps for full-resolution identity comparison and normal-speed listening, aligned with the gate checks."},
+    {"path": "docs/06-production/examples/vitamin-d-v2.director.txt", "disposition": "update", "note": "Worked runtime paste that still ends image prompts with the premium-photorealistic negative-space sentence and sets FPS 30."},
+    {"path": "docs/reference/01-hooks.md", "disposition": "retain", "note": "Runtime-adjacent craft reference for the first frame and spoken hook, with examples marked as illustrative."},
+    {"path": "docs/reference/02-story-structure.md", "disposition": "retain", "note": "Craft reference for the spoken spine and the 95-110 word narration budget, separate from the longer story treatment in protocol 05."},
+    {"path": "docs/reference/03-retention-pacing.md", "disposition": "update", "note": "Says no scene or cut may exceed 3 seconds, which conflicts with the library hard rule that the limit is the edit cut and a cinematic cut may be 6 seconds."},
+    {"path": "docs/reference/04-hooked-model.md", "disposition": "retain", "note": "Paraphrased attention checklist with ethical limits, not a runtime system prompt."},
+    {"path": "docs/reference/05-topic-selection.md", "disposition": "retain", "note": "Runtime protocol for Creative Studio: only the marked sections are for the model, and it does not contain the precedence sentence the December 10 report says to delete."},
+    {"path": "docs/reference/06-cinematography.md", "disposition": "update", "note": "Writer reference whose image-prompt template and quoted-speech LTX example disagree with the live director prompt and with the lip-sync rule."},
+    {"path": "docs/reference/07-brand-and-claims.md", "disposition": "retain", "note": "Brand and claim reference, including the Zynava last-beat CTA, which profiles are supposed to carry at runtime."},
+    {"path": "docs/reference/08-checklists.md", "disposition": "update", "note": "Scoring rubric whose 30 fps render line and absolute 3-second failure omit the benchmark frame rate and the cinematic 6-second exception."},
+    {"path": "docs/reference/08-realistic-short-look.md", "disposition": "update", "note": "Look guide whose cinematic image ending matches the director prompt, while its 2-5 second shots and never-a-still rule conflict with the library hard rule."},
+    {"path": "docs/reference/09-cinematic-backgrounds.md", "disposition": "split", "note": "Keep the plate prompt recipe, and archive the December build log that still says shots do not carry a location and that builder QA approved plates."},
+    {"path": "docs/reference/10-directing-craft.md", "disposition": "update", "note": "Director craft note that still tells an H3 prompt to set pace with a delivery sentence after the footage notes say the audio reference owns pace."},
+    {"path": "docs/reference/11-youtube-shorts-headlines.md", "disposition": "retain", "note": "Runtime protocol for one public title: it says the headline call loads this file and the brand rules and does not load the writer pack."},
+    {"path": "docs/reference/12-topic-evaluation.md", "disposition": "retain", "note": "Runtime Sol protocol whose weights match scoring.ts, including brand at 25 percent judged on the story."},
+    {"path": "docs/reference/13-research-brief.md", "disposition": "retain", "note": "Runtime research-director prompt, separate from the engineering files and from the story, headline, and script jobs."},
+    {"path": "docs/reference/BACKGROUND_REFERENCES.md", "disposition": "retain", "note": "Source list for set references, not a prompt injected into the Director."},
+    {"path": "docs/reference/MODEL_CHOICE.md", "disposition": "update", "note": "Recommends enabling paid OpenAI and Gemini text models and should be re-checked against AGENTS.md and against current vendor model ids."},
+    {"path": "docs/reference/MODEL_EVIDENCE.md", "disposition": "retain", "note": "Footage lessons, including that H3 pace follows the audio reference and that production talking shots use LTX-2.5 A2V."},
+    {"path": "docs/reference/README.md", "disposition": "update", "note": "Index of the creative library whose hard rules claim to override the other files, while those files still state conflicting cut lengths and image endings."},
+    {"path": "docs/reference/REPOS.md", "disposition": "retain", "note": "Read-only list of outside prompt repositories, with an instruction not to wire them into the studio."},
+    {"path": "docs/reference/sources.md", "disposition": "retain", "note": "Bibliography for the creative library, including the path of the director prompt on the real LocalAppData tree."}
+  ],
+  "contradictions": [
+    {
+      "left": "AGENTS.md:82",
+      "right": "README.md:25 and docs/reference/MODEL_CHOICE.md:45-63",
+      "claim": "The standing rule forbids OpenAI generation, while the owner README and the model-choice note tell the owner to enable an OpenAI or Gemini Director text model."
+    },
+    {
+      "left": "AGENTS.md:58, .cursor/rules/studio.mdc:14, docs/06-production/APPROVAL_GATES.md:5",
+      "right": "docs/06-production/PROMOTION_POLICY.md:3-14 and docs/06-production/APPROVAL_UI.md:10-12",
+      "claim": "Standing rules say an experimental clip can never be marked approved, while the promotion policy and the approval UI say promotion is how that clip reaches production under owner approval."
+    },
+    {
+      "left": "docs/reference/08-checklists.md:59, docs/06-production/examples/vitamin-d-v2.director.txt:11-12, docs/06-production/DIRECTOR_PROMPT.md:18,59-60",
+      "right": "docs/06-production/LTX_BENCHMARK.md:7 and docs/06-production/PIPELINES.md:13",
+      "claim": "The live director prompt, the worked example, and the checklist specify 1080×1920 at 30 fps, while approved benchmark B1 is 1088×1920 at 24 fps and the pipeline note says not to resample LTX to 30 fps."
+    },
+    {
+      "left": "docs/reference/06-cinematography.md:5,80,106 and docs/06-production/examples/vitamin-d-v2.director.txt:145",
+      "right": "docs/reference/08-realistic-short-look.md:5,13-15 and docs/06-production/DIRECTOR_PROMPT.md:40",
+      "claim": "The cinematography template and the worked example still end image prompts with premium photorealistic and negative space, and the cinematography file bans the word cinematic, while the look guide and the live director prompt require a Cinematic film still ending and forbid that negative-space phrase."
+    },
+    {
+      "left": "STORY_PIPELINE_FINDINGS_2026-12-10.md:25,72,113,137",
+      "right": "docs/reference/12-topic-evaluation.md:3-9,21-26 and docs/reference/05-topic-selection.md",
+      "claim": "The December 10 report says Sol weights brand at 10 percent and tells the owner to delete a protocol 05 sentence that labels and price are not the default; the current evaluation protocol weights brand at 25 percent on the story, and that sentence is not in protocol 05."
+    },
+    {
+      "left": "docs/06-production/PIPELINES.md:3,20-27",
+      "right": "AGENTS.md:59, docs/06-production/LIP_SYNC.md:6-7, docs/06-production/LTX_BENCHMARK.md:1-7, docs/06-production/APPROVAL_GATES.md:3",
+      "claim": "The pipeline chapter says nothing has been run end to end, while the standing rule, the lip-sync note, the benchmark, and the gate chapter describe an implemented LTX-2.5 A2V talking-clip path."
+    },
+    {
+      "left": "docs/reference/README.md:37-42",
+      "right": "docs/reference/03-retention-pacing.md:11, docs/reference/08-checklists.md:26, docs/reference/08-realistic-short-look.md:22",
+      "claim": "The library hard rule limits the edit cut to 3 seconds for Shorts and 6 seconds for a cinematic short, and says stationary subjects stay stills, while pacing forbids any scene or cut over 3 seconds, the checklist blocks any cut over 3 seconds with no cinematic exception, and the look guide allows 2-5 second shots and says never leave a still in the cut."
+    },
+    {
+      "left": "docs/06-production/LIP_SYNC.md:7",
+      "right": "docs/reference/06-cinematography.md:120-122",
+      "claim": "Lip sync says the talking prompt is visuals only and contains no dialogue, while the cinematography reference tells an LTX prompt to put spoken words in quotation marks and gives a sample line. AUD-008 already records the same quoted-speech rule in WRITER_PACK.md against the render compiler, so this pair is not a new finding."
+    },
+    {
+      "left": "docs/reference/10-directing-craft.md:71-72",
+      "right": "docs/reference/MODEL_EVIDENCE.md:13,19,34",
+      "claim": "Directing craft still includes an H3 delivery sentence to set normal conversational speed, while the footage notes say that sentence did not change pace and that pace has to be fixed in the audio reference."
+    },
+    {
+      "left": "README.md:31-36",
+      "right": "AGENTS.md:57 and .cursor/rules/studio.mdc:12",
+      "claim": "The standing rule says the guided UI is Cast, Story, Storyboard, Production, Render, with review inside Storyboard, while the README numbered steps omit Cast and list Shot review as its own step."
+    },
+    {
+      "left": "docs/06-production/ASSET_MANAGEMENT.md:3,14,43",
+      "right": "AGENTS.md:68 and docs/06-production/LTX_BENCHMARK.md:6 and docs/06-production/APPROVAL_GATES.md:9-14",
+      "claim": "Asset management still says the reusable library is proposed and not yet created, and its sidecar example uses recipe id ugc-talk-ltx25-a2v, while the standing rule and the gates describe a live _library and the approved recipe is ltx-2.5-a2v-two-stage."
+    },
+    {
+      "left": "docs/reference/09-cinematic-backgrounds.md:63",
+      "right": "docs/06-production/CONTINUITY_BIBLE.md:13,21 and docs/06-production/DIRECTOR_PROMPT.md:115",
+      "claim": "The background note says shots do not yet carry a location, while the continuity bible and the director prompt give each shot a set lock."
+    },
+    {
+      "left": ".cursor/rules/studio.mdc:16 and docs/06-production/INDEX.md:11",
+      "right": "AGENTS.md:38 and docs/06-production/DIRECTOR_PROMPT.md:3-4",
+      "claim": "The cursor rule says DIRECTOR_PROMPT, WRITER_PACK, and PROFILES are sent to the Director LLM, and the production index describes the director prompt as a no-cost paste, while AGENTS.md and the director prompt file itself say the same assembled text is both the API writer input and the ChatGPT paste."
+    },
+    {
+      "left": "docs/reference/08-realistic-short-look.md:24-29",
+      "right": "docs/06-production/PIPELINES.md:24 and docs/reference/MODEL_EVIDENCE.md:34",
+      "claim": "The look guide assigns people, hands, product, and food B-roll to MiniMax H3, the pipeline chapter assigns product B-roll to LTX-2.5 I2V, and the footage notes say production talking shots should use LTX-2.5 A2V rather than more H3 iteration."
+    },
+    {
+      "left": "docs/06-production/LIP_SYNC.md:10",
+      "right": ".cursor/rules/studio.mdc:12",
+      "claim": "Lip sync tells the judge to use Production Lab A/B, and the standing rule says the /lab route was removed. The two names match; this pass did not confirm they are the same screen."
+    }
+  ]
+}

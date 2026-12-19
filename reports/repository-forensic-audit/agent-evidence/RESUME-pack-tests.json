@@ -1,0 +1,806 @@
+{
+  "pack": "pack-tests",
+  "filesRead": [
+    {
+      "path": "src/components/creative-studio/platforms/platform-isolation.test.ts",
+      "status": "reviewed",
+      "linesRead": 110
+    },
+    {
+      "path": "src/components/creative-studio/stages.test.ts",
+      "status": "reviewed",
+      "linesRead": 62
+    },
+    {
+      "path": "src/components/creative-studio/story-step.test.ts",
+      "status": "reviewed",
+      "linesRead": 38
+    },
+    {
+      "path": "src/components/start-project-files/brief-status.test.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/components/start-project-files/score-bar.test.ts",
+      "status": "reviewed",
+      "linesRead": 16
+    },
+    {
+      "path": "src/components/start-project-files/workflow-guards.test.ts",
+      "status": "reviewed",
+      "linesRead": 254
+    },
+    {
+      "path": "src/lib/actors/angles.test.ts",
+      "status": "reviewed",
+      "linesRead": 70
+    },
+    {
+      "path": "src/lib/actors/approval.test.ts",
+      "status": "reviewed",
+      "linesRead": 32
+    },
+    {
+      "path": "src/lib/actors/detail-crops.test.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/lib/actors/generate-pack.test.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/lib/actors/packs.test.ts",
+      "status": "reviewed",
+      "linesRead": 38
+    },
+    {
+      "path": "src/lib/actors/profile-facts.test.ts",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/lib/actors/reference-angles.test.ts",
+      "status": "reviewed",
+      "linesRead": 61
+    },
+    {
+      "path": "src/lib/actors/reference.test.ts",
+      "status": "reviewed",
+      "linesRead": 32
+    },
+    {
+      "path": "src/lib/actors/schema.test.ts",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/lib/benchmark/harness.test.ts",
+      "status": "reviewed",
+      "linesRead": 44
+    },
+    {
+      "path": "src/lib/brands/brands.test.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/lib/brands/business-knowledge.test.ts",
+      "status": "reviewed",
+      "linesRead": 305
+    },
+    {
+      "path": "src/lib/brands/business-onboarding.live.test.ts",
+      "status": "reviewed",
+      "linesRead": 17
+    },
+    {
+      "path": "src/lib/brands/business-onboarding.test.ts",
+      "status": "reviewed",
+      "linesRead": 219
+    },
+    {
+      "path": "src/lib/brands/profiles.test.ts",
+      "status": "reviewed",
+      "linesRead": 49
+    },
+    {
+      "path": "src/lib/brands/topic-editorial.test.ts",
+      "status": "reviewed",
+      "linesRead": 28
+    },
+    {
+      "path": "src/lib/brands/topic-history.test.ts",
+      "status": "reviewed",
+      "linesRead": 35
+    },
+    {
+      "path": "src/lib/brands/used-topics.test.ts",
+      "status": "reviewed",
+      "linesRead": 34
+    },
+    {
+      "path": "src/lib/comfy/client.test.ts",
+      "status": "reviewed",
+      "linesRead": 14
+    },
+    {
+      "path": "src/lib/comfy/errors.test.ts",
+      "status": "reviewed",
+      "linesRead": 15
+    },
+    {
+      "path": "src/lib/comfy/jobs.test.ts",
+      "status": "reviewed",
+      "linesRead": 61
+    },
+    {
+      "path": "src/lib/cost/ledger.test.ts",
+      "status": "reviewed",
+      "linesRead": 142
+    },
+    {
+      "path": "src/lib/director/apply.test.ts",
+      "status": "reviewed",
+      "linesRead": 301
+    },
+    {
+      "path": "src/lib/director/llm-files/routing.test.ts",
+      "status": "reviewed",
+      "linesRead": 65
+    },
+    {
+      "path": "src/lib/director/llm.test.ts",
+      "status": "reviewed",
+      "linesRead": 140
+    },
+    {
+      "path": "src/lib/director/parse.test.ts",
+      "status": "reviewed",
+      "linesRead": 249
+    },
+    {
+      "path": "src/lib/director/profiles.test.ts",
+      "status": "reviewed",
+      "linesRead": 139
+    },
+    {
+      "path": "src/lib/director/screenplay.test.ts",
+      "status": "reviewed",
+      "linesRead": 53
+    },
+    {
+      "path": "src/lib/editor/editor.test.ts",
+      "status": "reviewed",
+      "linesRead": 130
+    },
+    {
+      "path": "src/lib/editor/render-font.test.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/lib/editor/render-integrity.test.ts",
+      "status": "reviewed",
+      "linesRead": 40
+    },
+    {
+      "path": "src/lib/editor/timeline.test.ts",
+      "status": "reviewed",
+      "linesRead": 79
+    },
+    {
+      "path": "src/lib/finish/kandinsky.test.ts",
+      "status": "reviewed",
+      "linesRead": 100
+    },
+    {
+      "path": "src/lib/history/preserve.test.ts",
+      "status": "reviewed",
+      "linesRead": 49
+    },
+    {
+      "path": "src/lib/http/responses.test.ts",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/lib/intelligence/tasks.test.ts",
+      "status": "reviewed",
+      "linesRead": 76
+    },
+    {
+      "path": "src/lib/knowledge/cards.test.ts",
+      "status": "reviewed",
+      "linesRead": 53
+    },
+    {
+      "path": "src/lib/library/continue.test.ts",
+      "status": "reviewed",
+      "linesRead": 24
+    },
+    {
+      "path": "src/lib/library/suitability.test.ts",
+      "status": "reviewed",
+      "linesRead": 23
+    },
+    {
+      "path": "src/lib/library/vision-notes.test.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/lib/locations/locations.test.ts",
+      "status": "reviewed",
+      "linesRead": 70
+    },
+    {
+      "path": "src/lib/media/thumbnail.test.ts",
+      "status": "reviewed",
+      "linesRead": 29
+    },
+    {
+      "path": "src/lib/media/wav.test.ts",
+      "status": "reviewed",
+      "linesRead": 39
+    },
+    {
+      "path": "src/lib/media/width.test.ts",
+      "status": "reviewed",
+      "linesRead": 26
+    },
+    {
+      "path": "src/lib/models/registry.test.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/lib/production/capabilities.test.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/lib/production/compiler.test.ts",
+      "status": "reviewed",
+      "linesRead": 159
+    },
+    {
+      "path": "src/lib/production/inspect.test.ts",
+      "status": "reviewed",
+      "linesRead": 63
+    },
+    {
+      "path": "src/lib/production/plan-edit.test.ts",
+      "status": "reviewed",
+      "linesRead": 71
+    },
+    {
+      "path": "src/lib/production/references-flow.test.ts",
+      "status": "reviewed",
+      "linesRead": 87
+    },
+    {
+      "path": "src/lib/production/references.test.ts",
+      "status": "reviewed",
+      "linesRead": 137
+    },
+    {
+      "path": "src/lib/production/resolve.test.ts",
+      "status": "reviewed",
+      "linesRead": 109
+    },
+    {
+      "path": "src/lib/projects/captions.test.ts",
+      "status": "reviewed",
+      "linesRead": 39
+    },
+    {
+      "path": "src/lib/projects/cards.test.ts",
+      "status": "reviewed",
+      "linesRead": 86
+    },
+    {
+      "path": "src/lib/projects/claims.test.ts",
+      "status": "reviewed",
+      "linesRead": 34
+    },
+    {
+      "path": "src/lib/projects/clip-queue.test.ts",
+      "status": "reviewed",
+      "linesRead": 102
+    },
+    {
+      "path": "src/lib/projects/context.test.ts",
+      "status": "reviewed",
+      "linesRead": 54
+    },
+    {
+      "path": "src/lib/projects/continuity.test.ts",
+      "status": "reviewed",
+      "linesRead": 137
+    },
+    {
+      "path": "src/lib/projects/dialogue.test.ts",
+      "status": "reviewed",
+      "linesRead": 153
+    },
+    {
+      "path": "src/lib/projects/draft.test.ts",
+      "status": "reviewed",
+      "linesRead": 79
+    },
+    {
+      "path": "src/lib/projects/edit-shot.test.ts",
+      "status": "reviewed",
+      "linesRead": 68
+    },
+    {
+      "path": "src/lib/projects/freshness.test.ts",
+      "status": "reviewed",
+      "linesRead": 97
+    },
+    {
+      "path": "src/lib/projects/gpu-lock.file.test.ts",
+      "status": "reviewed",
+      "linesRead": 77
+    },
+    {
+      "path": "src/lib/projects/gpu-lock.test.ts",
+      "status": "reviewed",
+      "linesRead": 42
+    },
+    {
+      "path": "src/lib/projects/home.test.ts",
+      "status": "reviewed",
+      "linesRead": 41
+    },
+    {
+      "path": "src/lib/projects/identity-flow.test.ts",
+      "status": "reviewed",
+      "linesRead": 84
+    },
+    {
+      "path": "src/lib/projects/mission-governance.test.ts",
+      "status": "reviewed",
+      "linesRead": 315
+    },
+    {
+      "path": "src/lib/projects/motion.test.ts",
+      "status": "reviewed",
+      "linesRead": 37
+    },
+    {
+      "path": "src/lib/projects/pacing.test.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/lib/projects/polish.test.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/lib/projects/progress.test.ts",
+      "status": "reviewed",
+      "linesRead": 100
+    },
+    {
+      "path": "src/lib/projects/projects.test.ts",
+      "status": "reviewed",
+      "linesRead": 237
+    },
+    {
+      "path": "src/lib/projects/prop-notes.test.ts",
+      "status": "reviewed",
+      "linesRead": 9
+    },
+    {
+      "path": "src/lib/projects/replace-image.test.ts",
+      "status": "reviewed",
+      "linesRead": 101
+    },
+    {
+      "path": "src/lib/projects/research.test.ts",
+      "status": "reviewed",
+      "linesRead": 338
+    },
+    {
+      "path": "src/lib/projects/script-review.test.ts",
+      "status": "reviewed",
+      "linesRead": 53
+    },
+    {
+      "path": "src/lib/projects/start/decision-memory.test.ts",
+      "status": "reviewed",
+      "linesRead": 38
+    },
+    {
+      "path": "src/lib/projects/start/discover.test.ts",
+      "status": "reviewed",
+      "linesRead": 168
+    },
+    {
+      "path": "src/lib/projects/start/evaluate.test.ts",
+      "status": "reviewed",
+      "linesRead": 279
+    },
+    {
+      "path": "src/lib/projects/start/explore-source.test.ts",
+      "status": "reviewed",
+      "linesRead": 18
+    },
+    {
+      "path": "src/lib/projects/start/headline.test.ts",
+      "status": "reviewed",
+      "linesRead": 24
+    },
+    {
+      "path": "src/lib/projects/start/inspire.test.ts",
+      "status": "reviewed",
+      "linesRead": 145
+    },
+    {
+      "path": "src/lib/projects/start/text.test.ts",
+      "status": "reviewed",
+      "linesRead": 20
+    },
+    {
+      "path": "src/lib/projects/start.test.ts",
+      "status": "reviewed",
+      "linesRead": 113
+    },
+    {
+      "path": "src/lib/projects/still-check.test.ts",
+      "status": "reviewed",
+      "linesRead": 44
+    },
+    {
+      "path": "src/lib/projects/story-cast.test.ts",
+      "status": "reviewed",
+      "linesRead": 58
+    },
+    {
+      "path": "src/lib/projects/storyboard.test.ts",
+      "status": "reviewed",
+      "linesRead": 94
+    },
+    {
+      "path": "src/lib/projects/suggest.test.ts",
+      "status": "reviewed",
+      "linesRead": 154
+    },
+    {
+      "path": "src/lib/projects/take-grade.test.ts",
+      "status": "reviewed",
+      "linesRead": 27
+    },
+    {
+      "path": "src/lib/projects/text-check.test.ts",
+      "status": "reviewed",
+      "linesRead": 30
+    },
+    {
+      "path": "src/lib/projects/voice-takes.test.ts",
+      "status": "reviewed",
+      "linesRead": 117
+    },
+    {
+      "path": "src/lib/provenance/graph.test.ts",
+      "status": "reviewed",
+      "linesRead": 152
+    },
+    {
+      "path": "src/lib/provenance/store.test.ts",
+      "status": "reviewed",
+      "linesRead": 79
+    },
+    {
+      "path": "src/lib/quality/approval.test.ts",
+      "status": "reviewed",
+      "linesRead": 58
+    },
+    {
+      "path": "src/lib/quality/gates.test.ts",
+      "status": "reviewed",
+      "linesRead": 74
+    },
+    {
+      "path": "src/lib/recipes/benchmark.test.ts",
+      "status": "reviewed",
+      "linesRead": 58
+    },
+    {
+      "path": "src/lib/recipes/fingerprint.test.ts",
+      "status": "reviewed",
+      "linesRead": 98
+    },
+    {
+      "path": "src/lib/recipes/inputs.test.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/lib/remotion/render.test.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/lib/scenes/approval.test.ts",
+      "status": "reviewed",
+      "linesRead": 103
+    },
+    {
+      "path": "src/lib/scenes/promote.test.ts",
+      "status": "reviewed",
+      "linesRead": 77
+    },
+    {
+      "path": "src/lib/scenes/regenerate.test.ts",
+      "status": "reviewed",
+      "linesRead": 33
+    },
+    {
+      "path": "src/lib/storage/paths.test.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/lib/storage/roots.test.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/lib/stories/ledger-eval.test.ts",
+      "status": "reviewed",
+      "linesRead": 48
+    },
+    {
+      "path": "src/lib/stories/store.test.ts",
+      "status": "reviewed",
+      "linesRead": 76
+    },
+    {
+      "path": "src/lib/testing/client-boundary.test.ts",
+      "status": "reviewed",
+      "linesRead": 62
+    },
+    {
+      "path": "src/lib/ugc/frames.test.ts",
+      "status": "reviewed",
+      "linesRead": 47
+    },
+    {
+      "path": "src/lib/ugc/gate.test.ts",
+      "status": "reviewed",
+      "linesRead": 114
+    },
+    {
+      "path": "src/lib/ugc/movement.test.ts",
+      "status": "reviewed",
+      "linesRead": 36
+    },
+    {
+      "path": "src/lib/ugc/plan.test.ts",
+      "status": "reviewed",
+      "linesRead": 51
+    },
+    {
+      "path": "src/lib/ugc/promote.test.ts",
+      "status": "reviewed",
+      "linesRead": 104
+    },
+    {
+      "path": "src/lib/ugc/recipe.test.ts",
+      "status": "reviewed",
+      "linesRead": 108
+    },
+    {
+      "path": "src/lib/ugc/schema.test.ts",
+      "status": "reviewed",
+      "linesRead": 29
+    },
+    {
+      "path": "src/lib/ui/unsaved.test.ts",
+      "status": "reviewed",
+      "linesRead": 15
+    },
+    {
+      "path": "src/lib/voices/approval.test.ts",
+      "status": "reviewed",
+      "linesRead": 68
+    },
+    {
+      "path": "src/lib/voices/designed.test.ts",
+      "status": "reviewed",
+      "linesRead": 39
+    },
+    {
+      "path": "src/lib/voices/engine.test.ts",
+      "status": "reviewed",
+      "linesRead": 19
+    },
+    {
+      "path": "src/lib/voices/measure.test.ts",
+      "status": "reviewed",
+      "linesRead": 77
+    },
+    {
+      "path": "src/lib/voices/schema.test.ts",
+      "status": "reviewed",
+      "linesRead": 25
+    },
+    {
+      "path": "src/lib/wardrobe/collection.test.ts",
+      "status": "reviewed",
+      "linesRead": 43
+    },
+    {
+      "path": "src/lib/wardrobe/looks.test.ts",
+      "status": "reviewed",
+      "linesRead": 28
+    },
+    {
+      "path": "src/lib/wardrobe/store.test.ts",
+      "status": "reviewed",
+      "linesRead": 28
+    },
+    {
+      "path": "src/lib/wardrobe/vision.test.ts",
+      "status": "reviewed",
+      "linesRead": 10
+    }
+  ],
+  "filesUnread": [],
+  "findings": [
+    {
+      "localId": "RESUME-TESTS-001",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/lib/projects/research.test.ts",
+      "lines": "115-119",
+      "observed": "The test title says a matching quotation is not proof. The assertion requires claims[0] to keep support \"direct\" when quoteMatched is true. A quotation missing from the page is required to become support \"unsupported\". The later brief fixture repeats that missing-quote result for source S9.",
+      "expected": "A quotation that merely appears in an excerpt should be stored as unsupported until a person verifies the claim. This assertion should fail if support stays \"direct\" on a string match.",
+      "impact": "Stopping the copy of the model's support word on a matched quotation fails this test, so a green suite keeps support \"direct\" for an in-excerpt quote.",
+      "recommendation": "Expect support \"unsupported\" for the in-excerpt quote, and keep quoteMatched true as the separate match flag. Keep the missing-quote assertion."
+    },
+    {
+      "localId": "RESUME-TESTS-002",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/lib/finish/kandinsky.test.ts",
+      "lines": "32-36",
+      "observed": "assertGpuReady is required to resolve { freeVramMiB: 30000 } when the queue probe throws. The same test rejects a non-empty queue, free VRAM of 9000 MiB, and a null VRAM reading.",
+      "expected": "A failed queue probe should refuse the finish. The throwing probe should reject.",
+      "impact": "A fail-closed queue probe fails this test. A queue error together with a successful VRAM reading is treated as an idle GPU, so Finish can start.",
+      "recommendation": "Expect the throwing queue probe to reject. Keep the busy-queue, low-VRAM, and missing-VRAM refusals."
+    },
+    {
+      "localId": "RESUME-TESTS-003",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/components/start-project-files/workflow-guards.test.ts",
+      "lines": "41-126, 128-236",
+      "observed": "The delayed confirm and eval tests call local copies simulateConfirm and simulateEvalThenExplore. The file comment says those copies mirror confirmTopic. confirmTopic in start-project.tsx is not imported. Lines 6-36 test confirmStillValid on its own.",
+      "expected": "Removing the still() return from the component confirm handler should fail a test in this file.",
+      "impact": "A stale confirm can still apply a project id, and these tests stay green. The helper tests keep passing because they never call the component.",
+      "recommendation": "Drive the handler the component calls, or extract that handler and test it. Keep the confirmStillValid cases."
+    },
+    {
+      "localId": "RESUME-TESTS-004",
+      "severity": "P3",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/lib/wardrobe/store.test.ts",
+      "lines": "12-15",
+      "observed": "On an empty temp library, the first listOutfits() call is required to return every COLLECTION_IDS entry before the test writes a second outfit.",
+      "expected": "A list against an empty fixture should not require starter outfit files to exist.",
+      "impact": "Stopping outfit creation inside listOutfits fails this test, so the suite treats write-on-list as required behavior.",
+      "recommendation": "Expect no new outfit.json from the list. Cover an explicit starter action in its own test if that action remains."
+    },
+    {
+      "localId": "RESUME-TESTS-005",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/lib/director/profiles.test.ts",
+      "lines": "58-63, 78-82",
+      "observed": "healthRulesApply(\"zynava\") is required to be false. A biznuvita brief about a bakery is false. A null brand whose subject is \"Does magnesium help sleep?\" is true. The zynava directorContext case uses a topic that matches the health wording and expects health true.",
+      "expected": "A health brand whose title misses the health wording should still receive the health section. Line 59 should fail if the gate starts using the brand profile.",
+      "impact": "Always including the health section for zynava fails line 59. A Zynava title that misses the regex is unasserted, so omitting the health section for that title stays green.",
+      "recommendation": "Add a health-brand title that misses the regex and expect health true. Update the bare zynava assertion when the gate follows the brand profile."
+    },
+    {
+      "localId": "RESUME-TESTS-006",
+      "severity": "P2",
+      "confidence": "high",
+      "status": "proposed",
+      "category": "tests",
+      "file": "src/lib/projects/identity-flow.test.ts",
+      "lines": "8-19, 34-35",
+      "observed": "The non-dry keyframe path replaces runWorkflow with a counter and replaces assertQueueIdle and assertModelFiles with empty async functions. The test expects runs === 1, a saved pending identity verdict, and no remake.",
+      "expected": "Skipping the queue-idle check, or running the workflow while another owner holds the GPU, should fail this test.",
+      "impact": "Removing preflight from generateLockedKeyframe stays green. The identity verdict assertions still pass. This is the only non-dry keyframe path in the pack.",
+      "recommendation": "Let assertQueueIdle throw in one case and expect generateLockedKeyframe to reject. Keep the fake image bytes so the test still avoids a GPU."
+    }
+  ],
+  "gaps": [
+    {
+      "module": "src/lib/projects/gpu-lock.ts comfyHasWork",
+      "reason": "gpu-lock.file.test.ts sets STUDIO_GPU_LOCK_ASSUME_QUEUE to idle or busy, so the curl catch never runs. A probe throw that looks like an empty queue stays green. The in-process gpu-lock.test.ts nests ugc under a storyboard holder and never holds a direct generate owner and then an unrelated ugc or pack owner."
+    },
+    {
+      "module": "src/lib/projects/generate.ts file still approval",
+      "reason": "projects.test.ts refuses an unapproved scene plate for b-roll. The project-file talking clip is called with experimental true and never reviews the still, despite the test title saying the file is approved. clip-queue.test.ts does skip unapproved file images in the queue plan. A direct non-experimental file still stays green."
+    },
+    {
+      "module": "src/lib/actors/generate-pack.ts",
+      "reason": "generate-pack.test.ts dry-runs an expression tile only. A null outfitSha256 on an outfit tile is unasserted. looks.test.ts does expect a null hash to count as unpinned."
+    },
+    {
+      "module": "src/lib/library/continue.ts",
+      "reason": "continue.test.ts dry-runs board, look, and prop recovery. A png that exists without its json is unasserted."
+    },
+    {
+      "module": "src/lib/voices designed synthesize and voice GPU lock",
+      "reason": "designed.test.ts refuses synthesize with no reference and pins the stored sha256 string. It never compares reference WAV bytes. voice-takes.test.ts injects speakGemini and speakLocal. engine.test.ts covers the speaker registry only. No test asserts claimGpu around a voice take."
+    },
+    {
+      "module": "src/lib/quality/gates.ts applyReview",
+      "reason": "gates.test.ts records by Oscar. approval.test.ts, claims.test.ts, and script-review.test.ts refuse AUTOMATED_REVIEWER on decide, reviewClaim, and reviewScript. applyReview with an automated reviewer name is unasserted."
+    },
+    {
+      "module": "src/lib/ugc/gate.ts technical status",
+      "reason": "gate.test.ts reaches reviewClip after technicalPassed(). No fixture stores production_approved while technical status is still pending."
+    },
+    {
+      "module": "src/lib/projects/start/evaluate-files/scoring.ts credibility",
+      "reason": "Eligible fixtures use notes such as Grounded or ok. A factual-failure note paired with eligible true and a brand score of at least 3 is unasserted. ledger-eval.test.ts restores a saved sheet and does not re-score."
+    },
+    {
+      "module": "src/lib/projects/start/headline.ts health section",
+      "reason": "headline.test.ts uses a vitamin D topic and requires the YouTube protocol and the words information only. It does not require a health-and-claims section."
+    },
+    {
+      "module": "src/lib/comfy/client.ts",
+      "reason": "client.test.ts covers the loopback base URL. jobs.test.ts injects history and queue. Submit, poll, and the real queue fetch are unasserted."
+    },
+    {
+      "module": "src/lib/storage/atomic.ts",
+      "reason": "No test in this pack covers exclusive create or a lost race between two writers."
+    },
+    {
+      "module": "src/lib/provenance/store.ts keepInput",
+      "reason": "store.test.ts copies a full buffer and rejects a traversal name because readRecord returns null. A truncated copy left in place by skip-if-exists is unasserted."
+    },
+    {
+      "module": "src/components/start-project.tsx researchTopic",
+      "reason": "The stale researchFor guard is separate from confirmTopic. No test in this pack drives it."
+    },
+    {
+      "module": "src/lib/brands/business-onboarding fetchCompanyPages",
+      "reason": "business-onboarding.test.ts mocks fetch to example.com and calls assertPublicHttpUrl directly for 127.0.0.1. Removing the helper calls inside fetchCompanyPages stays green. research.test.ts covers the helper with an injected resolver. The live page test is skipped unless STUDIO_LIVE_WEB_FETCH is set."
+    },
+    {
+      "module": "src/app/api production routes",
+      "reason": "continuity.test.ts drives the explore POST. Confirm, research, and approval routes are unasserted in this pack."
+    },
+    {
+      "module": "src/lib/intelligence orchestrator",
+      "reason": "This pack includes tasks.test.ts only. The orchestrator module has no test file in the list."
+    },
+    {
+      "module": "src/lib/editor golden encode",
+      "reason": "editor.test.ts skips the golden frame-count encode when ffmpeg is absent. The filter-graph unit test still runs."
+    }
+  ]
+}

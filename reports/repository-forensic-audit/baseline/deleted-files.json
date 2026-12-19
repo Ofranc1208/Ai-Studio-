@@ -1,0 +1,56 @@
+[
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/facebook/facebook-workspace.tsx",
+    "lines": 16,
+    "bytes": 730
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/instagram/instagram-workspace.tsx",
+    "lines": 16,
+    "bytes": 744
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/medium/medium-workspace.tsx",
+    "lines": 16,
+    "bytes": 723
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/quora/quora-workspace.tsx",
+    "lines": 16,
+    "bytes": 717
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/reddit/reddit-workspace.tsx",
+    "lines": 16,
+    "bytes": 729
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/tiktok/tiktok-workspace.tsx",
+    "lines": 16,
+    "bytes": 721
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/x/x-workspace.tsx",
+    "lines": 16,
+    "bytes": 683
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/youtube-long/youtube-long-workspace.tsx",
+    "lines": 16,
+    "bytes": 782
+  },
+  {
+    "status": "D",
+    "path": "src/components/creative-studio/platforms/youtube-shorts/youtube-shorts-workspace.tsx",
+    "lines": 16,
+    "bytes": 776
+  }
+]

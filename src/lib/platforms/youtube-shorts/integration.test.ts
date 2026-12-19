@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import * as providers from "@/lib/cost/providers";
@@ -18,7 +18,7 @@ import {
   reviewShortsBrief,
 } from ".";
 import { readShortsBrief } from "./head-of-story/store";
-import { readShortsStory, reviewShortsStory, writeMockStory } from "./head-of-story/story";
+import { readShortsStory, reviewShortsStory, saveShortsStory, spokenStoryReady } from "./head-of-story/story";
 import { writeSpokenStory } from "./head-of-story/speak";
 import { readShortsScreen } from "./screen";
 import { acceptResource } from "./production-manager/resources";
@@ -28,7 +28,7 @@ import { rebuildOutline } from "./visual-director/outline";
 import { importMotion, resolveMotion, reviewMotion } from "@/lib/library/motion";
 import { propsRoot } from "@/lib/library/prop-refs";
 import { applyMotionControl, MOTION_UNSUPPORTED } from "@/lib/production/compiler";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const STORY = "A chemist proposed the name Godnose. The story says he worked in Paris.";
 
@@ -71,20 +71,18 @@ function master(decisionId: string, status: MasterBrief["status"]): MasterBrief 
 }
 
 function goodCreative(): ShortsCreative {
+  const titles = ["The name that did not stick", "Why the chemist lost the name", "A refused name still explains it"] as const;
   return {
-    angle: "The refusal is the interesting part.",
-    audience: "Curious adults who like a naming story.",
-    takeaway: "A rejected name can still explain the discovery.",
+    strategy: "The refusal is the interesting part. Curious adults stay for the odd name.",
     opening: "Start from the name that did not stick.",
     progression: "The viewer meets the refused name, then why the refusal matters, then the later vitamin name.",
-    develop: ["The name was turned down."],
+    payoff: "A rejected name can still explain the discovery.",
+    targetDurationSeconds: 40,
     exclude: [],
-    education: "A name and a molecule are not the same step.",
-    visual: ["The refused name beside the later vitamin name."],
-    duration: "About 40 seconds, because the contrast is one turn.",
-    brand: "",
-    qualifications: [],
-    decisions: [],
+    claimPlan: [],
+    headlineOptions: [...titles],
+    recommendedHeadline: titles[0],
+    headlineReason: "It names the refusal without giving away the later name.",
   };
 }
 
@@ -167,8 +165,8 @@ describe("YouTube Shorts content brief", () => {
       },
     ]);
     expect(handoff?.claims.find((claim) => claim.text.includes("Paris"))).toBeUndefined();
-    expect(creativeProblems({ ...goodCreative(), angle: "He was a chef." }, handoff!).join(" ")).toMatch(/refused/);
-    expect(creativeProblems({ ...goodCreative(), duration: "90 minutes" }, handoff!).join(" ")).toMatch(/three minutes/);
+    expect(creativeProblems({ ...goodCreative(), strategy: "He was a chef." }, handoff!).join(" ")).toMatch(/refused/);
+    expect(creativeProblems({ ...goodCreative(), targetDurationSeconds: 90 }, handoff!).join(" ")).toMatch(/50 seconds/);
   });
 
   it("refuses generation while the Master Brief is still pending and does not call the model", async () => {
@@ -185,8 +183,8 @@ describe("YouTube Shorts content brief", () => {
     const { id } = await projectWith("approved");
     const estimate = await estimateShortsBrief(id);
     expect(estimate!.usd).toBeGreaterThan(0);
-    expect(estimate!.usd).toBeLessThanOrEqual(0.1);
-    expect(estimate!.ceilingUsd).toBe(0.1);
+    expect(estimate!.usd).toBeLessThanOrEqual(0.5);
+    expect(estimate!.ceilingUsd).toBe(0.5);
     const chat = vi.fn(async (system: string, user: string) => {
       expect(system).toContain("YouTube Shorts content brief");
       expect(system).not.toContain("WRITER PACK");
@@ -199,19 +197,39 @@ describe("YouTube Shorts content brief", () => {
     const saved = await generateShortsBrief(id, { chat, now: "2026-12-16T18:00:00Z" });
     expect(chat).toHaveBeenCalledTimes(1);
     expect(saved.status).toBe("pending_review");
-    expect(saved.creative.angle).toContain("refusal");
+    expect(saved.creative.strategy).toContain("refusal");
+    expect(saved.selectedHeadline).toBe("The name that did not stick");
     const again = await readShortsBrief(id);
     expect(again?.revision).toBe(saved.revision);
     await expect(generateShortsBrief(id, { chat: async () => { throw new Error("provider down"); } })).rejects.toThrow(/Nothing was saved/);
+    expect((await readShortsWorkspace(id)).failure?.stage).toBe("provider");
     expect((await readShortsBrief(id))?.revision).toBe(saved.revision);
     expect(search).not.toHaveBeenCalled();
     expect(extract).not.toHaveBeenCalled();
   });
 
-  it("stops before the call when the reserve would pass $0.10 and refuses a second run while one is open", async () => {
+  it("names the contract field and keeps the saved brief when a reply misses the contract", async () => {
+    const { id } = await projectWith("approved");
+    const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
+    const reply = JSON.stringify({
+      ...goodCreative(),
+      strategy: "The name carried sk-supersecretkeyvalue in a sentence.",
+      headlineOptions: ["One clear title", "Another clear title", "x".repeat(120)],
+    });
+    await expect(generateShortsBrief(id, { chat: async () => reply })).rejects.toThrow(/headlineOptions\.2/);
+    const workspace = await readShortsWorkspace(id);
+    expect(workspace.brief?.revision).toBe(saved.revision);
+    expect(workspace.brief?.creative.strategy).toContain("refusal");
+    expect(workspace.failure?.stage).toBe("contract");
+    expect(workspace.failure?.issues.join(" ")).toMatch(/headlineOptions\.2/);
+    expect(workspace.failure?.reply).not.toContain("sk-supersecretkeyvalue");
+    expect(workspace.failure?.reply).toContain("[redacted]");
+  });
+
+  it("stops before the call when the reserve would pass $0.50 and refuses a second run while one is open", async () => {
     const { id } = await projectWith("approved");
     const chat = vi.fn(async () => JSON.stringify(goodCreative()));
-    await expect(generateShortsBrief(id, { chat, reserveUsd: 0.2 })).rejects.toThrow(/\$0\.10/);
+    await expect(generateShortsBrief(id, { chat, reserveUsd: 0.6 })).rejects.toThrow(/\$0\.50/);
     expect(chat).not.toHaveBeenCalled();
     let release: (value: string) => void = () => undefined;
     const gate = new Promise<string>((resolve) => { release = resolve; });
@@ -227,12 +245,13 @@ describe("YouTube Shorts content brief", () => {
     const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
     const edited = await editShortsBrief(id, {
       revision: saved.revision,
-      creative: { ...goodCreative(), angle: "Open on the two names." },
+      creative: { ...goodCreative(), strategy: "Open on the two names." },
+      selectedHeadline: "The name that did not stick",
     });
     expect(edited.status).toBe("pending_review");
-    expect(edited.creative.angle).toBe("Open on the two names.");
+    expect(edited.creative.strategy).toBe("Open on the two names.");
     const workspace = await readShortsWorkspace(id);
-    expect(workspace.previous?.creative.angle).toContain("refusal");
+    expect(workspace.previous?.creative.strategy).toContain("refusal");
     const rejected = await reviewShortsBrief(id, { decision: "reject", by: "Owner", revision: edited.revision });
     expect(rejected.status).toBe("rejected");
     await expect(reviewShortsBrief(id, { decision: "approve", by: "Studio auto-check", revision: rejected.revision })).rejects.toThrow(/never approves/);
@@ -244,6 +263,9 @@ describe("YouTube Shorts content brief", () => {
     const approved = await reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: saved.revision });
     expect(approved.status).toBe("approved");
     const project = await readProject(id);
+    expect(project.brief.youtubeHeadline).toBe("The name that did not stick");
+    expect(project.brief.topic).toBe("How did Godnose miss the name vitamin C?");
+    expect(project.script.lines).toHaveLength(0);
     await writeProject({
       ...project,
       brief: {
@@ -256,7 +278,7 @@ describe("YouTube Shorts content brief", () => {
     const workspace = await readShortsWorkspace(id);
     expect(workspace.brief?.status).toBe("stale");
     expect(workspace.brief?.publicationBlocked).toBe(true);
-    expect(workspace.brief?.creative.angle).toContain("refusal");
+    expect(workspace.brief?.creative.strategy).toContain("refusal");
     await expect(reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: workspace.brief!.revision })).rejects.toThrow(/revoked|stale|changed/);
   });
 
@@ -266,29 +288,76 @@ describe("YouTube Shorts content brief", () => {
     await writeJsonAtomic(projectFile(id, "master-brief.v1.json"), { ...brief, centralMessage: "A different message." });
     const workspace = await readShortsWorkspace(id);
     expect(workspace.brief?.status).toBe("stale");
-    expect(workspace.brief?.creative.takeaway).toBe(saved.creative.takeaway);
+    expect(workspace.brief?.creative.payoff).toBe(saved.creative.payoff);
     expect(workspace.summary).toBe("Stale");
+  });
+
+  it("leaves an old-shaped file unreadable and copies its exact bytes before a new brief replaces it", async () => {
+    const { id } = await projectWith("approved");
+    await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
+    const old = "{\"schema\":\"studio.youtubeShortsBrief.v1\",\"creative\":{\"angle\":\"kept for the record\"}}\n";
+    const current = projectFile(id, "platforms/youtube-shorts/content-brief.v1.json");
+    await writeFile(current, old);
+    expect(await readShortsBrief(id)).toBeNull();
+    await expect(reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: "missing" })).rejects.toThrow(/no YouTube Shorts brief/);
+    await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
+    const previous = await readFile(projectFile(id, "platforms/youtube-shorts/content-brief.previous.json"), "utf8");
+    expect(previous).toBe(old);
+    expect(await readShortsBrief(id)).not.toBeNull();
   });
 
   it("keeps the other platforms reserved and does not call a GPU tool", () => {
     const root = process.cwd();
     const shorts = readFileSync(path.join(root, "src/lib/platforms/youtube-shorts/index.ts"), "utf8");
     const route = readFileSync(path.join(root, "src/app/api/projects/[id]/youtube-shorts/route.ts"), "utf8");
-    const ui = readFileSync(path.join(root, "src/components/creative-studio/platforms/youtube-shorts/components/youtube-shorts-workspace.tsx"), "utf8");
+    const uiDir = path.join(root, "src/components/creative-studio/platforms/youtube-shorts/components");
+    const ui = readFileSync(path.join(uiDir, "youtube-shorts-workspace.tsx"), "utf8");
+    const uiFiles = readdirSync(path.join(uiDir, "youtube-shorts-workspace-files"))
+      .filter((name) => name.endsWith(".ts") || name.endsWith(".tsx"))
+      .map((name) => readFileSync(path.join(uiDir, "youtube-shorts-workspace-files", name), "utf8"))
+      .join("\n");
+    const screen = `${ui}\n${uiFiles}`;
     const tiktok = readFileSync(path.join(root, "src/components/creative-studio/platforms/tiktok/components/tiktok-workspace.tsx"), "utf8");
     expect(shorts).not.toMatch(/tavilySearch|tavilyExtract/);
     expect(route).not.toMatch(/tavily|comfy|gpu/i);
     expect(shorts).not.toMatch(/generateKeyframe|holdGpu|renderProject/);
-    expect(ui.slice(ui.indexOf("useEffect"), ui.indexOf("const brief"))).not.toContain("POST");
+    const effect = ui.slice(ui.indexOf("useEffect"), ui.indexOf("}, [projectId, session]"));
+    expect(effect).toContain("session.open(projectId)");
+    expect(effect).not.toContain("POST");
+    expect(effect).not.toContain("generate");
+    expect(ui).not.toContain("fetch(");
+    expect(screen).toContain("Generate Content Brief");
+    expect(screen).toContain("View Foundation and input diagnostics");
+    expect(screen).toContain("Head of Story — Results");
+    expect(screen).not.toContain("role=\"tablist\"");
     expect(tiktok).toContain("ReservedWorkspace");
     expect(tiktok).toContain("No TikTok generation is implemented.");
   });
 
-  it("walks an approved brief into a labeled mock story and refuses to approve the mock", async () => {
+  it("refuses to approve a story that is still marked as a mock", async () => {
     const { id } = await projectWith("approved");
     const saved = await generateShortsBrief(id, { chat: async () => JSON.stringify(goodCreative()) });
     await reviewShortsBrief(id, { decision: "approve", by: "Owner", revision: saved.revision });
-    await writeMockStory(id);
+    const project = await readProject(id);
+    await writeProject({
+      ...project,
+      script: {
+        ...project.script,
+        lines: [
+          { id: "l1", speaker: null, narration: "[Mock] Opening.", voiceDirection: "", authorizationIds: [] },
+          { id: "l2", speaker: null, narration: "[Mock] Progression.", voiceDirection: "", authorizationIds: [] },
+          { id: "l3", speaker: null, narration: "[Mock] Payoff.", voiceDirection: "", authorizationIds: [] },
+        ],
+        source: "youtube-shorts",
+        parentBriefRevision: saved.revision,
+        mock: true,
+      },
+      beats: [
+        { id: "b1", purpose: "Opening", change: "", question: "", reveal: "", withhold: "", lineIds: ["l1"] },
+        { id: "b2", purpose: "Progression", change: "", question: "", reveal: "", withhold: "", lineIds: ["l2"] },
+        { id: "b3", purpose: "Payoff", change: "", question: "", reveal: "", withhold: "", lineIds: ["l3"] },
+      ],
+    });
     await rebuildOutline(id);
     const story = await readShortsStory(id);
     expect(story.mock).toBe(true);
@@ -297,6 +366,24 @@ describe("YouTube Shorts content brief", () => {
     expect(story.cuts.every((cut) => cut.durationS <= story.maxCutS + 1e-6)).toBe(true);
     expect(story.approval.status).not.toBe("approved");
     await expect(reviewShortsStory(id, "approve", "Owner")).rejects.toThrow(/mock/);
+    expect(spokenStoryReady(await readProject(id))).toMatch(/mock/);
+    const current = await readProject(id);
+    const kept = await saveShortsStory(id, {
+      lines: current.script.lines.map((line) => ({ id: line.id, narration: `${line.narration} Kept.`, authorizationIds: line.authorizationIds })),
+      beats: current.beats,
+    });
+    expect(kept.lines.map((line) => line.id)).toEqual(["l1", "l2", "l3"]);
+    await expect(saveShortsStory(id, { lines: [{ id: "l9", narration: "Only one paragraph." }], beats: [] })).rejects.toThrow(/b1/);
+  });
+
+  it("shows the Master Brief handoff and marks comparisons as not sent", async () => {
+    const { id } = await projectWith("approved");
+    const workspace = await readShortsWorkspace(id);
+    expect(workspace.foundation.ready).toBe(true);
+    expect(workspace.foundation.items.find((item) => item.label === "Original story")?.text).toContain("Godnose");
+    expect(workspace.foundation.items.find((item) => item.label === "Comparisons")?.state).toBe("missing");
+    expect(workspace.foundation.items.find((item) => item.label === "Spoken story input")?.state).toBe("available");
+    expect(workspace.foundation.items.some((item) => item.label.startsWith("Claim") && item.state === "not-authorized")).toBe(true);
   });
 
   it("writes a spoken story from a fake Luna reply, keeps a take when the line changes, and refuses a held or unapproved resource", async () => {
@@ -312,9 +399,21 @@ describe("YouTube Shorts content brief", () => {
     const story = await writeSpokenStory(id, { chat: async () => spoken });
     expect(story.mock).toBe(false);
     expect(story.lines[0]?.narration).toBe("The label used a nickname.");
+    expect(story.targetS).toBeLessThanOrEqual(50);
+    await reviewShortsStory(id, "approve", "Owner");
+    const approvedProject = await readProject(id);
+    const approvedBrief = await readShortsBrief(id);
+    expect(spokenStoryReady(approvedProject, approvedBrief)).toBeNull();
+    expect(spokenStoryReady(approvedProject, { ...approvedBrief!, status: "stale" })).toMatch(/changed/);
+    expect(spokenStoryReady(approvedProject, { ...approvedBrief!, publicationBlocked: true, blockReason: "A factual authorization used by this brief was revoked or no longer matches its evidence." })).toMatch(/revoked/);
     await rebuildOutline(id);
-    const visual = await writeVisualPlan(id, { chat: async () => JSON.stringify({ pictures: [{ beatId: "b1", intent: "The label fills the frame.", stillOrMotion: "still", person: "", place: "", wardrobe: "", object: "jar", needsCompanyReference: false }] }) });
+    const outlined = await readProject(id);
+    expect(outlined.shots.every((shot) => shot.notes === "")).toBe(true);
+    const visual = await writeVisualPlan(id, { chat: async () => JSON.stringify({ pictures: [{ beatId: "b1", shotIds: outlined.shots.map((shot) => shot.id), intent: "The label fills the frame.", framing: "Close on the label, eye level, light from the left.", stillOrMotion: "still", person: "", place: "", wardrobe: "", object: "a jar", personNeed: "none", placeNeed: "none", wardrobeNeed: "none", objectNeed: "create", needsCompanyReference: false }] }) });
     await applyVisualPlan(id, visual);
+    const pictured = await readProject(id);
+    expect(pictured.shots).toHaveLength(outlined.shots.length);
+    expect(pictured.shots.every((shot) => shot.notes.startsWith("The label fills the frame."))).toBe(true);
     const motion = await writeMotionPlan(id, { chat: async () => JSON.stringify({ moves: [{ beatId: "b1", pattern: "hold-still", motionId: "", final: false, note: "A label does not need a body." }] }) });
     expect(motion.moves[0]?.final).toBe(false);
     const project = await readProject(id);

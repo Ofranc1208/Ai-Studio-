@@ -1,0 +1,391 @@
+{
+  "agent": "AGENT-17",
+  "mission": "Review ComfyUI adapters, recipes, and media workflows. Do not launch GPU generation.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-17.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 36,
+  "files": [
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/benchmark.json",
+      "lines": 59,
+      "bytes": 2793,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/benchmarks/b1-cp3b-official-two-stage/run.workflow.api.json",
+      "lines": 445,
+      "bytes": 6663,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/manifest.json",
+      "lines": 112,
+      "bytes": 4123,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-a2v-two-stage/workflow.api.json",
+      "lines": 499,
+      "bytes": 8138,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v/manifest.json",
+      "lines": 98,
+      "bytes": 3174,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-i2v/workflow.api.json",
+      "lines": 411,
+      "bytes": 6535,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-talking-clip/manifest.json",
+      "lines": 101,
+      "bytes": 3968,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/ltx-2.5-talking-clip/workflow.api.json",
+      "lines": 287,
+      "bytes": 5044,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/minimax-h3-i2v/manifest.json",
+      "lines": 78,
+      "bytes": 2833,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/minimax-h3-i2v/workflow.api.json",
+      "lines": 203,
+      "bytes": 3568,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/minimax-h3-ref2va/manifest.json",
+      "lines": 91,
+      "bytes": 3178,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/minimax-h3-ref2va/workflow.api.json",
+      "lines": 205,
+      "bytes": 3512,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-multiref/manifest.json",
+      "lines": 77,
+      "bytes": 2533,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-multiref/workflow.api.json",
+      "lines": 224,
+      "bytes": 3513,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-reference/manifest.json",
+      "lines": 68,
+      "bytes": 2280,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/qwen-image-edit-2511-reference/workflow.api.json",
+      "lines": 178,
+      "bytes": 2817,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/z-image-turbo-facelock-inpaint/manifest.json",
+      "lines": 66,
+      "bytes": 2086,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/z-image-turbo-facelock-inpaint/workflow.api.json",
+      "lines": 143,
+      "bytes": 2166,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/z-image-turbo-portrait/manifest.json",
+      "lines": 57,
+      "bytes": 1426,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "recipes/z-image-turbo-portrait/workflow.api.json",
+      "lines": 162,
+      "bytes": 3321,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/client.ts",
+      "lines": 154,
+      "bytes": 6118,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/errors.ts",
+      "lines": 52,
+      "bytes": 1820,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/jobs.ts",
+      "lines": 128,
+      "bytes": 6267,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/comfy/types.ts",
+      "lines": 68,
+      "bytes": 1618,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/hash.ts",
+      "lines": 18,
+      "bytes": 577,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/image.ts",
+      "lines": 22,
+      "bytes": 934,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/normalize.ts",
+      "lines": 79,
+      "bytes": 4321,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/thumbnail.ts",
+      "lines": 103,
+      "bytes": 3461,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/wav.ts",
+      "lines": 61,
+      "bytes": 2231,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/media/width.ts",
+      "lines": 16,
+      "bytes": 666,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/benchmark.ts",
+      "lines": 71,
+      "bytes": 3398,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/fingerprint.ts",
+      "lines": 63,
+      "bytes": 2108,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/inputs.ts",
+      "lines": 44,
+      "bytes": 1527,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/load.ts",
+      "lines": 17,
+      "bytes": 748,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/preflight.ts",
+      "lines": 42,
+      "bytes": 1769,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/recipes/validate.ts",
+      "lines": 66,
+      "bytes": 2510,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

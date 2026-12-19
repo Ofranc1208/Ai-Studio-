@@ -1,0 +1,195 @@
+{
+  "name": "pack-src-lib-b",
+  "files": [
+    {
+      "path": "src/lib/quality/mouth.ts",
+      "lines": 38,
+      "bytes": 1919
+    },
+    {
+      "path": "src/lib/quality/promotion.ts",
+      "lines": 56,
+      "bytes": 2868
+    },
+    {
+      "path": "src/lib/quality/schema.ts",
+      "lines": 68,
+      "bytes": 2293
+    },
+    {
+      "path": "src/lib/quality/validator.ts",
+      "lines": 39,
+      "bytes": 1786
+    },
+    {
+      "path": "src/lib/recipes/benchmark.ts",
+      "lines": 71,
+      "bytes": 3398
+    },
+    {
+      "path": "src/lib/recipes/fingerprint.ts",
+      "lines": 63,
+      "bytes": 2108
+    },
+    {
+      "path": "src/lib/recipes/inputs.ts",
+      "lines": 44,
+      "bytes": 1527
+    },
+    {
+      "path": "src/lib/recipes/preflight.ts",
+      "lines": 42,
+      "bytes": 1769
+    },
+    {
+      "path": "src/lib/recipes/validate.ts",
+      "lines": 66,
+      "bytes": 2510
+    },
+    {
+      "path": "src/lib/remotion/render.ts",
+      "lines": 102,
+      "bytes": 6891
+    },
+    {
+      "path": "src/lib/scenes/approval.ts",
+      "lines": 94,
+      "bytes": 4818
+    },
+    {
+      "path": "src/lib/scenes/finish.ts",
+      "lines": 41,
+      "bytes": 1865
+    },
+    {
+      "path": "src/lib/scenes/promote.ts",
+      "lines": 64,
+      "bytes": 3599
+    },
+    {
+      "path": "src/lib/scenes/register.ts",
+      "lines": 153,
+      "bytes": 7230
+    },
+    {
+      "path": "src/lib/scenes/schema.ts",
+      "lines": 123,
+      "bytes": 5382
+    },
+    {
+      "path": "src/lib/stories/import-godnose.ts",
+      "lines": 179,
+      "bytes": 7711
+    },
+    {
+      "path": "src/lib/stories/ledger-eval.ts",
+      "lines": 74,
+      "bytes": 2532
+    },
+    {
+      "path": "src/lib/stories/schema.ts",
+      "lines": 56,
+      "bytes": 2052
+    },
+    {
+      "path": "src/lib/stories/store.ts",
+      "lines": 139,
+      "bytes": 4725
+    },
+    {
+      "path": "src/lib/testing/compile-fixture.ts",
+      "lines": 27,
+      "bytes": 2245
+    },
+    {
+      "path": "src/lib/testing/library-fixture.ts",
+      "lines": 127,
+      "bytes": 6136
+    },
+    {
+      "path": "src/lib/testing/project-fixture.ts",
+      "lines": 32,
+      "bytes": 1779
+    },
+    {
+      "path": "src/lib/ugc/frames.ts",
+      "lines": 63,
+      "bytes": 2915
+    },
+    {
+      "path": "src/lib/ugc/inputs.ts",
+      "lines": 93,
+      "bytes": 3583
+    },
+    {
+      "path": "src/lib/ugc/plan.ts",
+      "lines": 113,
+      "bytes": 4970
+    },
+    {
+      "path": "src/lib/ugc/promote.ts",
+      "lines": 110,
+      "bytes": 6061
+    },
+    {
+      "path": "src/lib/ugc/review.ts",
+      "lines": 80,
+      "bytes": 3824
+    },
+    {
+      "path": "src/lib/ugc/schema.ts",
+      "lines": 123,
+      "bytes": 5610
+    },
+    {
+      "path": "src/lib/ui/unsaved.ts",
+      "lines": 40,
+      "bytes": 1480
+    },
+    {
+      "path": "src/lib/voices/asr.ts",
+      "lines": 70,
+      "bytes": 3626
+    },
+    {
+      "path": "src/lib/voices/design.ts",
+      "lines": 100,
+      "bytes": 4773
+    },
+    {
+      "path": "src/lib/voices/engine-types.ts",
+      "lines": 30,
+      "bytes": 864
+    },
+    {
+      "path": "src/lib/voices/gemini-tts.ts",
+      "lines": 97,
+      "bytes": 4961
+    },
+    {
+      "path": "src/lib/voices/import.ts",
+      "lines": 55,
+      "bytes": 2184
+    },
+    {
+      "path": "src/lib/voices/measure.ts",
+      "lines": 156,
+      "bytes": 8607
+    },
+    {
+      "path": "src/lib/voices/qwen3-designed-engine.ts",
+      "lines": 71,
+      "bytes": 3643
+    },
+    {
+      "path": "src/lib/voices/qwen3-speakers.ts",
+      "lines": 16,
+      "bytes": 1374
+    },
+    {
+      "path": "src/lib/voices/schema.ts",
+      "lines": 80,
+      "bytes": 2982
+    }
+  ]
+}

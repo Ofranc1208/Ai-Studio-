@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PreparationPanel } from "./preparation-panel";
+import { createProductionRead } from "./story-read";
+import type { ProductionTab } from "./youtube-shorts-workspace-files/types";
+import { reviewingVisualProposal } from "./youtube-shorts-workspace-files/status";
 
-export type ShortStep = "brief" | "script" | "scenes" | "resources" | "prompts" | "generate" | "timeline";
-
-export const SHORT_STEPS: Array<{ id: ShortStep; label: string }> = [
-  { id: "brief", label: "Content brief" },
-  { id: "script", label: "Script" },
-  { id: "scenes", label: "Scenes" },
-  { id: "resources", label: "Resources" },
-  { id: "prompts", label: "Prompts" },
-  { id: "generate", label: "Generate" },
-  { id: "timeline", label: "Timeline" },
-];
+export type ShortPanel = "visual" | "production" | "motion" | "final";
 
 type StoryShot = {
   id: string;
@@ -24,8 +18,6 @@ type StoryShot = {
   lineIds: string[];
   onScreenText: string;
   imagePrompt: string;
-  compiledImage?: string;
-  compiledMotion?: string;
   motionPrompt: string;
   motionWarning?: string;
   notes: string;
@@ -54,6 +46,25 @@ type StoryView = {
   storyTitle: string;
   props: Array<{ id: string; name: string }>;
   cast: Array<{ actorId: string }>;
+  requirements?: Array<{ id: string; kind: "person" | "place" | "wardrobe" | "object"; text: string; need: string; continuity: string; shotIds: string[]; motion: "still" | "motion" | "both"; relation: string; relationNote: string; lettering: boolean; multiPerson: boolean; chosen: boolean; chosenId: string | null; assignment: "selected" | "partial" | "none" }>;
+  groups?: Array<{ id: "cast" | "environment" | "wardrobe" | "props" | "graphics"; label: string; rows: NonNullable<StoryView["requirements"]> }>;
+  pictures?: Array<{ shotIds: string[]; intent: string; framing: string; stillOrMotion: string; status: "not-generated" | "awaiting-review" | "approved" | "rejected" | "stale"; action?: "generate" | "regenerate" | "create-reference" | "review" | "none"; blocked?: string | null; imageFile: string | null; history: Array<{ takeId: string; at: string; recipeId: string | null; seed: number | null }>; inspection: { shotIds: string[]; stillOrMotion: string; limits: string[]; recipe: { id: string; version: string; fingerprint: string; modelIds: string[]; why: string } | null; references: Array<{ key: string; source: string; id: string; label: string }>; prompt: string; negative: string; negativeSupported: boolean; seed: number | null; resolution: { width: number; height: number }; values: Record<string, unknown> } | null }>;
+  motionHandoff?: { handed: number; waiting: number; reasons?: string[] };
+  modelWaiting?: boolean;
+  reserveUsd?: number;
+  preparation?: { stale: boolean; modelId: string | null; roles: Array<{ id: string; kind: string; text: string; shotIds: string[]; standing: string; libraryId: string | null; reason: string; by: string; ownerOverride: boolean }> } | null;
+  recoverable?: { shotIds: string[]; sceneId: string } | null;
+  openError?: string;
+  replaceNote?: string;
+  hand?: { handed: string[]; waiting: string[] };
+  visualProposal?: {
+    fresh: boolean;
+    staleReason: string | null;
+    applied?: boolean;
+    handedOff?: boolean;
+    representation: string;
+    proposal: { pictures: Array<{ beatId: string; shotIds: string[]; intent: string; framing: string; stillOrMotion: string; person: string; place: string; wardrobe: string; object: string; personNeed: string; placeNeed: string; wardrobeNeed: string; objectNeed: string }> };
+  } | null;
   error?: string;
 };
 
@@ -74,46 +85,53 @@ async function postStory(projectId: string, body: unknown): Promise<StoryView> {
  * Script, scene board, resources, prompts, generation status, and timeline.
  * Reads the project. A mock is labeled. This component never starts a GPU job.
  */
-export function ShortsProduction({ projectId, step }: { projectId: string; step: ShortStep }) {
-  const [story, setStory] = useState<StoryView | null>(null);
+export function ShortsProduction({ projectId, panel, productionTab = "storyboard", onSelectTab, onChanged }: { projectId: string; panel: ShortPanel; productionTab?: ProductionTab; onSelectTab?: (tab: ProductionTab) => void; onChanged?: () => void }) {
+  const readerRef = useRef<ReturnType<typeof createProductionRead<StoryView>> | null>(null);
+  if (!readerRef.current) readerRef.current = createProductionRead(fetch);
+  const reader = readerRef.current;
+  const [snap, setSnap] = useState(() => reader.snapshot());
   const [actors, setActors] = useState<ActorCard[]>([]);
-  const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState(false);
+  const story = snap.projectId === projectId ? snap.story : null;
+  const error = saveError || (snap.projectId === projectId ? snap.error : "");
+
+  useEffect(() => reader.subscribe(() => setSnap(reader.snapshot())), [reader]);
 
   useEffect(() => {
     let gone = false;
-    void fetch(`/api/projects/${projectId}/youtube-shorts/story`).then(async (response) => {
-      const body = await response.json() as StoryView & { error?: string };
-      if (gone) return;
-      if (!response.ok) {
-        setError(body.error ?? "The story could not be read.");
-        return;
-      }
-      setStory(body);
-    }).catch(() => {
-      if (!gone) setError("The story could not be read.");
-    });
+    setSaveError("");
+    reader.open(projectId);
     void fetch("/api/actors/directory").then(async (response) => {
       if (!response.ok || gone) return;
       const body = await response.json() as { actors?: ActorCard[] };
       if (!gone) setActors(body.actors ?? []);
     }).catch(() => undefined);
-    return () => { gone = true; };
-  }, [projectId]);
+    return () => {
+      gone = true;
+      reader.cancel();
+    };
+  }, [projectId, reader]);
 
   async function run(body: unknown) {
     setBusy(true);
-    setError("");
+    setSaveError("");
     try {
-      setStory(await postStory(projectId, body));
+      const saved = await postStory(projectId, body);
+      if (reader.snapshot().projectId === projectId) reader.replace(saved);
+      onChanged?.();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The story was not saved.");
+      const message = cause instanceof Error ? cause.message : "The story was not saved.";
+      setSaveError(message);
+      throw cause instanceof Error ? cause : new Error(message);
     } finally {
       setBusy(false);
     }
   }
 
   if (!story) return <p className="text-sm text-zinc-400">{error || "Reading the story…"}</p>;
+
+  const productionOpen = story.approval.status === "approved" && !story.mock;
 
   const actorName = (id: string | null) => actors.find((actor) => actor.id === id)?.name ?? id ?? "No person";
   const actorImage = (id: string | null) => actors.find((actor) => actor.id === id)?.master ?? null;
@@ -125,35 +143,39 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
       <p className="text-sm text-zinc-400">Spoken about {story.spokenS}s. Timeline {story.timelineS}s. No cut longer than {story.maxCutS}s. This first Short aims at about {story.targetS}s. Title: {story.storyTitle || "Untitled"}. YouTube headline: {story.headline || "Not set"}.</p>
       {error ? <p className="text-sm text-red-300" role="alert">{error}</p> : null}
 
-      {step === "script" ? (
-        <section className="panel space-y-3 p-4">
-          <h3 className="text-sm font-semibold text-zinc-50">Spoken story</h3>
-          {story.lines.length === 0 ? <p className="text-sm text-zinc-400">No spoken story yet. A mock draft copies the approved brief into labeled lines so the rest of the path can be checked without a model call.</p> : null}
-          {story.lines.map((line) => (
-            <label key={line.id} className="block space-y-1">
-              <span className="eyebrow">{line.id}</span>
-              <textarea className="field min-h-0 w-full text-sm" rows={3} value={line.narration} onChange={(event) => {
-                const narration = event.target.value;
-                setStory({ ...story, lines: story.lines.map((item) => item.id === line.id ? { ...item, narration } : item) });
-              }} />
-            </label>
-          ))}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void run({ action: "mock" })}>Write mock draft</button>
-            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy} onClick={() => void run({ action: "speak" })}>Write with Luna</button>
-            <button type="button" className="btn-secondary h-10 px-4 text-sm" disabled={busy || story.lines.length === 0} onClick={() => void run({ action: "save", lines: story.lines, beats: story.beats })}>Save story</button>
-            <button type="button" className="btn-primary h-10 px-4 text-sm" disabled={busy || story.mock} onClick={() => void run({ action: "review", decision: "approve", by: "Owner" })}>Approve story</button>
-          </div>
-          <p className="text-xs text-zinc-500">Luna, $0.10 ceiling, inside the $1 video cap. A mock cannot be approved. Approval status: {story.approval.status}{story.approval.reason ? ` — ${story.approval.reason}` : ""}.</p>
+      {!productionOpen ? (
+        <section className="panel space-y-2 p-4">
+          <h3 className="text-sm font-semibold text-zinc-50">Waiting for an approved spoken story</h3>
+          <p className="text-sm text-zinc-400">This department stays closed until the spoken story is approved. A mock cannot open it. Nothing here starts a generation.</p>
+          {story.shots.length ? <p className="text-sm text-zinc-300">{story.shots.length} existing shots stay on the project and can be read below.</p> : null}
         </section>
       ) : null}
 
-      {step === "scenes" ? (
+      {panel === "visual" && (productionOpen || story.shots.length > 0) ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-zinc-50">Scene board</h3>
-            <button type="button" className="btn-secondary h-9 px-3 text-xs" disabled={busy} onClick={() => void run({ action: "outline" })}>Rebuild outline</button>
+            {productionOpen && reviewingVisualProposal(story.visualProposal) ? (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-secondary h-9 px-3 text-xs" disabled={busy} onClick={() => void run({ action: "visual" }).catch(() => undefined)}>Regenerate visual direction</button>
+                <button type="button" className="btn-secondary h-9 px-3 text-xs" disabled={busy} onClick={() => void run({ action: "apply-plan", kind: "visual", decision: "approve", by: "Owner", proposal: story.visualProposal?.proposal }).catch(() => undefined)}>Approve & apply visual direction</button>
+              </div>
+            ) : null}
           </div>
+          <p className="text-sm text-zinc-400">Opening this step does not write a proposal and does not approve one. {story.visualProposal?.representation ?? "One picture can cover several cuts. That is one held picture."}</p>
+          {story.visualProposal?.staleReason ? <p className="text-sm text-amber-200">{story.visualProposal.staleReason} Generate again before applying.</p> : null}
+          {story.visualProposal ? (
+            <ul className="space-y-2">
+              {story.visualProposal.proposal.pictures.map((picture) => (
+                <li key={`${picture.beatId}-${picture.shotIds.join("-")}`} className="panel space-y-1 p-3 text-sm">
+                  <p className="font-medium text-zinc-100">{picture.shotIds.join(", ")} · {picture.stillOrMotion}</p>
+                  <p className="text-zinc-200">{picture.intent}</p>
+                  <p className="text-zinc-400">{picture.framing}</p>
+                  <p className="text-xs text-zinc-500">Person {picture.personNeed}. Place {picture.placeNeed}. Wardrobe {picture.wardrobeNeed}. Object {picture.objectNeed}.</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-zinc-400">No visual proposal yet.</p>}
           <div className="grid gap-3 lg:grid-cols-3">
             {story.beats.map((beat) => {
               const beatShots = story.shots.filter((shot) => shot.beat === beat.id);
@@ -179,65 +201,26 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
               );
             })}
           </div>
-          {story.beats.length === 0 ? <p className="text-sm text-zinc-400">Approve a story, then rebuild the outline. Each beat can hold several pictures. Each picture stays within the cut maximum.</p> : null}
+          {story.beats.length === 0 ? <p className="text-sm text-zinc-400">Approve a story, then rebuild the outline. Each picture names the shots it covers. Several shots on one picture are one held picture.</p> : null}
         </section>
       ) : null}
 
-      {step === "resources" ? (
+      {panel === "production" && (productionOpen || story.shots.length > 0) ? (
         <section className="panel space-y-3 p-4">
-          <h3 className="text-sm font-semibold text-zinc-50">Resources already on this project</h3>
-          <p className="text-sm text-zinc-400">A shot can stay without a person. Choosing someone uses the cast already on the project. This does not generate an actor, a room, or a prop.</p>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {story.shots.map((shot) => (
-              <li key={shot.id} className="rounded-lg border border-ink-700 p-3 text-sm">
-                <p className="font-medium text-zinc-100">{shot.id}</p>
-                <label className="mt-2 block space-y-1">
-                  <span className="eyebrow">Actor</span>
-                  <select className="field h-9 w-full text-sm" value={shot.actorId ?? ""} onChange={(event) => void run({ action: "assign", shotId: shot.id, actorId: event.target.value || null, setId: shot.setId, propIds: shot.propIds })}>
-                    <option value="">No person</option>
-                    {story.cast.map((member) => <option key={member.actorId} value={member.actorId}>{actorName(member.actorId)}</option>)}
-                  </select>
-                </label>
-                {actorImage(shot.actorId) ? <img src={actorImage(shot.actorId)!} alt="" className="mt-2 h-24 w-16 rounded object-cover" /> : null}
-                {shot.propIds.length ? <p className="mt-2 text-xs text-zinc-400">Props: {shot.propIds.join(", ")}</p> : null}
-              </li>
-            ))}
-          </ul>
+          <PreparationPanel projectId={projectId} handedOff={Boolean(story.visualProposal?.handedOff)} groups={story.groups ?? []} pictures={story.pictures ?? []} preparation={story.preparation ?? null} modelWaiting={Boolean(story.modelWaiting)} reserveUsd={story.reserveUsd} recoverable={story.recoverable ?? null} openError={story.openError ?? ""} replaceNote={story.replaceNote ?? ""} motionHandoff={story.motionHandoff ?? { handed: 0, waiting: 0, reasons: [] }} productionTab={productionTab} onSelectTab={onSelectTab ?? (() => undefined)} busy={busy} onAction={run} />
         </section>
       ) : null}
 
-      {step === "prompts" ? (
-        <section className="space-y-3">
+      {panel === "motion" && (productionOpen || story.shots.some((shot) => shot.motionWarning || shot.motionPrompt)) ? (
+        <section className="panel space-y-2 p-4 text-sm">
+          <h3 className="font-semibold text-zinc-50">Motion notes already on the project</h3>
           {story.shots.map((shot) => (
-            <article key={shot.id} className="panel space-y-1 p-4 text-sm">
-              <h3 className="font-semibold text-zinc-50">{shot.id}</h3>
-              <p className="text-zinc-400">{shot.notes || "No visual note yet."}</p>
-              <p className="text-zinc-300">Image: {shot.compiledImage || shot.imagePrompt || "The production compiler writes this when the shot is generated. Nothing has been sent."}</p>
-              <p className="text-zinc-300">Motion: {shot.compiledMotion || shot.motionPrompt || "No motion prompt. A still can hold for this cut."}</p>
-              <p className="text-xs text-zinc-500">Nothing has been sent to ComfyUI from this screen.</p>
-              {shot.motionWarning ? <p className="text-amber-200">{shot.motionWarning}</p> : null}
-            </article>
+            <p key={shot.id} className="text-zinc-300">{shot.id}. {shot.motionPrompt || "No motion note."}{shot.motionWarning ? ` ${shot.motionWarning}` : ""}</p>
           ))}
         </section>
       ) : null}
 
-      {step === "generate" ? (
-        <section className="panel space-y-3 p-4 text-sm">
-          <h3 className="font-semibold text-zinc-50">Generation</h3>
-          <p className="text-zinc-400">This screen does not start a GPU job. Open the existing inspector to see the recipe, the seed, and the workflow that was actually submitted. ComfyUI stays at 127.0.0.1:8188.</p>
-          <a className="text-brass-300 hover:underline" href="http://127.0.0.1:8188" target="_blank" rel="noreferrer">Open ComfyUI</a>
-          <ul className="space-y-2">
-            {story.shots.map((shot) => (
-              <li key={shot.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{shot.id} · {shot.hasMedia ? "Media on file" : "No media"} · image {shot.imageStatus}</span>
-                <a className="text-brass-300 hover:underline" href={`/projects/${projectId}/shots/${shot.id}/inspect`}>Inspect {shot.id}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {step === "timeline" ? (
+      {panel === "final" && (productionOpen || story.cuts.length > 0) ? (
         <section className="panel space-y-3 p-4">
           <h3 className="text-sm font-semibold text-zinc-50">Timeline</h3>
           <div className="flex flex-wrap gap-1">
@@ -249,7 +232,7 @@ export function ShortsProduction({ projectId, step }: { projectId: string; step:
           </div>
           <p className="text-sm text-zinc-400">{story.animatic?.note} Voice timing replaces these lengths when a voice file is attached.</p>
           {story.cuts.some((cut) => cut.overCut) ? <p className="text-sm text-amber-200">A cut is longer than the maximum. Shorten it before a final render.</p> : null}
-          <a className="text-sm text-brass-300 hover:underline" href={`/projects/${projectId}/render`}>Open the existing render step</a>
+          <a className="text-sm text-brass-300 hover:underline" href={`/projects/${projectId}/render`}>Advanced: Open the render step</a>
         </section>
       ) : null}
     </div>

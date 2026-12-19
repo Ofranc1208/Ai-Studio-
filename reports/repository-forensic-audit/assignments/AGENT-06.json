@@ -1,0 +1,1528 @@
+{
+  "agent": "AGENT-06",
+  "mission": "Review Next.js App Router routes, server/client boundaries, and handlers against Next 16.4.6 as installed.",
+  "baseline": "b906bb86e6bdf4612bc5456fbb34ebb1abca8fef",
+  "modelRequested": "grok-4.7-xhigh-fast",
+  "evidencePath": "reports/repository-forensic-audit/agent-evidence/AGENT-06.json",
+  "mustNotRead": [
+    "reports/repository-forensic-audit/agent-evidence",
+    ".env",
+    ".env.local"
+  ],
+  "fileCount": 138,
+  "files": [
+    {
+      "path": "src/app/actors/new/page.tsx",
+      "lines": 16,
+      "bytes": 456,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/actors/page.tsx",
+      "lines": 27,
+      "bytes": 1309,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/actors/[id]/page.tsx",
+      "lines": 205,
+      "bytes": 14560,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/directory/route.ts",
+      "lines": 47,
+      "bytes": 2308,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/route.ts",
+      "lines": 23,
+      "bytes": 684,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/angles/route.ts",
+      "lines": 41,
+      "bytes": 2457,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/approve/route.ts",
+      "lines": 26,
+      "bytes": 865,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/generate-portrait/route.ts",
+      "lines": 30,
+      "bytes": 1029,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/media/[file]/route.ts",
+      "lines": 34,
+      "bytes": 1364,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference/route.ts",
+      "lines": 31,
+      "bytes": 1176,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/reference-video/route.ts",
+      "lines": 21,
+      "bytes": 899,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/route.ts",
+      "lines": 41,
+      "bytes": 1730,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/review/route.ts",
+      "lines": 19,
+      "bytes": 755,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/actors/[id]/sample/route.ts",
+      "lines": 21,
+      "bytes": 921,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/route.ts",
+      "lines": 22,
+      "bytes": 772,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/[id]/discover/route.ts",
+      "lines": 45,
+      "bytes": 1504,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/[id]/fill/route.ts",
+      "lines": 19,
+      "bytes": 812,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/[id]/research/route.ts",
+      "lines": 81,
+      "bytes": 2973,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/[id]/research-prompt/route.ts",
+      "lines": 35,
+      "bytes": 1543,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/brands/[id]/route.ts",
+      "lines": 42,
+      "bytes": 1271,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/director/generate/route.ts",
+      "lines": 49,
+      "bytes": 2147,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/director/prompt/route.ts",
+      "lines": 24,
+      "bytes": 802,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/health/route.ts",
+      "lines": 18,
+      "bytes": 450,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/intelligence/models/route.ts",
+      "lines": 25,
+      "bytes": 770,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/locations/route.ts",
+      "lines": 18,
+      "bytes": 672,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/locations/[id]/media/[file]/route.ts",
+      "lines": 31,
+      "bytes": 1279,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/locations/[id]/route.ts",
+      "lines": 29,
+      "bytes": 1265,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/confirm-topic/route.ts",
+      "lines": 44,
+      "bytes": 1750,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/director/route.ts",
+      "lines": 20,
+      "bytes": 706,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/evaluate/route.ts",
+      "lines": 58,
+      "bytes": 2854,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/explore/route.ts",
+      "lines": 50,
+      "bytes": 2295,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/headline/route.ts",
+      "lines": 30,
+      "bytes": 1215,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/inspire/route.ts",
+      "lines": 51,
+      "bytes": 2373,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/route.ts",
+      "lines": 19,
+      "bytes": 645,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/start/route.ts",
+      "lines": 37,
+      "bytes": 1548,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/ai-usage/route.ts",
+      "lines": 17,
+      "bytes": 662,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/archive/route.ts",
+      "lines": 19,
+      "bytes": 905,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/brand/route.ts",
+      "lines": 17,
+      "bytes": 667,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/brief/route.ts",
+      "lines": 20,
+      "bytes": 766,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/cast/route.ts",
+      "lines": 39,
+      "bytes": 1572,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/claims/route.ts",
+      "lines": 20,
+      "bytes": 775,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/clips/route.ts",
+      "lines": 34,
+      "bytes": 1722,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/continuity/route.ts",
+      "lines": 16,
+      "bytes": 616,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/director/route.ts",
+      "lines": 20,
+      "bytes": 807,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/draft/route.ts",
+      "lines": 23,
+      "bytes": 929,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/intelligence/route.ts",
+      "lines": 69,
+      "bytes": 3439,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/locations/route.ts",
+      "lines": 31,
+      "bytes": 1269,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/media/[...path]/route.ts",
+      "lines": 20,
+      "bytes": 836,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/plan/route.ts",
+      "lines": 27,
+      "bytes": 969,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/rename/route.ts",
+      "lines": 20,
+      "bytes": 1019,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/render/route.ts",
+      "lines": 26,
+      "bytes": 1032,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/research/route.ts",
+      "lines": 28,
+      "bytes": 1234,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/route.ts",
+      "lines": 26,
+      "bytes": 985,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/script/review/route.ts",
+      "lines": 21,
+      "bytes": 907,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/attach/route.ts",
+      "lines": 24,
+      "bytes": 1023,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/generate/route.ts",
+      "lines": 27,
+      "bytes": 961,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/image/route.ts",
+      "lines": 44,
+      "bytes": 1950,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/review/route.ts",
+      "lines": 24,
+      "bytes": 1004,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/route.ts",
+      "lines": 18,
+      "bytes": 733,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/shots/[shotId]/use/route.ts",
+      "lines": 20,
+      "bytes": 822,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/story/route.ts",
+      "lines": 37,
+      "bytes": 1788,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/projects/[id]/storyboard/route.ts",
+      "lines": 33,
+      "bytes": 1551,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/provenance/graph/route.ts",
+      "lines": 17,
+      "bytes": 856,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/provenance/open/route.ts",
+      "lines": 20,
+      "bytes": 848,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/provenance/ref/route.ts",
+      "lines": 39,
+      "bytes": 1972,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/provenance/route.ts",
+      "lines": 25,
+      "bytes": 1146,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/route.ts",
+      "lines": 27,
+      "bytes": 1117,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/evidence/route.ts",
+      "lines": 18,
+      "bytes": 690,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/finish/route.ts",
+      "lines": 22,
+      "bytes": 898,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/image/route.ts",
+      "lines": 24,
+      "bytes": 1159,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/media/[file]/route.ts",
+      "lines": 32,
+      "bytes": 1267,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/promote/route.ts",
+      "lines": 35,
+      "bytes": 1278,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/regenerate/route.ts",
+      "lines": 19,
+      "bytes": 752,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/review/route.ts",
+      "lines": 27,
+      "bytes": 996,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/scenes/[id]/route.ts",
+      "lines": 29,
+      "bytes": 1110,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/stories/route.ts",
+      "lines": 62,
+      "bytes": 1914,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/stories/[id]/route.ts",
+      "lines": 48,
+      "bytes": 1547,
+      "role": "primary",
+      "gitStatus": "untracked",
+      "highRisk": true,
+      "flags": [
+        "untracked"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/plan/route.ts",
+      "lines": 16,
+      "bytes": 622,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/route.ts",
+      "lines": 22,
+      "bytes": 680,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/media/[file]/route.ts",
+      "lines": 19,
+      "bytes": 701,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/promote/route.ts",
+      "lines": 35,
+      "bytes": 1251,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/review/route.ts",
+      "lines": 26,
+      "bytes": 868,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/route.ts",
+      "lines": 21,
+      "bytes": 856,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/ugc/[id]/validate/route.ts",
+      "lines": 16,
+      "bytes": 507,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/route.ts",
+      "lines": 34,
+      "bytes": 1098,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/approve/route.ts",
+      "lines": 26,
+      "bytes": 1015,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/design/route.ts",
+      "lines": 28,
+      "bytes": 1080,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/generate/route.ts",
+      "lines": 28,
+      "bytes": 885,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/import/route.ts",
+      "lines": 36,
+      "bytes": 1367,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/media/[file]/route.ts",
+      "lines": 20,
+      "bytes": 741,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/reference/route.ts",
+      "lines": 25,
+      "bytes": 1019,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/route.ts",
+      "lines": 32,
+      "bytes": 1094,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/voices/[id]/takes/[file]/review/route.ts",
+      "lines": 26,
+      "bytes": 929,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "mutation-route"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/wardrobe/looks/route.ts",
+      "lines": 21,
+      "bytes": 715,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/wardrobe/route.ts",
+      "lines": 14,
+      "bytes": 511,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/api/wardrobe/[id]/media/[file]/route.ts",
+      "lines": 31,
+      "bytes": 1418,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/assets/page.tsx",
+      "lines": 62,
+      "bytes": 2533,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/brands/page.tsx",
+      "lines": 7,
+      "bytes": 344,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/business-profiles/page.tsx",
+      "lines": 41,
+      "bytes": 1768,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "prompt"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/globals.css",
+      "lines": 54,
+      "bytes": 1541,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/health/page.tsx",
+      "lines": 140,
+      "bytes": 7043,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/icon.png",
+      "lines": 0,
+      "bytes": 3791,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "inventory-only"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "lines": 19,
+      "bytes": 515,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/loading.tsx",
+      "lines": 13,
+      "bytes": 563,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "lines": 15,
+      "bytes": 590,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "orphan-candidate"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "lines": 29,
+      "bytes": 1430,
+      "role": "primary",
+      "gitStatus": "modified",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "modified"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/new/advanced/page.tsx",
+      "lines": 41,
+      "bytes": 1784,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/new/page.tsx",
+      "lines": 9,
+      "bytes": 377,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/page.tsx",
+      "lines": 8,
+      "bytes": 330,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/advanced/page.tsx",
+      "lines": 226,
+      "bytes": 17643,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/brand/page.tsx",
+      "lines": 22,
+      "bytes": 977,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/cast/page.tsx",
+      "lines": 29,
+      "bytes": 1634,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/data.ts",
+      "lines": 17,
+      "bytes": 578,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/layout.tsx",
+      "lines": 43,
+      "bytes": 2257,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/page.tsx",
+      "lines": 12,
+      "bytes": 392,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/production/page.tsx",
+      "lines": 109,
+      "bytes": 7599,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/render/page.tsx",
+      "lines": 118,
+      "bytes": 9827,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/review/page.tsx",
+      "lines": 13,
+      "bytes": 579,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/scenes/page.tsx",
+      "lines": 43,
+      "bytes": 2713,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/inspect/page.tsx",
+      "lines": 209,
+      "bytes": 14683,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/made-items.ts",
+      "lines": 26,
+      "bytes": 1485,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/shots/[shotId]/page.tsx",
+      "lines": 220,
+      "bytes": 17216,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/story/page.tsx",
+      "lines": 79,
+      "bytes": 5147,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/projects/[id]/storyboard/page.tsx",
+      "lines": 101,
+      "bytes": 7422,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/scenes/page.tsx",
+      "lines": 69,
+      "bytes": 3421,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/scenes/[id]/page.tsx",
+      "lines": 116,
+      "bytes": 7402,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/system/route.ts",
+      "lines": 5,
+      "bytes": 210,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/ugc/page.tsx",
+      "lines": 58,
+      "bytes": 2474,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/ugc/[id]/page.tsx",
+      "lines": 66,
+      "bytes": 3604,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/voices/new/page.tsx",
+      "lines": 18,
+      "bytes": 636,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/voices/page.tsx",
+      "lines": 42,
+      "bytes": 1840,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/voices/[id]/page.tsx",
+      "lines": 63,
+      "bytes": 3367,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/app/wardrobe/page.tsx",
+      "lines": 54,
+      "bytes": 2926,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry",
+        "type-escape"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/instrumentation.ts",
+      "lines": 7,
+      "bytes": 262,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "entry"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/health/inspect.ts",
+      "lines": 161,
+      "bytes": 5075,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/http/form.ts",
+      "lines": 36,
+      "bytes": 1451,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/http/responses.ts",
+      "lines": 64,
+      "bytes": 2966,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": true,
+      "flags": [
+        "destructive",
+        "import-hub"
+      ],
+      "reviewStatus": "unreviewed"
+    },
+    {
+      "path": "src/lib/ui/unsaved.ts",
+      "lines": 40,
+      "bytes": 1480,
+      "role": "primary",
+      "gitStatus": "committed",
+      "highRisk": false,
+      "flags": [],
+      "reviewStatus": "unreviewed"
+    }
+  ]
+}

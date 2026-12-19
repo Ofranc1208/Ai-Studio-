@@ -150,13 +150,16 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
     blockers: [...(lines ? [] : ["Write or paste the script lines"]), ...(n ? [] : ["Add shots (paste from the Director)"]), ...(lines && !scriptOk ? ["Approve the script"] : [])],
   };
   const cast = castOf(p);
-  const castStep: StepStatus = {
-    id: "cast",
-    label: STEP_LABELS.cast,
-    state: cast.length ? "done" : "todo",
-    summary: cast.length ? plural(cast.length, "actor") : "pick who presents",
-    blockers: cast.length ? [] : ["Pick at least one actor"],
-  };
+  const shorts = p.script.source === "youtube-shorts";
+  const castStep: StepStatus = shorts && cast.length === 0
+    ? { id: "cast", label: STEP_LABELS.cast, state: "not-required", summary: "People are chosen when a picture names one.", blockers: [] }
+    : {
+      id: "cast",
+      label: STEP_LABELS.cast,
+      state: cast.length ? "done" : "todo",
+      summary: cast.length ? plural(cast.length, "actor") : "pick who presents",
+      blockers: cast.length ? [] : ["Pick at least one actor"],
+    };
   const withImage = shots.filter((s) => s.image !== "missing").length;
   const approved = shots.filter((s) => s.image === "approved").length;
   const staleImages = shots.filter((s) => s.blockers.includes("image made from older inputs")).length;
@@ -174,12 +177,28 @@ export function stepsFrom(p: Pick<Project, "script" | "shots" | "renders" | "cas
   const audioPending = shots.filter((s) => s.audio === "draft" || s.audio === "missing").length;
   const staleClips = motion.filter((s) => s.blockers.includes("clip made from older inputs")).length;
   const anyMade = motion.some((s) => s.clip !== "missing") || shots.some((s) => s.audio === "draft" || s.audio === "approved");
+  const noRequiredClip = motion.length === 0 && audioPending === 0;
+  const shortsOutline = p.script.source === "youtube-shorts";
+  const productionState: StepState = !n
+    ? "todo"
+    : staleClips
+      ? "blocked"
+      : noRequiredClip
+        ? (shortsOutline ? "todo" : "not-required")
+        : !anyMade
+          ? "todo"
+          : noClip || shots.some((s) => s.audio === "missing")
+            ? "progress"
+            : motion.length > 0 && motionReady === motion.length && audioPending === 0
+              ? "done"
+              : "review";
   const production: StepStatus = {
     id: "production",
     label: STEP_LABELS.production,
-    // no motion shots: nothing to produce. Otherwise a clip or voice that exists but is not approved is awaiting review.
-    state: !motion.length && !audioPending ? (n ? "done" : "todo") : staleClips ? "blocked" : !anyMade ? "todo" : noClip || shots.some((s) => s.audio === "missing") ? "progress" : motionReady === motion.length && !audioPending ? "done" : "review",
-    summary: `${motionReady}/${motion.length} clips ready${exp ? ` · ${exp} experimental` : ""}`,
+    state: productionState,
+    summary: noRequiredClip && n
+      ? (shortsOutline ? "Motion requirements are not prepared." : "No clip is required.")
+      : `${motionReady}/${motion.length} clips ready${exp ? ` · ${exp} experimental` : ""}`,
     blockers: [
       ...(audioPending ? [`${plural(audioPending, "voice take")} not approved or missing`] : []),
       ...(noClip ? [`${plural(noClip, "clip")} not generated`] : []),

@@ -1,7 +1,7 @@
 /**
  * YouTube Shorts Content Brief.
  * Purpose: one owner-triggered Luna reading of the approved Master Brief, then the owner's edit and decision.
- * Sequence: lock, build the handoff prompt, stop if the reserve would pass $0.10, one chat, validate, save.
+ * Sequence: lock, build the handoff prompt, stop if the reserve would pass $0.50, one chat, validate, save.
  * Inputs: a project id. Tests may pass a chat stand-in and a reserve.
  * Outputs: the saved brief. A failed call does not replace a brief that is already stored.
  * Dependencies: this department's instruction, the Master Brief handoff, and the cost reserve.
@@ -12,18 +12,24 @@
  */
 import { randomUUID } from "node:crypto";
 import { StudioError } from "@/lib/comfy/errors";
+import { openAiStructured } from "@/lib/cost/providers";
 import { assertUnderCeiling, textReserveUsd } from "@/lib/cost/reserve";
-import { chatFor, directorLlm, JOB_LIMITS, SHORTS_BRIEF_MAX_USD, SHORTS_BRIEF_MODEL, type Chat } from "@/lib/director/llm";
+import { directorLlm, JOB_LIMITS, SHORTS_BRIEF_MAX_USD, SHORTS_BRIEF_MODEL, type Chat } from "@/lib/director/llm";
 import { AUTOMATED_REVIEWER } from "@/lib/quality/approval";
-import { creativeProblems, factSnap, parseCreative, type ShortsCreative } from "./contract";
+import { setProjectHeadline } from "@/lib/projects/start";
+import { creativeContractIssues, creativeProblems, factSnap, parseCreative, selectedHeadlineError, shortsBriefResponseSchema, type ShortsCreative } from "./contract";
 import { shortsContext } from "./context";
+import { readFoundation } from "./foundation";
 import { refreshShortsBrief } from "./freshness";
 import {
   acquireShortsLock,
+  clearShortsFailure,
   readPreviousShortsBrief,
+  readShortsFailure,
   shortsFileHash,
   shortsLockHeld,
   writeShortsBrief,
+  writeShortsFailure,
   replaceShortsBrief,
 } from "./store";
 
@@ -35,7 +41,7 @@ function factsOf(handoff: NonNullable<Awaited<ReturnType<typeof shortsContext>>>
 export async function estimateShortsBrief(projectId: string): Promise<{ usd: number; ceilingUsd: number } | null> {
   const pack = await shortsContext(projectId);
   if (!pack) return null;
-  const usd = textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, pack.user, JOB_LIMITS.shortsBrief.maxOutputTokens);
+  const usd = textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, `${pack.user}\n${JSON.stringify(shortsBriefResponseSchema())}`, JOB_LIMITS.shortsBrief.maxOutputTokens);
   return { usd, ceilingUsd: SHORTS_BRIEF_MAX_USD };
 }
 
@@ -50,14 +56,18 @@ export function shortsSummary(status: string | undefined, blocked: boolean): str
 
 export async function readShortsWorkspace(projectId: string) {
   const brief = await refreshShortsBrief(projectId);
-  const [previous, estimate] = await Promise.all([
+  const [previous, estimate, foundation, failure] = await Promise.all([
     readPreviousShortsBrief(projectId),
     estimateShortsBrief(projectId),
+    readFoundation(projectId),
+    readShortsFailure(projectId),
   ]);
   return {
     brief,
     previous,
     estimate,
+    foundation,
+    failure,
     summary: shortsSummary(brief?.status, Boolean(brief?.publicationBlocked)),
   };
 }
@@ -70,32 +80,52 @@ export async function generateShortsBrief(
   try {
     const pack = await shortsContext(projectId);
     if (!pack) throw new StudioError("validation", "Approve the Master Content Brief before writing a YouTube Shorts brief.");
-    const reserve = opts.reserveUsd ?? textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, pack.user, JOB_LIMITS.shortsBrief.maxOutputTokens);
+    const schema = shortsBriefResponseSchema();
+    const reserve = opts.reserveUsd ?? textReserveUsd("openai", SHORTS_BRIEF_MODEL, pack.system, `${pack.user}\n${JSON.stringify(schema)}`, JOB_LIMITS.shortsBrief.maxOutputTokens);
     assertUnderCeiling(reserve, SHORTS_BRIEF_MAX_USD, "YouTube Shorts brief");
     const before = await shortsFileHash(projectId);
     const llm = opts.chat ? null : directorLlm("shortsBrief");
-    if (!opts.chat && !llm) throw new StudioError("validation", "The YouTube Shorts brief uses Luna. The model is off. No model call was sent.");
-    const chat = opts.chat ?? chatFor(llm!, "shortsBrief", { projectId });
+    if (!opts.chat && !llm) throw new StudioError("validation", "The YouTube Shorts brief uses Astra. The model is off. No model call was sent.");
     let raw = "";
     try {
-      raw = await chat(pack.system, pack.user);
+      if (opts.chat) {
+        raw = await opts.chat(pack.system, pack.user);
+      } else {
+        const { json } = await openAiStructured({
+          scope: { projectId },
+          task: "shortsBrief",
+          model: SHORTS_BRIEF_MODEL,
+          instructions: pack.system,
+          text: pack.user,
+          maxOutputTokens: JOB_LIMITS.shortsBrief.maxOutputTokens,
+          effort: JOB_LIMITS.shortsBrief.effort,
+          serviceTier: "default",
+          schema,
+          name: "youtube_shorts_content_brief",
+        });
+        raw = JSON.stringify(json);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "The model call failed.";
+      await writeShortsFailure(projectId, { at: new Date().toISOString(), stage: "provider", summary: message, issues: [message], reply: "" });
       throw new StudioError("validation", `${message} Nothing was saved.`);
     }
-    let creative: ShortsCreative;
-    try {
-      creative = parseCreative(raw);
-    } catch {
-      throw new StudioError("validation", "The YouTube Shorts brief did not match its contract. Nothing was saved.");
+    const issues = creativeContractIssues(raw);
+    if (issues.length) {
+      await writeShortsFailure(projectId, { at: new Date().toISOString(), stage: "contract", summary: issues[0] ?? "The reply did not match the contract.", issues, reply: raw });
+      throw new StudioError("validation", `${issues[0]} Nothing was saved.`);
     }
+    const creative = parseCreative(raw);
     const problems = creativeProblems(creative, pack.handoff);
-    if (problems.length) throw new StudioError("validation", `${problems[0]} Nothing was saved.`);
+    if (problems.length) {
+      await writeShortsFailure(projectId, { at: new Date().toISOString(), stage: "rules", summary: problems[0] ?? "The reply was refused.", issues: problems, reply: "" });
+      throw new StudioError("validation", `${problems[0]} Nothing was saved.`);
+    }
     if (await shortsFileHash(projectId) !== before) {
       throw new StudioError("validation", "A newer YouTube Shorts brief was saved while this one was being written. Nothing was replaced.", 409);
     }
     const now = opts.now ?? new Date().toISOString();
-    return writeShortsBrief(projectId, {
+    const saved = await writeShortsBrief(projectId, {
       schema: "studio.youtubeShortsBrief.v1",
       status: "pending_review",
       publicationBlocked: false,
@@ -106,10 +136,13 @@ export async function generateShortsBrief(
       parentSha256: pack.parentSha256,
       authorizationSha256: pack.authorizationSha256,
       creative,
+      selectedHeadline: creative.recommendedHeadline,
       facts: factsOf(pack.handoff),
       approval: null,
       updatedAt: now,
     });
+    await clearShortsFailure(projectId);
+    return saved;
   } finally {
     await release();
   }
@@ -127,12 +160,14 @@ async function requireEditable(projectId: string, revision: string) {
   return current;
 }
 
-export async function editShortsBrief(projectId: string, input: { revision: string; creative: ShortsCreative }, at = new Date().toISOString()) {
+export async function editShortsBrief(projectId: string, input: { revision: string; creative: ShortsCreative; selectedHeadline: string }, at = new Date().toISOString()) {
   const current = await requireEditable(projectId, input.revision);
   const pack = await shortsContext(projectId);
   if (!pack) throw new StudioError("validation", "Approve the Master Content Brief before editing a YouTube Shorts brief.");
   const problems = creativeProblems(input.creative, pack.handoff);
   if (problems.length) throw new StudioError("validation", `${problems[0]} Nothing was saved.`);
+  const headlineError = selectedHeadlineError(input.selectedHeadline);
+  if (headlineError) throw new StudioError("validation", `${headlineError} Nothing was saved.`);
   return writeShortsBrief(projectId, {
     ...current,
     status: "pending_review",
@@ -143,6 +178,7 @@ export async function editShortsBrief(projectId: string, input: { revision: stri
     authorizationSha256: pack.authorizationSha256,
     methodologySha256: pack.methodologySha256,
     creative: input.creative,
+    selectedHeadline: input.selectedHeadline.trim(),
     facts: factsOf(pack.handoff),
     approval: null,
     updatedAt: at,
@@ -174,7 +210,9 @@ export async function reviewShortsBrief(
   }
   const problems = creativeProblems(current.creative, pack.handoff);
   if (problems.length) throw new StudioError("validation", `${problems[0]} Nothing was approved.`);
-  return replaceShortsBrief(projectId, {
+  const headlineError = selectedHeadlineError(current.selectedHeadline);
+  if (headlineError) throw new StudioError("validation", `${headlineError} Nothing was approved.`);
+  const saved = await replaceShortsBrief(projectId, {
     ...current,
     status: "approved",
     publicationBlocked: false,
@@ -182,4 +220,6 @@ export async function reviewShortsBrief(
     approval: { status: "approved", by, at, notes: input.notes?.trim() ?? "" },
     updatedAt: at,
   });
+  await setProjectHeadline(projectId, current.selectedHeadline);
+  return saved;
 }

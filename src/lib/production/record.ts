@@ -45,6 +45,10 @@ export type GenerationRecord = {
   graph: ComfyApiWorkflow;
   run: { promptId: string; elapsedMs: number | null; output: unknown } | null;
   sourceHash: string;
+  /** Accepted visual proposal revision, when this run was asked to keep one. */
+  visualRevision?: string;
+  /** Other timeline slots that share this image. The run itself is still one shot. */
+  sharedShotIds?: string[];
 };
 
 /** Every patch value with the node and input it lands in. */
@@ -69,6 +73,8 @@ export function buildRecord(x: {
   run: GenerationRecord["run"];
   sourceHash: string;
   at?: string;
+  visualRevision?: string;
+  sharedShotIds?: string[];
 }): GenerationRecord {
   return {
     schema: RECORD_SCHEMA,
@@ -92,6 +98,8 @@ export function buildRecord(x: {
     graph: x.graph,
     run: x.run,
     sourceHash: x.sourceHash,
+    ...(x.visualRevision ? { visualRevision: x.visualRevision } : {}),
+    ...(x.sharedShotIds?.length ? { sharedShotIds: x.sharedShotIds } : {}),
   };
 }
 

@@ -8,7 +8,7 @@ import { StudioError } from "@/lib/comfy/errors";
 import { readVoice } from "@/lib/voices/store";
 import type { Project } from "./schema";
 import { orderedShots } from "./shots";
-import { readProject, writeProject } from "./store";
+import { updateLocked } from "./store";
 
 export type CastMember = { actorId: string; voiceId: string | null; role: string };
 
@@ -40,8 +40,8 @@ export function applyCast(p: Project, at = new Date().toISOString()): { project:
   return { project: changed.length ? { ...p, shots, history: [...p.history, { at, event: "cast_applied", detail: changed.join(", ") }], updatedAt: at } : p, changed };
 }
 
-/** Set the project's cast (first member leads) and fill the shots that have no actor yet. */
-export async function setCast(projectId: string, members: Array<{ actorId: string; voiceId?: string | null; role?: string }>, at = new Date().toISOString()): Promise<{ project: Project; changed: string[] }> {
+/** Set the project's cast. `apply: false` records the member and does not fill talking shots. */
+export async function setCast(projectId: string, members: Array<{ actorId: string; voiceId?: string | null; role?: string }>, at = new Date().toISOString(), opts: { apply?: boolean } = {}): Promise<{ project: Project; changed: string[] }> {
   if (new Set(members.map((m) => m.actorId)).size !== members.length) throw new StudioError("validation", "An actor can only be in the cast once.");
   const cast: CastMember[] = [];
   for (const m of members) {
@@ -51,7 +51,12 @@ export async function setCast(projectId: string, members: Array<{ actorId: strin
     if (voiceId) await readVoice(voiceId).catch(() => { throw new StudioError("validation", `Voice ${voiceId} not found.`); });
     cast.push({ actorId: m.actorId, voiceId: voiceId ?? null, role: m.role ?? "" });
   }
-  const p = await readProject(projectId);
-  const { project, changed } = applyCast({ ...p, cast, history: [...p.history, { at, event: "cast_set", detail: cast.map((c) => c.actorId).join(", ") }], updatedAt: at }, at);
-  return { project: await writeProject(project), changed };
+  let changed: string[] = [];
+  const project = await updateLocked(projectId, (current) => {
+    const base = { ...current, cast, history: [...current.history, { at, event: "cast_set", detail: cast.map((member) => member.actorId).join(", ") }], updatedAt: at };
+    const applied = opts.apply === false ? { project: base, changed: [] as string[] } : applyCast(base, at);
+    changed = applied.changed;
+    return applied.project;
+  });
+  return { project, changed };
 }

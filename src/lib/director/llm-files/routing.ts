@@ -15,7 +15,7 @@ import type { Scope } from "@/lib/cost/ledger";
 import type { Usage } from "@/lib/cost/pricing";
 import { isOpenAiEnabled } from "@/lib/openai";
 
-export type DirectorJob = "writer" | "scoring" | "topics" | "topicInspire" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign" | "shortsBrief" | "shortsStory" | "shortsVisual" | "shortsMotion";
+export type DirectorJob = "writer" | "scoring" | "topics" | "topicInspire" | "brand" | "actors" | "headlines" | "topicEval" | "briefSynth" | "researchAssign" | "shortsBrief" | "shortsStory" | "shortsVisual" | "shortsMotion" | "shortsProduction";
 export type DirectorLlm = { provider: "openai" | "gemini"; model: string };
 export type Chat = (system: string, user: string) => Promise<string>;
 
@@ -35,6 +35,7 @@ export const DIRECTOR_JOBS: DirectorJob[] = [
   "shortsStory",
   "shortsVisual",
   "shortsMotion",
+  "shortsProduction",
 ];
 
 const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
@@ -48,10 +49,11 @@ const OPENAI_DEFAULTS: Record<DirectorJob, string> = {
   topicEval: "gpt-6.2-sol",
   briefSynth: "gpt-6-luna",
   researchAssign: "gpt-6.2-sol",
-  shortsBrief: "gpt-6-luna",
-  shortsStory: "gpt-6-luna",
-  shortsVisual: "gpt-6-luna",
+  shortsBrief: "gpt-6.3-astra",
+  shortsStory: "gpt-6.3-astra",
+  shortsVisual: "gpt-6.3-astra",
   shortsMotion: "gpt-6-luna",
+  shortsProduction: "gpt-6.3-astra",
 };
 
 const OPENAI_ENV: Record<DirectorJob, string> = {
@@ -69,6 +71,7 @@ const OPENAI_ENV: Record<DirectorJob, string> = {
   shortsStory: "STUDIO_DIRECTOR_SHORTS_MODEL",
   shortsVisual: "STUDIO_DIRECTOR_SHORTS_MODEL",
   shortsMotion: "STUDIO_DIRECTOR_SHORTS_MODEL",
+  shortsProduction: "STUDIO_DIRECTOR_SHORTS_MODEL",
 };
 
 /** Output cap (reasoning included) and reasoning effort per job: the cap is also the budget reservation. */
@@ -84,13 +87,22 @@ export const JOB_LIMITS: Record<DirectorJob, { maxOutputTokens: number; effort: 
   // Synthesis reasons at medium. Planning, reading, and follow-up pass low explicitly.
   briefSynth: { maxOutputTokens: 12_000, effort: "medium" },
   researchAssign: { maxOutputTokens: 12_000, effort: "low" },
-  shortsBrief: { maxOutputTokens: 4_000, effort: "low" },
-  shortsStory: { maxOutputTokens: 4_000, effort: "low" },
-  shortsVisual: { maxOutputTokens: 4_000, effort: "low" },
+  shortsBrief: { maxOutputTokens: 4_000, effort: "medium" },
+  shortsStory: { maxOutputTokens: 4_000, effort: "medium" },
+  shortsVisual: { maxOutputTokens: 4_000, effort: "medium" },
   shortsMotion: { maxOutputTokens: 4_000, effort: "low" },
+  shortsProduction: { maxOutputTokens: 8_000, effort: "medium" },
 };
 
-const SHORTS_LUNA_JOBS = new Set<DirectorJob>(["shortsBrief", "shortsStory", "shortsVisual", "shortsMotion"]);
+const SHORTS_LUNA_JOBS = new Set<DirectorJob>(["shortsMotion"]);
+const SHORTS_LUNA_MODEL = "gpt-6-luna";
+
+function pinnedModel(job: DirectorJob): string | null {
+  if (job === "briefSynth") return BRIEF_MODEL;
+  if (job === "shortsBrief" || job === "shortsStory" || job === "shortsVisual" || job === "shortsProduction") return SHORTS_BRIEF_MODEL;
+  if (isShortsLunaJob(job)) return SHORTS_LUNA_MODEL;
+  return null;
+}
 
 export function isShortsLunaJob(job: DirectorJob): boolean {
   return SHORTS_LUNA_JOBS.has(job);
@@ -107,8 +119,8 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 /** The Master Brief model. STUDIO_DIRECTOR_BRIEF_MODEL is not read. */
 export const BRIEF_MODEL = "gpt-6-luna";
 /** The YouTube Shorts Content Brief model. STUDIO_DIRECTOR_SHORTS_MODEL is not read. */
-export const SHORTS_BRIEF_MODEL = "gpt-6-luna";
-export const SHORTS_BRIEF_MAX_USD = 0.1;
+export const SHORTS_BRIEF_MODEL = "gpt-6.3-astra";
+export const SHORTS_BRIEF_MAX_USD = 0.5;
 
 /** Planning, source reading, and follow-up. Environment effort settings are not read. */
 export const BRIEF_PLANNING_EFFORT = "low" as const;
@@ -118,8 +130,8 @@ export const BRIEF_FOLLOW_EFFORT = "low" as const;
 export const BRIEF_SYNTHESIS_EFFORT = "medium" as const;
 
 export function modelForJob(job: DirectorJob, provider: "openai" | "gemini" = "openai"): string {
-  if (job === "briefSynth") return BRIEF_MODEL;
-  if (isShortsLunaJob(job)) return SHORTS_BRIEF_MODEL;
+  const pinned = pinnedModel(job);
+  if (pinned) return pinned;
   if (provider === "gemini") return process.env.STUDIO_DIRECTOR_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   return process.env[OPENAI_ENV[job]]?.trim() || OPENAI_DEFAULTS[job];
 }
@@ -140,13 +152,15 @@ export function directorJobModels(provider: "openai" | "gemini"): Record<Directo
     shortsStory: modelForJob("shortsStory", provider),
     shortsVisual: modelForJob("shortsVisual", provider),
     shortsMotion: modelForJob("shortsMotion", provider),
+    shortsProduction: modelForJob("shortsProduction", provider),
   };
 }
 
 export function directorLlm(job: DirectorJob = "writer"): DirectorLlm | null {
-  if (job === "briefSynth" || isShortsLunaJob(job)) {
+  const pinned = pinnedModel(job);
+  if (pinned) {
     if (!isOpenAiEnabled()) return null;
-    return { provider: "openai", model: job === "briefSynth" ? BRIEF_MODEL : SHORTS_BRIEF_MODEL };
+    return { provider: "openai", model: pinned };
   }
   if (isOpenAiEnabled()) return { provider: "openai", model: modelForJob(job, "openai") };
   if (process.env.STUDIO_GEMINI_ENABLED === "true" && process.env.GEMINI_API_KEY) {
@@ -185,23 +199,32 @@ export function chatFor(
   if (!jobLimits) {
     throw new StudioError("validation", `Director job "${job}" has no JOB_LIMITS entry. Add limits in llm-files/routing.ts and restart the dev server.`);
   }
-  if ((job === "briefSynth" || isShortsLunaJob(job)) && llm.provider !== "openai") {
-    throw new StudioError("validation", isShortsLunaJob(job)
-      ? "YouTube Shorts creative work uses Luna. No model call was sent."
-      : "The Master Brief uses Luna. No model call was sent.");
+  const pinned = pinnedModel(job);
+  if (pinned && llm.provider !== "openai") {
+    throw new StudioError("validation", job === "shortsBrief"
+      ? "The YouTube Shorts content brief uses Astra. No model call was sent."
+      : job === "shortsStory"
+        ? "The YouTube Shorts spoken story uses Astra. No model call was sent."
+        : job === "shortsVisual"
+          ? "The YouTube Shorts visual direction uses Astra. No model call was sent."
+          : job === "shortsProduction"
+            ? "Production Manager preparation uses Astra. No model call was sent."
+            : isShortsLunaJob(job)
+            ? "YouTube Shorts motion uses Luna. No model call was sent."
+            : "The Master Brief uses Luna. No model call was sent.");
   }
   const requested = limits?.maxOutputTokens ?? jobLimits.maxOutputTokens;
   const maxOutputTokens = Math.min(jobLimits.maxOutputTokens, Math.max(1, requested));
   const requestedEffort = limits?.effort ?? jobLimits.effort;
-  const effort = isShortsLunaJob(job)
-    ? "low"
+  const effort = pinned && job !== "briefSynth"
+    ? jobLimits.effort
     : job === "briefSynth" && requestedEffort === "high"
       ? BRIEF_SYNTHESIS_EFFORT
       : requestedEffort;
   if (limits?.effort && llm.provider !== "openai") {
     throw new StudioError("validation", `Reasoning effort "${limits.effort}" was requested for ${job}, and ${llm.provider} does not accept it. No model call was sent.`);
   }
-  const model = job === "briefSynth" ? BRIEF_MODEL : isShortsLunaJob(job) ? SHORTS_BRIEF_MODEL : llm.model;
+  const model = pinned ?? llm.model;
   return async (system, user) => {
     const reply = llm.provider === "openai"
       ? await openAiResponse({ scope, task: job, model, instructions: system, text: user, maxOutputTokens, effort })

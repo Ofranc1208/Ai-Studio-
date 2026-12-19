@@ -19,6 +19,7 @@ import { requireApprovedBrief } from "@/lib/projects/research-files/persist";
 import { createProject, projectExists, readProject, writeProject } from "@/lib/projects/store";
 import { effectiveApproval, pendingApproval } from "@/lib/quality/approval";
 import { scriptPins } from "@/lib/projects/script-review";
+import { refuseCoveredCut } from "@/lib/platforms/youtube-shorts/production-manager/guard";
 import { parseDirector, type DirectorDoc, type ParsedShot, type ParsedShotContract } from "./parse";
 
 export type DirectorSummary = {
@@ -282,6 +283,13 @@ export async function importDirectorDoc(projectId: string | null, doc: DirectorD
     ? { ...paced.project, history: [...preview.history, { at, event: "paced", detail: paced.changed.join("; ") }], updatedAt: at }
     : preview;
   if (opts.dryRun) return { ok: true, dryRun: true, doc, summary: built.summary, project: ready, projectWarnings: issues.warnings };
+  if (current) {
+    try {
+      for (const shot of doc.shots) if (shot.startImage) await refuseCoveredCut(current.id, shot.id);
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : String(error));
+    }
+  }
   if (!current) {
     const created = await createProject(parsed.data, at);
     if (!paced.changed.length) return { ok: true, dryRun: false, doc, summary: built.summary, project: created, projectWarnings: issues.warnings };
